@@ -1,0 +1,60 @@
+version: "3.7"
+
+networks:
+  api:
+
+services:
+
+  app:
+    container_name: rmok.app
+    restart: always
+    image: rmok/app:latest
+    build:
+      context: .
+      dockerfile: ./docker/php/dev/Dockerfile
+    volumes:
+      - .:/www
+      - ./images:/www/media
+      - ./docker/php/dev/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
+    depends_on:
+      - db
+    networks:
+      - api
+    expose:
+      - 9000
+    environment:
+      PHP_INI_SCAN_DIR: ":/usr/local/etc/php/custom.d"
+      TZ: "Europe/Moscow"
+
+  db:
+    image: percona:latest
+    container_name: rmok.db
+    restart: always
+    ports:
+      - 127.0.0.101:3306:3306
+      - 3310:3306
+    expose:
+      - 3306
+    networks:
+      - api
+    env_file:
+      - ./docker/mysql/.env
+    environment:
+      TZ: "Europe/Moscow"
+
+  nginx-api:
+    container_name: rmok.nginx-api
+    restart: always
+    build:
+      context: docker/nginx/dev/nginx-api
+      dockerfile: docker/nginx/dev/Dockerfile
+    ports:
+      - 127.0.0.105:8900:80
+    depends_on:
+      - app
+    expose:
+      - 80
+    networks:
+      - api
+    environment:
+      TZ: "Europe/Moscow"
