@@ -1,0 +1,293 @@
+<?php
+
+namespace App\Entity;
+
+use App\Repository\OperatorRepository;
+use DateTime;
+use Doctrine\ORM\Mapping as ORM;
+
+/**
+ * @ORM\Entity(repositoryClass=OperatorRepository::class)
+ * @ORM\Table(name="operators")
+ */
+class Operator
+{
+    /**
+     * @ORM\Id
+     * @ORM\GeneratedValue
+     * @ORM\Column(type="integer")
+     */
+    private int $id;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", unique=true)
+     */
+    private ?string $login;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="string")
+     */
+    private ?string $password;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", unique=true)
+     */
+    private ?string $email;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", length=50, unique=true)
+     */
+    private ?string $phone_number;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $first_name;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $last_name;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $middle_name;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $userpic;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="array")
+     */
+    private $attributes = [];
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="string")
+     */
+    private ?string $refresh_token;
+
+    /**
+     * @var DateTime
+     * @ORM\Column(type="datetime")
+     */
+    private DateTime $created_at;
+
+    /**
+     * @var OperatorGroup|null
+     * @ORM\ManyToOne(targetEntity="OperatorGroup", fetch="EXTRA_LAZY")
+     */
+    private ?OperatorGroup $group = null;
+
+    /**
+     * Operator constructor.
+     */
+    public function __construct()
+    {
+        $this->created_at = new DateTime();
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    /**
+     * @return OperatorGroup|null
+     */
+    public function getGroup()
+    {
+        return $this->group;
+    }
+
+    /**
+     * @param OperatorGroup|null $group
+     */
+    public function setGroup(?OperatorGroup $group): void
+    {
+        $this->group = $group;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getLogin(): ?string
+    {
+        return $this->login;
+    }
+
+    /**
+     * @param string|null $login
+     */
+    public function setLogin(?string $login): void
+    {
+        $this->login = $login;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getPassword(): ?string
+    {
+        return $this->password;
+    }
+
+    /**
+     * @param string|null $password
+     */
+    public function setPassword(?string $password): void
+    {
+        $this->password = $password;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    /**
+     * @param string|null $email
+     */
+    public function setEmail(?string $email): void
+    {
+        $this->email = $email;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getPhoneNumber(): ?string
+    {
+        return $this->phone_number;
+    }
+
+    /**
+     * @param string|null $phone_number
+     */
+    public function setPhoneNumber(?string $phone_number): void
+    {
+        $this->phone_number = $phone_number;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getFirstName(): ?string
+    {
+        return $this->first_name;
+    }
+
+    /**
+     * @param string|null $first_name
+     */
+    public function setFirstName(?string $first_name): void
+    {
+        $this->first_name = $first_name;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getLastName(): ?string
+    {
+        return $this->last_name;
+    }
+
+    /**
+     * @param string|null $last_name
+     */
+    public function setLastName(?string $last_name): void
+    {
+        $this->last_name = $last_name;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getMiddleName(): ?string
+    {
+        return $this->middle_name;
+    }
+
+    /**
+     * @param string|null $middle_name
+     */
+    public function setMiddleName(?string $middle_name): void
+    {
+        $this->middle_name = $middle_name;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getUserpic(): ?string
+    {
+        return $this->userpic;
+    }
+
+    /**
+     * @param string|null $userpic
+     */
+    public function setUserpic(?string $userpic): void
+    {
+        $this->userpic = $userpic;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getAttributes(): ?string
+    {
+        return $this->attributes;
+    }
+
+    /**
+     * @param string|null $attributes
+     */
+    public function setAttributes(?string $attributes): void
+    {
+        $this->attributes = $attributes;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getRefreshToken(): ?string
+    {
+        return $this->refresh_token;
+    }
+
+    /**
+     * @param string|null $refresh_token
+     */
+    public function setRefreshToken(?string $refresh_token): void
+    {
+        $this->refresh_token = $refresh_token;
+    }
+
+    /**
+     * @return DateTime
+     */
+    public function getCreatedAt(): DateTime
+    {
+        return $this->created_at;
+    }
+}
