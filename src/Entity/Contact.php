@@ -22,13 +22,13 @@ class Contact
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="ContactPhone", mappedBy="contact", fetch="EAGER")
+     * @ORM\OneToMany(targetEntity="ContactPhone", mappedBy="contact", cascade={"ALL"}, fetch="EAGER")
      */
     private $phone_numbers;
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="ContactEmail", mappedBy="contact", fetch="EAGER")
+     * @ORM\OneToMany(targetEntity="ContactEmail", mappedBy="contact", cascade={"ALL"}, fetch="EAGER")
      */
     private $emails;
 
@@ -46,31 +46,31 @@ class Contact
 
     /**
      * @var string|null
-     * @ORM\Column(type="string")
+     * @ORM\Column(type="string", nullable=true)
      */
     private ?string $middle_name;
 
     /**
      * @var string|null
-     * @ORM\Column(type="string")
+     * @ORM\Column(type="string", nullable=true)
      */
     private ?string $city;
 
     /**
      * @var string|null
-     * @ORM\Column(type="string")
+     * @ORM\Column(type="string", nullable=true)
      */
     private ?string $region;
 
     /**
      * @var string|null
-     * @ORM\Column(type="string")
+     * @ORM\Column(type="string", nullable=true)
      */
     private ?string $address;
 
     /**
      * @var string|null
-     * @ORM\Column(type="string")
+     * @ORM\Column(type="string", nullable=true)
      */
     private ?string $field_of_activity;
 
