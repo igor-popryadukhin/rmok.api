@@ -23,6 +23,7 @@
         "web-token/jwt-framework": "^2.2"
     },
     "require-dev": {
+        "doctrine/doctrine-fixtures-bundle": "^3.3",
         "symfony/maker-bundle": "^1.21",
         "symfony/phpunit-bridge": "^5.1"
     },
