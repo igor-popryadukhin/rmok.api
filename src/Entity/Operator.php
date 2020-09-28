@@ -260,9 +260,9 @@ class Operator
     }
 
     /**
-     * @param string|null $attributes
+     * @param array $attributes
      */
-    public function setAttributes(?string $attributes): void
+    public function setAttributes(array $attributes): void
     {
         $this->attributes = $attributes;
     }
