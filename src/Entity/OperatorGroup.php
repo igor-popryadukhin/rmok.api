@@ -27,6 +27,7 @@ class OperatorGroup
     /**
      * @var Operator|null
      * @ORM\ManyToOne(targetEntity="Operator", fetch="EXTRA_LAZY")
+     * @ORM\Column(nullable=true)
      */
     private ?Operator $team_leader;
 
