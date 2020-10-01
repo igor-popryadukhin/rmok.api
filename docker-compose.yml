@@ -13,9 +13,9 @@ services:
       context: .
       dockerfile: ./docker/php/dev/Dockerfile
     volumes:
-      - ${PWD}:/www
-      - ${PWD}/images:/www/media
-      - ${PWD}/docker/php/dev/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
+      - .:/www
+      - ./images:/www/media
+      - ./docker/php/dev/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
     depends_on:
       - db
     networks:
