@@ -32,3 +32,8 @@ services:
 
   app.service.lib_phone_number:
     class: App\Service\LibPhoneNumber
+
+  App\Service\JWT:
+    arguments:
+      $jwt_exp: '%env(JWT_EXP)%'
+

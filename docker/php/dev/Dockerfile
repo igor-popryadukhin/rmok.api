@@ -31,9 +31,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
       pdo_mysql \
       pdo_pgsql \
       xsl \
-      zip \
-      sockets \
-    && docker-php-ext-enable sockets
+      zip
 # already installed:
 #      iconv \
 #      mbstring \

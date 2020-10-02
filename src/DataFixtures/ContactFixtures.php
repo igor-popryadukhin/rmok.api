@@ -8,6 +8,7 @@ use App\Entity\ContactPhone;
 use App\Service\LibPhoneNumber;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 use InvalidArgumentException;
 use libphonenumber\PhoneNumberFormat;
@@ -16,7 +17,7 @@ use libphonenumber\PhoneNumberFormat;
  * Class ContactFixtures
  * @package App\DataFixtures
  */
-class ContactFixtures extends Fixture
+class ContactFixtures extends Fixture implements DependentFixtureInterface
 {
     static public array $contacts = [
         [
@@ -33,10 +34,9 @@ class ContactFixtures extends Fixture
                 "igor@mail.ru",
             ],
             "phone_numbers" => [
-                "+7 (925) 604 10-55",
-                "+79256041056",
-                "+79256041057",
-                "89256041050",
+                [ "type" => "Домашний", "number" => "+7 (925) 604 10-55" ],
+                [ "type" => "Рабочий", "number" => "+79256041056" ],
+                [ "type" => "Основной", "number" => "+7 (925) 604 10-51" ]
             ]
         ],
         [
@@ -53,10 +53,9 @@ class ContactFixtures extends Fixture
                 "matvey@mail.ru",
             ],
             "phone_numbers" => [
-                "+7 (926) 604 10-55",
-                "+79266041056",
-                "+79266041057",
-                "89256041050",
+                [ "type" => "Домашний", "number" => "+7 (925) 604 10-42" ],
+                [ "type" => "Рабочий", "number" => "+79256041096" ],
+                [ "type" => "Основной", "number" => "+7 (925) 604 10-66" ]
             ]
         ],
     ];
@@ -101,14 +100,15 @@ class ContactFixtures extends Fixture
             foreach ($item["phone_numbers"] as $phone_number_item) {
                 $phone_number = new ContactPhone();
 
-                if (!$this->libPhoneNumber->validate($phone_number_item, "RU")) {
+                if (!$this->libPhoneNumber->validate($phone_number_item["number"], "RU")) {
                     throw new InvalidArgumentException("Invalid phone number");
                 }
 
-                $pn = $this->libPhoneNumber->parsePhoneNumber($phone_number_item, "RU");
+                $pn = $this->libPhoneNumber->parsePhoneNumber($phone_number_item["number"], "RU");
                 $phoneUtils = $this->libPhoneNumber->getPhoneUtil();
                 $phone_number->setValue($phoneUtils->format($pn, PhoneNumberFormat::E164));
                 $phone_number->setContact($contact);
+                $phone_number->setType($this->getReference($phone_number_item["type"]));
 
                 $phone_numbers->add($phone_number);
             }
@@ -119,5 +119,12 @@ class ContactFixtures extends Fixture
             $manager->persist($contact);
         }
         $manager->flush();
+    }
+
+    public function getDependencies()
+    {
+        return [
+            ContactTypeFixtures::class
+        ];
     }
 }

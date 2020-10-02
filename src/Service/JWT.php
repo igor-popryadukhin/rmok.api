@@ -31,7 +31,7 @@ class JWT
      * JWT constructor.
      * @param int $jwt_exp
      */
-    public function __construct(int $jwt_exp)
+    public function __construct(int $jwt_exp = 3600)
     {
         $this->jwt_exp = $jwt_exp;
         $this->algorithmManager = new AlgorithmManager([new HS512(), new HS256()]);

@@ -14,7 +14,7 @@ services:
       dockerfile: ./docker/php/dev/Dockerfile
     volumes:
       - .:/www
-      - ./images:/www/media
+      - ./media:/www/media
       - ./docker/php/dev/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
     depends_on:
       - db

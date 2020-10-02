@@ -18,7 +18,7 @@ class ContactHistoryFixtures extends Fixture implements DependentFixtureInterfac
      */
     public function load(ObjectManager $manager)
     {
-        foreach (ContactsFixtures::$contacts as $contact_item) {
+        foreach (ContactFixtures::$contacts as $contact_item) {
             for ($i = 0; $i < rand(3, 7); $i++) {
                 $contactHistory = new ContactHistory();
                 // This is reference on contact
@@ -40,7 +40,7 @@ class ContactHistoryFixtures extends Fixture implements DependentFixtureInterfac
     public function getDependencies()
     {
         return [
-            ContactsFixtures::class
+            ContactFixtures::class
         ];
     }
 }
