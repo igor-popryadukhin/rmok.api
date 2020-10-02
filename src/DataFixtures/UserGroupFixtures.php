@@ -2,11 +2,11 @@
 
 namespace App\DataFixtures;
 
-use App\Entity\OperatorGroup;
+use App\Entity\UserGroup;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
-class OperatorGroupFixtures extends Fixture
+class UserGroupFixtures extends Fixture
 {
     static public array $groups = [
         [
@@ -14,7 +14,7 @@ class OperatorGroupFixtures extends Fixture
             "name" => "Администраторы"
         ],
         [
-            "reference" => "group_operators",
+            "reference" => "group_users",
             "name" => "Операторы"
         ],
         [
@@ -29,7 +29,7 @@ class OperatorGroupFixtures extends Fixture
     public function load(ObjectManager $manager)
     {
         foreach (self::$groups as $group_item) {
-            $group = new OperatorGroup();
+            $group = new UserGroup();
             $group->setName($group_item["name"]);
 
             $this->setReference($group_item["reference"], $group);

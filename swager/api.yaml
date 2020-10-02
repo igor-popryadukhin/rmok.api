@@ -33,7 +33,7 @@ paths:
                 password:
                   type: string
               example:   # Sample object
-                login: "operator"
+                login: "user"
                 password: "demo"
       responses:
         '200':

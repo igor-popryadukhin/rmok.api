@@ -38,10 +38,10 @@ class Project
     private ?DateTime $created_at;
 
     /**
-     * @var Operator|null
-     * @ORM\ManyToOne(targetEntity="Operator", fetch="EXTRA_LAZY")
+     * @var User|null
+     * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
      */
-    private ?Operator $operator;
+    private ?User $user;
 
     /**
      * Project constructor.
@@ -76,19 +76,19 @@ class Project
     }
 
     /**
-     * @return Operator|null
+     * @return User|null
      */
-    public function getOperator(): ?Operator
+    public function getUser(): ?User
     {
-        return $this->operator;
+        return $this->user;
     }
 
     /**
-     * @param Operator|null $operator
+     * @param User|null $user
      */
-    public function setOperator(?Operator $operator): void
+    public function setUser(?User $user): void
     {
-        $this->operator = $operator;
+        $this->user = $user;
     }
 
     /**

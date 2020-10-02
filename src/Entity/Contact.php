@@ -87,6 +87,12 @@ class Contact
     private $history;
 
     /**
+     * @var User|null
+     * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
+     */
+    private ?User $user;
+
+    /**
      * Contact constructor.
      */
     public function __construct()
@@ -270,5 +276,21 @@ class Contact
     public function setPhoneNumberDefault(?ContactPhone $phone_number_default): void
     {
         $this->phone_number_default = $phone_number_default;
+    }
+
+    /**
+     * @return User|null
+     */
+    public function getUser(): ?User
+    {
+        return $this->user;
+    }
+
+    /**
+     * @param User|null $user
+     */
+    public function setUser(?User $user): void
+    {
+        $this->user = $user;
     }
 }

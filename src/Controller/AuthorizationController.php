@@ -4,9 +4,9 @@
 namespace App\Controller;
 
 
-use App\Entity\Operator;
+use App\Entity\User;
 use App\Exception\Http\UnauthorizedException;
-use App\Repository\OperatorRepository;
+use App\Repository\UserRepository;
 use App\Service\JWT;
 use Doctrine\ORM\EntityManagerInterface;
 use Jose\Component\Core\AlgorithmManager;
@@ -48,31 +48,31 @@ class AuthorizationController extends AbstractController
      * )
      * @param Request $request
      * @param JWT $JWT
-     * @param OperatorRepository $operatorRepository
+     * @param UserRepository $UserRepository
      * @return JsonResponse
      * @throws UnauthorizedException
      */
-    public function authorization(Request $request, JWT $JWT, OperatorRepository $operatorRepository)
+    public function authorization(Request $request, JWT $JWT, UserRepository $userRepository)
     {
-        $operator = $operatorRepository->findOneBy(["login" => $request->get("login")]);
+        $user = $userRepository->findOneBy(["login" => $request->get("login")]);
 
-        if (!$operator instanceof Operator) {
+        if (!$user instanceof User) {
             throw new UnauthorizedException("User is not found", "user_not_found");
         }
 
-        $password_hash = $operator->getPassword();
+        $password_hash = $user->getPassword();
         $password = $request->get("password");
 
         if (password_verify($password, $password_hash)) {
 
             $access_token = $JWT->makeAccessToken([
-                "user_id" => $operator->getId(),
-                "login" => $operator->getLogin()
+                "user_id" => $user->getId(),
+                "login" => $user->getLogin()
             ]);
 
             // make refresh token
             $refresh_token = $this->makeRefreshToken($access_token);
-            $operator->setRefreshToken($refresh_token);
+            $user->setRefreshToken($refresh_token);
 
             $this->em->flush();
 
@@ -96,15 +96,15 @@ class AuthorizationController extends AbstractController
      * )
      * @param Request $request
      * @param JWT $JWT
-     * @param OperatorRepository $operatorRepository
+     * @param UserRepository $userRepository
      * @return JsonResponse
      * @throws UnauthorizedException
      */
-    public function refreshToken(Request $request, JWT $JWT, OperatorRepository $operatorRepository)
+    public function refreshToken(Request $request, JWT $JWT, UserRepository $userRepository)
     {
-        $user = $operatorRepository->findOneBy(["refresh_token" => $request->get("refresh_token")]);
+        $user = $userRepository->findOneBy(["refresh_token" => $request->get("refresh_token")]);
 
-        if (!$user instanceof Operator) {
+        if (!$user instanceof User) {
             throw new UnauthorizedException("User is not found", "user_not_found");
         }
 

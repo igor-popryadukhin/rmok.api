@@ -2,14 +2,14 @@
 
 namespace App\Entity;
 
-use App\Repository\OperatorGroupRepository;
+use App\Repository\UserGroupRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * @ORM\Entity(repositoryClass=OperatorGroupRepository::class)
- * @ORM\Table(name="operators_group")
+ * @ORM\Entity(repositoryClass=UserGroupRepository::class)
+ * @ORM\Table(name="users_group")
  */
-class OperatorGroup
+class UserGroup
 {
     /**
      * @ORM\Id
@@ -25,11 +25,11 @@ class OperatorGroup
     private ?string $name;
 
     /**
-     * @var Operator|null
-     * @ORM\ManyToOne(targetEntity="Operator", fetch="EXTRA_LAZY")
+     * @var User|null
+     * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
      * @ORM\Column(nullable=true)
      */
-    private ?Operator $team_leader;
+    private ?User $team_leader;
 
     /**
      * @return int|null
@@ -56,17 +56,17 @@ class OperatorGroup
     }
 
     /**
-     * @return Operator|null
+     * @return User|null
      */
-    public function getTeamLeader(): ?Operator
+    public function getTeamLeader(): ?User
     {
         return $this->team_leader;
     }
 
     /**
-     * @param Operator $team_leader
+     * @param User $team_leader
      */
-    public function setTeamLeader(Operator $team_leader): void
+    public function setTeamLeader(User $team_leader): void
     {
         $this->team_leader = $team_leader;
     }

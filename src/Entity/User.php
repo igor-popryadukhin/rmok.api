@@ -2,15 +2,15 @@
 
 namespace App\Entity;
 
-use App\Repository\OperatorRepository;
+use App\Repository\UserRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * @ORM\Entity(repositoryClass=OperatorRepository::class)
- * @ORM\Table(name="operators")
+ * @ORM\Entity(repositoryClass=UserRepository::class)
+ * @ORM\Table(name="users")
  */
-class Operator
+class User
 {
     /**
      * @ORM\Id
@@ -86,13 +86,13 @@ class Operator
     private DateTime $created_at;
 
     /**
-     * @var OperatorGroup|null
-     * @ORM\ManyToOne(targetEntity="OperatorGroup", fetch="EXTRA_LAZY")
+     * @var UserGroup|null
+     * @ORM\ManyToOne(targetEntity="UserGroup", fetch="EXTRA_LAZY")
      */
-    private ?OperatorGroup $group = null;
+    private ?UserGroup $group = null;
 
     /**
-     * Operator constructor.
+     * User constructor.
      */
     public function __construct()
     {
@@ -108,7 +108,7 @@ class Operator
     }
 
     /**
-     * @return OperatorGroup|null
+     * @return UserGroup|null
      */
     public function getGroup()
     {
@@ -116,9 +116,9 @@ class Operator
     }
 
     /**
-     * @param OperatorGroup|null $group
+     * @param UserGroup|null $group
      */
-    public function setGroup(?OperatorGroup $group): void
+    public function setGroup(?UserGroup $group): void
     {
         $this->group = $group;
     }

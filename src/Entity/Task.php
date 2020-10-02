@@ -58,10 +58,10 @@ class Task
     private ?DateTime $created_at;
 
     /**
-     * @var OperatorGroup|null
-     * @ORM\ManyToOne(targetEntity="Operator", fetch="EXTRA_LAZY")
+     * @var UserGroup|null
+     * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
      */
-    private ?OperatorGroup $operator;
+    private ?UserGroup $user;
 
     /**
      * Task constructor.
@@ -81,19 +81,19 @@ class Task
     }
 
     /**
-     * @return OperatorGroup|null
+     * @return UserGroup|null
      */
-    public function getOperator(): ?OperatorGroup
+    public function getUser(): ?UserGroup
     {
-        return $this->operator;
+        return $this->user;
     }
 
     /**
-     * @param OperatorGroup|null $operator
+     * @param UserGroup|null $user
      */
-    public function setOperator(?OperatorGroup $operator): void
+    public function setUser(?UserGroup $user): void
     {
-        $this->operator = $operator;
+        $this->user = $user;
     }
 
     /**
