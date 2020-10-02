@@ -13,10 +13,10 @@ use InvalidArgumentException;
 use libphonenumber\PhoneNumberFormat;
 
 /**
- * Class ContactsFixtures
+ * Class ContactFixtures
  * @package App\DataFixtures
  */
-class ContactsFixtures extends Fixture
+class ContactFixtures extends Fixture
 {
     static public array $contacts = [
         [
