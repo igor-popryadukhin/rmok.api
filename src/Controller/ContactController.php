@@ -41,6 +41,9 @@ class ContactController extends AbstractController
                 "city",
                 "phoneNumberDefault" => [
                     "id", "value", "type"
+                ],
+                "user" => [
+                    "id", "firstName", "lastName", "middleName"
                 ]
             ],
             AbstractNormalizer::CALLBACKS => [
