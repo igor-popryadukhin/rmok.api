@@ -48,7 +48,7 @@ class AuthorizationController extends AbstractController
      * )
      * @param Request $request
      * @param JWT $JWT
-     * @param UserRepository $UserRepository
+     * @param UserRepository $userRepository
      * @return JsonResponse
      * @throws UnauthorizedException
      */
