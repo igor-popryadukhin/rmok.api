@@ -257,7 +257,7 @@ class User implements UserInterface
      */
     public function getAttributes(): ?array
     {
-        return $this->attributes;
+        return $this->attributes ?? [];
     }
 
     /**
