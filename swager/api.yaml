@@ -14,13 +14,18 @@ info:
     name: Apache 2.0
     url: 'http://www.apache.org/licenses/LICENSE-2.0.html'
 tags:
-  - name: admins
-    description: Secured Admin-only calls
-  - name: developers
-    description: Operations available to regular developers
+  - name: account
+    description: Аккаунт
+  - name: users
+    description: Пользователи
+  - name: contacts
+    description: Контакты
+
 paths:
   /account/authorization:
     post:
+      tags:
+        - account
       summary: Прлучить маркер доступа
       requestBody:
         content:
@@ -51,6 +56,8 @@ paths:
 
   /account/authorization/refresh-token:
     post:
+      tags:
+        - account
       summary: searches inventory
       description: "Description"
       requestBody:
@@ -72,6 +79,60 @@ paths:
                 type: object
         '401':
           description: bad input parameter
+
+  /users:
+    get:
+      tags:
+        - users
+      summary: Получить список контактов
+      parameters:
+        - name: q
+          in: query
+          description: Cтрока поискового запроса. Например, Вася Бабич.
+          schema:
+            type: string
+        - name: offset
+          in: query
+          description: Смещение относительно первого найденного пользователя для выборки определенного подмножества.
+          schema:
+            type: integer
+        - name: count
+          in: query
+          description: Количество возвращаемых контактов.
+          schema:
+            type: integer
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Получить список контактов
+        '401':
+          description: Неавторизованный
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Запрещено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '520':
+          description: Неизвестная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /users/{id}:
+    delete:
+      tags:
+        - users
+      summary: Удалить пользователя
+      responses:
+        204:
+          description: Успешное выполнение запроса
 
   /contacts:
     get:
@@ -139,6 +200,12 @@ paths:
           description: Контакт не существует.
 
 components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     ContactItems:
       type: object

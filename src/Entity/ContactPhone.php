@@ -27,9 +27,9 @@ class ContactPhone
      * @var Contact|null
      * @ORM\Id
      * @ORM\ManyToOne(targetEntity="Contact", inversedBy="phone_numbers")
+     * @ORM\JoinColumn(name="contact_id", onDelete="CASCADE")
      */
-    private $contact = null;
-
+    private ?Contact $contact;
 
     /**
      * @return string|null

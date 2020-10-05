@@ -19,9 +19,15 @@ class ContactEmail
     private ?string $value;
 
     /**
+     * @ORM\ManyToOne(targetEntity="ContactType", fetch="EAGER")
+     */
+    private $type;
+
+    /**
      * @var Contact|null
      * @ORM\Id
      * @ORM\ManyToOne(targetEntity="Contact", inversedBy="emails")
+     * @ORM\JoinColumn(name="contact_id", onDelete="CASCADE")
      */
     private ?Contact $contact;
 
@@ -42,18 +48,34 @@ class ContactEmail
     }
 
     /**
-     * @return Contact
+     * @return Contact|null
      */
-    public function getContact(): Contact
+    public function getContact(): ?Contact
     {
         return $this->contact;
     }
 
     /**
-     * @param Contact $contact
+     * @param Contact|null $contact
      */
-    public function setContact(Contact $contact): void
+    public function setContact(?Contact $contact): void
     {
         $this->contact = $contact;
+    }
+
+    /**
+     * @param $type
+     */
+    public function setType($type): void
+    {
+        $this->type = $type;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getType()
+    {
+        return $this->type;
     }
 }

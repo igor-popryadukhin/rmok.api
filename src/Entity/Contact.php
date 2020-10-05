@@ -28,7 +28,7 @@ class Contact
 
     /**
      * @ORM\OneToOne(targetEntity="ContactPhone", fetch="EAGER")
-     * @ORM\JoinColumn(referencedColumnName="value")
+     * @ORM\JoinColumn(referencedColumnName="value", onDelete="SET NULL")
      */
     private ?ContactPhone $phone_number_default;
 
