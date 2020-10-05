@@ -16,8 +16,6 @@ use Jose\Component\Signature\Serializer\JWSSerializerManager;
 
 class JWT
 {
-
-    private $payload = null;
     private $nbf = null;
     private $exp = null;
     private string $alg = "HS512";
@@ -155,14 +153,12 @@ class JWT
     }
 
     /**
+     * @param string $token
      * @return null
      * @throws Exception
      */
-    public function getPayload()
+    public function extractPayload(string $token)
     {
-        if (is_null($this->payload)) {
-            throw new Exception("First call the function verification(access_token) or makeAccessToken()");
-        }
-        return $this->payload;
+        return json_decode($this->serializerManager->unserialize($token)->getPayload(), true);
     }
 }
