@@ -68,10 +68,10 @@ class User
     private ?string $userpic;
 
     /**
-     * @var string|null
+     * @var array|null
      * @ORM\Column(type="array")
      */
-    private $attributes = [];
+    private ?array $attributes = [];
 
     /**
      * @var string|null
@@ -252,9 +252,9 @@ class User
     }
 
     /**
-     * @return string|null
+     * @return array|null
      */
-    public function getAttributes(): ?string
+    public function getAttributes(): ?array
     {
         return $this->attributes;
     }
