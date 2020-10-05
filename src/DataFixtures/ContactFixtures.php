@@ -22,40 +22,40 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
     static public array $contacts = [
         [
             "reference" => "contact_1",
-            "first_name" => "Игорь",
-            "last_name" => "Попрядухин",
-            "middle_name" => "Игоревич",
-            "address" => "9 Января дом 233/26 кв 196",
+            "first_name" => "Николай",
+            "last_name" => "Ивушкин",
+            "middle_name" => "Петрович",
+            "address" => "9 Января дом 277/43 кв 199",
             "city" => "Воронеж",
             "field_of_activity" => "Программирование",
             "emails" => [
-                "igor@gmail.com",
-                "igor@yandex.ru",
-                "igor@mail.ru",
+                [ "type" => "Домашний", "value" => "nikolay@gmail.com" ],
+                [ "type" => "Рабочий", "value" => "nikolay@yandex.ru" ],
+                [ "type" => "Основной", "value" => "nikolay@mail.ru" ]
             ],
             "phone_numbers" => [
-                [ "type" => "Домашний", "number" => "+7 (925) 604 10-55" ],
-                [ "type" => "Рабочий", "number" => "+79256041056" ],
-                [ "type" => "Основной", "number" => "+7 (925) 604 10-51" ]
+                [ "type" => "Домашний", "value" => "+7 (925) 604 10-55" ],
+                [ "type" => "Рабочий", "value" => "+79256041056" ],
+                [ "type" => "Основной", "value" => "+7 (925) 604 10-51" ]
             ]
         ],
         [
             "reference" => "contact_2",
-            "first_name" => "Матвей",
-            "last_name" => "Попрядухин",
-            "middle_name" => "Игоревич",
-            "address" => "9 Января дом 233/26 кв 196",
-            "city" => "Воронеж",
+            "first_name" => "Александр",
+            "last_name" => "Федин",
+            "middle_name" => "Вячеславович",
+            "address" => "Проспект Ленина 95, кв 100",
+            "city" => "Москва",
             "field_of_activity" => "Игрушки",
             "emails" => [
-                "matvey@gmail.com",
-                "matvey@yandex.ru",
-                "matvey@mail.ru",
+                [ "type" => "Домашний", "value" => "alexander@gmail.com" ],
+                [ "type" => "Рабочий",  "value" => "alexander@yandex.ru" ],
+                [ "type" => "Основной", "value" => "alexander@mail.ru" ]
             ],
             "phone_numbers" => [
-                [ "type" => "Домашний", "number" => "+7 (925) 604 10-42" ],
-                [ "type" => "Рабочий", "number" => "+79256041096" ],
-                [ "type" => "Основной", "number" => "+7 (925) 604 10-66" ]
+                [ "type" => "Домашний", "value" => "+7 (925) 704 10-42" ],
+                [ "type" => "Рабочий",  "value" => "+79257041096" ],
+                [ "type" => "Основной", "value" => "+7 (925) 704 10-66" ]
             ]
         ],
     ];
@@ -84,27 +84,16 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             $contact->setCity($item["city"]);
             $contact->setFieldOfActivity($item["field_of_activity"]);
 
-            // Emails
-            $emails = new ArrayCollection();
-            foreach ($item["emails"] as $email_item) {
-                $email = new ContactEmail();
-                $email->setValue($email_item);
-                $email->setContact($contact);
-
-                $emails->add($email);
-            }
-            $contact->setEmails($emails);
-
-            // Contacts
+            // Phones
             $phone_numbers = new ArrayCollection();
             foreach ($item["phone_numbers"] as $phone_number_item) {
                 $phone_number = new ContactPhone();
 
-                if (!$this->libPhoneNumber->validate($phone_number_item["number"], "RU")) {
+                if (!$this->libPhoneNumber->validate($phone_number_item["value"], "RU")) {
                     throw new InvalidArgumentException("Invalid phone number");
                 }
 
-                $pn = $this->libPhoneNumber->parsePhoneNumber($phone_number_item["number"], "RU");
+                $pn = $this->libPhoneNumber->parsePhoneNumber($phone_number_item["value"], "RU");
                 $phoneUtils = $this->libPhoneNumber->getPhoneUtil();
                 $phone_number->setValue($phoneUtils->format($pn, PhoneNumberFormat::E164));
                 $phone_number->setContact($contact);
@@ -112,7 +101,21 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
 
                 $phone_numbers->add($phone_number);
             }
+
+            // Emails
+            $emails = new ArrayCollection();
+            foreach ($item["emails"] as $email_item) {
+                $email = new ContactEmail();
+
+                $email->setValue($email_item["value"]);
+                $email->setContact($contact);
+                $email->setType($this->getReference($email_item["type"]));
+
+                $emails->add($email);
+            }
+
             $contact->setPhoneNumbers($phone_numbers);
+            $contact->setEmails($emails);
 
             $this->addReference($item["reference"], $contact);
 
