@@ -22,7 +22,7 @@ class ContactHistory
      * @var Contact|null
      * @ORM\ManyToOne(targetEntity="Contact", inversedBy="history", cascade={"persist"})
      */
-    private $contact;
+    private $owner;
 
     /**
      * @var int
@@ -37,8 +37,12 @@ class ContactHistory
     private int $call_duration;
 
     /**
+     * 0. Пропущенный
+     * 1. Входящий
+     * 2. Исходящий
+     * -----------------
      * @var int
-     * @ORM\Column(type="bigint")
+     * @ORM\Column(type="smallint")
      */
     private int $call_direction;
 
@@ -61,17 +65,17 @@ class ContactHistory
     /**
      * @return Contact|null
      */
-    public function getContact(): ?Contact
+    public function getOwner(): ?Contact
     {
-        return $this->contact;
+        return $this->owner;
     }
 
     /**
-     * @param Contact|null $contact
+     * @param Contact|null $owner
      */
-    public function setContact(?Contact $contact): void
+    public function setOwner(?Contact $owner): void
     {
-        $this->contact = $contact;
+        $this->owner = $owner;
     }
 
     /**
