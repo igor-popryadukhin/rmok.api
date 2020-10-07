@@ -127,7 +127,8 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
     public function getDependencies()
     {
         return [
-            ContactTypeFixtures::class
+            ContactTypeFixtures::class,
+            ProjectFixtures::class
         ];
     }
 }
