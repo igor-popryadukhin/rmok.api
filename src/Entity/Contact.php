@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\ContactRepository;
+use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
@@ -93,6 +94,19 @@ class Contact
     private ?User $owner;
 
     /**
+     * @var Project|null
+     * @ORM\ManyToOne(targetEntity="Project", fetch="EXTRA_LAZY")
+     * @ORM\Column(nullable=true)
+     */
+    private ?Project $project;
+
+    /**
+     * @var DateTime
+     * @ORM\Column(type="datetime")
+     */
+    private DateTime $created_at;
+
+    /**
      * Contact constructor.
      */
     public function __construct()
@@ -100,6 +114,7 @@ class Contact
         $this->phone_numbers = new ArrayCollection();
         $this->emails = new ArrayCollection();
         $this->history = new ArrayCollection();
+        $this->created_at = new DateTime();
     }
 
     /**
@@ -292,5 +307,21 @@ class Contact
     public function setOwner(?User $owner): void
     {
         $this->owner = $owner;
+    }
+
+    /**
+     * @return Project|null
+     */
+    public function getProject(): ?Project
+    {
+        return $this->project;
+    }
+
+    /**
+     * @param ?Project $project
+     */
+    public function setProject(?Project $project): void
+    {
+        $this->project = $project;
     }
 }
