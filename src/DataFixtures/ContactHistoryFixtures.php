@@ -24,7 +24,7 @@ class ContactHistoryFixtures extends Fixture implements DependentFixtureInterfac
                 // This is reference on contact
                 $contactHistory->setContact($this->getReference($contact_item["reference"]));
                 $contactHistory->setCallDuration(rand(10000, 100000));
-                $contactHistory->setCallDirection(rand(0, 4));
+                $contactHistory->setCallDirection(rand(0, 3));
 
                 $manager->persist($contactHistory);
             }
