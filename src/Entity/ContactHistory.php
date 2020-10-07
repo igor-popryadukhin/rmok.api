@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\ContactHistoryRepository;
+use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -22,13 +23,13 @@ class ContactHistory
      * @var Contact|null
      * @ORM\ManyToOne(targetEntity="Contact", inversedBy="history", cascade={"persist"})
      */
-    private $owner;
+    private ?Contact $contact;
 
     /**
-     * @var int
-     * @ORM\Column(type="bigint")
+     * @var DateTime|null
+     * @ORM\Column(type="datetime")
      */
-    private int $call_time;
+    private ?DateTime $call_time;
 
     /**
      * @var int
@@ -39,12 +40,22 @@ class ContactHistory
     /**
      * 0. Пропущенный
      * 1. Входящий
-     * 2. Исходящий
+     * 2. Входящий Отменён
+     * 3. Исходящий
+     * 4. Исходящий Отменён
      * -----------------
      * @var int
      * @ORM\Column(type="smallint")
      */
     private int $call_direction;
+
+    /**
+     * ContactHistory constructor.
+     */
+    public function __construct()
+    {
+        $this->call_time = new DateTime();
+    }
 
     /**
      * @return int
@@ -65,31 +76,31 @@ class ContactHistory
     /**
      * @return Contact|null
      */
-    public function getOwner(): ?Contact
+    public function getContact(): ?Contact
     {
-        return $this->owner;
+        return $this->contact;
     }
 
     /**
-     * @param Contact|null $owner
+     * @param Contact|null $contact
      */
-    public function setOwner(?Contact $owner): void
+    public function setContact(?Contact $contact): void
     {
-        $this->owner = $owner;
+        $this->contact = $contact;
     }
 
     /**
-     * @return int
+     * @return DateTime|null
      */
-    public function getCallTime(): int
+    public function getCallTime(): ?DateTime
     {
         return $this->call_time;
     }
 
     /**
-     * @param int $call_time
+     * @param DateTime|null $call_time
      */
-    public function setCallTime(int $call_time): void
+    public function setCallTime(?DateTime $call_time): void
     {
         $this->call_time = $call_time;
     }
