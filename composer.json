@@ -12,6 +12,8 @@
         "doctrine/orm": "^2.7",
         "giggsey/libphonenumber-for-php": "^8.12",
         "nelmio/cors-bundle": "^2.1",
+        "ramsey/uuid": "^4.1",
+        "ramsey/uuid-doctrine": "^1.6",
         "symfony-bundles/json-request-bundle": "^3.1",
         "symfony/cache": "5.1.*",
         "symfony/console": "5.1.*",
