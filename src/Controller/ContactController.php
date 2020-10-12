@@ -180,8 +180,8 @@ class ContactController extends AbstractController
         $contactHistoryNormalized = $normalizer->normalize($contactHistory, "json", [
             AbstractNormalizer::ATTRIBUTES => [
                 "id",
-                "callTime",
-                "callDuration",
+                "startTime",
+                "endTime",
                 "callDirection"
             ],
 

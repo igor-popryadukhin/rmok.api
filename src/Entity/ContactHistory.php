@@ -30,13 +30,13 @@ class ContactHistory
      * @var DateTime|null
      * @ORM\Column(type="datetime")
      */
-    private ?DateTime $call_time;
+    private ?DateTime $start_time;
 
     /**
-     * @var int
-     * @ORM\Column(type="bigint")
+     * @var DateTime|null
+     * @ORM\Column(type="datetime")
      */
-    private int $call_duration;
+    private ?DateTime $end_time;
 
     /**
      * 0. Пропущенный
@@ -55,7 +55,8 @@ class ContactHistory
      */
     public function __construct()
     {
-        $this->call_time = new DateTime();
+        $this->start_time = new DateTime();
+        $this->end_time = new DateTime();
         $this->id = Uuid::uuid4();
     }
 
@@ -94,33 +95,17 @@ class ContactHistory
     /**
      * @return DateTime|null
      */
-    public function getCallTime(): ?DateTime
+    public function getStartTime(): ?DateTime
     {
-        return $this->call_time;
+        return $this->start_time;
     }
 
     /**
-     * @param DateTime|null $call_time
+     * @param DateTime|null $start_time
      */
-    public function setCallTime(?DateTime $call_time): void
+    public function setStartTime(?DateTime $start_time): void
     {
-        $this->call_time = $call_time;
-    }
-
-    /**
-     * @return int
-     */
-    public function getCallDuration(): int
-    {
-        return $this->call_duration;
-    }
-
-    /**
-     * @param int $call_duration
-     */
-    public function setCallDuration(int $call_duration): void
-    {
-        $this->call_duration = $call_duration;
+        $this->start_time = $start_time;
     }
 
     /**
@@ -137,5 +122,21 @@ class ContactHistory
     public function setCallDirection(int $call_direction): void
     {
         $this->call_direction = $call_direction;
+    }
+
+    /**
+     * @return DateTime|null
+     */
+    public function getEndTime(): ?DateTime
+    {
+        return $this->end_time;
+    }
+
+    /**
+     * @param DateTime|null $end_time
+     */
+    public function setEndTime(?DateTime $end_time): void
+    {
+        $this->end_time = $end_time;
     }
 }
