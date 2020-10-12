@@ -39,7 +39,7 @@ class ContactHistoryFixtures extends Fixture implements DependentFixtureInterfac
 
                 $contactHistory->setStartTime($startTime);
                 $contactHistory->setEndTime($endTime);
-                $contactHistory->setCallDirection(rand(0, 4));
+                $contactHistory->setDirection(rand(0, 4));
 
                 $manager->persist($contactHistory);
             }

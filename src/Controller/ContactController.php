@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Contact;
+use App\Entity\ContactHistory;
 use App\Entity\ContactPhone;
 use App\Entity\ContactType;
 use App\Exception\Http\NotFoundException;
@@ -11,10 +12,12 @@ use App\Repository\ContactRepository;
 use App\Security\Voter\ContactVoter;
 use App\Service\LibPhoneNumber;
 use DateTime;
+use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\PhoneNumberFormat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
@@ -221,5 +224,54 @@ class ContactController extends AbstractController
             "count" => $contactHistoryCount,
             "items" => $contactHistoryNormalized
         ]);
+    }
+
+    /**
+     * @Route(
+     *     path="/{contact_id}/history",
+     *     requirements={"contact_id": "\d+"},
+     *     methods={"POST"}
+     * )
+     * @param int $contact_id
+     * @param Request $request
+     * @param ContactRepository $contactRepository
+     * @param EntityManagerInterface $manager
+     * @return Response
+     * @throws NotFoundException
+     */
+    public function postHistory(
+        int $contact_id,
+        Request $request,
+        ContactRepository $contactRepository,
+        EntityManagerInterface $manager
+    )
+    {
+        $contact = $contactRepository->find($contact_id);
+
+        if (!$contact instanceof Contact) {
+            throw new NotFoundException("Contact not found", "contact_not_found");
+        }
+
+        // Date object indicating the time when the session started.
+        // Takes its value at the moment when accepted event was fired.
+        $startTime = new DateTime();
+        $startTime->setTimestamp($request->get("start_timestamp", $startTime->getTimestamp()));
+
+        // Date object indicating the time when the session ended.
+        // Takes its value at the moment when ended event was fired.
+        $endTime = new DateTime();
+        $endTime->setTimestamp($request->get("end_timestamp", $endTime->getTimestamp()));
+
+        $contactHistory = new ContactHistory();
+        $contactHistory->setContact($contact);
+        $contactHistory->setStartTime($startTime);
+        $contactHistory->setEndTime($endTime);
+        $contactHistory->setDirection($request->get("direction", -1));
+        $contactHistory->setTarget($request->get("target"));
+
+        $manager->persist($contactHistory);
+        $manager->flush();
+
+        return new Response("", Response::HTTP_CREATED);
     }
 }
