@@ -182,7 +182,8 @@ class ContactController extends AbstractController
                 "id",
                 "startTime",
                 "endTime",
-                "callDirection"
+                "direction",
+                "target"
             ],
 
             AbstractNormalizer::CALLBACKS => [

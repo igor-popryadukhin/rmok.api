@@ -28,13 +28,13 @@ class ContactHistory
 
     /**
      * @var DateTime|null
-     * @ORM\Column(type="datetime")
+     * @ORM\Column(type="datetime", nullable=true)
      */
     private ?DateTime $start_time;
 
     /**
      * @var DateTime|null
-     * @ORM\Column(type="datetime")
+     * @ORM\Column(type="datetime", nullable=true)
      */
     private ?DateTime $end_time;
 
@@ -48,7 +48,12 @@ class ContactHistory
      * @var int
      * @ORM\Column(type="smallint")
      */
-    private int $call_direction;
+    private int $direction;
+
+    /**
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $target;
 
     /**
      * ContactHistory constructor.
@@ -111,17 +116,17 @@ class ContactHistory
     /**
      * @return int
      */
-    public function getCallDirection(): int
+    public function getDirection(): int
     {
-        return $this->call_direction;
+        return $this->direction;
     }
 
     /**
-     * @param int $call_direction
+     * @param int $direction
      */
-    public function setCallDirection(int $call_direction): void
+    public function setDirection(int $direction): void
     {
-        $this->call_direction = $call_direction;
+        $this->direction = $direction;
     }
 
     /**
@@ -138,5 +143,21 @@ class ContactHistory
     public function setEndTime(?DateTime $end_time): void
     {
         $this->end_time = $end_time;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getTarget(): ?string
+    {
+        return $this->target;
+    }
+
+    /**
+     * @param string|null $target
+     */
+    public function setTarget(?string $target): void
+    {
+        $this->target = $target;
     }
 }
