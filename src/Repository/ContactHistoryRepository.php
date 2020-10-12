@@ -49,7 +49,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
             $this->lastQueryCount = 0;
         }
 
-        $qb = $qb->addOrderBy("ch.call_time", "DESC");
+        $qb = $qb->addOrderBy("ch.start_time", "DESC");
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
