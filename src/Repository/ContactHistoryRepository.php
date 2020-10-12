@@ -4,6 +4,8 @@ namespace App\Repository;
 
 use App\Entity\ContactHistory;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -14,27 +16,47 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class ContactHistoryRepository extends ServiceEntityRepository
 {
+    private int $lastQueryCount = 0;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, ContactHistory::class);
     }
 
-    // /**
-    //  * @return ContactHistory[] Returns an array of ContactHistory objects
-    //  */
-    /*
-    public function findByExampleField($value)
+    /**
+     * @param int $contact_id
+     * @param int $offset
+     * @param int $count
+     * @return int|mixed|string
+     */
+    public function findByContactId(int $contact_id, int $offset = 0, int $count = 100)
     {
-        return $this->createQueryBuilder('c')
-            ->andWhere('c.exampleField = :val')
-            ->setParameter('val', $value)
-            ->orderBy('c.id', 'ASC')
-            ->setMaxResults(10)
+        $qb = $this->createQueryBuilder("ch");
+        $qb = $qb->leftJoin("ch.contact", "contact")->addSelect("contact");
+
+        $qb->andWhere("ch.contact = :contact_id")
+            ->setParameter("contact_id", $contact_id);
+
+        try {
+            $this->lastQueryCount = $qb
+                ->select("count(ch)")
+                ->getQuery()
+                ->enableResultCache(3600)
+                ->getSingleScalarResult();
+        } catch (NoResultException $e) {
+            $this->lastQueryCount = 0;
+        } catch (NonUniqueResultException $e) {
+            $this->lastQueryCount = 0;
+        }
+
+        $qb = $qb->addOrderBy("ch.call_time", "DESC");
+        $qb = $qb->setFirstResult($offset);
+        $qb = $qb->setMaxResults($count);
+
+        return $qb->select("ch")
             ->getQuery()
-            ->getResult()
-        ;
+            ->getResult();
     }
-    */
 
     /*
     public function findOneBySomeField($value): ?ContactHistory
@@ -47,4 +69,11 @@ class ContactHistoryRepository extends ServiceEntityRepository
         ;
     }
     */
+    /**
+     * @return int
+     */
+    public function getLastQueryCount(): int
+    {
+        return $this->lastQueryCount;
+    }
 }

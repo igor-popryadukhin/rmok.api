@@ -3,6 +3,7 @@
 namespace App\DataFixtures;
 
 use App\Entity\ContactHistory;
+use DateTime;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
@@ -19,12 +20,19 @@ class ContactHistoryFixtures extends Fixture implements DependentFixtureInterfac
     public function load(ObjectManager $manager)
     {
         foreach (ContactFixtures::$contacts as $contact_item) {
-            for ($i = 0; $i < rand(3, 7); $i++) {
+            for ($i = 0; $i < rand(5, 30); $i++) {
                 $contactHistory = new ContactHistory();
                 // This is reference on contact
                 $contactHistory->setContact($this->getReference($contact_item["reference"]));
-                $contactHistory->setCallDuration(rand(10000, 100000));
-                $contactHistory->setCallDirection(rand(0, 3));
+
+                $dt = new DateTime();
+                $dt->modify(sprintf("- %d day", rand(0, 3)));
+                $dt->modify(sprintf("+ %d hour", rand(1, 5)));
+                $dt->modify(sprintf("+ %d minutes", rand(1, 60)));
+                $dt->modify(sprintf("+ %d second", rand(1, 60)));
+                $contactHistory->setCallTime($dt);
+                $contactHistory->setCallDuration(rand(1, 600));
+                $contactHistory->setCallDirection(rand(0, 4));
 
                 $manager->persist($contactHistory);
             }

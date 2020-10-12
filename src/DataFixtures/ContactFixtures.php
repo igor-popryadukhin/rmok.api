@@ -58,6 +58,21 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
                 [ "type" => "Основной", "value" => "+7 (925) 704 10-66" ]
             ]
         ],
+        [
+            "reference" => "contact_3",
+            "first_name" => "Александр",
+            "last_name" => "Янушковский",
+            "middle_name" => "",
+            "address" => "Воронеж улица Генерала Лизюкова",
+            "city" => "Воронеж",
+            "field_of_activity" => "IT",
+            "emails" => [
+                [ "type" => "Домашний", "value" => "alexander1@mail.com" ]
+            ],
+            "phone_numbers" => [
+                [ "type" => "Домашний", "value" => "+79614401882" ]
+            ]
+        ],
     ];
     private LibPhoneNumber $libPhoneNumber;
 

@@ -2,7 +2,16 @@
 
 namespace App\Controller;
 
+use App\Entity\Contact;
+use App\Entity\ContactPhone;
+use App\Entity\ContactType;
+use App\Exception\Http\NotFoundException;
+use App\Repository\ContactHistoryRepository;
 use App\Repository\ContactRepository;
+use App\Security\Voter\ContactVoter;
+use App\Service\LibPhoneNumber;
+use DateTime;
+use libphonenumber\PhoneNumberFormat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,10 +34,16 @@ class ContactController extends AbstractController
      * @param Request $request
      * @param ContactRepository $contactRepository
      * @param NormalizerInterface $normalizer
+     * @param LibPhoneNumber $libPhoneNumber
      * @return JsonResponse
      * @throws ExceptionInterface
      */
-    public function getContacts(Request $request, ContactRepository $contactRepository, NormalizerInterface $normalizer)
+    public function getContacts(
+        Request $request,
+        ContactRepository $contactRepository,
+        NormalizerInterface $normalizer,
+        LibPhoneNumber $libPhoneNumber
+    )
     {
         $contacts = $contactRepository->findAll();
 
@@ -42,13 +57,28 @@ class ContactController extends AbstractController
                 "phoneNumberDefault" => [
                     "id", "value", "type"
                 ],
-                "user" => [
+                "owner" => [
                     "id", "firstName", "lastName", "middleName"
                 ]
             ],
             AbstractNormalizer::CALLBACKS => [
                 "type" => function ($inner) {
                     return $inner->getId();
+                },
+
+                "phoneNumberDefault" => function ($inner) use ($libPhoneNumber) {
+                    if ($inner instanceof ContactPhone) {
+                        $phoneNumber = $libPhoneNumber->parsePhoneNumber($inner->getValue());
+                        $phone_number = $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL);
+
+                        if (!$this->isGranted(ContactVoter::READ, Contact::class)) {
+                            $inner->setValue(preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $phone_number));
+                        } else {
+                            $inner->setValue($phone_number);
+                        }
+                    }
+
+                    return $inner;
                 }
             ]
         ]);
@@ -62,17 +92,29 @@ class ContactController extends AbstractController
     /**
      * @Route(
      *     path="/{id}",
+     *     requirements={"id": "\d+"},
      *     methods={"GET"}
      * )
      * @param int $id
      * @param ContactRepository $contactRepository
      * @param NormalizerInterface $normalizer
+     * @param LibPhoneNumber $libPhoneNumber
      * @return JsonResponse
      * @throws ExceptionInterface
+     * @throws NotFoundException
      */
-    public function getById(int $id, ContactRepository $contactRepository, NormalizerInterface $normalizer)
+    public function getById(
+        int $id,
+        ContactRepository $contactRepository,
+        NormalizerInterface $normalizer,
+        LibPhoneNumber $libPhoneNumber
+    )
     {
         $contact = $contactRepository->find($id);
+
+        if (!$contact instanceof Contact) {
+            throw new NotFoundException("Contact not found", "contact_not_found");
+        }
 
         $contactsNormalized = $normalizer->normalize($contact, "json", [
             AbstractNormalizer::ATTRIBUTES => [
@@ -82,10 +124,80 @@ class ContactController extends AbstractController
                 "middleName",
                 "city",
                 "region",
-                "phoneNumbers" => [ "id", "value" ]
+                "phoneNumberDefault" => ["id", "value", "type"],
+                "phoneNumbers" => ["id", "value", "type"],
+                "emails" => ["id", "value", "type"],
+                "owner" => ["id", "firstName", "lastName", "middleName"]
+            ],
+
+            AbstractNormalizer::CALLBACKS => [
+                "type" => function ($inner) {
+                    if ($inner instanceof ContactType) {
+                        return $inner->getId();
+                    }
+                    return $inner;
+                },
+                "value" => function ($inner, $outer) use ($libPhoneNumber) {
+
+                    if ($outer instanceof ContactPhone) {
+                        $phoneNumber = $libPhoneNumber->parsePhoneNumber($inner);
+                        return $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::E164);
+                    }
+
+                    return $inner;
+                }
             ]
         ]);
 
         return $this->json($contactsNormalized);
+    }
+
+    /**
+     * @Route(
+     *     path="/{contact_id}/history",
+     *     requirements={"contact_id": "\d+"},
+     *     methods={"GET"}
+     * )
+     * @param int $contact_id
+     * @param Request $request
+     * @param ContactHistoryRepository $contactHistoryRepository
+     * @param NormalizerInterface $normalizer
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function getHistory(
+        int $contact_id,
+        Request $request,
+        ContactHistoryRepository $contactHistoryRepository,
+        NormalizerInterface $normalizer
+    )
+    {
+
+        $contactHistory = $contactHistoryRepository
+            ->findByContactId($contact_id, $request->get("offset", 0), $request->get("count", 100));
+        $contactHistoryCount = $contactHistoryRepository->getLastQueryCount();
+
+        $contactHistoryNormalized = $normalizer->normalize($contactHistory, "json", [
+            AbstractNormalizer::ATTRIBUTES => [
+                "id",
+                "callTime",
+                "callDuration",
+                "callDirection"
+            ],
+
+            AbstractNormalizer::CALLBACKS => [
+                "callTime" => function ($inner) {
+                    if ($inner instanceof DateTime) {
+                        return $inner->getTimestamp();
+                    }
+                    return $inner;
+                }
+            ]
+        ]);
+
+        return $this->json([
+            "count" => $contactHistoryCount,
+            "items" => $contactHistoryNormalized
+        ]);
     }
 }

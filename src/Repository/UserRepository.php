@@ -4,6 +4,8 @@ namespace App\Repository;
 
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -14,27 +16,54 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class UserRepository extends ServiceEntityRepository
 {
+    private int $lastQueryCount = 0;
+
+    /**
+     * UserRepository constructor.
+     * @param ManagerRegistry $registry
+     */
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, User::class);
     }
 
-    // /**
-    //  * @return User[] Returns an array of User objects
-    //  */
-    /*
-    public function findByExampleField($value)
+
+    /**
+     * @param string $q
+     * @param int $offset
+     * @param int $count
+     */
+    public function findUsers(string $q = '', int $offset = 0, int $count = 100)
     {
-        return $this->createQueryBuilder('o')
-            ->andWhere('o.exampleField = :val')
-            ->setParameter('val', $value)
-            ->orderBy('o.id', 'ASC')
-            ->setMaxResults(10)
+        $qb = $this->createQueryBuilder('u');
+
+        if (!empty($q)) {
+            $qb
+                ->orWhere("u.first_name like :first_name")->setParameter("first_name", "%$q%")
+                ->orWhere("u.last_name like :last_name")->setParameter("last_name", "%$q%")
+                ->orWhere("u.middle_name like :middle_name")->setParameter("middle_name", "%$q%")
+                ->orWhere("u.created_at like :created_at")->setParameter("created_at", "%$q%");
+        }
+
+        try {
+            $this->lastQueryCount = $qb
+                ->select("count(u)")
+                ->getQuery()
+                ->enableResultCache(3600)
+                ->getSingleScalarResult();
+        } catch (NoResultException $e) {
+            $this->lastQueryCount = 0;
+        } catch (NonUniqueResultException $e) {
+            $this->lastQueryCount = 0;
+        }
+
+        $qb = $qb->setFirstResult($offset);
+        $qb = $qb->setMaxResults($count);
+
+        return $qb->select("u")
             ->getQuery()
-            ->getResult()
-        ;
+            ->getResult();
     }
-    */
 
     /*
     public function findOneBySomeField($value): ?User
@@ -47,4 +76,11 @@ class UserRepository extends ServiceEntityRepository
         ;
     }
     */
+    /**
+     * @return int
+     */
+    public function getLastQueryCount(): int
+    {
+        return $this->lastQueryCount;
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\ContactHistoryRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
+use Ramsey\Uuid\Uuid;
 
 /**
  * @ORM\Entity(repositoryClass=ContactHistoryRepository::class)
@@ -14,13 +15,13 @@ class ContactHistory
 {
     /**
      * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="bigint")
+     * @ORM\Column(type="uuid")
      */
-    private int $id;
+    private $id;
 
     /**
      * @var Contact|null
+     * @ORM\Id
      * @ORM\ManyToOne(targetEntity="Contact", inversedBy="history", cascade={"persist"})
      */
     private ?Contact $contact;
@@ -55,12 +56,13 @@ class ContactHistory
     public function __construct()
     {
         $this->call_time = new DateTime();
+        $this->id = Uuid::uuid4();
     }
 
     /**
-     * @return int
+     * @return mixed
      */
-    public function getId(): int
+    public function getId()
     {
         return $this->id;
     }
