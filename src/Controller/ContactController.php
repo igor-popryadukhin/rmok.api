@@ -187,7 +187,14 @@ class ContactController extends AbstractController
             ],
 
             AbstractNormalizer::CALLBACKS => [
-                "callTime" => function ($inner) {
+                "startTime" => function ($inner) {
+                    if ($inner instanceof DateTime) {
+                        return $inner->getTimestamp();
+                    }
+                    return $inner;
+                },
+
+                "endTime" => function ($inner) {
                     if ($inner instanceof DateTime) {
                         return $inner->getTimestamp();
                     }
@@ -195,6 +202,20 @@ class ContactController extends AbstractController
                 }
             ]
         ]);
+
+        // Transformation
+        $contactHistoryNormalized = array_map(function ($inner) {
+
+            $start = new DateTime();
+            $end = new DateTime();
+
+            $start->setTimestamp($inner['start_time']);
+            $end->setTimestamp($inner['end_time']);
+
+            $inner['duration'] = $end->diff($start, true)->s;
+
+            return $inner;
+        }, $contactHistoryNormalized);
 
         return $this->json([
             "count" => $contactHistoryCount,
