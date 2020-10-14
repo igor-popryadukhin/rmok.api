@@ -7,6 +7,7 @@ use App\Entity\ContactEmail;
 use App\Entity\ContactHistory;
 use App\Entity\ContactPhone;
 use App\Entity\ContactType;
+use App\Entity\User;
 use App\Exception\Http\NotFoundException;
 use App\Repository\ContactHistoryRepository;
 use App\Repository\ContactRepository;
@@ -50,7 +51,15 @@ class ContactController extends AbstractController
         LibPhoneNumber $libPhoneNumber
     )
     {
-        $contacts = $contactRepository->findAll();
+        /** @var User $user */
+        $user = $this->getUser();
+
+        $contacts = $contactRepository->findByOwnerId(
+            $user->getId(),
+            $request->get("offset", 0),
+            $request->get("count", 100)
+        );
+        $contactsCount = $contactRepository->getLastQueryCount();
 
         $contactsNormalized = $normalizer->normalize($contacts, "json", [
             AbstractNormalizer::ATTRIBUTES => [
@@ -89,7 +98,7 @@ class ContactController extends AbstractController
         ]);
 
         return $this->json([
-            "count" => 0,
+            "count" => $contactsCount,
             "items" => $contactsNormalized
         ]);
     }
@@ -142,6 +151,7 @@ class ContactController extends AbstractController
         $contact->setLastName($request->get("last_name"));
         $contact->setMiddleName($request->get("middle_name", null));
         $contact->setNotes($request->get("notes", null));
+        $contact->setOwner($this->getUser());
 
         $manager->persist($contact);
 

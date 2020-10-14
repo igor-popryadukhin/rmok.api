@@ -4,6 +4,8 @@ namespace App\Repository;
 
 use App\Entity\Contact;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -14,27 +16,49 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class ContactRepository extends ServiceEntityRepository
 {
+    /** @var int  */
+    private int $lastQueryCount = -1;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Contact::class);
     }
 
-    // /**
-    //  * @return Contact[] Returns an array of Contact objects
-    //  */
-    /*
-    public function findByExampleField($value)
+
+    /**
+     * Search for contacts by owner ID
+     * @param int $owner_id
+     * @param int $offset
+     * @param int $count
+     * @return int|mixed|string
+     */
+    public function findByOwnerId(int $owner_id, int $offset = 0, int $count = 100)
     {
-        return $this->createQueryBuilder('c')
-            ->andWhere('c.exampleField = :val')
-            ->setParameter('val', $value)
-            ->orderBy('c.id', 'ASC')
-            ->setMaxResults(10)
+        $qb = $this->createQueryBuilder("c");
+
+        $qb = $qb->andWhere("c.owner = :owner_id")->setParameter("owner_id", $owner_id);
+        try {
+            $this->lastQueryCount = $qb
+                ->select("count(c)")
+                ->getQuery()
+                ->enableResultCache(3600)
+                ->getSingleScalarResult();
+        } catch (NoResultException $e) {
+            $this->lastQueryCount = 0;
+        } catch (NonUniqueResultException $e) {
+            $this->lastQueryCount = 0;
+        }
+
+        $qb = $qb->select("c");
+        $qb = $qb->addOrderBy("c.created_at", "DESC");
+        $qb = $qb->setFirstResult($offset);
+        $qb = $qb->setMaxResults($count);
+
+        return $qb
             ->getQuery()
-            ->getResult()
-        ;
+            ->getResult();
     }
-    */
+
 
     /*
     public function findOneBySomeField($value): ?Contact
@@ -47,4 +71,11 @@ class ContactRepository extends ServiceEntityRepository
         ;
     }
     */
+    /**
+     * @return int
+     */
+    public function getLastQueryCount(): int
+    {
+        return $this->lastQueryCount;
+    }
 }
