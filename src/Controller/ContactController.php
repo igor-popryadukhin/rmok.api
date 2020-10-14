@@ -3,12 +3,14 @@
 namespace App\Controller;
 
 use App\Entity\Contact;
+use App\Entity\ContactEmail;
 use App\Entity\ContactHistory;
 use App\Entity\ContactPhone;
 use App\Entity\ContactType;
 use App\Exception\Http\NotFoundException;
 use App\Repository\ContactHistoryRepository;
 use App\Repository\ContactRepository;
+use App\Repository\ContactTypeRepository;
 use App\Security\Voter\ContactVoter;
 use App\Service\LibPhoneNumber;
 use DateTime;
@@ -94,6 +96,100 @@ class ContactController extends AbstractController
 
     /**
      * @Route(
+     *     path="/labels",
+     *     methods={"GET"}
+     * )
+     * @param ContactTypeRepository $contactTypeRepository
+     * @param NormalizerInterface $normalizer
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function getLabels(
+        ContactTypeRepository $contactTypeRepository,
+        NormalizerInterface $normalizer
+    )
+    {
+        $labels = $contactTypeRepository->findAll();
+
+        $labelsNormalized = $normalizer->normalize($labels, "json", [
+            AbstractNormalizer::ATTRIBUTES => [
+                "id"
+            ]
+        ]);
+
+        return $this->json($labelsNormalized);
+    }
+
+    /**
+     * @Route(
+     *     methods={"POST"}
+     * )
+     * @param Request $request
+     * @param ContactTypeRepository $contactTypeRepository
+     * @param EntityManagerInterface $manager
+     * @param LibPhoneNumber $libPhoneNumber
+     * @return Response
+     */
+    public function postContacts(
+        Request $request,
+        ContactTypeRepository $contactTypeRepository,
+        EntityManagerInterface $manager,
+        LibPhoneNumber $libPhoneNumber
+    )
+    {
+        $contact = new Contact();
+        $contact->setFirstName($request->get("first_name"));
+        $contact->setLastName($request->get("last_name"));
+        $contact->setMiddleName($request->get("middle_name", null));
+        $contact->setNotes($request->get("notes", null));
+
+        $manager->persist($contact);
+
+        // Emails
+        $emails = $request->get("emails", []);
+        foreach ($emails as $item) {
+            $label = $contactTypeRepository->find($item["label"]);
+            if (!$label instanceof ContactType) {
+                $label = new ContactType($item["label"]);
+                $manager->persist($label);
+            }
+
+            $contactEmail = new ContactEmail();
+            $contactEmail->setValue($item["value"]);
+            $contactEmail->setType($label);
+            $contactEmail->setContact($contact);
+
+            $manager->persist($contactEmail);
+        }
+
+        // Phones
+        $phones = $request->get("phones", []);
+        foreach ($phones as $item) {
+
+            $label = null;
+            if (!empty($item["label"])) {
+                $label = $contactTypeRepository->find($item["label"]);
+                if (!$label instanceof ContactType) {
+                    $label = new ContactType($item["label"]);
+                    $manager->persist($label);
+                }
+            }
+
+            $number = $libPhoneNumber->parsePhoneNumber($item["value"]);
+
+            $contactPhone = new ContactPhone();
+            $contactPhone->setValue($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
+            $contactPhone->setType($label);
+            $contactPhone->setContact($contact);
+
+            $manager->persist($contactPhone);
+        }
+        $manager->flush();
+        return new Response("", Response::HTTP_CREATED);
+    }
+
+    /**
+     * @Route(
      *     path="/{id}",
      *     requirements={"id": "\d+"},
      *     methods={"GET"}
@@ -127,6 +223,7 @@ class ContactController extends AbstractController
                 "middleName",
                 "city",
                 "region",
+                "notes",
                 "phoneNumberDefault" => ["id", "value", "type"],
                 "phoneNumbers" => ["id", "value", "type"],
                 "emails" => ["id", "value", "type"],

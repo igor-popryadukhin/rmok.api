@@ -26,7 +26,7 @@ class ContactPhone
     /**
      * @var Contact|null
      * @ORM\Id
-     * @ORM\ManyToOne(targetEntity="Contact", inversedBy="phone_numbers")
+     * @ORM\ManyToOne(targetEntity="Contact", cascade={"persist"}, inversedBy="phone_numbers")
      * @ORM\JoinColumn(name="contact_id", onDelete="CASCADE")
      */
     private ?Contact $contact;

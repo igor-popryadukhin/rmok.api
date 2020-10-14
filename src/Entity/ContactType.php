@@ -2,10 +2,11 @@
 
 namespace App\Entity;
 
+use App\Repository\ContactTypeRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * @ORM\Entity
+ * @ORM\Entity(repositoryClass=ContactTypeRepository::class)
  * @ORM\Table(name="contacts_types")
  */
 class ContactType
@@ -30,5 +31,14 @@ class ContactType
     public function setId(?string $id): void
     {
         $this->id = $id;
+    }
+
+    /**
+     * ContactType constructor.
+     * @param string $label
+     */
+    public function __construct(string $label = "")
+    {
+        $this->id = $label;
     }
 }

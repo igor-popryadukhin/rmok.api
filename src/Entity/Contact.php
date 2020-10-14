@@ -77,9 +77,9 @@ class Contact
 
     /**
      * @var string|null
-     * @ORM\Column(type="string", nullable=true)
+     * @ORM\Column(type="text", nullable=true)
      */
-    private ?string $field_of_activity;
+    private ?string $notes;
 
     /**
      * @var ArrayCollection|PersistentCollection
@@ -256,17 +256,17 @@ class Contact
     /**
      * @return string|null
      */
-    public function getFieldOfActivity(): ?string
+    public function getNotes(): ?string
     {
-        return $this->field_of_activity;
+        return $this->notes;
     }
 
     /**
-     * @param string|null $field_of_activity
+     * @param string|null $notes
      */
-    public function setFieldOfActivity(?string $field_of_activity): void
+    public function setNotes(?string $notes): void
     {
-        $this->field_of_activity = $field_of_activity;
+        $this->notes = $notes;
     }
 
     /**

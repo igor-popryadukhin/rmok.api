@@ -97,7 +97,7 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             $contact->setMiddleName($item["middle_name"]);
             $contact->setAddress($item["address"]);
             $contact->setCity($item["city"]);
-            $contact->setFieldOfActivity($item["field_of_activity"]);
+            $contact->setNotes($item["field_of_activity"]);
 
             // Phones
             $phone_numbers = new ArrayCollection();

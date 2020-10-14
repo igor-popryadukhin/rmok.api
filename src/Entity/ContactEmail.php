@@ -19,14 +19,14 @@ class ContactEmail
     private ?string $value;
 
     /**
-     * @ORM\ManyToOne(targetEntity="ContactType", fetch="EAGER")
+     * @ORM\ManyToOne(targetEntity="ContactType", cascade={"persist"}, fetch="EAGER")
      */
     private $type;
 
     /**
      * @var Contact|null
      * @ORM\Id
-     * @ORM\ManyToOne(targetEntity="Contact", inversedBy="emails")
+     * @ORM\ManyToOne(targetEntity="Contact", cascade={"persist"}, inversedBy="emails")
      * @ORM\JoinColumn(name="contact_id", onDelete="CASCADE")
      */
     private ?Contact $contact;
