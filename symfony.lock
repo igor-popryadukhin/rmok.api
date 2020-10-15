@@ -183,6 +183,9 @@
     "symfony-bundles/json-request-bundle": {
         "version": "v3.1.1"
     },
+    "symfony/browser-kit": {
+        "version": "v5.1.7"
+    },
     "symfony/cache": {
         "version": "v5.1.6"
     },
@@ -204,6 +207,9 @@
             "bin/console"
         ]
     },
+    "symfony/css-selector": {
+        "version": "v5.1.7"
+    },
     "symfony/dependency-injection": {
         "version": "v5.1.6"
     },
@@ -212,6 +218,9 @@
     },
     "symfony/doctrine-bridge": {
         "version": "v5.1.6"
+    },
+    "symfony/dom-crawler": {
+        "version": "v5.1.7"
     },
     "symfony/dotenv": {
         "version": "v5.1.6"
@@ -383,6 +392,9 @@
     },
     "symfony/string": {
         "version": "v5.1.6"
+    },
+    "symfony/test-pack": {
+        "version": "v1.0.6"
     },
     "symfony/var-dumper": {
         "version": "v5.1.6"
