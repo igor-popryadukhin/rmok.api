@@ -98,6 +98,7 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             $contact->setAddress($item["address"]);
             $contact->setCity($item["city"]);
             $contact->setNotes($item["field_of_activity"]);
+            $contact->setOwner($this->getReference("user_1"));
 
             // Phones
             $phone_numbers = new ArrayCollection();
@@ -142,6 +143,7 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
     public function getDependencies()
     {
         return [
+            UserFixtures::class,
             ContactTypeFixtures::class,
             ProjectFixtures::class
         ];

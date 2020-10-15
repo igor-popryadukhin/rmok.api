@@ -25,7 +25,14 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
             "middle_name" => "Игоревич",
             "email" => "support@rmok.ru",
             "phone_number" => "+79256041055",
-            "attributes" => [UserVoter::CREATE, UserVoter::DELETE, ContactVoter::READ],
+            "attributes" => [
+                UserVoter::CREATE,
+                UserVoter::DELETE,
+                ContactVoter::CREATE,
+                ContactVoter::READ,
+                ContactVoter::UPDATE,
+                ContactVoter::DELETE,
+            ],
             "reference_group" => "group_administrators",
         ]
     ];

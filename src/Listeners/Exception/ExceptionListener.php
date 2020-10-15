@@ -8,6 +8,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Throwable;
@@ -76,6 +77,12 @@ class ExceptionListener implements EventSubscriberInterface
                 return;
             }
 
+            // HTTP NOT FOUND
+            if ($exception instanceof AccessDeniedHttpException) {
+                $this->handleHttpAccessDenied($event, $exception);
+                return;
+            }
+
             $this->handleException($event, $exception);
 
         } while (null !== $exception = $exception->getPrevious());
@@ -98,6 +105,7 @@ class ExceptionListener implements EventSubscriberInterface
         $jr = new JsonResponse(array_merge([
             "error_code" => "unknown_error",
             "error_message" => "Неизвестная ошибка",
+            "class" => get_class($exception),
         ],$for_dev), 520, $this->headers);
 
         $jr->send();
@@ -129,6 +137,15 @@ class ExceptionListener implements EventSubscriberInterface
             "error_code" => $exception->getErrorCode(),
             "error_message" => $exception->getErrorMessage(),
         ], $exception->getHttpStatusCode(), $this->headers);
+        return $jr->send();
+    }
+
+    private function handleHttpAccessDenied(ExceptionEvent $event, AccessDeniedHttpException $exception)
+    {
+        $jr = new JsonResponse([
+            "error_code" => "access_denied",
+            "error_message" => $exception->getMessage(),
+        ], $exception->getStatusCode(), $this->headers);
         return $jr->send();
     }
 }

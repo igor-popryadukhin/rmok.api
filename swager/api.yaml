@@ -38,8 +38,8 @@ paths:
                 password:
                   type: string
               example:   # Sample object
-                login: "user"
-                password: "demo"
+                login: "admin"
+                password: "Q1d0Ks27x7Gl"
       responses:
         '200':
           description: Ecgti
