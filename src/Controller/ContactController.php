@@ -8,6 +8,7 @@ use App\Entity\ContactHistory;
 use App\Entity\ContactPhone;
 use App\Entity\ContactType;
 use App\Entity\User;
+use App\Exception\Http\ConflictException;
 use App\Exception\Http\NotFoundException;
 use App\Repository\ContactHistoryRepository;
 use App\Repository\ContactRepository;
@@ -16,6 +17,7 @@ use App\Security\Voter\ContactVoter;
 use App\Service\LibPhoneNumber;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use libphonenumber\PhoneNumberFormat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -260,6 +262,43 @@ class ContactController extends AbstractController
         ]);
 
         return $this->json($contactsNormalized);
+    }
+
+    /**
+     * @Route(
+     *     path="/{id}",
+     *     requirements={"id": "\d+"},
+     *     methods={"DELETE"}
+     * )
+     * @param int $id
+     * @param ContactRepository $contactRepository
+     * @param EntityManagerInterface $manager
+     * @return Response
+     * @throws NotFoundException
+     * @throws ConflictException
+     */
+    public function delete(
+        int $id,
+        ContactRepository $contactRepository,
+        EntityManagerInterface $manager
+    )
+    {
+        $this->denyAccessUnlessGranted(ContactVoter::DELETE, Contact::class);
+
+        $contact = $contactRepository->find($id);
+
+        if (!$contact instanceof Contact) {
+            throw new NotFoundException("Contact not found", "contact_not_found");
+        }
+
+        try {
+            $manager->remove($contact);
+            $manager->flush();
+        } catch (Exception $exception) {
+            throw new ConflictException("Contact could not be deleted", "conflict");
+        }
+
+        return new Response("", Response::HTTP_NO_CONTENT);
     }
 
     /**
