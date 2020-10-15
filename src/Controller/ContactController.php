@@ -128,7 +128,9 @@ class ContactController extends AbstractController
             ]
         ]);
 
-        return $this->json($labelsNormalized);
+        return $this->json(array_map(function ($e) {
+            return $e['id'];
+        }, $labelsNormalized));
     }
 
     /**
