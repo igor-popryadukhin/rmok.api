@@ -19,11 +19,11 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * Class AuthorizationController
- * @package App\Controller\Security
+ * Class AccountController
+ * @package App\Controller
  * @Route("/account")
  */
-class AuthorizationController extends AbstractController
+class AccountController extends AbstractController
 {
     private EntityManagerInterface $em;
     private NormalizerInterface $normalizer;
