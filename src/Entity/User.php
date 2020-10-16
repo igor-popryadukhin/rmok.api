@@ -93,6 +93,11 @@ class User implements UserInterface
     private ?UserGroup $group = null;
 
     /**
+     * @ORM\OneToOne(targetEntity="UserATEConfig", mappedBy="user", fetch="EXTRA_LAZY")
+     */
+    private ?UserATEConfig $ate_config;
+
+    /**
      * User constructor.
      */
     public function __construct()
@@ -310,5 +315,21 @@ class User implements UserInterface
     public function eraseCredentials()
     {
         // TODO: Implement eraseCredentials() method.
+    }
+
+    /**
+     * @return UserATEConfig
+     */
+    public function getAteConfig(): ?UserATEConfig
+    {
+        return $this->ate_config;
+    }
+
+    /**
+     * @param UserATEConfig $ate_config
+     */
+    public function setAteConfig(UserATEConfig $ate_config): void
+    {
+        $this->ate_config = $ate_config;
     }
 }
