@@ -41,6 +41,7 @@ class ConfigurationsController extends AbstractController
             AbstractNormalizer::ATTRIBUTES => [
                 "displayName",
                 "server",
+                "port",
                 "login",
                 "password"
             ]
@@ -68,6 +69,7 @@ class ConfigurationsController extends AbstractController
         $ateConfig->setLogin($request->get("login"));
         $ateConfig->setPassword($request->get("password"));
         $ateConfig->setServer($request->get("server"));
+        $ateConfig->setPort($request->get("port"));
         $ateConfig->setDisplayName($request->get("display_name"));
 
         $manager->flush();

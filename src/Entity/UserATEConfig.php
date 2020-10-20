@@ -23,6 +23,12 @@ class UserATEConfig
     private ?string $server;
 
     /**
+     * @var int
+     * @ORM\Column(type="integer")
+     */
+    private int $port;
+
+    /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
@@ -118,5 +124,21 @@ class UserATEConfig
     public function setDisplayName(?string $display_name): void
     {
         $this->display_name = $display_name;
+    }
+
+    /**
+     * @return int
+     */
+    public function getPort(): int
+    {
+        return $this->port;
+    }
+
+    /**
+     * @param int $port
+     */
+    public function setPort(int $port): void
+    {
+        $this->port = $port;
     }
 }
