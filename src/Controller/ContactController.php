@@ -8,6 +8,7 @@ use App\Entity\ContactHistory;
 use App\Entity\ContactPhone;
 use App\Entity\ContactType;
 use App\Entity\User;
+use App\Exception\Http\BadRequestException;
 use App\Exception\Http\ConflictException;
 use App\Exception\Http\NotFoundException;
 use App\Repository\ContactHistoryRepository;
@@ -17,6 +18,7 @@ use App\Security\Voter\ContactVoter;
 use App\Service\LibPhoneNumber;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\NonUniqueResultException;
 use Exception;
 use libphonenumber\PhoneNumberFormat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -268,6 +270,78 @@ class ContactController extends AbstractController
 
     /**
      * @Route(
+     *     path="/{number}",
+     *     requirements={"number": "^(8|\+\d{1,3})(\d{10}|\s([0-9]{1,3})\s(\d{3}-\d{2}-\d{2})|(|\s+)\((\d+)\)(|\s)([0-9]{7}|\s(\d{3})\s(\d{4})))"},
+     *     methods={"GET"}
+     * )
+     * @param string $number
+     * @param ContactRepository $contactRepository
+     * @param NormalizerInterface $normalizer
+     * @param LibPhoneNumber $libPhoneNumber
+     * @return JsonResponse
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws NotFoundException
+     * @throws NonUniqueResultException
+     */
+    public function getByPhoneNumber(
+        string $number,
+        ContactRepository $contactRepository,
+        NormalizerInterface $normalizer,
+        LibPhoneNumber $libPhoneNumber
+    )
+    {
+        if (!$libPhoneNumber->validate($number)) {
+            throw new BadRequestException('The phone number is incorrect', 'invalid_phone_number');
+        }
+        $phoneNumber = $libPhoneNumber->parsePhoneNumber($number);
+        $phoneUtils = $libPhoneNumber->getPhoneUtil();
+
+        $contact = $contactRepository->findByPhoneNumber($phoneUtils->format($phoneNumber, PhoneNumberFormat::E164));
+
+        if (!$contact instanceof Contact) {
+            throw new NotFoundException("Contact not found", "contact_not_found");
+        }
+
+        $contactsNormalized = $normalizer->normalize($contact, "json", [
+            AbstractNormalizer::ATTRIBUTES => [
+                "id",
+                "firstName",
+                "lastName",
+                "middleName",
+                "city",
+                "region",
+                "notes",
+                "phoneNumberDefault" => ["id", "value", "type"],
+                "phoneNumbers" => ["id", "value", "type"],
+                "emails" => ["id", "value", "type"],
+                "owner" => ["id", "firstName", "lastName", "middleName"]
+            ],
+
+            AbstractNormalizer::CALLBACKS => [
+                "type" => function ($inner) {
+                    if ($inner instanceof ContactType) {
+                        return $inner->getId();
+                    }
+                    return $inner;
+                },
+                "value" => function ($inner, $outer) use ($libPhoneNumber) {
+
+                    if ($outer instanceof ContactPhone) {
+                        $phoneNumber = $libPhoneNumber->parsePhoneNumber($inner);
+                        return $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::E164);
+                    }
+
+                    return $inner;
+                }
+            ]
+        ]);
+
+        return $this->json($contactsNormalized);
+    }
+
+    /**
+     * @Route(
      *     path="/{id}",
      *     requirements={"id": "\d+"},
      *     methods={"DELETE"}
@@ -394,6 +468,7 @@ class ContactController extends AbstractController
         EntityManagerInterface $manager
     )
     {
+        $user = $this->getUser();
         $contact = $contactRepository->find($contact_id);
 
         if (!$contact instanceof Contact) {
@@ -416,6 +491,7 @@ class ContactController extends AbstractController
         $contactHistory->setEndTime($endTime);
         $contactHistory->setDirection($request->get("direction", -1));
         $contactHistory->setTarget($request->get("target"));
+        $contactHistory->setUser($user);
 
         $manager->persist($contactHistory);
         $manager->flush();

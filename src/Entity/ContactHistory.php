@@ -51,9 +51,16 @@ class ContactHistory
     private int $direction;
 
     /**
+     * Номер телефона +79250000000
      * @ORM\Column(type="string", nullable=true)
      */
     private ?string $target;
+
+    /**
+     * @var User|null
+     * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
+     */
+    private ?User $user;
 
     /**
      * ContactHistory constructor.
@@ -159,5 +166,21 @@ class ContactHistory
     public function setTarget(?string $target): void
     {
         $this->target = $target;
+    }
+
+    /**
+     * @return User|null
+     */
+    public function getUser(): ?User
+    {
+        return $this->user;
+    }
+
+    /**
+     * @param User|null $user
+     */
+    public function setUser(?User $user): void
+    {
+        $this->user = $user;
     }
 }

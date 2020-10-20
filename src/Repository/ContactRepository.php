@@ -59,6 +59,24 @@ class ContactRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * @param string $phoneNumber
+     * @return int|mixed|string
+     * @throws NonUniqueResultException
+     */
+    public function findByPhoneNumber(string $phoneNumber)
+    {
+        $qb = $this->createQueryBuilder("c");
+
+        $qb = $qb->leftJoin("c.phone_numbers", "phone_numbers");
+        $qb = $qb->andWhere("phone_numbers.value = :phone_number")
+            ->setParameter("phone_number", $phoneNumber);
+
+        return $qb
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
 
     /*
     public function findOneBySomeField($value): ?Contact

@@ -58,6 +58,35 @@ class ContactHistoryRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    public function findByUserId(int $user_id, int $offset = 0, int $count = 100)
+    {
+        $qb = $this->createQueryBuilder("ch");
+        $qb = $qb->leftJoin("ch.contact", "contact")->addSelect("contact");
+
+        $qb->andWhere("ch.user = :user_id")
+            ->setParameter("user_id", $user_id);
+
+        try {
+            $this->lastQueryCount = $qb
+                ->select("count(ch)")
+                ->getQuery()
+                ->enableResultCache(3600)
+                ->getSingleScalarResult();
+        } catch (NoResultException $e) {
+            $this->lastQueryCount = 0;
+        } catch (NonUniqueResultException $e) {
+            $this->lastQueryCount = 0;
+        }
+
+        $qb = $qb->addOrderBy("ch.start_time", "DESC");
+        $qb = $qb->setFirstResult($offset);
+        $qb = $qb->setMaxResults($count);
+
+        return $qb->select("ch")
+            ->getQuery()
+            ->getResult();
+    }
+
     /*
     public function findOneBySomeField($value): ?ContactHistory
     {
