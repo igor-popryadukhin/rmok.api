@@ -4,6 +4,8 @@ networks:
   api:
 
 volumes:
+  # Внимание! Это сделано для того что бы докер не тупил.
+  # Мы не планируем пробрасывать папки vendor и var на хост.
   symfony_vendor:
   symfony_var:
 
@@ -18,8 +20,8 @@ services:
       dockerfile: ./docker/php/dev/Dockerfile
     volumes:
       - .:/www
-      - symfony_vendor:/www/vendor
-      - symfony_var:/www/var
+      - symfony_vendor:/www/vendor # Внимание! Это сделано для того что бы докер не тупил.
+      - symfony_var:/www/var # Внимание! Это сделано для того что бы докер не тупил.
       - ./media:/www/media
       - ./docker/php/dev/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
     depends_on:
