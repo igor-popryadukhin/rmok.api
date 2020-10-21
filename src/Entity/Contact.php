@@ -28,12 +28,6 @@ class Contact
     private $phone_numbers;
 
     /**
-     * @ORM\OneToOne(targetEntity="ContactPhone", fetch="EAGER")
-     * @ORM\JoinColumn(referencedColumnName="value", onDelete="SET NULL")
-     */
-    private ?ContactPhone $phone_number_default;
-
-    /**
      * @var ArrayCollection|PersistentCollection
      * @ORM\OneToMany(targetEntity="ContactEmail", mappedBy="contact", cascade={"ALL"}, fetch="EAGER")
      */
@@ -275,22 +269,6 @@ class Contact
     public function getHistory()
     {
         return $this->history;
-    }
-
-    /**
-     * @return ContactPhone|null
-     */
-    public function getPhoneNumberDefault(): ?ContactPhone
-    {
-        return $this->phone_number_default;
-    }
-
-    /**
-     * @param ContactPhone|null $phone_number_default
-     */
-    public function setPhoneNumberDefault(?ContactPhone $phone_number_default): void
-    {
-        $this->phone_number_default = $phone_number_default;
     }
 
     /**

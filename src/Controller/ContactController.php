@@ -72,9 +72,6 @@ class ContactController extends AbstractController
                 "lastName",
                 "middleName",
                 "city",
-                "phoneNumberDefault" => [
-                    "id", "value", "type"
-                ],
                 "owner" => [
                     "id", "firstName", "lastName", "middleName"
                 ]
@@ -82,21 +79,6 @@ class ContactController extends AbstractController
             AbstractNormalizer::CALLBACKS => [
                 "type" => function ($inner) {
                     return $inner->getId();
-                },
-
-                "phoneNumberDefault" => function ($inner) use ($libPhoneNumber) {
-                    if ($inner instanceof ContactPhone) {
-                        $phoneNumber = $libPhoneNumber->parsePhoneNumber($inner->getValue());
-                        $phone_number = $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL);
-
-                        if (!$this->isGranted(ContactVoter::READ, Contact::class)) {
-                            $inner->setValue(preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $phone_number));
-                        } else {
-                            $inner->setValue($phone_number);
-                        }
-                    }
-
-                    return $inner;
                 }
             ]
         ]);
