@@ -98,6 +98,11 @@ class User implements UserInterface
     private ?UserATEConfig $ate_config;
 
     /**
+     * @ORM\ManyToOne(targetEntity="UserRole", fetch="EXTRA_LAZY")
+     */
+    private $role;
+
+    /**
      * User constructor.
      */
     public function __construct()
@@ -331,5 +336,21 @@ class User implements UserInterface
     public function setAteConfig(UserATEConfig $ate_config): void
     {
         $this->ate_config = $ate_config;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getRole(): ?UserRole
+    {
+        return $this->role;
+    }
+
+    /**
+     * @param mixed $role
+     */
+    public function setRole($role): void
+    {
+        $this->role = $role;
     }
 }

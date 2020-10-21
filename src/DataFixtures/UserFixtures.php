@@ -3,6 +3,7 @@
 namespace App\DataFixtures;
 
 use App\Entity\User;
+use App\Entity\UserATEConfig;
 use App\Security\Voter\ContactVoter;
 use App\Security\Voter\UserVoter;
 use Doctrine\Bundle\FixturesBundle\Fixture;
@@ -23,7 +24,7 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
             "first_name" => "Игорь",
             "last_name" => "Попрядухин",
             "middle_name" => "Игоревич",
-            "email" => "support@rmok.ru",
+            "email" => "admin@rmok.ru",
             "phone_number" => "+79256041055",
             "attributes" => [
                 UserVoter::CREATE,
@@ -33,7 +34,35 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
                 ContactVoter::UPDATE,
                 ContactVoter::DELETE,
             ],
+            "ate_config" => [
+                "server" => "callcenter1-carl.strukov.dev",
+                "port" => 8089,
+                "display_name" => "Admin",
+                "login" => "1002",
+                "password" => "4e22df493698986b6bd2fa10c466562d"
+            ],
             "reference_group" => "group_administrators",
+            "reference_role" => "role_1",
+        ],
+        [
+            "reference" => "user_2",
+            "login" => "operator",
+            "password" => "Q1d0Ks27x7Gl",
+            "first_name" => "Юлия",
+            "last_name" => "Попрядухина",
+            "middle_name" => "Вячеславовна",
+            "email" => "operator@rmok.ru",
+            "phone_number" => "+79772965793",
+            "attributes" => [],
+            "ate_config" => [
+                "server" => "callcenter1-carl.strukov.dev",
+                "port" => 8089,
+                "display_name" => "Operator",
+                "login" => "1001",
+                "password" => "4e22df493698986b6bd2fa10c466562d"
+            ],
+            "reference_group" => "group_administrators",
+            "reference_role" => "role_4",
         ]
     ];
 
@@ -55,6 +84,19 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
             $user->setAttributes($user_item["attributes"]);
 
             $user->setGroup($this->getReference($user_item["reference_group"]));
+            $user->setRole($this->getReference($user_item["reference_role"]));
+
+            $ateConfig = new UserATEConfig();
+            $ateConfig->setLogin($user_item["ate_config"]["login"]);
+            $ateConfig->setPassword($user_item["ate_config"]["password"]);
+            $ateConfig->setServer($user_item["ate_config"]["server"]);
+            $ateConfig->setPort($user_item["ate_config"]["port"]);
+            $ateConfig->setDisplayName($user_item["ate_config"]["display_name"]);
+            $ateConfig->setUser($user);
+            $manager->persist($ateConfig);
+
+            $user->setAteConfig($ateConfig);
+
             $this->setReference($user_item["reference"], $user);
 
             $manager->persist($user);
@@ -68,7 +110,8 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
     public function getDependencies()
     {
         return [
-            UserGroupFixtures::class
+            UserGroupFixtures::class,
+            RoleFixtures::class
         ];
     }
 }

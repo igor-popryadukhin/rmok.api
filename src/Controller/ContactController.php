@@ -55,6 +55,7 @@ class ContactController extends AbstractController
         LibPhoneNumber $libPhoneNumber
     )
     {
+        $this->denyAccessUnlessGranted(ContactVoter::READ, Contact::class);
         /** @var User $user */
         $user = $this->getUser();
 
@@ -134,6 +135,7 @@ class ContactController extends AbstractController
         LibPhoneNumber $libPhoneNumber
     )
     {
+        $this->denyAccessUnlessGranted(ContactVoter::CREATE, Contact::class);
         $contact = new Contact();
         $contact->setFirstName($request->get("first_name"));
         $contact->setLastName($request->get("last_name"));
@@ -239,7 +241,12 @@ class ContactController extends AbstractController
 
                     if ($outer instanceof ContactPhone) {
                         $phoneNumber = $libPhoneNumber->parsePhoneNumber($inner);
-                        return $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::E164);
+
+                        if (!$this->isGranted(ContactVoter::READ, Contact::class)) {
+                            return $inner->setValue(preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $phone_number));
+                        } else {
+                            return  $inner;
+                        }
                     }
 
                     return $inner;
