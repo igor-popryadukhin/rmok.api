@@ -111,7 +111,7 @@ class Authenticator implements AuthenticatorInterface
     {
         try {
             $payload = $this->jwt->extractPayload($credentials["token"]);
-            return $userProvider->loadUserByUsername($payload["login"]);
+            return $userProvider->loadUserById($payload["user_id"]);
         } catch (Exception $e) {
             throw new UnauthorizedException('Invalid access token', 'invalid_access_token');
         }

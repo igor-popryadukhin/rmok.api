@@ -37,6 +37,15 @@ class UserProvider implements UserProviderInterface
     }
 
     /**
+     * @param int $id
+     * @return mixed
+     */
+    public function loadUserById(int $id)
+    {
+        return $this->entityManager->getRepository(User::class)->find($id);
+    }
+
+    /**
      * @inheritDoc
      */
     public function refreshUser(UserInterface $user)
