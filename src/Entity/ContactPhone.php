@@ -14,7 +14,7 @@ class ContactPhone
     /**
      * @var string|null
      * @ORM\Id
-     * @ORM\Column(type="string", length=50)
+     * @ORM\Column(name="value", type="string", length=50)
      */
     private ?string $value;
 

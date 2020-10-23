@@ -5,11 +5,16 @@ namespace App\Entity;
 use App\Repository\UserRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * @ORM\Entity(repositoryClass=UserRepository::class)
  * @ORM\Table(name="users")
+ * @UniqueEntity(fields={"login"},errorPath="login",message="The user with the specified login is already registered.")
+ * @UniqueEntity(fields={"email"}, errorPath="email", message="The user with the specified email is already registered.")
+ * @UniqueEntity(fields={"phone"}, errorPath="phone", message="The user with the specified number is already registered.")
  */
 class User implements UserInterface
 {
@@ -22,6 +27,7 @@ class User implements UserInterface
 
     /**
      * @var string|null
+     * @Assert\NotBlank
      * @ORM\Column(type="string", unique=true)
      */
     private ?string $login;
@@ -42,7 +48,7 @@ class User implements UserInterface
      * @var string|null
      * @ORM\Column(type="string", length=50, unique=true)
      */
-    private ?string $phone_number;
+    private ?string $phone;
 
     /**
      * @var string|null
@@ -96,6 +102,11 @@ class User implements UserInterface
      * @ORM\OneToOne(targetEntity="UserATEConfig", mappedBy="user", fetch="EXTRA_LAZY")
      */
     private ?UserATEConfig $ate_config;
+
+    /**
+     * @ORM\ManyToOne(targetEntity="UserRole", fetch="EXTRA_LAZY")
+     */
+    private $role;
 
     /**
      * User constructor.
@@ -180,17 +191,17 @@ class User implements UserInterface
     /**
      * @return string|null
      */
-    public function getPhoneNumber(): ?string
+    public function getPhone(): ?string
     {
-        return $this->phone_number;
+        return $this->phone;
     }
 
     /**
-     * @param string|null $phone_number
+     * @param string|null $phone
      */
-    public function setPhoneNumber(?string $phone_number): void
+    public function setPhone(?string $phone): void
     {
-        $this->phone_number = $phone_number;
+        $this->phone = $phone;
     }
 
     /**
@@ -331,5 +342,21 @@ class User implements UserInterface
     public function setAteConfig(UserATEConfig $ate_config): void
     {
         $this->ate_config = $ate_config;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getRole(): ?UserRole
+    {
+        return $this->role;
+    }
+
+    /**
+     * @param mixed $role
+     */
+    public function setRole($role): void
+    {
+        $this->role = $role;
     }
 }

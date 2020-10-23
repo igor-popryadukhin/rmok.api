@@ -30,10 +30,12 @@ class UserRepository extends ServiceEntityRepository
 
     /**
      * @param string $q
+     * @param int $role_id
      * @param int $offset
      * @param int $count
+     * @return int|mixed|string
      */
-    public function findUsers(string $q = '', int $offset = 0, int $count = 100)
+    public function findUsers(string $q = '', $role_id = 0, int $offset = 0, int $count = 100)
     {
         $qb = $this->createQueryBuilder('u');
 
@@ -43,6 +45,13 @@ class UserRepository extends ServiceEntityRepository
                 ->orWhere("u.last_name like :last_name")->setParameter("last_name", "%$q%")
                 ->orWhere("u.middle_name like :middle_name")->setParameter("middle_name", "%$q%")
                 ->orWhere("u.created_at like :created_at")->setParameter("created_at", "%$q%");
+        }
+
+        if ($role_id > 0) {
+            $qb
+                ->leftJoin("u.role", "role")->addSelect("role")
+                ->andWhere("role.id = :role_id")
+                ->setParameter("role_id", $role_id);
         }
 
         try {

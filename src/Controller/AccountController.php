@@ -5,9 +5,13 @@ namespace App\Controller;
 
 
 use App\Entity\User;
+use App\Entity\UserRole;
+use App\Exception\Http\NotFoundException;
 use App\Exception\Http\UnauthorizedException;
 use App\Repository\UserRepository;
+use App\Repository\UserRoleRepository;
 use App\Service\JWT;
+use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Jose\Component\Core\AlgorithmManager;
 use Jose\Component\Signature\Algorithm\HS256;
@@ -15,7 +19,10 @@ use Jose\Component\Signature\Algorithm\HS512;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Serializer\Exception\ExceptionInterface;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
@@ -124,6 +131,104 @@ class AccountController extends AbstractController
             "expires_in" => $JWT->getJwtExp(),
             "token_type" => "Bearer",
             "refresh_token" => $refresh_token
+        ]);
+    }
+
+    /**
+     * @Route(
+     *     path="/profile",
+     *     methods={"GET"}
+     * )
+     * @param UserRepository $userRepository
+     * @param NormalizerInterface $normalizer
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function getProfile(UserRepository $userRepository, NormalizerInterface $normalizer)
+    {
+        /** @var User $user */
+        $user = $this->getUser();
+
+        $userNormalized = $normalizer->normalize($user, "json", [
+            AbstractNormalizer::ATTRIBUTES => [
+                "id",
+                "login",
+                "firstName",
+                "lastName",
+                "middleName",
+                "userpic",
+                "email",
+                "role" => [
+                    "id",
+                    "name",
+                    "attributes",
+                ],
+                "createdAt"
+            ],
+            AbstractNormalizer::CALLBACKS => [
+                "createdAt" => function ($inner) {
+                    if ($inner instanceof DateTime) {
+                        return $inner->getTimestamp();
+                    }
+                    return $inner;
+                }
+            ],
+            AbstractNormalizer::IGNORED_ATTRIBUTES => [
+                "password"
+            ]
+        ]);
+        return $this->json($userNormalized);
+    }
+
+
+    /**
+     * @Route(
+     *     path="/roles",
+     *     methods={"GET"}
+     * )
+     * @param UserRoleRepository $userRoleRepository
+     * @param NormalizerInterface $normalizer
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function getRoles(UserRoleRepository $userRoleRepository, NormalizerInterface $normalizer)
+    {
+        /** @var User $user */
+        $roles = $userRoleRepository->findAll();
+
+        $usersNormalized = $normalizer->normalize($roles, "json", [
+            AbstractNormalizer::ATTRIBUTES => [
+                "id",
+                "name",
+                "attributes"
+            ]
+        ]);
+        return $this->json($usersNormalized);
+    }
+
+    /**
+     * @Route(
+     *     path="/roles/is/{role_id}",
+     *     requirements={"role_id": "^\w+"},
+     *     methods={"GET"}
+     * )
+     * @param string $role_id
+     * @return Response
+     * @throws NotFoundException
+     */
+    public function isRole(string $role_id)
+    {
+        /** @var User $user */
+        $user = $this->getUser();
+
+        $role = $user->getRole();
+
+        if (!$role instanceof UserRole) {
+            throw new NotFoundException('Role is not found.', 'role_not_found');
+        }
+
+        return $this->json([
+            "result" => $role_id === $role->getId()
         ]);
     }
 

@@ -6,6 +6,7 @@ namespace App\Security\Voter;
 
 use App\Entity\Contact;
 use App\Entity\User;
+use App\Entity\UserRole;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
@@ -53,7 +54,15 @@ class ContactVoter extends Voter implements VoterInterface
             return false;
         }
 
-        return in_array($attribute, $user->getAttributes());
+        $role = $user->getRole();
+
+        if (!$role instanceof UserRole) {
+            return false;
+        }
+
+        $attributes = array_unique(array_merge($user->getAttributes(), $role->getAttributes()), SORT_REGULAR);
+
+        return in_array($attribute, $attributes);
     }
 
     /**

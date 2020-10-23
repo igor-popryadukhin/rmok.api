@@ -3,16 +3,24 @@
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Entity\UserATEConfig;
+use App\Entity\UserGroup;
+use App\Entity\UserRole;
+use App\Exception\Http\BadRequestException;
+use App\Repository\UserGroupRepository;
 use App\Repository\UserRepository;
-use App\Security\Voter\UserVoter;
+use App\Repository\UserRoleRepository;
 use DateTime;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * Class UserController
@@ -31,9 +39,9 @@ class UserController extends AbstractController
      */
     public function getUsers(Request $request, UserRepository $userRepository, NormalizerInterface $normalizer)
     {
-        $this->denyAccessUnlessGranted(UserVoter::CREATE, User::class);
         $users = $userRepository->findUsers(
             $request->get("q", ""),
+            $request->get("role_id", 0),
             $request->get("offset", 0),
             $request->get("count", 100)
         );
@@ -42,9 +50,15 @@ class UserController extends AbstractController
             AbstractNormalizer::ATTRIBUTES => [
                 "id",
                 "login",
+                "email",
                 "firstName",
                 "lastName",
                 "middleName",
+                "role" => [
+                  "id",
+                  "name",
+                  "attributes",
+                ],
                 "userpic",
                 "createdAt"
             ],
@@ -61,5 +75,80 @@ class UserController extends AbstractController
             "count" => $usersCount,
             "items" => $usersNormalized
         ]);
+    }
+
+
+    /**
+     * @Route(methods={"POST"})
+     * @param Request $request
+     * @param UserRoleRepository $userRoleRepository
+     * @param UserGroupRepository $userGroupRepository
+     * @param EntityManagerInterface $manager
+     * @param ValidatorInterface $validator
+     * @return Response
+     * @throws BadRequestException
+     */
+    public function post(
+        Request $request,
+        UserRoleRepository $userRoleRepository,
+        UserGroupRepository $userGroupRepository,
+        EntityManagerInterface $manager,
+        ValidatorInterface $validator
+    )
+    {
+        $user = new User();
+        $user->setLogin($request->get("login"));
+        $user->setPassword($request->get("password"));
+        $user->setFirstName($request->get("first_name"));
+        $user->setLastName($request->get("last_name"));
+        $user->setMiddleName($request->get("middle_name", null));
+        $user->setEmail($request->get("email", null));
+        $user->setPhone($request->get("phone", null));
+
+        // Role
+        $role = $userRoleRepository->find($request->get("role", "operator") ?? "operator");
+        if (!$role instanceof UserRole) {
+            throw new BadRequestException("Parameter role is not valid");
+        }
+        $user->setRole($role);
+
+        // Group
+        $group = $userGroupRepository->find($request->get("group_id", 0) ?? 0);
+        if (!$group instanceof UserGroup) {
+            throw new BadRequestException("Parameter group_id is not valid");
+        }
+        $user->setGroup($group);
+
+        // ATE Config
+        if ($request->request->has("ate_config")) {
+            $config = $request->get("ate_config");
+            $ATEConfig = new UserATEConfig();
+            $ATEConfig->setDisplayName($config["display_name"]);
+            $ATEConfig->setLogin($config["login"]);
+            $ATEConfig->setPassword($config["password"]);
+            $ATEConfig->setServer($config["server"]);
+            $ATEConfig->setPort($config["port"]);
+            $ATEConfig->setUser($user);
+            $user->setAteConfig($ATEConfig);
+        }
+
+        $errors = $validator->validate($user);
+
+        if (count($errors) > 0) {
+            /*
+             * Uses a __toString method on the $errors variable which is a
+             * ConstraintViolationList object. This gives us a nice string
+             * for debugging.
+             */
+            $errorsString = (string) $errors;
+
+            throw new BadRequestException($errorsString);
+        }
+
+
+        $manager->persist($user);
+        $manager->flush();
+
+        return new Response("", Response::HTTP_CREATED);
     }
 }
