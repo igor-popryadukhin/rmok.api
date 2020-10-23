@@ -7,6 +7,7 @@ use App\Entity\UserATEConfig;
 use App\Entity\UserGroup;
 use App\Entity\UserRole;
 use App\Exception\Http\BadRequestException;
+use App\Exception\Http\NotFoundException;
 use App\Repository\UserGroupRepository;
 use App\Repository\UserRepository;
 use App\Repository\UserRoleRepository;
@@ -151,4 +152,64 @@ class UserController extends AbstractController
 
         return new Response("", Response::HTTP_CREATED);
     }
+
+
+    /**
+     * @Route(
+     *     path="/{id}",
+     *     requirements={"id": "\d+"},
+     *     methods={"GET"}
+     *     )
+     * @param int $id
+     * @param UserRepository $userRepository
+     * @param NormalizerInterface $normalizer
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     * @throws NotFoundException
+     */
+    public function getById(
+        int $id,
+        UserRepository $userRepository,
+        NormalizerInterface $normalizer
+    )
+    {
+        $user = $userRepository->find($id);
+
+        if (!$user instanceof User) {
+            throw new NotFoundException("User not found.", "user_not_found");
+        }
+
+        $userNormalized = $normalizer->normalize($user, "json", [
+            AbstractNormalizer::ATTRIBUTES => [
+                "id",
+                "login",
+                "email",
+                "phone",
+                "firstName",
+                "lastName",
+                "middleName",
+                "role" => [
+                    "id",
+                    "name",
+                    "attributes",
+                ],
+                "group" => [
+                    "id",
+                    "name"
+                ],
+                "userpic",
+                "createdAt"
+            ],
+            AbstractNormalizer::CALLBACKS => [
+                "createdAt" => function ($inner) {
+                    if ($inner instanceof DateTime) {
+                        return $inner->getTimestamp();
+                    }
+                    return $inner;
+                }
+            ]
+        ]);
+        return $this->json($userNormalized);
+    }
+
 }
