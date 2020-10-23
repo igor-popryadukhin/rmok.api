@@ -13,10 +13,9 @@ class UserRole
 {
     /**
      * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="integer")
+     * @ORM\Column(type="string", length=20)
      */
-    private ?int $id;
+    private string $id;
 
     /**
      * @var string|null
@@ -30,7 +29,7 @@ class UserRole
      */
     private ?array $attributes = [];
 
-    public function getId(): ?int
+    public function getId(): ?string
     {
         return $this->id;
     }
@@ -65,6 +64,14 @@ class UserRole
     public function setAttributes(?array $attributes): void
     {
         $this->attributes = $attributes;
+    }
+
+    /**
+     * @param string $id
+     */
+    public function setId(string $id): void
+    {
+        $this->id = $id;
     }
 
 }

@@ -2,10 +2,13 @@
 
 namespace App\Entity;
 
+use App\Repository\OrganizationTagRepository;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
+use Doctrine\ORM\PersistentCollection;
 
 /**
- * @ORM\Entity
+ * @ORM\Entity(repositoryClass=OrganizationTagRepository::class)
  * @ORM\Table(name="organizations_tags")
  */
 class OrganizationTag
@@ -18,14 +21,15 @@ class OrganizationTag
     private int $id;
 
     /**
-     * @ORM\ManyToOne(targetEntity="Organization", inversedBy="tags")
-     */
-    private ?Organization $organization;
-
-    /**
      * @ORM\Column(type="string", length=255)
      */
     private ?string $name;
+
+    /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\ManyToMany (targetEntity="Organization", mappedBy="tags")
+     */
+    private $organizations;
 
     /**
      * @return int

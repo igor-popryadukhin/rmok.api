@@ -17,6 +17,7 @@ class RoleFixtures extends Fixture
     static public array $roles = [
         [
             "reference" => "role_1",
+            "id" => "admin",
             "name" => "Администратор",
             "attributes" => [
                 UserVoter::CREATE,
@@ -30,12 +31,14 @@ class RoleFixtures extends Fixture
         ],
         [
             "reference" => "role_2",
+            "id" => "leader_group",
             "name" => "Руководитель группы",
             "attributes" => [
             ]
         ],
         [
             "reference" => "role_3",
+            "id" => "leader_cc",
             "name" => "Руководитель кц",
             "attributes" => [
                 UserVoter::CREATE,
@@ -46,6 +49,7 @@ class RoleFixtures extends Fixture
         ],
         [
             "reference" => "role_4",
+            "id" => "operator",
             "name" => "Оператор",
             "attributes" => [
                 ContactVoter::READ
@@ -60,6 +64,7 @@ class RoleFixtures extends Fixture
     {
         foreach (self::$roles as $role_item) {
             $role = new UserRole();
+            $role->setId($role_item['id']);
             $role->setName($role_item['name']);
             $role->setAttributes($role_item['attributes']);
 

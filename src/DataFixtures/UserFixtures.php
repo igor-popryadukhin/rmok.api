@@ -80,7 +80,7 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
             $user->setLastName($user_item["last_name"]);
             $user->setMiddleName($user_item["middle_name"]);
             $user->setEmail($user_item["email"]);
-            $user->setPhoneNumber($user_item["phone_number"]);
+            $user->setPhone($user_item["phone_number"]);
             $user->setAttributes($user_item["attributes"]);
 
             $user->setGroup($this->getReference($user_item["reference_group"]));

@@ -50,9 +50,32 @@ class Organization
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="OrganizationTag", mappedBy="organization")
+     * @ORM\ManyToMany(targetEntity="OrganizationTag", inversedBy="organizations")
+     * @ORM\JoinTable(name="organizations_to_tags",
+     *     joinColumns={@ORM\JoinColumn(name="organization_id", referencedColumnName="id")},
+     *     inverseJoinColumns={@ORM\JoinColumn(name="tag_id", referencedColumnName="id")}
+     *  )
      */
     private $tags;
+
+    /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany(targetEntity="OrganizationPhone", mappedBy="organization", cascade={"ALL"}, fetch="EAGER")
+     */
+    private $phone_numbers;
+
+    /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany(targetEntity="OrganizationEmail", mappedBy="organization", cascade={"ALL"}, fetch="EAGER")
+     */
+    private $emails;
+
+    /**
+     * @var User|null
+     * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
+     */
+    private ?User $responsible;
+
 
     /**
      * Organization constructor.
@@ -60,6 +83,8 @@ class Organization
     public function __construct()
     {
         $this->tags = new ArrayCollection();
+        $this->phone_numbers = new ArrayCollection();
+        $this->emails = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -153,5 +178,69 @@ class Organization
     public function getTags()
     {
         return $this->tags;
+    }
+
+    /**
+     * @param OrganizationTag $tag
+     * @return void
+     */
+    public function addTag(OrganizationTag $tag)
+    {
+        if (!$this->tags->contains($tag)) {
+            $this->tags->add($tag);
+        }
+    }
+
+    /**
+     * @return User|null
+     */
+    public function getResponsible(): ?User
+    {
+        return $this->responsible;
+    }
+
+    /**
+     * @param User|null $responsible
+     */
+    public function setResponsible(?User $responsible): void
+    {
+        $this->responsible = $responsible;
+    }
+
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getEmails()
+    {
+        return $this->emails;
+    }
+
+    /**
+     * @param OrganizationEmail $email
+     */
+    public function addEmail(OrganizationEmail $email)
+    {
+        if (!$this->emails->contains($email)) {
+            $this->emails->add($email);
+        }
+    }
+
+
+    /**
+     * @param OrganizationPhone $phone
+     */
+    public function addPhone(OrganizationPhone $phone)
+    {
+        if (!$this->phone_numbers->contains($phone)) {
+            $this->phone_numbers->add($phone);
+        }
+    }
+
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getPhoneNumbers()
+    {
+        return $this->phone_numbers;
     }
 }
