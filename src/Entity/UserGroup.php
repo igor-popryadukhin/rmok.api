@@ -4,10 +4,12 @@ namespace App\Entity;
 
 use App\Repository\UserGroupRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 /**
  * @ORM\Entity(repositoryClass=UserGroupRepository::class)
  * @ORM\Table(name="users_group")
+ * @UniqueEntity(fields={"name"}, errorPath="name", message="Group with this name already exists")
  */
 class UserGroup
 {
@@ -26,8 +28,7 @@ class UserGroup
 
     /**
      * @var User|null
-     * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
-     * @ORM\Column(nullable=true)
+     * @ORM\ManyToOne (targetEntity="User", fetch="EXTRA_LAZY")
      */
     private ?User $team_leader;
 
@@ -64,9 +65,9 @@ class UserGroup
     }
 
     /**
-     * @param User $team_leader
+     * @param User|null $team_leader
      */
-    public function setTeamLeader(User $team_leader): void
+    public function setTeamLeader(?User $team_leader): void
     {
         $this->team_leader = $team_leader;
     }
