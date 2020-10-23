@@ -6,6 +6,7 @@ use App\Entity\Organization;
 use App\Entity\OrganizationEmail;
 use App\Entity\OrganizationPhone;
 use App\Entity\OrganizationTag;
+use App\Exception\Http\NotFoundException;
 use App\Repository\OrganizationRepository;
 use App\Repository\OrganizationTagRepository;
 use App\Repository\UserRepository;
@@ -146,6 +147,7 @@ class OrganizationController extends AbstractController
      * @param OrganizationRepository $organizationRepository
      * @param EntityManagerInterface $manager
      * @return Response
+     * @throws NotFoundException
      */
     public function delete(
         int $id,
@@ -154,6 +156,11 @@ class OrganizationController extends AbstractController
     )
     {
         $organization = $organizationRepository->find($id);
+
+        if (!$organization instanceof Organization) {
+            throw new NotFoundException("Organization not found.");
+        }
+
         $manager->remove($organization);
         $manager->flush();
         return new Response("", Response::HTTP_NO_CONTENT);
