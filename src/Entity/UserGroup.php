@@ -32,6 +32,13 @@ class UserGroup
      */
     private ?User $team_leader;
 
+
+    /**
+     * @var Organization|null
+     * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
+     */
+    private ?Organization $organization = null;
+
     /**
      * @return int|null
      */
@@ -70,5 +77,21 @@ class UserGroup
     public function setTeamLeader(?User $team_leader): void
     {
         $this->team_leader = $team_leader;
+    }
+
+    /**
+     * @return Organization|null
+     */
+    public function getOrganization(): ?Organization
+    {
+        return $this->organization;
+    }
+
+    /**
+     * @param Organization|null $organization
+     */
+    public function setOrganization(?Organization $organization): void
+    {
+        $this->organization = $organization;
     }
 }

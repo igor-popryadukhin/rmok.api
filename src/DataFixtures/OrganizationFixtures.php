@@ -5,14 +5,13 @@ namespace App\DataFixtures;
 use App\Entity\Organization;
 use App\Entity\OrganizationTag;
 use Doctrine\Bundle\FixturesBundle\Fixture;
-use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 
 /**
  * Class OrganizationFixtures
  * @package App\DataFixtures
  */
-class OrganizationFixtures extends Fixture implements DependentFixtureInterface
+class OrganizationFixtures extends Fixture
 {
     static public array $organizations = [
         [
@@ -56,7 +55,7 @@ class OrganizationFixtures extends Fixture implements DependentFixtureInterface
             $organization->setInn($organization_item['inn']);
             $organization->setSite($organization_item['site']);
             $organization->setSphereActivity($organization_item['sphere_activity']);
-            $organization->setResponsible($this->getReference($organization_item['responsible']));
+            // $organization->setResponsible($this->getReference($organization_item['responsible']));
 
             foreach ($organization_item["tags"] as $tag_name) {
                 $organizationTag = new OrganizationTag();
@@ -70,12 +69,5 @@ class OrganizationFixtures extends Fixture implements DependentFixtureInterface
             $this->setReference($organization_item['reference'], $organization);
         }
         $manager->flush();
-    }
-
-    public function getDependencies()
-    {
-        return [
-            UserFixtures::class
-        ];
     }
 }

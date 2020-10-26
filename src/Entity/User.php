@@ -109,6 +109,12 @@ class User implements UserInterface
     private $role;
 
     /**
+     * @var Organization|null
+     * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
+     */
+    private ?Organization $organization = null;
+
+    /**
      * User constructor.
      */
     public function __construct()
@@ -358,5 +364,21 @@ class User implements UserInterface
     public function setRole($role): void
     {
         $this->role = $role;
+    }
+
+    /**
+     * @return Organization|null
+     */
+    public function getOrganization(): ?Organization
+    {
+        return $this->organization;
+    }
+
+    /**
+     * @param Organization|null $organization
+     */
+    public function setOrganization(?Organization $organization): void
+    {
+        $this->organization = $organization;
     }
 }

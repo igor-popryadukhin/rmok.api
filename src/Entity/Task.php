@@ -64,6 +64,12 @@ class Task
     private ?UserGroup $user;
 
     /**
+     * @var Organization|null
+     * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
+     */
+    private ?Organization $organization = null;
+
+    /**
      * Task constructor.
      */
     public function __construct()
@@ -110,5 +116,37 @@ class Task
     public function setPeriodOfExecution(?DateTime $period_of_execution): void
     {
         $this->period_of_execution = $period_of_execution;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getName(): ?string
+    {
+        return $this->name;
+    }
+
+    /**
+     * @param string|null $name
+     */
+    public function setName(?string $name): void
+    {
+        $this->name = $name;
+    }
+
+    /**
+     * @return Organization|null
+     */
+    public function getOrganization(): ?Organization
+    {
+        return $this->organization;
+    }
+
+    /**
+     * @param Organization|null $organization
+     */
+    public function setOrganization(?Organization $organization): void
+    {
+        $this->organization = $organization;
     }
 }

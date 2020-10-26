@@ -4,6 +4,8 @@ namespace App\Repository;
 
 use App\Entity\UserGroup;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -14,37 +16,62 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class UserGroupRepository extends ServiceEntityRepository
 {
+    /**
+     * @var int|mixed|string
+     */
+    private $lastQueryCount;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, UserGroup::class);
     }
 
-    // /**
-    //  * @return UserGroup[] Returns an array of UserGroup objects
-    //  */
-    /*
-    public function findByExampleField($value)
+    /**
+     * @param string $q
+     * @param int $role_id
+     * @param int $offset
+     * @param int $count
+     * @return int|mixed|string
+     */
+    public function findGroups(string $q = '', int $offset = 0, int $count = 100)
     {
-        return $this->createQueryBuilder('o')
-            ->andWhere('o.exampleField = :val')
-            ->setParameter('val', $value)
-            ->orderBy('o.id', 'ASC')
-            ->setMaxResults(10)
-            ->getQuery()
-            ->getResult()
-        ;
-    }
-    */
+        $qb = $this->createQueryBuilder('ug');
 
-    /*
-    public function findOneBySomeField($value): ?UserGroup
-    {
-        return $this->createQueryBuilder('o')
-            ->andWhere('o.exampleField = :val')
-            ->setParameter('val', $value)
+        if (!empty($q)) {
+            $qb = $qb->leftJoin("ug.organization", "organization");
+            $qb = $qb
+                ->orWhere("ug.name like :name")->setParameter("name", "%$q%")
+                ->orWhere("organization.name like :organization_name")->setParameter("organization_name", "%$q%")
+                ->orWhere("organization.sphere_activity like :sphere_activity")->setParameter("sphere_activity", "%$q%")
+                ->orWhere("organization.cpp like :cpp")->setParameter("cpp", "%$q%")
+                ->orWhere("organization.inn like :inn")->setParameter("inn", "%$q%");
+        }
+
+        try {
+            $this->lastQueryCount = $qb
+                ->select("count(ug)")
+                ->getQuery()
+                ->enableResultCache(3600)
+                ->getSingleScalarResult();
+        } catch (NoResultException $e) {
+            $this->lastQueryCount = 0;
+        } catch (NonUniqueResultException $e) {
+            $this->lastQueryCount = 0;
+        }
+
+        $qb = $qb->setFirstResult($offset);
+        $qb = $qb->setMaxResults($count);
+
+        return $qb->select("ug")
             ->getQuery()
-            ->getOneOrNullResult()
-        ;
+            ->getResult();
     }
-    */
+
+    /**
+     * @return int|mixed|string
+     */
+    public function getLastQueryCount()
+    {
+        return $this->lastQueryCount;
+    }
 }

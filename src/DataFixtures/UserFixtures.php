@@ -41,8 +41,9 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
                 "login" => "1002",
                 "password" => "4e22df493698986b6bd2fa10c466562d"
             ],
-            "reference_group" => "group_administrators",
+            "reference_group" => "group_administrators_organization_1",
             "reference_role" => "role_1",
+            "reference_organization" => "organization_1",
         ],
         [
             "reference" => "user_2",
@@ -61,8 +62,9 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
                 "login" => "1001",
                 "password" => "4e22df493698986b6bd2fa10c466562d"
             ],
-            "reference_group" => "group_administrators",
+            "reference_group" => "group_administrators_organization_2",
             "reference_role" => "role_4",
+            "reference_organization" => "organization_2",
         ]
     ];
 
@@ -85,6 +87,7 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
 
             $user->setGroup($this->getReference($user_item["reference_group"]));
             $user->setRole($this->getReference($user_item["reference_role"]));
+            $user->setOrganization($this->getReference($user_item["reference_organization"]));
 
             $ateConfig = new UserATEConfig();
             $ateConfig->setLogin($user_item["ate_config"]["login"]);
@@ -111,7 +114,8 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
     {
         return [
             UserGroupFixtures::class,
-            RoleFixtures::class
+            RoleFixtures::class,
+            OrganizationFixtures::class
         ];
     }
 }

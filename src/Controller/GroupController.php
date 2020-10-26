@@ -2,9 +2,12 @@
 
 namespace App\Controller;
 
+use App\Entity\Organization;
+use App\Entity\User;
 use App\Entity\UserGroup;
 use App\Exception\Http\BadRequestException;
 use App\Exception\Http\NotFoundException;
+use App\Repository\OrganizationRepository;
 use App\Repository\UserGroupRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,14 +30,33 @@ class GroupController extends AbstractController
 {
     /**
      * @Route(methods={"GET"})
+     * @param Request $request
      * @param UserGroupRepository $userGroupRepository
      * @param NormalizerInterface $normalizer
      * @return JsonResponse
      * @throws ExceptionInterface
      */
-    public function findGroups(UserGroupRepository $userGroupRepository, NormalizerInterface $normalizer)
+    public function findGroups(
+        Request $request,
+        UserGroupRepository $userGroupRepository,
+        NormalizerInterface $normalizer)
     {
-        $groups = $userGroupRepository->findAll();
+        /** @var User $user */
+        $user = $this->getUser();
+        $organization = $user->getOrganization();
+
+        $groups = [];
+
+        if ($user->getRole()->isAdmin()) {
+            $groups = $userGroupRepository->findGroups(
+                $request->get("q", ""),
+                $request->get("offset", 0),
+                $request->get("count", 100)
+            );
+        } elseif ($organization instanceof Organization) {
+            $groups = $userGroupRepository->findBy([ "organization" => $user->getOrganization()->getId() ]);
+        }
+
         $groupsNormalized = $normalizer->normalize($groups, "json", [
             AbstractNormalizer::ATTRIBUTES => [
                 "id",
@@ -44,6 +66,10 @@ class GroupController extends AbstractController
                     "firstName",
                     "lastName",
                     "middleName"
+                ],
+                "organization" => [
+                    "id",
+                    "name"
                 ]
             ]
         ]);
@@ -54,6 +80,7 @@ class GroupController extends AbstractController
      * @Route(methods={"POST"})
      * @param Request $request
      * @param UserRepository $userRepository
+     * @param OrganizationRepository $organizationRepository
      * @param EntityManagerInterface $manager
      * @param ValidatorInterface $validator
      * @return Response
@@ -62,6 +89,7 @@ class GroupController extends AbstractController
     public function post(
         Request $request,
         UserRepository $userRepository,
+        OrganizationRepository $organizationRepository,
         EntityManagerInterface $manager,
         ValidatorInterface $validator
     )
@@ -69,6 +97,7 @@ class GroupController extends AbstractController
         $group = new UserGroup();
         $group->setName($request->get("name"));
         $group->setTeamLeader($userRepository->find($request->get("team_leader_id", 0)));
+        $group->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
 
         $errors = $validator->validate($group);
 

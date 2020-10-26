@@ -18,7 +18,15 @@ class ProjectFixtures extends Fixture implements DependentFixtureInterface
             "reference" => "project_1",
             "name" => "Проект 1",
             "comment" => "Комментарий",
-            "owner_reference" => "user_1"
+            "owner_reference" => "user_2",
+            "reference_organization" => "organization_1",
+        ],
+        [
+            "reference" => "project_2",
+            "name" => "Проект 2",
+            "comment" => "Комментарий",
+            "owner_reference" => "user_2",
+            "reference_organization" => "organization_2",
         ]
     ];
 
@@ -31,7 +39,9 @@ class ProjectFixtures extends Fixture implements DependentFixtureInterface
             $project = new Project();
             $project->setName($item["name"]);
             $project->setComment($item["comment"]);
+
             $project->setOwner($this->getReference($item["owner_reference"]));
+            $project->setOrganization($this->getReference($item["reference_organization"]));
 
             $manager->persist($project);
         }

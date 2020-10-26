@@ -37,7 +37,8 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
                 [ "type" => "Домашний", "value" => "+7 (925) 604 10-55" ],
                 [ "type" => "Рабочий", "value" => "+79256041056" ],
                 [ "type" => "Основной", "value" => "+7 (925) 604 10-51" ]
-            ]
+            ],
+            "reference_organization" => "organization_1"
         ],
         [
             "reference" => "contact_2",
@@ -56,7 +57,8 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
                 [ "type" => "Домашний", "value" => "+7 (925) 704 10-42" ],
                 [ "type" => "Рабочий",  "value" => "+79257041096" ],
                 [ "type" => "Основной", "value" => "+7 (925) 704 10-66" ]
-            ]
+            ],
+            "reference_organization" => "organization_1"
         ],
         [
             "reference" => "contact_3",
@@ -71,7 +73,8 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             ],
             "phone_numbers" => [
                 [ "type" => "Домашний", "value" => "+79614401882" ]
-            ]
+            ],
+            "reference_organization" => "organization_2"
         ],
     ];
     private LibPhoneNumber $libPhoneNumber;
@@ -98,7 +101,9 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             $contact->setAddress($item["address"]);
             $contact->setCity($item["city"]);
             $contact->setNotes($item["field_of_activity"]);
+
             $contact->setOwner($this->getReference("user_1"));
+            $contact->setOrganization($this->getReference($item["reference_organization"]));
 
             // Phones
             $phone_numbers = new ArrayCollection();
@@ -145,6 +150,7 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
         return [
             UserFixtures::class,
             ContactTypeFixtures::class,
+            OrganizationFixtures::class,
             ProjectFixtures::class
         ];
     }

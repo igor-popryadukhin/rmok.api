@@ -44,6 +44,12 @@ class Project
     private ?User $owner;
 
     /**
+     * @var Organization|null
+     * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
+     */
+    private ?Organization $organization = null;
+
+    /**
      * Project constructor.
      */
     public function __construct()
@@ -121,5 +127,21 @@ class Project
     public function setComment(?string $comment): void
     {
         $this->comment = $comment;
+    }
+
+    /**
+     * @return Organization|null
+     */
+    public function getOrganization(): ?Organization
+    {
+        return $this->organization;
+    }
+
+    /**
+     * @param Organization|null $organization
+     */
+    public function setOrganization(?Organization $organization): void
+    {
+        $this->organization = $organization;
     }
 }

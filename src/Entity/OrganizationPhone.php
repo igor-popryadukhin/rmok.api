@@ -12,6 +12,12 @@ class OrganizationPhone
 {
     /**
      * @var string|null
+     * @ORM\Column(name="code", type="string", length=10)
+     */
+    private ?string $code;
+
+    /**
+     * @var string|null
      * @ORM\Id
      * @ORM\Column(name="value", type="string", length=50)
      */
@@ -90,5 +96,21 @@ class OrganizationPhone
     public function setLabel(?string $label): void
     {
         $this->label = $label;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getCode(): ?string
+    {
+        return $this->code;
+    }
+
+    /**
+     * @param string|null $code
+     */
+    public function setCode(?string $code): void
+    {
+        $this->code = $code;
     }
 }

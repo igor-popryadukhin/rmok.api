@@ -74,4 +74,9 @@ class UserRole
         $this->id = $id;
     }
 
+    public function isAdmin(): bool
+    {
+        return $this->id == "admin";
+    }
+
 }

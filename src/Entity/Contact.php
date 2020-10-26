@@ -101,6 +101,12 @@ class Contact
     private DateTime $created_at;
 
     /**
+     * @var Organization|null
+     * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
+     */
+    private ?Organization $organization = null;
+
+    /**
      * Contact constructor.
      */
     public function __construct()
@@ -301,5 +307,21 @@ class Contact
     public function setProject(?Project $project): void
     {
         $this->project = $project;
+    }
+
+    /**
+     * @return Organization|null
+     */
+    public function getOrganization(): ?Organization
+    {
+        return $this->organization;
+    }
+
+    /**
+     * @param Organization|null $organization
+     */
+    public function setOrganization(?Organization $organization): void
+    {
+        $this->organization = $organization;
     }
 }
