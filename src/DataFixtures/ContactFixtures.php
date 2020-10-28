@@ -38,7 +38,8 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
                 [ "type" => "Рабочий", "value" => "+79256041056" ],
                 [ "type" => "Основной", "value" => "+7 (925) 604 10-51" ]
             ],
-            "reference_organization" => "organization_1"
+            "reference_organization" => "organization_1",
+            "reference_project" => "project_2"
         ],
         [
             "reference" => "contact_2",
@@ -58,7 +59,8 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
                 [ "type" => "Рабочий",  "value" => "+79257041096" ],
                 [ "type" => "Основной", "value" => "+7 (925) 704 10-66" ]
             ],
-            "reference_organization" => "organization_1"
+            "reference_organization" => "organization_1",
+            "reference_project" => "project_1"
         ],
         [
             "reference" => "contact_3",
@@ -74,7 +76,8 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             "phone_numbers" => [
                 [ "type" => "Домашний", "value" => "+79614401882" ]
             ],
-            "reference_organization" => "organization_2"
+            "reference_organization" => "organization_2",
+            "reference_project" => "project_1"
         ],
     ];
     private LibPhoneNumber $libPhoneNumber;
@@ -104,6 +107,7 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
 
             $contact->setOwner($this->getReference("user_1"));
             $contact->setOrganization($this->getReference($item["reference_organization"]));
+            $contact->setProject($this->getReference($item["reference_project"]));
 
             // Phones
             $phone_numbers = new ArrayCollection();

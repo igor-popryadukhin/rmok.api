@@ -43,6 +43,8 @@ class ProjectFixtures extends Fixture implements DependentFixtureInterface
             $project->setOwner($this->getReference($item["owner_reference"]));
             $project->setOrganization($this->getReference($item["reference_organization"]));
 
+            $this->setReference($item['reference'], $project);
+
             $manager->persist($project);
         }
         $manager->flush();

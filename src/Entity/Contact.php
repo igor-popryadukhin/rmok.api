@@ -90,7 +90,6 @@ class Contact
     /**
      * @var Project|null
      * @ORM\ManyToOne(targetEntity="Project", fetch="EXTRA_LAZY")
-     * @ORM\Column(nullable=true)
      */
     private ?Project $project;
 
