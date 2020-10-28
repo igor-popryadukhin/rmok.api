@@ -42,7 +42,7 @@ class UserController extends AbstractController
     {
         $users = $userRepository->findUsers(
             $request->get("q", ""),
-            $request->get("role_id", 0),
+            $request->get("role", ''),
             $request->get("offset", 0),
             $request->get("count", 100)
         );

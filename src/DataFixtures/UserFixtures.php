@@ -65,7 +65,28 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
             "reference_group" => "group_administrators_organization_2",
             "reference_role" => "role_4",
             "reference_organization" => "organization_2",
-        ]
+        ],
+        [
+            "reference" => "user_3",
+            "login" => "call-center-manager",
+            "password" => "Q1d0Ks27x7Gl",
+            "first_name" => "Игорь",
+            "last_name" => "Попрядухин",
+            "middle_name" => "Игоревич",
+            "email" => "igor@rmok.ru",
+            "phone_number" => "+79792965792",
+            "attributes" => [],
+            "ate_config" => [
+                "server" => "callcenter1-carl.strukov.dev",
+                "port" => 8089,
+                "display_name" => "Operator",
+                "login" => "1001",
+                "password" => "4e22df493698986b6bd2fa10c466562d"
+            ],
+            "reference_group" => "group_leaders_organization_1",
+            "reference_role" => "role_4",
+            "reference_organization" => "organization_2",
+        ],
     ];
 
     /**
