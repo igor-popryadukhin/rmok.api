@@ -2,53 +2,54 @@
 
 namespace App\Entity;
 
+use App\Repository\OrganizationPhoneRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * @ORM\Entity
+ * @ORM\Entity(repositoryClass=OrganizationPhoneRepository::class)
  * @ORM\Table(name="organizations_phones")
  */
 class OrganizationPhone
 {
     /**
-     * @var string|null
-     * @ORM\Column(name="code", type="string", length=10)
+     * @var int|null
+     * @ORM\Id
+     * @ORM\GeneratedValue
+     * @ORM\Column(type="bigint")
      */
-    private ?string $code;
+    private ?int $id;
 
     /**
      * @var string|null
-     * @ORM\Id
-     * @ORM\Column(name="value", type="string", length=50)
+     * @ORM\Column(type="string", length=3)
+     */
+    private ?string $country_calling_code;
+
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", length=2)
+     */
+    private ?string $country_code;
+
+    /**
+     * @var string|null
+     * @ORM\Column(name="value", type="string", length=20)
      */
     private ?string $value;
 
     /**
      * @var string|null
-     * @ORM\Column(type="string", length=255)
+     * @ORM\Column(type="string", length=100)
      */
     private ?string $label;
 
     /**
      * @var Organization|null
-     * @ORM\Id
      * @ORM\ManyToOne(targetEntity="Organization", cascade={"persist"}, inversedBy="phone_numbers")
      * @ORM\JoinColumn(name="contact_id", onDelete="CASCADE")
      */
     private ?Organization $organization;
-
-    /**
-     * OrganizationPhone constructor.
-     * @param string|null $value
-     * @param string|null $label
-     * @param Organization|null $organization
-     */
-    public function __construct(?string $value = null, ?string $label = null, ?Organization $organization = null)
-    {
-        $this->setValue($value);
-        $this->setLabel($label);
-        $this->setOrganization($organization);
-    }
 
     /**
      * @return string|null
@@ -101,16 +102,40 @@ class OrganizationPhone
     /**
      * @return string|null
      */
-    public function getCode(): ?string
+    public function getCountryCallingCode(): ?string
     {
-        return $this->code;
+        return $this->country_calling_code;
     }
 
     /**
-     * @param string|null $code
+     * @param string|null $country_calling_code
      */
-    public function setCode(?string $code): void
+    public function setCountrycallingCode(?string $country_calling_code): void
     {
-        $this->code = $code;
+        $this->country_calling_code = $country_calling_code;
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getCountryCode(): ?string
+    {
+        return $this->country_code;
+    }
+
+    /**
+     * @param string|null $country_code
+     */
+    public function setCountryCode(?string $country_code): void
+    {
+        $this->country_code = $country_code;
     }
 }

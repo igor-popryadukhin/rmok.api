@@ -2,17 +2,25 @@
 
 namespace App\Entity;
 
+use App\Repository\OrganizationEmailRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * @ORM\Entity
+ * @ORM\Entity(repositoryClass=OrganizationEmailRepository::class)
  * @ORM\Table(name="organizations_emails")
  */
 class OrganizationEmail
 {
     /**
-     * @var string|null
+     * @var int|null
      * @ORM\Id
+     * @ORM\GeneratedValue
+     * @ORM\Column(type="bigint")
+     */
+    private ?int $id;
+
+    /**
+     * @var string|null
      * @ORM\Column(type="string", length=255)
      */
     private ?string $value;
@@ -25,24 +33,10 @@ class OrganizationEmail
 
     /**
      * @var Organization|null
-     * @ORM\Id
      * @ORM\ManyToOne(targetEntity="Organization", cascade={"persist"}, inversedBy="emails")
      * @ORM\JoinColumn(name="organization_id", onDelete="CASCADE")
      */
     private ?Organization $organization;
-
-    /**
-     * OrganizationEmail constructor.
-     * @param string|null $value
-     * @param string|null $label
-     * @param Organization|null $organization
-     */
-    public function __construct(?string $value = null, ?string $label = null, ?Organization $organization = null)
-    {
-        $this->setValue($value);
-        $this->setLabel($label);
-        $this->setOrganization($organization);
-    }
 
     /**
      * @return string|null
@@ -90,5 +84,13 @@ class OrganizationEmail
     public function setLabel(?string $label): void
     {
         $this->label = $label;
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getId(): ?int
+    {
+        return $this->id;
     }
 }

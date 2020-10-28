@@ -27,7 +27,7 @@ class OrganizationTag
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\ManyToMany (targetEntity="Organization", mappedBy="tags")
+     * @ORM\ManyToOne  (targetEntity="Organization")
      */
     private $organizations;
 
@@ -69,5 +69,21 @@ class OrganizationTag
     public function setOrganization(?Organization $organization): void
     {
         $this->organization = $organization;
+    }
+
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getOrganizations()
+    {
+        return $this->organizations;
+    }
+
+    /**
+     * @param ArrayCollection|PersistentCollection $organizations
+     */
+    public function setOrganizations($organizations): void
+    {
+        $this->organizations = $organizations;
     }
 }

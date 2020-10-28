@@ -62,7 +62,7 @@ class Organization
      * @var ArrayCollection|PersistentCollection
      * @ORM\OneToMany(targetEntity="OrganizationPhone", mappedBy="organization", cascade={"ALL"}, fetch="EAGER")
      */
-    private $phone_numbers;
+    private $phones;
 
     /**
      * @var ArrayCollection|PersistentCollection
@@ -83,7 +83,7 @@ class Organization
     public function __construct()
     {
         $this->tags = new ArrayCollection();
-        $this->phone_numbers = new ArrayCollection();
+        $this->phones = new ArrayCollection();
         $this->emails = new ArrayCollection();
     }
 
@@ -231,16 +231,32 @@ class Organization
      */
     public function addPhone(OrganizationPhone $phone)
     {
-        if (!$this->phone_numbers->contains($phone)) {
-            $this->phone_numbers->add($phone);
+        if (!$this->phones->contains($phone)) {
+            $this->phones->add($phone);
         }
     }
 
     /**
      * @return ArrayCollection|PersistentCollection
      */
-    public function getPhoneNumbers()
+    public function getPhones()
     {
-        return $this->phone_numbers;
+        return $this->phones;
+    }
+
+    /**
+     * @param ArrayCollection|PersistentCollection $phones
+     */
+    public function setPhones($phones): void
+    {
+        $this->phones = $phones;
+    }
+
+    /**
+     * @param ArrayCollection|PersistentCollection $emails
+     */
+    public function setEmails($emails): void
+    {
+        $this->emails = $emails;
     }
 }
