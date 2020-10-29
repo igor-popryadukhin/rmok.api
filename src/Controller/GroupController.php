@@ -2,14 +2,18 @@
 
 namespace App\Controller;
 
+use App\DBAL\RoleType;
 use App\Entity\Organization;
 use App\Entity\User;
 use App\Entity\UserGroup;
 use App\Exception\Http\BadRequestException;
+use App\Exception\Http\ForbiddenException;
 use App\Exception\Http\NotFoundException;
+use App\Exception\Http\UnprocessableEntity;
 use App\Repository\OrganizationRepository;
 use App\Repository\UserGroupRepository;
 use App\Repository\UserRepository;
+use App\Security\Voter\UserGroupVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -20,6 +24,7 @@ use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class GroupController
@@ -83,32 +88,42 @@ class GroupController extends AbstractController
      * @param OrganizationRepository $organizationRepository
      * @param EntityManagerInterface $manager
      * @param ValidatorInterface $validator
+     * @param TranslatorInterface $translator
      * @return Response
      * @throws BadRequestException
+     * @throws ForbiddenException
+     * @throws UnprocessableEntity
      */
     public function post(
         Request $request,
         UserRepository $userRepository,
-        OrganizationRepository $organizationRepository,
         EntityManagerInterface $manager,
-        ValidatorInterface $validator
+        ValidatorInterface $validator,
+        TranslatorInterface $translator
     )
     {
+        /** @var User $user */
+        $user = $this->getUser();
+
+        if ($user->getRole()->isOperator() or $user->getRole()->isLeaderGroup()) {
+            throw new ForbiddenException($translator->trans("You are prohibited from performing this operation.", [], null, $request->getLocale()));
+        }
+
+        $organization = $user->getOrganization();
+
+        if (!$organization instanceof Organization) {
+            throw new UnprocessableEntity($translator->trans("The server understood the request, but it turned out that the user did not belong to any organization.", [], null, $request->getLocale()), "organization_not_assigned");
+        }
+
         $group = new UserGroup();
         $group->setName($request->get("name"));
         $group->setTeamLeader($userRepository->find($request->get("team_leader_id", 0)));
-        $group->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
+        $group->setOrganization($organization);
 
         $errors = $validator->validate($group);
 
         if (count($errors) > 0) {
-            /*
-             * Uses a __toString method on the $errors variable which is a
-             * ConstraintViolationList object. This gives us a nice string
-             * for debugging.
-             */
             $errorsString = (string) $errors;
-
             throw new BadRequestException($errorsString);
         }
 
@@ -130,8 +145,10 @@ class GroupController extends AbstractController
      * @param UserGroupRepository $userGroupRepository
      * @param ValidatorInterface $validator
      * @param EntityManagerInterface $manager
+     * @param TranslatorInterface $translator
      * @return Response
      * @throws BadRequestException
+     * @throws ForbiddenException
      * @throws NotFoundException
      */
     public function put(
@@ -140,30 +157,26 @@ class GroupController extends AbstractController
         UserRepository $userRepository,
         UserGroupRepository $userGroupRepository,
         ValidatorInterface $validator,
-        EntityManagerInterface $manager
+        EntityManagerInterface $manager,
+        TranslatorInterface $translator
     )
     {
+        /** @var User $user */
+        $user = $this->getUser();
+
         $group = $userGroupRepository->find($id);
 
         if (!$group instanceof UserGroup) {
-            throw new NotFoundException("Group not found.", "group_not_found");
+            throw new NotFoundException($translator->trans("Group not found"), "group_not_found");
+        }
+
+
+        if (!in_array($user->getRole()->getId(), [RoleType::R_ADMIN, RoleType::R_LEADER_CC])) {
+            throw new ForbiddenException($translator->trans("You are prohibited from performing this operation.", [], null, $request->getLocale()));
         }
 
         $group->setName($request->get("name"));
         $group->setTeamLeader($userRepository->find($request->get("team_leader_id", 0)));
-
-        $errors = $validator->validate($group);
-
-        if (count($errors) > 0) {
-            /*
-             * Uses a __toString method on the $errors variable which is a
-             * ConstraintViolationList object. This gives us a nice string
-             * for debugging.
-             */
-            $errorsString = (string) $errors;
-
-            throw new BadRequestException($errorsString);
-        }
 
         $manager->flush();
 

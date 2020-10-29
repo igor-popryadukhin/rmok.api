@@ -28,7 +28,6 @@ class UserGroupRepository extends ServiceEntityRepository
 
     /**
      * @param string $q
-     * @param int $role_id
      * @param int $offset
      * @param int $count
      * @return int|mixed|string
@@ -46,6 +45,39 @@ class UserGroupRepository extends ServiceEntityRepository
                 ->orWhere("organization.cpp like :cpp")->setParameter("cpp", "%$q%")
                 ->orWhere("organization.inn like :inn")->setParameter("inn", "%$q%");
         }
+
+        try {
+            $this->lastQueryCount = $qb
+                ->select("count(ug)")
+                ->getQuery()
+                ->enableResultCache(3600)
+                ->getSingleScalarResult();
+        } catch (NoResultException $e) {
+            $this->lastQueryCount = 0;
+        } catch (NonUniqueResultException $e) {
+            $this->lastQueryCount = 0;
+        }
+
+        $qb = $qb->setFirstResult($offset);
+        $qb = $qb->setMaxResults($count);
+
+        return $qb->select("ug")
+            ->getQuery()
+            ->getResult();
+    }
+
+
+    /**
+     * @param int $team_leader_id
+     * @param int $offset
+     * @param int $count
+     * @return int|mixed|string
+     */
+    public function findGroupsByTeamLeader(int $team_leader_id, int $offset = 0, int $count = 100)
+    {
+        $qb = $this->createQueryBuilder('ug');
+
+        $qb = $qb->andWhere("ug.team_leader = :team_leader_id")->setParameter("team_leader_id", $team_leader_id);
 
         try {
             $this->lastQueryCount = $qb

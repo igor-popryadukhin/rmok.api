@@ -4,7 +4,9 @@ namespace App\Entity;
 
 use App\Repository\UserRepository;
 use DateTime;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
+use Doctrine\ORM\PersistentCollection;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -113,6 +115,17 @@ class User implements UserInterface
      * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
      */
     private ?Organization $organization = null;
+
+    /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\ManyToMany(targetEntity="Project", mappedBy="users", fetch="EXTRA_LAZY")
+     */
+    private $projects;
+
+    /**
+     * @ORM\ManyToOne (targetEntity="Project", fetch="EXTRA_LAZY")
+     */
+    private ?Project $project;
 
     /**
      * User constructor.
@@ -380,5 +393,37 @@ class User implements UserInterface
     public function setOrganization(?Organization $organization): void
     {
         $this->organization = $organization;
+    }
+
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getProjects()
+    {
+        return $this->projects;
+    }
+
+    /**
+     * @param ArrayCollection|PersistentCollection $projects
+     */
+    public function setProjects($projects): void
+    {
+        $this->projects = $projects;
+    }
+
+    /**
+     * @return Project|null
+     */
+    public function getProject(): ?Project
+    {
+        return $this->project;
+    }
+
+    /**
+     * @param Project|null $project
+     */
+    public function setProject(?Project $project): void
+    {
+        $this->project = $project;
     }
 }

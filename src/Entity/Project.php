@@ -4,7 +4,9 @@ namespace App\Entity;
 
 use App\Repository\ProjectRepository;
 use DateTime;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
+use Doctrine\ORM\PersistentCollection;
 
 /**
  * @ORM\Entity(repositoryClass=ProjectRepository::class)
@@ -38,10 +40,14 @@ class Project
     private ?DateTime $created_at;
 
     /**
-     * @var User|null
-     * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\ManyToMany(targetEntity="User", inversedBy="projects", fetch="EXTRA_LAZY")
+     * @ORM\JoinTable(name="projects_to_users",
+     *     joinColumns={@ORM\JoinColumn(name="project_id", referencedColumnName="id")},
+     *     inverseJoinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id")}
+     *  )
      */
-    private ?User $owner;
+    private $users;
 
     /**
      * @var Organization|null
@@ -54,6 +60,7 @@ class Project
      */
     public function __construct()
     {
+        $this->users = new ArrayCollection();
         $this->created_at = new DateTime();
     }
 
@@ -79,22 +86,6 @@ class Project
     public function setCreatedAt(?DateTime $created_at): void
     {
         $this->created_at = $created_at;
-    }
-
-    /**
-     * @return User|null
-     */
-    public function getOwner(): ?User
-    {
-        return $this->owner;
-    }
-
-    /**
-     * @param User|null $owner
-     */
-    public function setOwner(?User $owner): void
-    {
-        $this->owner = $owner;
     }
 
     /**
@@ -143,5 +134,21 @@ class Project
     public function setOrganization(?Organization $organization): void
     {
         $this->organization = $organization;
+    }
+
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getUsers()
+    {
+        return $this->users;
+    }
+
+    /**
+     * @param ArrayCollection|PersistentCollection $users
+     */
+    public function setUsers($users): void
+    {
+        $this->users = $users;
     }
 }

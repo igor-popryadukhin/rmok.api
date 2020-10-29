@@ -55,6 +55,11 @@ class UserController extends AbstractController
                 "firstName",
                 "lastName",
                 "middleName",
+                "project" => [
+                    "id",
+                    "name",
+                    "comment"
+                ],
                 "role" => [
                   "id",
                   "name",
@@ -188,6 +193,11 @@ class UserController extends AbstractController
                 "firstName",
                 "lastName",
                 "middleName",
+                "project" => [
+                    "id",
+                    "name",
+                    "comment"
+                ],
                 "role" => [
                     "id",
                     "name",

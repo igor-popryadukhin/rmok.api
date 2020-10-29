@@ -2,6 +2,7 @@
 
 namespace App\DataFixtures;
 
+use App\DBAL\RoleType;
 use App\Entity\User;
 use App\Entity\UserATEConfig;
 use App\Security\Voter\ContactVoter;
@@ -17,6 +18,7 @@ use Doctrine\Persistence\ObjectManager;
 class UserFixtures extends Fixture implements DependentFixtureInterface
 {
     static public array $users = [
+        // Administrator
         [
             "reference" => "user_1",
             "login" => "admin",
@@ -42,17 +44,19 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
                 "password" => "4e22df493698986b6bd2fa10c466562d"
             ],
             "reference_group" => "group_administrators_organization_1",
-            "reference_role" => "role_1",
+            "reference_role" => RoleType::R_ADMIN,
             "reference_organization" => "organization_1",
         ],
+
+        // Team leader
         [
             "reference" => "user_2",
-            "login" => "operator",
+            "login" => "oksana",
             "password" => "Q1d0Ks27x7Gl",
-            "first_name" => "Юлия",
-            "last_name" => "Попрядухина",
-            "middle_name" => "Вячеславовна",
-            "email" => "operator@rmok.ru",
+            "first_name" => "Оксана",
+            "last_name" => "Князева",
+            "middle_name" => "Николаевна",
+            "email" => "oksana@rmok.ru",
             "phone_number" => "+79772965793",
             "attributes" => [],
             "ate_config" => [
@@ -62,19 +66,21 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
                 "login" => "1001",
                 "password" => "4e22df493698986b6bd2fa10c466562d"
             ],
-            "reference_group" => "group_administrators_organization_2",
-            "reference_role" => "role_4",
-            "reference_organization" => "organization_2",
+            "reference_group" => "group_administrators_organization_1",
+            "reference_role" => RoleType::R_LEADER_GROUP,
+            "reference_organization" => "organization_1",
         ],
+
+        // Head of CC
         [
             "reference" => "user_3",
             "login" => "call-center-manager",
             "password" => "Q1d0Ks27x7Gl",
-            "first_name" => "Игорь",
+            "first_name" => "Михаил",
             "last_name" => "Попрядухин",
             "middle_name" => "Игоревич",
             "email" => "igor@rmok.ru",
-            "phone_number" => "+79792965792",
+            "phone_number" => "+79792905792",
             "attributes" => [],
             "ate_config" => [
                 "server" => "callcenter1-carl.strukov.dev",
@@ -84,8 +90,31 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
                 "password" => "4e22df493698986b6bd2fa10c466562d"
             ],
             "reference_group" => "group_leaders_organization_1",
-            "reference_role" => "role_4",
-            "reference_organization" => "organization_2",
+            "reference_role" => RoleType::R_LEADER_CC,
+            "reference_organization" => "organization_1",
+        ],
+
+        // Operator
+        [
+            "reference" => "user_4",
+            "login" => "karina",
+            "password" => "Q1d0Ks27x7Gl",
+            "first_name" => "Карина",
+            "last_name" => "Лукина",
+            "middle_name" => "Александровна",
+            "email" => "karina@rmok.ru",
+            "phone_number" => "+79092975792",
+            "attributes" => [],
+            "ate_config" => [
+                "server" => "callcenter1-carl.strukov.dev",
+                "port" => 8089,
+                "display_name" => "Operator",
+                "login" => "1001",
+                "password" => "4e22df493698986b6bd2fa10c466562d"
+            ],
+            "reference_group" => "group_leaders_organization_1",
+            "reference_role" => RoleType::R_OPERATOR,
+            "reference_organization" => "organization_1",
         ],
     ];
 

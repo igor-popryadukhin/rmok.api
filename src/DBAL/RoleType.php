@@ -76,7 +76,7 @@ class RoleType extends Type
     /**
      * @return string[]
      */
-    public function toArray(): array {
+    public static function toArray(): array {
         return [
             self::R_ADMIN,
             self::R_LEADER_CC,

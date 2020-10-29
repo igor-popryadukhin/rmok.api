@@ -84,7 +84,7 @@ class UserRole
      * Will return true if this is the operator
      * @return bool
      */
-    public function isLeaderOperator(): bool
+    public function isOperator(): bool
     {
         return $this->id == RoleType::R_OPERATOR;
     }

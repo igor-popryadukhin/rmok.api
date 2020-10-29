@@ -287,6 +287,8 @@ class OrganizationController extends AbstractController
 
             if ($tag instanceof OrganizationTag) {
                 $organization->addTag($tag);
+                $tag->setOrganization($organization);
+                $manager->persist($organization);
             }
         }
 
@@ -382,7 +384,7 @@ class OrganizationController extends AbstractController
         $organization = $user->getOrganization();
 
         if ($organization instanceof Organization) {
-            $tags = $organizationTagRepository->findBy(["organizations" => $user->getOrganization()->getId()]);
+            $tags = $organization->getTags();
         } else {
             $organizationTagRepository->findAll();
         }

@@ -23,7 +23,6 @@ use Symfony\Component\Security\Guard\Token\PostAuthenticationGuardToken;
  */
 class Authenticator implements AuthenticatorInterface
 {
-    private AccountInterface $account;
     private string $code_error = "user_unauthorized";
     private string $message_error = "";
     private JWT $jwt;
