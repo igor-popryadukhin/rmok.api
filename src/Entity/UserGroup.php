@@ -9,7 +9,7 @@ use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 /**
  * @ORM\Entity(repositoryClass=UserGroupRepository::class)
  * @ORM\Table(name="users_group")
- * @UniqueEntity(fields={"name"}, errorPath="name", message="Group with this name already exists")
+ * @UniqueEntity(fields={"name"}, errorPath="name", message="A group with this name already exists.")
  */
 class UserGroup
 {
