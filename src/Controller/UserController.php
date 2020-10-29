@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\DBAL\RoleType;
 use App\Entity\User;
 use App\Entity\UserATEConfig;
 use App\Entity\UserGroup;
@@ -40,12 +41,23 @@ class UserController extends AbstractController
      */
     public function getUsers(Request $request, UserRepository $userRepository, NormalizerInterface $normalizer)
     {
-        $users = $userRepository->findUsers(
-            $request->get("q", ""),
-            $request->get("role", ''),
-            $request->get("offset", 0),
-            $request->get("count", 100)
-        );
+        /** @var User $user */
+        $user = $this->getUser();
+        if ($user->getRole()->getId() == RoleType::R_LEADER_CC) {
+            $users = $userRepository->findUsers(
+                $request->get("q", ""),
+               [RoleType::R_LEADER_GROUP, RoleType::R_OPERATOR],
+                $request->get("offset", 0),
+                $request->get("count", 100)
+            );
+        } else {
+            $users = $userRepository->findUsers(
+                $request->get("q", ""),
+                $request->get("role", []),
+                $request->get("offset", 0),
+                $request->get("count", 100)
+            );
+        }
         $usersCount = $userRepository->getLastQueryCount();
         $usersNormalized = $normalizer->normalize($users, "json", [
             AbstractNormalizer::ATTRIBUTES => [
