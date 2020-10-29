@@ -2,6 +2,7 @@
 
 namespace App\DataFixtures;
 
+use App\DBAL\RoleType;
 use App\Entity\UserRole;
 use App\Security\Voter\ContactVoter;
 use App\Security\Voter\UserVoter;
@@ -16,8 +17,8 @@ class RoleFixtures extends Fixture
 {
     static public array $roles = [
         [
-            "reference" => "role_1",
-            "id" => "admin",
+            "reference" => RoleType::R_ADMIN,
+            "id" => RoleType::R_ADMIN,
             "name" => "Администратор",
             "attributes" => [
                 UserVoter::CREATE,
@@ -30,15 +31,15 @@ class RoleFixtures extends Fixture
             ]
         ],
         [
-            "reference" => "role_2",
-            "id" => "leader_group",
+            "reference" => RoleType::R_LEADER_GROUP,
+            "id" => RoleType::R_LEADER_GROUP,
             "name" => "Руководитель группы",
             "attributes" => [
             ]
         ],
         [
-            "reference" => "role_3",
-            "id" => "leader_cc",
+            "reference" => RoleType::R_LEADER_CC,
+            "id" => RoleType::R_LEADER_CC,
             "name" => "Руководитель кц",
             "attributes" => [
                 UserVoter::CREATE,
@@ -48,8 +49,8 @@ class RoleFixtures extends Fixture
             ]
         ],
         [
-            "reference" => "role_4",
-            "id" => "operator",
+            "reference" => RoleType::R_OPERATOR,
+            "id" => RoleType::R_OPERATOR,
             "name" => "Оператор",
             "attributes" => [
                 ContactVoter::READ

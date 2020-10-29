@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\DBAL\RoleType;
 use App\Repository\UserRoleRepository;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -13,7 +14,7 @@ class UserRole
 {
     /**
      * @ORM\Id
-     * @ORM\Column(type="string", length=20)
+     * @ORM\Column(type="role")
      */
     private string $id;
 
@@ -29,6 +30,9 @@ class UserRole
      */
     private ?array $attributes = [];
 
+    /**
+     * @return string|null
+     */
     public function getId(): ?string
     {
         return $this->id;
@@ -74,9 +78,48 @@ class UserRole
         $this->id = $id;
     }
 
+    /**
+     * This is an assistant for determining belonging to certain minorities.
+     *
+     * Will return true if this is the operator
+     * @return bool
+     */
+    public function isLeaderOperator(): bool
+    {
+        return $this->id == RoleType::R_OPERATOR;
+    }
+
+    /**
+     * This is an assistant for determining belonging to certain minorities.
+     *
+     * Will return true if this is the head of the group
+     * @return bool
+     */
+    public function isLeaderGroup(): bool
+    {
+        return $this->id == RoleType::R_LEADER_GROUP;
+    }
+
+    /**
+     * This is an assistant for determining belonging to certain minorities.
+     *
+     * Will return true if this is the head of the call center
+     * @return bool
+     */
+    public function isLeaderCC(): bool
+    {
+        return $this->id == RoleType::R_LEADER_CC;
+    }
+
+    /**
+     * This is an assistant for determining belonging to certain minorities.
+     *
+     * Will return true if this is the administrator
+     * @return bool
+     */
     public function isAdmin(): bool
     {
-        return $this->id == "admin";
+        return $this->id == RoleType::R_ADMIN;
     }
 
 }
