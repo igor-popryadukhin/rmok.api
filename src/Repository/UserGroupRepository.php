@@ -28,22 +28,29 @@ class UserGroupRepository extends ServiceEntityRepository
 
     /**
      * @param string $q
+     * @param int $organization_id
      * @param int $offset
      * @param int $count
      * @return int|mixed|string
      */
-    public function findGroups(string $q = '', int $offset = 0, int $count = 100)
+    public function findGroups(string $q = '', int $organization_id = 0, int $offset = 0, int $count = 100)
     {
         $qb = $this->createQueryBuilder('ug');
 
+        $qb = $qb->leftJoin("ug.organization", "organization");
+
         if (!empty($q)) {
-            $qb = $qb->leftJoin("ug.organization", "organization");
             $qb = $qb
                 ->orWhere("ug.name like :name")->setParameter("name", "%$q%")
                 ->orWhere("organization.name like :organization_name")->setParameter("organization_name", "%$q%")
                 ->orWhere("organization.sphere_activity like :sphere_activity")->setParameter("sphere_activity", "%$q%")
                 ->orWhere("organization.cpp like :cpp")->setParameter("cpp", "%$q%")
                 ->orWhere("organization.inn like :inn")->setParameter("inn", "%$q%");
+        }
+
+        if ($organization_id > 0) {
+            $qb = $qb->andWhere("organization.id = :organization_id")
+                ->setParameter("organization_id", $organization_id);
         }
 
         try {

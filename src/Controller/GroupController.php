@@ -50,16 +50,20 @@ class GroupController extends AbstractController
         $user = $this->getUser();
         $organization = $user->getOrganization();
 
-        $groups = [];
-
         if ($user->getRole()->isAdmin()) {
             $groups = $userGroupRepository->findGroups(
                 $request->get("q", ""),
+                $request->get("organization_id", 0),
                 $request->get("offset", 0),
                 $request->get("count", 100)
             );
-        } elseif ($organization instanceof Organization) {
-            $groups = $userGroupRepository->findBy([ "organization" => $user->getOrganization()->getId() ]);
+        } else {
+            $groups = $userGroupRepository->findGroups(
+                $request->get("q", ""),
+                $request->get("organization_id", $organization->getId()),
+                $request->get("offset", 0),
+                $request->get("count", 100)
+            );
         }
 
         $groupsNormalized = $normalizer->normalize($groups, "json", [
