@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\UserRepository;
+use App\Validator\Constraints as AcmeAssert;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
@@ -14,7 +15,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * @ORM\Entity(repositoryClass=UserRepository::class)
  * @ORM\Table(name="users")
- * @UniqueEntity(fields={"login"},errorPath="login",message="The user with the specified login is already registered.")
+ * @UniqueEntity(fields={"login"}, errorPath="login",message="The user with the specified login is already registered.")
  * @UniqueEntity(fields={"email"}, errorPath="email", message="The user with the specified email is already registered.")
  * @UniqueEntity(fields={"phone"}, errorPath="phone", message="The user with the specified number is already registered.")
  */
@@ -48,6 +49,7 @@ class User implements UserInterface
 
     /**
      * @var string|null
+     * @AcmeAssert\ConstraintPhoneNumber(message="Invalid number format", defaultRegion="RU")
      * @ORM\Column(type="string", length=50, unique=true)
      */
     private ?string $phone;

@@ -5,13 +5,13 @@ namespace App\Controller;
 use App\DBAL\RoleType;
 use App\Entity\User;
 use App\Entity\UserATEConfig;
-use App\Entity\UserGroup;
-use App\Entity\UserRole;
 use App\Exception\Http\BadRequestException;
 use App\Exception\Http\NotFoundException;
+use App\Repository\OrganizationRepository;
 use App\Repository\UserGroupRepository;
 use App\Repository\UserRepository;
 use App\Repository\UserRoleRepository;
+use App\Service\LibPhoneNumber;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -23,6 +23,7 @@ use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class UserController
@@ -101,8 +102,11 @@ class UserController extends AbstractController
      * @param Request $request
      * @param UserRoleRepository $userRoleRepository
      * @param UserGroupRepository $userGroupRepository
+     * @param OrganizationRepository $organizationRepository
      * @param EntityManagerInterface $manager
      * @param ValidatorInterface $validator
+     * @param LibPhoneNumber $libPhoneNumber
+     * @param TranslatorInterface $translator
      * @return Response
      * @throws BadRequestException
      */
@@ -110,13 +114,16 @@ class UserController extends AbstractController
         Request $request,
         UserRoleRepository $userRoleRepository,
         UserGroupRepository $userGroupRepository,
+        OrganizationRepository $organizationRepository,
         EntityManagerInterface $manager,
-        ValidatorInterface $validator
+        ValidatorInterface $validator,
+        LibPhoneNumber $libPhoneNumber,
+        TranslatorInterface $translator
     )
     {
         $user = new User();
         $user->setLogin($request->get("login"));
-        $user->setPassword($request->get("password"));
+        $user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
         $user->setFirstName($request->get("first_name"));
         $user->setLastName($request->get("last_name"));
         $user->setMiddleName($request->get("middle_name", null));
@@ -124,18 +131,13 @@ class UserController extends AbstractController
         $user->setPhone($request->get("phone", null));
 
         // Role
-        $role = $userRoleRepository->find($request->get("role", "operator") ?? "operator");
-        if (!$role instanceof UserRole) {
-            throw new BadRequestException("Parameter role is not valid");
-        }
-        $user->setRole($role);
+        $user->setRole($userRoleRepository->find($request->get("role", "operator") ?? "operator"));
 
         // Group
-        $group = $userGroupRepository->find($request->get("group_id", 0) ?? 0);
-        if (!$group instanceof UserGroup) {
-            throw new BadRequestException("Parameter group_id is not valid");
-        }
-        $user->setGroup($group);
+        $user->setGroup($userGroupRepository->find($request->get("group_id", 0)));
+
+        // Organization
+        $user->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
 
         // ATE Config
         if ($request->request->has("ate_config")) {
@@ -175,6 +177,96 @@ class UserController extends AbstractController
      * @Route(
      *     path="/{id}",
      *     requirements={"id": "\d+"},
+     *     methods={"PUT"}
+     *     )
+     * @param int $id
+     * @param Request $request
+     * @param UserRepository $userRepository
+     * @param UserRoleRepository $userRoleRepository
+     * @param UserGroupRepository $userGroupRepository
+     * @param EntityManagerInterface $manager
+     * @param ValidatorInterface $validator
+     * @param TranslatorInterface $translator
+     * @return Response
+     * @throws BadRequestException
+     * @throws NotFoundException
+     */
+    public function put(
+        int $id,
+        Request $request,
+        UserRepository $userRepository,
+        UserRoleRepository $userRoleRepository,
+        UserGroupRepository $userGroupRepository,
+        EntityManagerInterface $manager,
+        ValidatorInterface $validator,
+        TranslatorInterface $translator
+    )
+    {
+        $user = $userRepository->find($id);
+
+        if (!$user instanceof User) {
+            throw new NotFoundException($translator->trans("User not found."), "user_not_found");
+        }
+
+        $user->setLogin($request->get("login"));
+
+        if ($request->request->has("password")) {
+            $user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
+        }
+
+        $user->setFirstName($request->get("first_name"));
+        $user->setLastName($request->get("last_name"));
+        $user->setMiddleName($request->get("middle_name", null));
+        $user->setEmail($request->get("email", null));
+
+        $user->setPhone($request->get("phone", null));
+
+        // Role
+        $role = $userRoleRepository->find($request->get("role", "operator") ?? "operator");
+        $user->setRole($role);
+
+        // Group
+        $group = $userGroupRepository->find($request->get("group_id", 0) ?? 0);
+        $user->setGroup($group);
+
+        // ATE Config
+        if ($request->request->has("ate_config")) {
+            $config = $request->get("ate_config");
+            $ATEConfig = new UserATEConfig();
+            $ATEConfig->setDisplayName($config["display_name"]);
+            $ATEConfig->setLogin($config["login"]);
+            $ATEConfig->setPassword($config["password"]);
+            $ATEConfig->setServer($config["server"]);
+            $ATEConfig->setPort($config["port"]);
+            $ATEConfig->setUser($user);
+            $user->setAteConfig($ATEConfig);
+        }
+
+        $errors = $validator->validate($user);
+
+        if (count($errors) > 0) {
+            /*
+             * Uses a __toString method on the $errors variable which is a
+             * ConstraintViolationList object. This gives us a nice string
+             * for debugging.
+             */
+            $errorsString = (string) $errors;
+
+            throw new BadRequestException($errorsString);
+        }
+
+
+        $manager->persist($user);
+        $manager->flush();
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+
+    /**
+     * @Route(
+     *     path="/{id}",
+     *     requirements={"id": "\d+"},
      *     methods={"GET"}
      *     )
      * @param int $id
@@ -205,20 +297,44 @@ class UserController extends AbstractController
                 "firstName",
                 "lastName",
                 "middleName",
-                "project" => [
+                "organization" => [
                     "id",
                     "name",
-                    "comment"
+                    "site",
+                    "sphereActivity",
+                    "inn",
+                    "cpp",
+                    "tags" => [
+                        "id",
+                        "name"
+                    ],
+                    "phones" => [
+                        "id",
+                        "countryCallingCode",
+                        "countryCode",
+                        "label",
+                        "value",
+                    ],
+                    "emails" => [
+                        "id",
+                        "label",
+                        "value",
+                    ],
+                    "responsible" => [
+                        "id",
+                        "login",
+                        "email",
+                        "phone",
+                        "firstName",
+                        "lastName",
+                        "middleName",
+                        "userpic",
+                        "createdAt"
+                    ]
                 ],
-                "role" => [
-                    "id",
-                    "name",
-                    "attributes",
-                ],
-                "group" => [
-                    "id",
-                    "name"
-                ],
+                "project" => ["id", "name", "comment"],
+                "role" => ["id", "name", "attributes",],
+                "group" => ["id", "name"],
                 "userpic",
                 "createdAt"
             ],
