@@ -18,6 +18,7 @@ use App\Service\LibPhoneNumber;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
+use libphonenumber\PhoneNumberFormat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -216,8 +217,9 @@ class OrganizationController extends AbstractController
 
             $phone = new OrganizationPhone();
             $phone->setLabel($item["label"]);
-            $phone->setValue($phoneNumber->getNationalNumber());
+            $phone->setValue($phoneUtil->format($phoneNumber, PhoneNumberFormat::E164));
             $phone->setCountrycallingCode($item["country_calling_code"]);
+            $phone->setCountryCode($item["country_code"]);
             $phone->setOrganization($organization);
             $organization->addPhone($phone);
         }

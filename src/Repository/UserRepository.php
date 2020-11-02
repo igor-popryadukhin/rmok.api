@@ -31,13 +31,20 @@ class UserRepository extends ServiceEntityRepository
     /**
      * @param string $q
      * @param string|array|null $role
+     * @param int $organization_id
      * @param int $offset
      * @param int $count
      * @return int|mixed|string
      */
-    public function findUsers(string $q = '', $role = null, int $offset = 0, int $count = 100)
+    public function findUsers(string $q = '', $role = null, int $organization_id = 0, int $offset = 0, int $count = 100)
     {
         $qb = $this->createQueryBuilder('u');
+
+        if ($organization_id > 0) {
+            $qb = $qb->leftJoin("u.organization", "organization");
+            $qb = $qb->andWhere("organization.id = :organization_id")
+                ->setParameter("organization_id", $organization_id);
+        }
 
         if (!empty($q)) {
             $qb

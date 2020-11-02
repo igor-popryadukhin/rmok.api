@@ -151,7 +151,6 @@ class GroupController extends AbstractController
      * @param EntityManagerInterface $manager
      * @param TranslatorInterface $translator
      * @return Response
-     * @throws BadRequestException
      * @throws ForbiddenException
      * @throws NotFoundException
      */
@@ -171,7 +170,7 @@ class GroupController extends AbstractController
         $group = $userGroupRepository->find($id);
 
         if (!$group instanceof UserGroup) {
-            throw new NotFoundException($translator->trans("Group not found"), "group_not_found");
+            throw new NotFoundException($translator->trans("Group not found."), "group_not_found");
         }
 
 
@@ -204,7 +203,7 @@ class GroupController extends AbstractController
         $group = $groupRepository->find($id);
 
         if (!$group instanceof UserGroup) {
-            throw new NotFoundException("Group not found.", "group_not_found");
+            throw new NotFoundException("Group not found..", "group_not_found");
         }
 
         return new Response("", Response::HTTP_NO_CONTENT);
@@ -229,7 +228,7 @@ class GroupController extends AbstractController
         $group = $userGroupRepository->find($id);
 
         if (!$group instanceof UserGroup) {
-            throw new NotFoundException("Group not found.", "group_not_found");
+            throw new NotFoundException("Group not found..", "group_not_found");
         }
 
         $groupNormalized = $normalizer->normalize($group, "json", [

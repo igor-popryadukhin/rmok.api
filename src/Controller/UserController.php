@@ -48,13 +48,15 @@ class UserController extends AbstractController
             $users = $userRepository->findUsers(
                 $request->get("q", ""),
                [RoleType::R_LEADER_GROUP, RoleType::R_OPERATOR],
+                $request->get("organization_id", 0),
                 $request->get("offset", 0),
                 $request->get("count", 100)
             );
         } else {
             $users = $userRepository->findUsers(
                 $request->get("q", ""),
-                $request->get("role", []),
+                $request->get("role", null),
+                $request->get("organization_id", 0),
                 $request->get("offset", 0),
                 $request->get("count", 100)
             );
