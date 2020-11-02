@@ -169,7 +169,7 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
                 $emails->add($email);
             }
 
-            $contact->setPhoneNumbers($phone_numbers);
+            $contact->setPhones($phone_numbers);
             $contact->setEmails($emails);
 
             $this->addReference($item["reference"], $contact);

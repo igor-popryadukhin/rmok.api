@@ -27,16 +27,26 @@ class ContactRepository extends ServiceEntityRepository
 
     /**
      * Search for contacts by owner ID
-     * @param int $owner_id
+     * @param int $user_id
+     * @param int $organization_id
      * @param int $offset
      * @param int $count
      * @return int|mixed|string
      */
-    public function findByOwnerId(int $owner_id, int $offset = 0, int $count = 100)
+    public function findContacts(int $user_id = 0, $organization_id = 0, int $offset = 0, int $count = 100)
     {
         $qb = $this->createQueryBuilder("c");
 
-        $qb = $qb->andWhere("c.owner = :owner_id")->setParameter("owner_id", $owner_id);
+        if ($user_id > 0) {
+            $qb = $qb->andWhere("c.user = :user_id")
+              ->setParameter("user_id", $user_id);
+        }
+
+        if ($organization_id > 0) {
+            $qb = $qb->andWhere("c.organization = :organization_id")
+              ->setParameter("organization_id", $organization_id);
+        }
+
         try {
             $this->lastQueryCount = $qb
                 ->select("count(c)")

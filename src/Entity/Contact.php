@@ -25,7 +25,7 @@ class Contact
      * @var ArrayCollection|PersistentCollection
      * @ORM\OneToMany(targetEntity="ContactPhone", mappedBy="contact", cascade={"ALL"}, fetch="EAGER")
      */
-    private $phone_numbers;
+    private $phones;
 
     /**
      * @var ArrayCollection|PersistentCollection
@@ -110,7 +110,7 @@ class Contact
      */
     public function __construct()
     {
-        $this->phone_numbers = new ArrayCollection();
+        $this->phones = new ArrayCollection();
         $this->emails = new ArrayCollection();
         $this->history = new ArrayCollection();
         $this->created_at = new DateTime();
@@ -127,17 +127,17 @@ class Contact
     /**
      * @return ArrayCollection|PersistentCollection
      */
-    public function getPhoneNumbers()
+    public function getPhones()
     {
-        return $this->phone_numbers;
+        return $this->phones;
     }
 
     /**
-     * @param ArrayCollection|PersistentCollection $phone_numbers
+     * @param ArrayCollection|PersistentCollection $phones
      */
-    public function setPhoneNumbers($phone_numbers): void
+    public function setPhones($phones): void
     {
-        $this->phone_numbers = $phone_numbers;
+        $this->phones = $phones;
     }
 
     /**

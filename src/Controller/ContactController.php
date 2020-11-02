@@ -8,6 +8,7 @@ use App\Entity\ContactHistory;
 use App\Entity\ContactPhone;
 use App\Entity\ContactType;
 use App\Entity\User;
+use App\Entity\UserRole;
 use App\Exception\Http\BadRequestException;
 use App\Exception\Http\ConflictException;
 use App\Exception\Http\NotFoundException;
@@ -44,6 +45,7 @@ class ContactController extends AbstractController
      * @param Request $request
      * @param ContactRepository $contactRepository
      * @param NormalizerInterface $normalizer
+     * @param UserRole $role
      * @param LibPhoneNumber $libPhoneNumber
      * @return JsonResponse
      * @throws ExceptionInterface
@@ -52,18 +54,37 @@ class ContactController extends AbstractController
         Request $request,
         ContactRepository $contactRepository,
         NormalizerInterface $normalizer,
+        UserRole $role,
         LibPhoneNumber $libPhoneNumber
     )
     {
-        $this->denyAccessUnlessGranted(ContactVoter::READ, Contact::class);
         /** @var User $user */
         $user = $this->getUser();
 
-        $contacts = $contactRepository->findContacts(
-            $user->getId(),
-            $request->get("offset", 0),
-            $request->get("count", 100)
-        );
+        if ($role->isAdmin()) {
+            $contacts = $contactRepository->findContacts(
+              $request->get("user_id", 0),
+              $request->get("organization_id", 0),
+              $request->get("offset", 0),
+              $request->get("count", 100)
+            );
+        }elseif ($role->isLeaderCC()) {
+            $contacts = $contactRepository->findContacts(
+              $request->get("user_id", 0),
+              $user->getOrganization()->getId(),
+              $request->get("offset", 0),
+              $request->get("count", 100)
+            );
+        }else{
+            $contacts = $contactRepository->findContacts(
+              $user->getId(),
+              $user->getOrganization()->getId(),
+              $request->get("offset", 0),
+              $request->get("count", 100)
+            );
+        }
+
+
         $contactsCount = $contactRepository->getLastQueryCount();
 
         $contactsNormalized = $normalizer->normalize($contacts, "json", [
@@ -77,11 +98,7 @@ class ContactController extends AbstractController
                     "id", "firstName", "lastName", "middleName"
                 ]
             ],
-            AbstractNormalizer::CALLBACKS => [
-                "type" => function ($inner) {
-                    return $inner->getId();
-                }
-            ]
+            AbstractNormalizer::CALLBACKS => []
         ]);
 
         return $this->json([
@@ -156,7 +173,7 @@ class ContactController extends AbstractController
 
             $contactEmail = new ContactEmail();
             $contactEmail->setValue($item["value"]);
-            $contactEmail->setType($label);
+            $contactEmail->setLabel($label);
             $contactEmail->setContact($contact);
 
             $manager->persist($contactEmail);
@@ -198,6 +215,7 @@ class ContactController extends AbstractController
      * @param ContactRepository $contactRepository
      * @param NormalizerInterface $normalizer
      * @param LibPhoneNumber $libPhoneNumber
+     * @param UserRole $role
      * @return JsonResponse
      * @throws ExceptionInterface
      * @throws NotFoundException
@@ -206,7 +224,8 @@ class ContactController extends AbstractController
         int $id,
         ContactRepository $contactRepository,
         NormalizerInterface $normalizer,
-        LibPhoneNumber $libPhoneNumber
+        LibPhoneNumber $libPhoneNumber,
+        UserRole $role
     )
     {
         $contact = $contactRepository->find($id);
@@ -215,6 +234,7 @@ class ContactController extends AbstractController
             throw new NotFoundException("Contact not found", "contact_not_found");
         }
 
+        $phoneNumberUtil = $libPhoneNumber->getPhoneUtil();
         $contactsNormalized = $normalizer->normalize($contact, "json", [
             AbstractNormalizer::ATTRIBUTES => [
                 "id",
@@ -225,27 +245,42 @@ class ContactController extends AbstractController
                 "region",
                 "notes",
                 "phoneNumberDefault" => ["id", "value", "type"],
-                "phoneNumbers" => ["id", "value", "type"],
-                "emails" => ["id", "value", "type"],
+                "phones" => ["id", "value", "label", "countryCode", "countryCallingCode"],
+                "emails" => ["id", "value", "label"],
                 "user" => ["id", "firstName", "lastName", "middleName"]
             ],
 
             AbstractNormalizer::CALLBACKS => [
-                "type" => function ($inner) {
-                    if ($inner instanceof ContactType) {
-                        return $inner->getId();
-                    }
-                    return $inner;
-                },
-                "value" => function ($inner, $outer) use ($libPhoneNumber) {
+
+                // todo: For performance it is better to keep pre-formatted variants
+                "value" => function ($inner, $outer) use ($phoneNumberUtil, $role, $libPhoneNumber) {
 
                     if ($outer instanceof ContactPhone) {
                         $phoneNumber = $libPhoneNumber->parsePhoneNumber($inner);
 
-                        if (!$this->isGranted(ContactVoter::READ, Contact::class)) {
-                            return $inner->setValue(preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $phone_number));
+                        try {
+                            $phoneNumberInternational = $phoneNumberUtil->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL);
+                        }catch (Exception $exception) {
+                            $phoneNumberInternational = "";
+                        }
+
+                        try {
+                            $e164 = $phoneNumberUtil->format($phoneNumber, PhoneNumberFormat::E164);
+                        }catch (Exception $exception) {
+                            $e164 = "";
+                        }
+
+                        // Hide the number from the administrator
+                        if ($role->isAdmin()) {
+                            return [
+                              "international" => preg_replace('/([a-z0-9- ]{6})([0-9a-z- ]+)([a-z0-9- ]{6})$/ism', "$1***$3", $phoneNumberInternational),
+                              "e164" => preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $e164)
+                            ];
                         } else {
-                            return  $inner;
+                            return  [
+                              "international" => $phoneNumberInternational,
+                              "e164" => $e164
+                            ];
                         }
                     }
 
@@ -302,7 +337,7 @@ class ContactController extends AbstractController
                 "region",
                 "notes",
                 "phoneNumberDefault" => ["id", "value", "type"],
-                "phoneNumbers" => ["id", "value", "type"],
+                "phones" => ["id", "value", "type"],
                 "emails" => ["id", "value", "type"],
                 "user" => ["id", "firstName", "lastName", "middleName"]
             ],
