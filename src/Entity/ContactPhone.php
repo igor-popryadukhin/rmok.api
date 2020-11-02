@@ -12,20 +12,39 @@ use Doctrine\ORM\Mapping as ORM;
 class ContactPhone
 {
     /**
-     * @var string|null
+     * @var int|null
      * @ORM\Id
-     * @ORM\Column(name="value", type="string", length=50)
+     * @ORM\GeneratedValue
+     * @ORM\Column(type="bigint")
+     */
+    private ?int $id;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", length=3)
+     */
+    private ?string $country_calling_code;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", length=2)
+     */
+    private ?string $country_code;
+
+    /**
+     * @var string|null
+     * @ORM\Column(name="value", type="string", length=20)
      */
     private ?string $value;
 
     /**
-     * @ORM\ManyToOne(targetEntity="ContactType", fetch="EAGER")
+     * @var string|null
+     * @ORM\Column(type="string", length=255, nullable=true)
      */
-    private $type;
+    private ?string $label;
 
     /**
      * @var Contact|null
-     * @ORM\Id
      * @ORM\ManyToOne(targetEntity="Contact", cascade={"persist"}, inversedBy="phone_numbers")
      * @ORM\JoinColumn(name="contact_id", onDelete="CASCADE")
      */
@@ -64,18 +83,58 @@ class ContactPhone
     }
 
     /**
-     * @param $type
+     * @return string|null
      */
-    public function setType($type): void
+    public function getLabel(): ?string
     {
-        $this->type = $type;
+        return $this->label;
     }
 
     /**
-     * @return mixed
+     * @param string|null $label
      */
-    public function getType()
+    public function setLabel(?string $label): void
     {
-        return $this->type;
+        $this->label = $label;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getCountryCode(): ?string
+    {
+        return $this->country_code;
+    }
+
+    /**
+     * @param string|null $country_code
+     */
+    public function setCountryCode(?string $country_code): void
+    {
+        $this->country_code = $country_code;
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getCountryCallingCode(): ?string
+    {
+        return $this->country_calling_code;
+    }
+
+    /**
+     * @param string|null $country_calling_code
+     */
+    public function setCountryCallingCode(?string $country_calling_code): void
+    {
+        $this->country_calling_code = $country_calling_code;
     }
 }

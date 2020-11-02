@@ -12,20 +12,26 @@ use Doctrine\ORM\Mapping as ORM;
 class ContactEmail
 {
     /**
-     * @var string|null
+     * @var int|null
      * @ORM\Id
+     * @ORM\GeneratedValue
+     * @ORM\Column(type="bigint")
+     */
+    private ?int $id;
+
+    /**
+     * @var string|null
      * @ORM\Column(type="string", length=255)
      */
     private ?string $value;
 
     /**
-     * @ORM\ManyToOne(targetEntity="ContactType", cascade={"persist"}, fetch="EAGER")
+     * @ORM\Column(type="string", length=255, nullable=true)
      */
-    private $type;
+    private $label;
 
     /**
      * @var Contact|null
-     * @ORM\Id
      * @ORM\ManyToOne(targetEntity="Contact", cascade={"persist"}, inversedBy="emails")
      * @ORM\JoinColumn(name="contact_id", onDelete="CASCADE")
      */
@@ -64,18 +70,26 @@ class ContactEmail
     }
 
     /**
-     * @param $type
+     * @param $label
      */
-    public function setType($type): void
+    public function setLabel($label): void
     {
-        $this->type = $type;
+        $this->label = $label;
     }
 
     /**
      * @return mixed
      */
-    public function getType()
+    public function getLabel()
     {
-        return $this->type;
+        return $this->label;
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getId(): ?int
+    {
+        return $this->id;
     }
 }

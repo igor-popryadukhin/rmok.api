@@ -29,14 +29,26 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             "city" => "Воронеж",
             "field_of_activity" => "Программирование",
             "emails" => [
-                [ "type" => "Домашний", "value" => "nikolay@gmail.com" ],
-                [ "type" => "Рабочий", "value" => "nikolay@yandex.ru" ],
-                [ "type" => "Основной", "value" => "nikolay@mail.ru" ]
+                [ "label" => "Домашний", "value" => "nikolay@gmail.com" ],
+                [ "label" => "Рабочий", "value" => "nikolay@yandex.ru" ],
+                [ "label" => "Основной", "value" => "nikolay@mail.ru" ]
             ],
             "phone_numbers" => [
-                [ "type" => "Домашний", "value" => "+7 (925) 604 10-55" ],
-                [ "type" => "Рабочий", "value" => "+79256041056" ],
-                [ "type" => "Основной", "value" => "+7 (925) 604 10-51" ]
+                [
+                  "label" => "Домашний",
+                  "value" => "+7 (925) 604 10-55",
+                  "country_code" => "RU"
+                ],
+                [
+                  "label" => "Рабочий",
+                  "value" => "+79256041056",
+                  "country_code" => "RU"
+                ],
+                [
+                  "label" => "Основной",
+                  "value" => "+7 (925) 604 10-51",
+                  "country_code" => "RU"
+                ]
             ],
             "reference_organization" => "organization_1",
             "reference_project" => "project_2"
@@ -50,14 +62,26 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             "city" => "Москва",
             "field_of_activity" => "Игрушки",
             "emails" => [
-                [ "type" => "Домашний", "value" => "alexander@gmail.com" ],
-                [ "type" => "Рабочий",  "value" => "alexander@yandex.ru" ],
-                [ "type" => "Основной", "value" => "alexander@mail.ru" ]
+                [ "label" => "Домашний", "value" => "alexander@gmail.com" ],
+                [ "label" => "Рабочий",  "value" => "alexander@yandex.ru" ],
+                [ "label" => "Основной", "value" => "alexander@mail.ru" ]
             ],
             "phone_numbers" => [
-                [ "type" => "Домашний", "value" => "+7 (925) 704 10-42" ],
-                [ "type" => "Рабочий",  "value" => "+79257041096" ],
-                [ "type" => "Основной", "value" => "+7 (925) 704 10-66" ]
+                [ 
+                  "label" => "Домашний", 
+                  "value" => "+7 (925) 704 10-42",
+                  "country_code" => "RU"
+                ],
+                [ 
+                  "label" => "Рабочий",  
+                  "value" => "+79257041096",
+                  "country_code" => "RU"
+                ],
+                [ 
+                  "label" => "Основной", 
+                  "value" => "+7 (925) 704 10-66",
+                  "country_code" => "RU"
+                ]
             ],
             "reference_organization" => "organization_1",
             "reference_project" => "project_1"
@@ -71,10 +95,14 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             "city" => "Воронеж",
             "field_of_activity" => "IT",
             "emails" => [
-                [ "type" => "Домашний", "value" => "alexander1@mail.com" ]
+                [ "label" => "Домашний", "value" => "alexander1@mail.com" ]
             ],
             "phone_numbers" => [
-                [ "type" => "Домашний", "value" => "+79614401882" ]
+                [ 
+                  "label" => "Домашний", 
+                  "value" => "+79614401882",
+                  "country_code" => "RU"
+                ]
             ],
             "reference_organization" => "organization_2",
             "reference_project" => "project_1"
@@ -105,7 +133,7 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             $contact->setCity($item["city"]);
             $contact->setNotes($item["field_of_activity"]);
 
-            $contact->setUser($this->getReference("user_1"));
+            $contact->setUser($this->getReference("user_4"));
             $contact->setOrganization($this->getReference($item["reference_organization"]));
             $contact->setProject($this->getReference($item["reference_project"]));
 
@@ -114,15 +142,17 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             foreach ($item["phone_numbers"] as $phone_number_item) {
                 $phone_number = new ContactPhone();
 
-                if (!$this->libPhoneNumber->validate($phone_number_item["value"], "RU")) {
+                if (!$this->libPhoneNumber->validate($phone_number_item["value"], $phone_number_item["country_code"])) {
                     throw new InvalidArgumentException("Invalid phone number");
                 }
 
-                $pn = $this->libPhoneNumber->parsePhoneNumber($phone_number_item["value"], "RU");
+                $pn = $this->libPhoneNumber->parsePhoneNumber($phone_number_item["value"], $phone_number_item["country_code"]);
                 $phoneUtils = $this->libPhoneNumber->getPhoneUtil();
                 $phone_number->setValue($phoneUtils->format($pn, PhoneNumberFormat::E164));
                 $phone_number->setContact($contact);
-                $phone_number->setType($this->getReference($phone_number_item["type"]));
+                $phone_number->setlabel($phone_number_item["label"]);
+                $phone_number->setCountryCode($phone_number_item["country_code"]);
+                $phone_number->setCountryCallingCode($pn->getCountryCode());
 
                 $phone_numbers->add($phone_number);
             }
@@ -134,7 +164,7 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
 
                 $email->setValue($email_item["value"]);
                 $email->setContact($contact);
-                $email->setType($this->getReference($email_item["type"]));
+                $email->setlabel($email_item["label"]);
 
                 $emails->add($email);
             }
@@ -153,7 +183,6 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
     {
         return [
             UserFixtures::class,
-            ContactTypeFixtures::class,
             OrganizationFixtures::class,
             ProjectFixtures::class
         ];
