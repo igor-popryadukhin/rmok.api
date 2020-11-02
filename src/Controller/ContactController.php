@@ -59,7 +59,7 @@ class ContactController extends AbstractController
         /** @var User $user */
         $user = $this->getUser();
 
-        $contacts = $contactRepository->findByOwnerId(
+        $contacts = $contactRepository->findContacts(
             $user->getId(),
             $request->get("offset", 0),
             $request->get("count", 100)
@@ -73,7 +73,7 @@ class ContactController extends AbstractController
                 "lastName",
                 "middleName",
                 "city",
-                "owner" => [
+                "user" => [
                     "id", "firstName", "lastName", "middleName"
                 ]
             ],
@@ -141,7 +141,7 @@ class ContactController extends AbstractController
         $contact->setLastName($request->get("last_name"));
         $contact->setMiddleName($request->get("middle_name", null));
         $contact->setNotes($request->get("notes", null));
-        $contact->setOwner($this->getUser());
+        $contact->setUser($this->getUser());
 
         $manager->persist($contact);
 
@@ -227,7 +227,7 @@ class ContactController extends AbstractController
                 "phoneNumberDefault" => ["id", "value", "type"],
                 "phoneNumbers" => ["id", "value", "type"],
                 "emails" => ["id", "value", "type"],
-                "owner" => ["id", "firstName", "lastName", "middleName"]
+                "user" => ["id", "firstName", "lastName", "middleName"]
             ],
 
             AbstractNormalizer::CALLBACKS => [
@@ -304,7 +304,7 @@ class ContactController extends AbstractController
                 "phoneNumberDefault" => ["id", "value", "type"],
                 "phoneNumbers" => ["id", "value", "type"],
                 "emails" => ["id", "value", "type"],
-                "owner" => ["id", "firstName", "lastName", "middleName"]
+                "user" => ["id", "firstName", "lastName", "middleName"]
             ],
 
             AbstractNormalizer::CALLBACKS => [

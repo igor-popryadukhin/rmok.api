@@ -85,7 +85,7 @@ class Contact
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
      */
-    private ?User $owner;
+    private ?User $user;
 
     /**
      * @var Project|null
@@ -279,17 +279,17 @@ class Contact
     /**
      * @return User|null
      */
-    public function getOwner(): ?User
+    public function getUser(): ?User
     {
-        return $this->owner;
+        return $this->user;
     }
 
     /**
-     * @param User|null $owner
+     * @param User|null $user
      */
-    public function setOwner(?User $owner): void
+    public function setUser(?User $user): void
     {
-        $this->owner = $owner;
+        $this->user = $user;
     }
 
     /**

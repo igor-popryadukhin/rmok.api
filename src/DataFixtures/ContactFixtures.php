@@ -105,7 +105,7 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             $contact->setCity($item["city"]);
             $contact->setNotes($item["field_of_activity"]);
 
-            $contact->setOwner($this->getReference("user_1"));
+            $contact->setUser($this->getReference("user_1"));
             $contact->setOrganization($this->getReference($item["reference_organization"]));
             $contact->setProject($this->getReference($item["reference_project"]));
 
