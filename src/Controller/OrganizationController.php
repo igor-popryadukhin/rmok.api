@@ -218,7 +218,7 @@ class OrganizationController extends AbstractController
             $phone = new OrganizationPhone();
             $phone->setLabel($item["label"]);
             $phone->setValue($phoneUtil->format($phoneNumber, PhoneNumberFormat::E164));
-            $phone->setCountrycallingCode($item["country_calling_code"]);
+            $phone->setCountryCallingCode($item["country_calling_code"]);
             $phone->setCountryCode($item["country_code"]);
             $phone->setOrganization($organization);
             $organization->addPhone($phone);
@@ -321,7 +321,7 @@ class OrganizationController extends AbstractController
             $organizationPhone->setLabel($item["label"]);
             $organizationPhone->setValue($phoneNumber->getNationalNumber());
             $organizationPhone->setCountryCode($item["country_code"]);
-            $organizationPhone->setCountrycallingCode($phoneNumber->getCountryCode());
+            $organizationPhone->setCountryCallingCode($phoneNumber->getCountryCode());
             $organizationPhone->setOrganization($organization);
             $phones->add($organizationPhone);
             $manager->persist($organizationPhone);

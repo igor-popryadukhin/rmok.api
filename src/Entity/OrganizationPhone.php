@@ -110,7 +110,7 @@ class OrganizationPhone
     /**
      * @param string|null $country_calling_code
      */
-    public function setCountrycallingCode(?string $country_calling_code): void
+    public function setCountryCallingCode(?string $country_calling_code): void
     {
         $this->country_calling_code = $country_calling_code;
     }
