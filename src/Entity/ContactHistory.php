@@ -57,6 +57,11 @@ class ContactHistory
     private ?string $target;
 
     /**
+     * @ORM\Column(type="text", nullable=true)
+     */
+    private ?string $comment;
+
+    /**
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
      */
@@ -182,5 +187,21 @@ class ContactHistory
     public function setUser(?User $user): void
     {
         $this->user = $user;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getComment(): ?string
+    {
+        return $this->comment;
+    }
+
+    /**
+     * @param string|null $comment
+     */
+    public function setComment(?string $comment): void
+    {
+        $this->comment = $comment;
     }
 }
