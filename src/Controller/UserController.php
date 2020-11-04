@@ -3,10 +3,13 @@
 namespace App\Controller;
 
 use App\DBAL\RoleType;
+use App\Entity\Organization;
 use App\Entity\User;
 use App\Entity\UserATEConfig;
+use App\Entity\UserRole;
 use App\Exception\Http\BadRequestException;
 use App\Exception\Http\NotFoundException;
+use App\Exception\Http\UnprocessableEntity;
 use App\Repository\OrganizationRepository;
 use App\Repository\UserGroupRepository;
 use App\Repository\UserRepository;
@@ -109,8 +112,10 @@ class UserController extends AbstractController
      * @param ValidatorInterface $validator
      * @param LibPhoneNumber $libPhoneNumber
      * @param TranslatorInterface $translator
+     * @param UserRole $role
      * @return Response
      * @throws BadRequestException
+     * @throws UnprocessableEntity
      */
     public function post(
         Request $request,
@@ -119,10 +124,13 @@ class UserController extends AbstractController
         OrganizationRepository $organizationRepository,
         EntityManagerInterface $manager,
         ValidatorInterface $validator,
-        LibPhoneNumber $libPhoneNumber,
-        TranslatorInterface $translator
+        TranslatorInterface $translator,
+        UserRole $role
     )
     {
+        /** @var User $currentUser */
+        $currentUser = $this->getUser();
+
         $user = new User();
         $user->setLogin($request->get("login"));
         $user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
@@ -139,7 +147,14 @@ class UserController extends AbstractController
         $user->setGroup($userGroupRepository->find($request->get("group_id", 0)));
 
         // Organization
-        $user->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
+        if ($role->isAdmin()) {
+            $user->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
+        } elseif ($role->isLeaderCC()) {
+            if (!$currentUser->getOrganization() instanceof Organization) {
+                throw new UnprocessableEntity($translator->trans("The server understood the request, but it turned out that the user did not belong to any organization.".[], null, $request->getLocale()), "organization_not_assigned");
+            }
+            $user->setOrganization($currentUser->getOrganization());
+        }
 
         // ATE Config
         if ($request->request->has("ate_config")) {
@@ -157,16 +172,9 @@ class UserController extends AbstractController
         $errors = $validator->validate($user);
 
         if (count($errors) > 0) {
-            /*
-             * Uses a __toString method on the $errors variable which is a
-             * ConstraintViolationList object. This gives us a nice string
-             * for debugging.
-             */
             $errorsString = (string) $errors;
-
             throw new BadRequestException($errorsString);
         }
-
 
         $manager->persist($user);
         $manager->flush();
@@ -336,7 +344,16 @@ class UserController extends AbstractController
                 ],
                 "project" => ["id", "name", "comment"],
                 "role" => ["id", "name", "attributes",],
-                "group" => ["id", "name"],
+                "group" => [
+                  "id",
+                  "name",
+                  "teamLeader" => [
+                    "id",
+                    "firstName",
+                    "lastName",
+                    "middleName"
+                  ],
+                ],
                 "userpic",
                 "createdAt"
             ],

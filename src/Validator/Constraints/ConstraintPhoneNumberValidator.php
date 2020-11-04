@@ -21,18 +21,17 @@ class ConstraintPhoneNumberValidator extends ConstraintValidator
      */
     public function validate($value, Constraint $constraint)
     {
-        if (!$this->ValidatePhoneNumber($value)) {
-            $this->context->buildViolation($constraint->message)
-                ->addViolation();
+        if (!$this->ValidatePhoneNumber($value, $constraint->defaultRegion)) {
+            $this->context->buildViolation($constraint->message)->addViolation();
         }
     }
 
     /**
      * @param string $text
-     * @param null $defaultRegion
+     * @param string $defaultRegion
      * @return bool
      */
-    private function ValidatePhoneNumber(string $text, $defaultRegion = null): bool {
+    private function ValidatePhoneNumber(string $text, $defaultRegion = "RU"): bool {
         $util = PhoneNumberUtil::getInstance();
         try {
             return $util->isValidNumber($util->parse($text, $defaultRegion));
