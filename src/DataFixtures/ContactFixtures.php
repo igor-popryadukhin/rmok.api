@@ -154,6 +154,10 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
                 $phone_number->setCountryCode($phone_number_item["country_code"]);
                 $phone_number->setCountryCallingCode($pn->getCountryCode());
 
+                if (!$contact->getDefaultPhone()) {
+                    $contact->setDefaultPhone($phone_number);
+                }
+
                 $phone_numbers->add($phone_number);
             }
 

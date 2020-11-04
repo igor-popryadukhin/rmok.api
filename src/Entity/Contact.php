@@ -28,6 +28,13 @@ class Contact
     private $phones;
 
     /**
+     * @var ContactPhone|null
+     * @ORM\OneToOne(targetEntity="ContactPhone", fetch="EXTRA_LAZY")
+     */
+    private $default_phone = null;
+
+
+    /**
      * @var ArrayCollection|PersistentCollection
      * @ORM\OneToMany(targetEntity="ContactEmail", mappedBy="contact", cascade={"ALL"}, fetch="EAGER")
      */
@@ -322,5 +329,21 @@ class Contact
     public function setOrganization(?Organization $organization): void
     {
         $this->organization = $organization;
+    }
+
+    /**
+     * @return ContactPhone|null
+     */
+    public function getDefaultPhone()
+    {
+        return $this->default_phone;
+    }
+
+    /**
+     * @param ContactPhone|null $default_phone
+     */
+    public function setDefaultPhone(?ContactPhone $default_phone): void
+    {
+        $this->default_phone = $default_phone;
     }
 }

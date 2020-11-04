@@ -13,6 +13,7 @@ use App\Exception\Http\BadRequestException;
 use App\Exception\Http\ConflictException;
 use App\Exception\Http\NotFoundException;
 use App\Repository\ContactHistoryRepository;
+use App\Repository\ContactPhoneRepository;
 use App\Repository\ContactRepository;
 use App\Repository\ContactTypeRepository;
 use App\Security\Voter\ContactVoter;
@@ -30,6 +31,7 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class ContactController
@@ -205,6 +207,53 @@ class ContactController extends AbstractController
         return new Response("", Response::HTTP_CREATED);
     }
 
+
+    /**
+     * @Route(
+     *     path="/{contact_id}/phone/{phone_number_id}/default",
+     *     requirements={"contact_id": "\d+", "phone_number_id": "\d+"},
+     *     methods={"PATCH"}
+     * )
+     * @param int $contact_id
+     * @param int $phone_number_id
+     * @param Request $request
+     * @param ContactRepository $contactRepository
+     * @param ContactPhoneRepository $contactPhoneRepository
+     * @param EntityManagerInterface $manager
+     * @param TranslatorInterface $translator
+     * @return Response
+     * @throws NotFoundException
+     */
+    public function setDefaultPhoneNumber(
+      int $contact_id,
+      int $phone_number_id,
+      Request $request,
+      ContactRepository $contactRepository,
+      ContactPhoneRepository $contactPhoneRepository,
+      EntityManagerInterface $manager,
+      TranslatorInterface $translator
+    )
+    {
+        $contact = $contactRepository->find($contact_id);
+
+        if (!$contact instanceof Contact) {
+            throw new NotFoundException($translator->trans("Contact not found.", [], null, $request->getLocale()), "contact_not_found");
+        }
+
+        $contactPhone = $contactPhoneRepository->find($phone_number_id);
+
+        if (!$contactPhone instanceof ContactPhone) {
+            throw new NotFoundException($translator->trans("The phone number was not found.", [], null, $request->getLocale()), "phone_number_not_found");
+        }
+
+        $contact->setDefaultPhone($contactPhone);
+
+        $manager->flush();
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+
     /**
      * @Route(
      *     path="/{id}",
@@ -244,7 +293,7 @@ class ContactController extends AbstractController
                 "city",
                 "region",
                 "notes",
-                "phoneNumberDefault" => ["id", "value", "type"],
+                "defaultPhone" => ["id", "value", "label", "countryCode", "countryCallingCode"],
                 "phones" => ["id", "value", "label", "countryCode", "countryCallingCode"],
                 "emails" => ["id", "value", "label"],
                 "user" => ["id", "firstName", "lastName", "middleName"]
@@ -336,7 +385,7 @@ class ContactController extends AbstractController
                 "city",
                 "region",
                 "notes",
-                "phoneNumberDefault" => ["id", "value", "type"],
+                "defaultPhone" => ["id", "value", "label", "countryCode", "countryCallingCode"],
                 "phones" => ["id", "value", "type"],
                 "emails" => ["id", "value", "type"],
                 "user" => ["id", "firstName", "lastName", "middleName"]
