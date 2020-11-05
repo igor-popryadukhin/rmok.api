@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Project;
 use App\Entity\User;
+use App\Entity\UserRole;
 use App\Repository\OrganizationRepository;
 use App\Repository\ProjectRepository;
 use DateTime;
@@ -22,20 +23,26 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  */
 class ProjectController extends AbstractController
 {
-    /**
-     * @Route(methods={"GET"})
-     * @param Request $request
-     * @param ProjectRepository $projectRepository
-     * @param NormalizerInterface $normalizer
-     * @return JsonResponse
-     * @throws ExceptionInterface
-     */
-    public function findProjects(Request $request, ProjectRepository $projectRepository, NormalizerInterface $normalizer)
+	/**
+	 * @Route(methods={"GET"})
+	 * @param Request $request
+	 * @param ProjectRepository $projectRepository
+	 * @param NormalizerInterface $normalizer
+	 * @param UserRole $role
+	 * @return JsonResponse
+	 * @throws ExceptionInterface
+	 */
+    public function findProjects(
+    	Request $request,
+		ProjectRepository $projectRepository,
+		NormalizerInterface $normalizer,
+		UserRole $role
+	)
     {
         /** @var User $user */
         $user = $this->getUser();
 
-        if ($user->getRole()->isAdmin()) {
+        if ($role->isAdmin()) {
             $projects = $projectRepository->findProjects(
                 $request->get("q", ""),
                 $request->get("organization_id", 0),
@@ -92,6 +99,5 @@ class ProjectController extends AbstractController
         $project = new Project();
         $project->setName($request->get("name"));
         $project->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
-        $project->setOwner($organizationRepository->find($request->get("organization_id", 0)));
     }
 }
