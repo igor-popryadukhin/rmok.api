@@ -481,6 +481,7 @@ class ContactController extends AbstractController
                 "startTime",
                 "endTime",
                 "direction",
+                "type",
                 "target"
             ],
 

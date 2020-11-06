@@ -5,7 +5,6 @@ namespace App\Entity;
 use App\Repository\ContactHistoryRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use Ramsey\Uuid\Uuid;
 
 /**
  * @ORM\Entity(repositoryClass=ContactHistoryRepository::class)
@@ -15,13 +14,12 @@ class ContactHistory
 {
     /**
      * @ORM\Id
-     * @ORM\Column(type="uuid")
+     * @ORM\Column(type="bigint")
      */
-    private $id;
+    private ?int $id;
 
     /**
      * @var Contact|null
-     * @ORM\Id
      * @ORM\ManyToOne(targetEntity="Contact", inversedBy="history", cascade={"persist"})
      */
     private ?Contact $contact;
@@ -67,6 +65,16 @@ class ContactHistory
      */
     private ?User $user;
 
+	/**
+	 * @ORM\Column(type="string", nullable=true)
+	 */
+	private ?string $status;
+
+	/**
+	 * @ORM\Column(name="`type`", type="contact_history_type", nullable=true)
+	 */
+	private ?string $type;
+
     /**
      * ContactHistory constructor.
      */
@@ -74,7 +82,7 @@ class ContactHistory
     {
         $this->start_time = new DateTime();
         $this->end_time = new DateTime();
-        $this->id = Uuid::uuid4();
+        // $this->id = Uuid::uuid4();
     }
 
     /**
@@ -204,4 +212,36 @@ class ContactHistory
     {
         $this->comment = $comment;
     }
+
+	/**
+	 * @return string|null
+	 */
+	public function getStatus(): ?string
+	{
+		return $this->status;
+	}
+
+	/**
+	 * @param string|null $status
+	 */
+	public function setStatus(?string $status): void
+	{
+		$this->status = $status;
+	}
+
+	/**
+	 * @return string|null
+	 */
+	public function getType(): ?string
+	{
+		return $this->type;
+	}
+
+	/**
+	 * @param string|null $type
+	 */
+	public function setType(?string $type): void
+	{
+		$this->type = $type;
+	}
 }

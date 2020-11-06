@@ -4,6 +4,7 @@ doctrine:
     types:
       uuid: Ramsey\Uuid\Doctrine\UuidType
       role:  App\DBAL\RoleType
+      contact_history_type:  App\DBAL\ContactHistoryType
     mapping_types:
       enum: string
 
