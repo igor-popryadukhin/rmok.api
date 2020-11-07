@@ -479,6 +479,8 @@ class ContactController extends AbstractController
             AbstractNormalizer::ATTRIBUTES => [
                 "id",
                 "startTime",
+                "sessionStartTime",
+                "sessionEndTime",
                 "endTime",
                 "direction",
                 "type",
@@ -486,6 +488,20 @@ class ContactController extends AbstractController
             ],
 
             AbstractNormalizer::CALLBACKS => [
+				"sessionStartTime" => function ($inner) {
+					if ($inner instanceof DateTime) {
+						return $inner->getTimestamp();
+					}
+					return $inner;
+				},
+
+				"sessionEndTime" => function ($inner) {
+					if ($inner instanceof DateTime) {
+						return $inner->getTimestamp();
+					}
+					return $inner;
+				},
+
                 "startTime" => function ($inner) {
                     if ($inner instanceof DateTime) {
                         return $inner->getTimestamp();
@@ -511,7 +527,22 @@ class ContactController extends AbstractController
             $start->setTimestamp($inner['start_time']);
             $end->setTimestamp($inner['end_time']);
 
-            $inner['duration'] = $end->diff($start, true)->s;
+				$inner['duration'] = $end->diff($start, true)->s;
+			} catch (Exception $exception) {
+				$inner['duration'] = 0;
+			}
+
+			// Session time
+			try {
+				$sessionStart = new DateTime();
+				$sessionEnd = new DateTime();
+				$sessionStart->setTimestamp($inner['session_start_time']);
+				$sessionEnd->setTimestamp($inner['session_end_time']);
+				$inner['session_duration'] = $sessionEnd->diff($sessionStart, true)->s;
+			} catch (Exception $exception) {
+				$inner['session_duration'] = 0;
+			}
+
 
             return $inner;
         }, $contactHistoryNormalized);
@@ -522,24 +553,27 @@ class ContactController extends AbstractController
         ]);
     }
 
-    /**
-     * @Route(
-     *     path="/{contact_id}/history",
-     *     requirements={"contact_id": "\d+"},
-     *     methods={"POST"}
-     * )
-     * @param int $contact_id
-     * @param Request $request
-     * @param ContactRepository $contactRepository
-     * @param EntityManagerInterface $manager
-     * @return Response
-     * @throws NotFoundException
-     */
+	/**
+	 * @Route(
+	 *     path="/{contact_id}/history",
+	 *     requirements={"contact_id": "\d+"},
+	 *     methods={"POST"}
+	 * )
+	 * @param int $contact_id
+	 * @param Request $request
+	 * @param ContactRepository $contactRepository
+	 * @param EntityManagerInterface $manager
+	 * @param TranslatorInterface $translator
+	 * @return Response
+	 * @throws BadRequestException
+	 * @throws NotFoundException
+	 */
     public function postHistory(
         int $contact_id,
         Request $request,
         ContactRepository $contactRepository,
-        EntityManagerInterface $manager
+        EntityManagerInterface $manager,
+		TranslatorInterface $translator
     )
     {
         $user = $this->getUser();
@@ -560,6 +594,23 @@ class ContactController extends AbstractController
         $endTime->setTimestamp($request->get("end_timestamp", $endTime->getTimestamp()));
 
         $contactHistory = new ContactHistory();
+
+        // Session time
+		if ($request->get("type") == ContactHistoryType::CALL) {
+			if (!$request->request->has("session_start_time") or !$request->request->has("session_end_time")) {
+				throw new BadRequestException($translator->trans("Falsch formulierte Anfrage", [], null, $request->getLocale()));
+			}
+			$sessionStartTime = new DateTime();
+			$sessionStartTime->setTimestamp($request->get("session_start_time"));
+
+			$sessionEndTime = new DateTime();
+			$sessionEndTime->setTimestamp($request->get("session_end_time"));
+
+			$contactHistory->setSessionStartTime($sessionStartTime);
+			$contactHistory->setSessionEndTime($sessionEndTime);
+		}
+
+
         $contactHistory->setContact($contact);
         $contactHistory->setStartTime($startTime);
         $contactHistory->setEndTime($endTime);

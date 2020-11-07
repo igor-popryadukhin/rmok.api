@@ -14,6 +14,7 @@ class ContactHistory
 {
     /**
      * @ORM\Id
+     * @ORM\GeneratedValue
      * @ORM\Column(type="bigint")
      */
     private ?int $id;
@@ -23,6 +24,18 @@ class ContactHistory
      * @ORM\ManyToOne(targetEntity="Contact", inversedBy="history", cascade={"persist"})
      */
     private ?Contact $contact;
+
+	/**
+	 * @var DateTime|null
+	 * @ORM\Column(type="datetime", nullable=true)
+	 */
+	private ?DateTime $session_start_time;
+
+	/**
+	 * @var DateTime|null
+	 * @ORM\Column(type="datetime", nullable=true)
+	 */
+	private ?DateTime $session_end_time;
 
     /**
      * @var DateTime|null
@@ -243,5 +256,37 @@ class ContactHistory
 	public function setType(?string $type): void
 	{
 		$this->type = $type;
+	}
+
+	/**
+	 * @return DateTime|null
+	 */
+	public function getSessionStartTime(): ?DateTime
+	{
+		return $this->session_start_time;
+	}
+
+	/**
+	 * @param DateTime|null $session_start_time
+	 */
+	public function setSessionStartTime(?DateTime $session_start_time): void
+	{
+		$this->session_start_time = $session_start_time;
+	}
+
+	/**
+	 * @return DateTime|null
+	 */
+	public function getSessionEndTime(): ?DateTime
+	{
+		return $this->session_end_time;
+	}
+
+	/**
+	 * @param DateTime|null $session_end_time
+	 */
+	public function setSessionEndTime(?DateTime $session_end_time): void
+	{
+		$this->session_end_time = $session_end_time;
 	}
 }
