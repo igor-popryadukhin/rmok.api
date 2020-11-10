@@ -3,11 +3,14 @@
 namespace App\Controller;
 
 use App\Entity\Project;
+use App\Entity\StatusGroup;
 use App\Entity\User;
 use App\Entity\UserRole;
+use App\Exception\Http\NotFoundException;
 use App\Repository\OrganizationRepository;
 use App\Repository\ProjectRepository;
 use DateTime;
+use Doctrine\Common\Collections\ArrayCollection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -15,6 +18,7 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class ProjectController
@@ -86,6 +90,75 @@ class ProjectController extends AbstractController
             "items" => $projectsNormalized,
         ]);
     }
+
+
+	/**
+	 * Get current user's project
+	 *
+	 * @Route(
+	 *     path="/current",
+	 *     methods={"GET"}
+	 * )
+	 * @param Request $request
+	 * @param User $user
+	 * @param NormalizerInterface $normalizer
+	 * @param TranslatorInterface $translator
+	 * @return JsonResponse
+	 * @throws ExceptionInterface
+	 * @throws NotFoundException
+	 */
+	public function myProject(
+		Request $request,
+		User $user,
+		NormalizerInterface $normalizer,
+		TranslatorInterface $translator
+	)
+	{
+		$project = $user->getProject();
+
+		if (!$project instanceof Project) {
+			throw new NotFoundException($translator->trans("The project was not found.", [], null, $request->getLocale()));
+		}
+
+		$projectNormalized = $normalizer->normalize($project, "json", [
+			// Each role has its own set of attributes
+			AbstractNormalizer::ATTRIBUTES => [
+				"id",
+				"name",
+				"comment",
+				"statuses" => [
+					"id",
+					"name",
+					"group" => [
+						"id",
+						"name",
+						"color",
+					]
+				],
+				"createdAt"
+			],
+			AbstractNormalizer::CALLBACKS => [
+				"statuses" => function ($group) {
+					/** @var ArrayCollection $group */
+					return $group->map(function ($group) {
+						/** @var StatusGroup $group */
+						return [
+							"id" => $group->getId(),
+							"name" => $group->getName(),
+							"color" => $group->getColor(),
+							"items" => $group->getStatuses(),
+						];
+					});
+				},
+
+				"createdAt" => function ($inner) {
+					if ($inner instanceof DateTime) { return $inner->getTimestamp();} return $inner;
+				}
+			]
+		]);
+
+		return $this->json($projectNormalized);
+	}
 
 
     /**
