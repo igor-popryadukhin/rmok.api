@@ -724,6 +724,64 @@ class ContactController extends AbstractController
         $manager->persist($contactHistory);
         $manager->flush();
 
-        return new Response("", Response::HTTP_CREATED);
+        return $this->json([
+        	"id" => $contactHistory->getId()
+		], Response::HTTP_CREATED);
     }
+
+	/**
+	 * @Route(
+	 *     path="/history/{history_id}",
+	 *     requirements={"history_id": "\d+"},
+	 *     methods={"PATCH"}
+	 * )
+	 * @param int $history_id
+	 * @param Request $request
+	 * @param ContactHistoryRepository $contactHistoryRepository
+	 * @param StatusRepository $statusRepository
+	 * @param EntityManagerInterface $manager
+	 * @param TranslatorInterface $translator
+	 * @param User $currentUser
+	 * @param UserRole $userRole
+	 * @return Response
+	 * @throws ForbiddenException
+	 * @throws NotFoundException
+	 */
+	public function patchHistory(
+		int $history_id,
+		Request $request,
+		ContactHistoryRepository $contactHistoryRepository,
+		StatusRepository $statusRepository,
+		EntityManagerInterface $manager,
+		TranslatorInterface $translator,
+		User $currentUser,
+		UserRole $userRole
+	)
+	{
+		$contactHistory = $contactHistoryRepository->find($history_id);
+
+		if (!$contactHistory instanceof ContactHistory) {
+			throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
+		}
+
+		// If an operator tries to update the information of another operator, throw an exception!
+		if ($userRole->isOperator()) {
+			if ($contactHistory->getUser()->getId() !== $currentUser->getId()) {
+				throw new ForbiddenException($translator->trans("Access denied!", [], null, $request->getLocale()));
+			}
+		}
+
+		if ($request->request->has("status_id")) {
+			$status = $statusRepository->find($request->get("status_id", 0));
+			if ($status instanceof Status) {
+				$contactHistory->setStatus($status->getName());
+			}
+		}
+
+		$contactHistory->setComment($request->get("comment", $contactHistory->getComment()));
+
+		$manager->flush();
+
+		return $this->json("", Response::HTTP_NO_CONTENT);
+	}
 }
