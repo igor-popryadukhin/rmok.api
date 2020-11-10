@@ -6,7 +6,6 @@ namespace App\DBAL;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
-use InvalidArgumentException;
 
 /**
  * Class ContactCallType
@@ -31,7 +30,7 @@ class ContactCallDirectionType extends Type
 	 */
     public function getSQLDeclaration(array $column, AbstractPlatform $platform)
     {
-		return "TINYINT(3) NULL DEFAULT NULL";
+		return "TINYINT(3)";
     }
 
     /**
@@ -47,9 +46,7 @@ class ContactCallDirectionType extends Type
 			case 3: { return self::OUTGOING; }
 			case 4: { return self::OUTGOING_CANCELED; }
 			case 5: { return self::MISSED; }
-			default: {
-				return null;
-			}
+			default: { return null; }
 		}
     }
 
@@ -60,15 +57,13 @@ class ContactCallDirectionType extends Type
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform)
     {
-		if (!in_array($value, self::toArray())) {
-			throw new InvalidArgumentException("Invalid value!");
-		}
 		switch ($value) {
 			case self::INCOMING: { return 1; }
 			case self::INCOMING_CANCELED: { return 2; }
 			case self::OUTGOING: { return 3; }
 			case self::OUTGOING_CANCELED: { return 4; }
 			case self::MISSED: { return 5; }
+			default: { return null; }
 		}
     }
 
