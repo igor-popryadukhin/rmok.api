@@ -50,16 +50,10 @@ class ContactHistory
     private ?DateTime $end_time;
 
     /**
-     * 0. Пропущенный
-     * 1. Входящий
-     * 2. Входящий Отменён
-     * 3. Исходящий
-     * 4. Исходящий Отменён
-     * -----------------
-     * @var int
-     * @ORM\Column(type="smallint")
+     * @var string|null
+     * @ORM\Column(type="contact_call_direction_type", nullable=true)
      */
-    private int $direction;
+    private ?string $direction;
 
     /**
      * Номер телефона +79250000000
@@ -79,7 +73,7 @@ class ContactHistory
     private ?User $user;
 
 	/**
-	 * @ORM\Column(type="string", nullable=true)
+	 * @ORM\Column(name="`status`", type="string", nullable=true)
 	 */
 	private ?string $status;
 
@@ -147,17 +141,17 @@ class ContactHistory
     }
 
     /**
-     * @return int
+     * @return string|null
      */
-    public function getDirection(): int
+    public function getDirection(): ?string
     {
         return $this->direction;
     }
 
-    /**
-     * @param int $direction
-     */
-    public function setDirection(int $direction): void
+	/**
+	 * @param string|null $direction
+	 */
+    public function setDirection(?string $direction): void
     {
         $this->direction = $direction;
     }

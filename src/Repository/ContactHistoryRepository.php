@@ -23,19 +23,24 @@ class ContactHistoryRepository extends ServiceEntityRepository
         parent::__construct($registry, ContactHistory::class);
     }
 
-    /**
-     * @param int $contact_id
-     * @param int $offset
-     * @param int $count
-     * @return int|mixed|string
-     */
-    public function findByContactId(int $contact_id, int $offset = 0, int $count = 100)
+	/**
+	 * @param int $contact_id
+	 * @param string $type
+	 * @param int $offset
+	 * @param int $count
+	 * @return int|mixed|string
+	 */
+    public function findByContactId(int $contact_id, $type = null, int $offset = 0, int $count = 100)
     {
         $qb = $this->createQueryBuilder("ch");
         $qb = $qb->leftJoin("ch.contact", "contact")->addSelect("contact");
 
         $qb->andWhere("ch.contact = :contact_id")
             ->setParameter("contact_id", $contact_id);
+
+        if ($type) {
+			$qb->andWhere("ch.type = :type")->setParameter("type", $type);
+		}
 
         try {
             $this->lastQueryCount = $qb

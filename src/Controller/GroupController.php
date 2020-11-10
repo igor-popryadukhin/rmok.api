@@ -6,6 +6,7 @@ use App\DBAL\RoleType;
 use App\Entity\Organization;
 use App\Entity\User;
 use App\Entity\UserGroup;
+use App\Entity\UserRole;
 use App\Exception\Http\BadRequestException;
 use App\Exception\Http\ForbiddenException;
 use App\Exception\Http\NotFoundException;
@@ -13,7 +14,6 @@ use App\Exception\Http\UnprocessableEntity;
 use App\Repository\OrganizationRepository;
 use App\Repository\UserGroupRepository;
 use App\Repository\UserRepository;
-use App\Security\Voter\UserGroupVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -38,19 +38,22 @@ class GroupController extends AbstractController
      * @param Request $request
      * @param UserGroupRepository $userGroupRepository
      * @param NormalizerInterface $normalizer
+     * @param UserRole $role
      * @return JsonResponse
      * @throws ExceptionInterface
      */
     public function findGroups(
         Request $request,
         UserGroupRepository $userGroupRepository,
-        NormalizerInterface $normalizer)
+        NormalizerInterface $normalizer,
+        UserRole $role
+    )
     {
         /** @var User $user */
         $user = $this->getUser();
         $organization = $user->getOrganization();
 
-        if ($user->getRole()->isAdmin()) {
+        if ($role->isAdmin()) {
             $groups = $userGroupRepository->findGroups(
                 $request->get("q", ""),
                 $request->get("organization_id", 0),
@@ -59,10 +62,10 @@ class GroupController extends AbstractController
             );
         } else {
             $groups = $userGroupRepository->findGroups(
-                $request->get("q", ""),
-                $request->get("organization_id", $organization->getId()),
-                $request->get("offset", 0),
-                $request->get("count", 100)
+              $request->get("q", ""),
+              $organization->getId(),
+              $request->get("offset", 0),
+              $request->get("count", 100)
             );
         }
 

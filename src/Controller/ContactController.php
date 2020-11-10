@@ -2,20 +2,24 @@
 
 namespace App\Controller;
 
+use App\DBAL\ContactHistoryType;
 use App\Entity\Contact;
 use App\Entity\ContactEmail;
 use App\Entity\ContactHistory;
 use App\Entity\ContactPhone;
 use App\Entity\ContactType;
+use App\Entity\Status;
 use App\Entity\User;
 use App\Entity\UserRole;
 use App\Exception\Http\BadRequestException;
 use App\Exception\Http\ConflictException;
+use App\Exception\Http\ForbiddenException;
 use App\Exception\Http\NotFoundException;
 use App\Repository\ContactHistoryRepository;
 use App\Repository\ContactPhoneRepository;
 use App\Repository\ContactRepository;
 use App\Repository\ContactTypeRepository;
+use App\Repository\StatusRepository;
 use App\Security\Voter\ContactVoter;
 use App\Service\LibPhoneNumber;
 use DateTime;
@@ -89,6 +93,7 @@ class ContactController extends AbstractController
 
         $contactsCount = $contactRepository->getLastQueryCount();
 
+		$phoneNumberUtil = $libPhoneNumber->getPhoneUtil();
         $contactsNormalized = $normalizer->normalize($contacts, "json", [
             AbstractNormalizer::ATTRIBUTES => [
                 "id",
@@ -96,11 +101,46 @@ class ContactController extends AbstractController
                 "lastName",
                 "middleName",
                 "city",
+				"defaultPhone" => ["id", "value", "label", "countryCode", "countryCallingCode"],
                 "user" => [
                     "id", "firstName", "lastName", "middleName"
                 ]
             ],
-            AbstractNormalizer::CALLBACKS => []
+            AbstractNormalizer::CALLBACKS => [
+				"value" => function ($inner, $outer) use ($phoneNumberUtil, $role, $libPhoneNumber) {
+
+					if ($outer instanceof ContactPhone) {
+						$phoneNumber = $libPhoneNumber->parsePhoneNumber($inner);
+
+						try {
+							$phoneNumberInternational = $phoneNumberUtil->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL);
+						}catch (Exception $exception) {
+							$phoneNumberInternational = "";
+						}
+
+						try {
+							$e164 = $phoneNumberUtil->format($phoneNumber, PhoneNumberFormat::E164);
+						}catch (Exception $exception) {
+							$e164 = "";
+						}
+
+						// Hide the number from the administrator
+						if ($role->isAdmin()) {
+							return [
+								"international" => preg_replace('/([a-z0-9- ]{6})([0-9a-z- ]+)([a-z0-9- ]{6})$/ism', "$1***$3", $phoneNumberInternational),
+								"e164" => preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $e164)
+							];
+						} else {
+							return  [
+								"international" => $phoneNumberInternational,
+								"e164" => $e164
+							];
+						}
+					}
+
+					return $inner;
+				}
+			]
         ]);
 
         return $this->json([
@@ -472,7 +512,12 @@ class ContactController extends AbstractController
     {
 
         $contactHistory = $contactHistoryRepository
-            ->findByContactId($contact_id, $request->get("offset", 0), $request->get("count", 100));
+            ->findByContactId(
+            	$contact_id,
+				ContactHistoryType::convert($request->get("filter", "")),
+				$request->get("offset", 0),
+				$request->get("count", 100)
+			);
         $contactHistoryCount = $contactHistoryRepository->getLastQueryCount();
 
         $contactHistoryNormalized = $normalizer->normalize($contactHistory, "json", [
@@ -483,6 +528,8 @@ class ContactController extends AbstractController
                 "sessionEndTime",
                 "endTime",
                 "direction",
+                "status",
+                "comment",
                 "type",
                 "target"
             ],
@@ -521,11 +568,13 @@ class ContactController extends AbstractController
         // Transformation
         $contactHistoryNormalized = array_map(function ($inner) {
 
-            $start = new DateTime();
-            $end = new DateTime();
+        	// Call time
+			try {
+				$start = new DateTime();
+				$end = new DateTime();
 
-            $start->setTimestamp($inner['start_time']);
-            $end->setTimestamp($inner['end_time']);
+				$start->setTimestamp($inner['start_time']);
+				$end->setTimestamp($inner['end_time']);
 
 				$inner['duration'] = $end->diff($start, true)->s;
 			} catch (Exception $exception) {
@@ -544,7 +593,7 @@ class ContactController extends AbstractController
 			}
 
 
-            return $inner;
+			return $inner;
         }, $contactHistoryNormalized);
 
         return $this->json([
@@ -717,8 +766,10 @@ class ContactController extends AbstractController
         $contactHistory->setContact($contact);
         $contactHistory->setStartTime($startTime);
         $contactHistory->setEndTime($endTime);
-        $contactHistory->setDirection($request->get("direction", -1));
-        $contactHistory->setTarget($request->get("target"));
+        $contactHistory->setType($request->get("type"));
+        $contactHistory->setDirection($request->get("direction", null));
+        $contactHistory->setTarget($request->get("target", null));
+        $contactHistory->setComment($request->get("comment", null));
         $contactHistory->setUser($user);
 
         $manager->persist($contactHistory);

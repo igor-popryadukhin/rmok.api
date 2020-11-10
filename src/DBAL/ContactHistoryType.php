@@ -6,7 +6,6 @@ namespace App\DBAL;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
-use InvalidArgumentException;
 
 /**
  * Class ContactHistoryType
@@ -17,9 +16,10 @@ class ContactHistoryType extends Type
 
     const TYPE_NAME   = 'contact_history_type';
 
-    const COMMENT           = 'comment';            // This is the administrator
-    const CALL       		= 'call';        // This is the head of the call center
-    const MAIL    			= 'mail';     // This is the team leader
+    const CHANGED_STATUS    = 'changed_status';   	// Changed status
+    const COMMENT           = 'comment';            // Comment
+    const CALL       		= 'call';        		// Call
+    const MAIL    			= 'mail';     			// Mail
 
 
 	/**
@@ -29,7 +29,7 @@ class ContactHistoryType extends Type
 	 */
     public function getSQLDeclaration(array $column, AbstractPlatform $platform)
     {
-		return "TINYINT(3) NULL DEFAULT NULL";
+		return "TINYINT(3)";
     }
 
     /**
@@ -40,20 +40,11 @@ class ContactHistoryType extends Type
     public function convertToPHPValue($value, AbstractPlatform $platform)
     {
         switch ($value) {
-			case 1: {
-				return self::COMMENT;
-			}
-
-			case 2: {
-				return self::MAIL;
-			}
-
-			case 3: {
-				return self::CALL;
-			}
-			default: {
-				return null;
-			}
+			case 1: { return self::COMMENT; }
+			case 2: { return self::MAIL;}
+			case 3: { return self::CALL; }
+			case 4: { return self::CHANGED_STATUS; }
+			default: { return null; }
 		}
     }
 
@@ -64,22 +55,7 @@ class ContactHistoryType extends Type
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform)
     {
-		if (!in_array($value, self::toArray())) {
-			throw new InvalidArgumentException("Invalid value!");
-		}
-		switch ($value) {
-			case self::COMMENT: {
-				return 1;
-			}
-
-			case self::MAIL: {
-				return 2;
-			}
-
-			case self::CALL: {
-				return 3;
-			}
-		}
+		return self::convert($value);
     }
 
     /**
@@ -106,7 +82,19 @@ class ContactHistoryType extends Type
         return [
             self::CALL,
             self::COMMENT,
-            self::MAIL
+            self::MAIL,
+            self::CHANGED_STATUS
         ];
     }
+
+	public static function convert($value)
+	{
+		switch ($value) {
+			case self::COMMENT: { return 1; }
+			case self::MAIL: { return 2;}
+			case self::CALL: { return 3; }
+			case self::CHANGED_STATUS: { return 4; }
+			default: { return null; }
+		}
+	}
 }
