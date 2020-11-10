@@ -555,6 +555,109 @@ class ContactController extends AbstractController
 
 	/**
 	 * @Route(
+	 *     path="/history/{history_id}",
+	 *     requirements={"history_id": "\d+"},
+	 *     methods={"GET"}
+	 * )
+	 * @param int $history_id
+	 * @param Request $request
+	 * @param ContactHistoryRepository $contactHistoryRepository
+	 * @param NormalizerInterface $normalizer
+	 * @param TranslatorInterface $translator
+	 * @return JsonResponse
+	 * @throws ExceptionInterface
+	 * @throws NotFoundException
+	 */
+	public function getHistoryById(
+		int $history_id,
+		Request $request,
+		ContactHistoryRepository $contactHistoryRepository,
+		NormalizerInterface $normalizer,
+		TranslatorInterface $translator
+	)
+	{
+		$contactHistory = $contactHistoryRepository->find($history_id);
+
+		if (!$contactHistory instanceof ContactHistory) {
+			throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
+		}
+
+		$contactHistoryNormalized = $normalizer->normalize($contactHistory, "json", [
+			AbstractNormalizer::ATTRIBUTES => [
+				"id",
+				"startTime",
+				"sessionStartTime",
+				"sessionEndTime",
+				"endTime",
+				"direction",
+				"status",
+				"comment",
+				"type",
+				"target"
+			],
+
+			AbstractNormalizer::CALLBACKS => [
+				"sessionStartTime" => function ($inner) {
+					if ($inner instanceof DateTime) {
+						return $inner->getTimestamp();
+					}
+					return $inner;
+				},
+
+				"sessionEndTime" => function ($inner) {
+					if ($inner instanceof DateTime) {
+						return $inner->getTimestamp();
+					}
+					return $inner;
+				},
+
+				"startTime" => function ($inner) {
+					if ($inner instanceof DateTime) {
+						return $inner->getTimestamp();
+					}
+					return $inner;
+				},
+
+				"endTime" => function ($inner) {
+					if ($inner instanceof DateTime) {
+						return $inner->getTimestamp();
+					}
+					return $inner;
+				}
+			]
+		]);
+
+		// Transformation
+		// Call time
+		try {
+			$start = new DateTime();
+			$end = new DateTime();
+
+			$start->setTimestamp($contactHistoryNormalized['start_time']);
+			$end->setTimestamp($contactHistoryNormalized['end_time']);
+
+			$contactHistoryNormalized['duration'] = $end->diff($start, true)->s;
+		} catch (Exception $exception) {
+			$contactHistoryNormalized['duration'] = 0;
+		}
+
+		// Session time
+		try {
+			$sessionStart = new DateTime();
+			$sessionEnd = new DateTime();
+			$sessionStart->setTimestamp($contactHistoryNormalized['session_start_time']);
+			$sessionEnd->setTimestamp($contactHistoryNormalized['session_end_time']);
+			$contactHistoryNormalized['session_duration'] = $sessionEnd->diff($sessionStart, true)->s;
+		} catch (Exception $exception) {
+			$contactHistoryNormalized['session_duration'] = 0;
+		}
+
+
+		return $this->json($contactHistoryNormalized);
+	}
+
+	/**
+	 * @Route(
 	 *     path="/{contact_id}/history",
 	 *     requirements={"contact_id": "\d+"},
 	 *     methods={"POST"}
