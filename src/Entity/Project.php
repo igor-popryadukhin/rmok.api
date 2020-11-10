@@ -55,11 +55,22 @@ class Project
      */
     private ?Organization $organization = null;
 
-    /**
+	/**
+	 * @var ArrayCollection|PersistentCollection
+	 * @ORM\ManyToMany(targetEntity="StatusGroup", fetch="EXTRA_LAZY")
+	 * @ORM\JoinTable(name="projects_to_statuses",
+	 *     joinColumns={@ORM\JoinColumn(name="project_id", referencedColumnName="id")},
+	 *     inverseJoinColumns={@ORM\JoinColumn(name="status_group_id", referencedColumnName="id")}
+	 *  )
+	 */
+	private $statuses;
+
+	/**
      * Project constructor.
      */
     public function __construct()
     {
+        $this->statuses = new ArrayCollection();
         $this->users = new ArrayCollection();
         $this->created_at = new DateTime();
     }
@@ -151,4 +162,20 @@ class Project
     {
         $this->users = $users;
     }
+
+		/**
+		 * @return ArrayCollection|PersistentCollection
+		 */
+		public function getStatuses()
+		{
+				return $this->statuses;
+		}
+
+		/**
+		 * @param ArrayCollection|PersistentCollection $statuses
+		 */
+		public function setStatuses($statuses): void
+		{
+				$this->statuses = $statuses;
+		}
 }
