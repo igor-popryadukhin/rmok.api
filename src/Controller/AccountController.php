@@ -158,6 +158,7 @@ class AccountController extends AbstractController
                 "middleName",
                 "userpic",
                 "email",
+                "phone",
 				"project" => [
 					"id",
 					"name",
