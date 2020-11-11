@@ -186,6 +186,36 @@ class AccountController extends AbstractController
         return $this->json($userNormalized);
     }
 
+	/**
+	 * @Route(
+	 *     path="/profile",
+	 *     methods={"PATCH"}
+	 * )
+	 * @param Request $request
+	 * @param User $currentUser
+	 * @param EntityManagerInterface $entityManager
+	 * @return Response
+	 */
+	public function updateProfile(
+		Request $request,
+		User $currentUser,
+		EntityManagerInterface $entityManager
+	)
+	{
+		$currentUser->setFirstName($request->get("first_name", $currentUser->getFirstName()));
+		$currentUser->setLastName($request->get("last_name", $currentUser->getLastName()));
+		$currentUser->setMiddleName($request->get("middle_name", $currentUser->getMiddleName()));
+		$currentUser->setEmail($request->get("email", $currentUser->getEmail()));
+
+		if ($request->request->has("phone")) {
+			$currentUser->setPhone($request->get("phone", $currentUser->getPhone()));
+		}
+
+		$entityManager->flush();
+
+		return new Response("", Response::HTTP_NO_CONTENT);
+	}
+
 
     /**
      * @Route(

@@ -26,4 +26,12 @@ class UserPhoneNumberListener
             $entity->setPhone($util->format($phoneNumber, PhoneNumberFormat::E164));
         }
     }
+
+	public function preFlush ($entity) {
+		if ($entity instanceof User) {
+			$util = PhoneNumberUtil::getInstance();
+			$phoneNumber = $util->parse($entity->getPhone());
+			$entity->setPhone($util->format($phoneNumber, PhoneNumberFormat::E164));
+		}
+	}
 }
