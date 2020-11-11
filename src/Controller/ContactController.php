@@ -7,7 +7,6 @@ use App\Entity\Contact;
 use App\Entity\ContactEmail;
 use App\Entity\ContactHistory;
 use App\Entity\ContactPhone;
-use App\Entity\ContactType;
 use App\Entity\Status;
 use App\Entity\User;
 use App\Entity\UserRole;
@@ -18,7 +17,6 @@ use App\Exception\Http\NotFoundException;
 use App\Repository\ContactHistoryRepository;
 use App\Repository\ContactPhoneRepository;
 use App\Repository\ContactRepository;
-use App\Repository\ContactTypeRepository;
 use App\Repository\StatusRepository;
 use App\Security\Voter\ContactVoter;
 use App\Service\LibPhoneNumber;
@@ -71,6 +69,7 @@ class ContactController extends AbstractController
             $contacts = $contactRepository->findContacts(
               $request->get("user_id", 0),
               $request->get("organization_id", 0),
+              $request->get("q", ""),
               $request->get("offset", 0),
               $request->get("count", 100)
             );
@@ -78,6 +77,7 @@ class ContactController extends AbstractController
             $contacts = $contactRepository->findContacts(
               $request->get("user_id", 0),
               $user->getOrganization()->getId(),
+			  $request->get("q", ""),
               $request->get("offset", 0),
               $request->get("count", 100)
             );
@@ -85,6 +85,7 @@ class ContactController extends AbstractController
             $contacts = $contactRepository->findContacts(
               $user->getId(),
               $user->getOrganization()->getId(),
+			  $request->get("q", ""),
               $request->get("offset", 0),
               $request->get("count", 100)
             );
@@ -149,73 +150,44 @@ class ContactController extends AbstractController
         ]);
     }
 
-    /**
-     * @Route(
-     *     path="/labels",
-     *     methods={"GET"}
-     * )
-     * @param ContactTypeRepository $contactTypeRepository
-     * @param NormalizerInterface $normalizer
-     * @return JsonResponse
-     * @throws ExceptionInterface
-     */
-    public function getLabels(
-        ContactTypeRepository $contactTypeRepository,
-        NormalizerInterface $normalizer
-    )
-    {
-        $labels = $contactTypeRepository->findAll();
-
-        $labelsNormalized = $normalizer->normalize($labels, "json", [
-            AbstractNormalizer::ATTRIBUTES => [
-                "id"
-            ]
-        ]);
-
-        return $this->json(array_map(function ($e) {
-            return $e['id'];
-        }, $labelsNormalized));
-    }
-
-    /**
-     * @Route(
-     *     methods={"POST"}
-     * )
-     * @param Request $request
-     * @param ContactTypeRepository $contactTypeRepository
-     * @param EntityManagerInterface $manager
-     * @param LibPhoneNumber $libPhoneNumber
-     * @return Response
-     */
+	/**
+	 * @Route(
+	 *     methods={"POST"}
+	 * )
+	 * @param Request $request
+	 * @param EntityManagerInterface $manager
+	 * @param LibPhoneNumber $libPhoneNumber
+	 * @param User $currentUser
+	 * @param UserRole $currentUserRole
+	 * @return Response
+	 */
     public function postContacts(
         Request $request,
-        ContactTypeRepository $contactTypeRepository,
         EntityManagerInterface $manager,
-        LibPhoneNumber $libPhoneNumber
+        LibPhoneNumber $libPhoneNumber,
+		User $currentUser,
+		UserRole $currentUserRole
     )
     {
-        $this->denyAccessUnlessGranted(ContactVoter::CREATE, Contact::class);
         $contact = new Contact();
         $contact->setFirstName($request->get("first_name"));
         $contact->setLastName($request->get("last_name"));
         $contact->setMiddleName($request->get("middle_name", null));
         $contact->setNotes($request->get("notes", null));
-        $contact->setUser($this->getUser());
 
-        $manager->persist($contact);
+        if ($currentUserRole->isOperator()) {
+			$contact->setUser($currentUser);
+			$contact->setOrganization($currentUser->getOrganization());
+			$contact->setProject($currentUser->getProject());
+		}
 
         // Emails
         $emails = $request->get("emails", []);
         foreach ($emails as $item) {
-            $label = $contactTypeRepository->find($item["label"]);
-            if (!$label instanceof ContactType) {
-                $label = new ContactType($item["label"]);
-                $manager->persist($label);
-            }
 
             $contactEmail = new ContactEmail();
             $contactEmail->setValue($item["value"]);
-            $contactEmail->setLabel($label);
+            $contactEmail->setLabel($item["label"]);
             $contactEmail->setContact($contact);
 
             $manager->persist($contactEmail);
@@ -225,24 +197,19 @@ class ContactController extends AbstractController
         $phones = $request->get("phones", []);
         foreach ($phones as $item) {
 
-            $label = null;
-            if (!empty($item["label"])) {
-                $label = $contactTypeRepository->find($item["label"]);
-                if (!$label instanceof ContactType) {
-                    $label = new ContactType($item["label"]);
-                    $manager->persist($label);
-                }
-            }
-
-            $number = $libPhoneNumber->parsePhoneNumber($item["value"]);
+            $number = $libPhoneNumber->parsePhoneNumber($item["value"], $item["country_code"]);
 
             $contactPhone = new ContactPhone();
             $contactPhone->setValue($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
-            $contactPhone->setType($label);
+            $contactPhone->setCountryCode($item["country_code"]);
+            $contactPhone->setCountryCallingCode($number->getCountryCode());
+            $contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
+            $contactPhone->setLabel($item["label"]);
             $contactPhone->setContact($contact);
 
             $manager->persist($contactPhone);
         }
+		$manager->persist($contact);
         $manager->flush();
         return new Response("", Response::HTTP_CREATED);
     }
@@ -432,12 +399,6 @@ class ContactController extends AbstractController
             ],
 
             AbstractNormalizer::CALLBACKS => [
-                "type" => function ($inner) {
-                    if ($inner instanceof ContactType) {
-                        return $inner->getId();
-                    }
-                    return $inner;
-                },
                 "value" => function ($inner, $outer) use ($libPhoneNumber) {
 
                     if ($outer instanceof ContactPhone) {

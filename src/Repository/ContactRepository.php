@@ -25,17 +25,25 @@ class ContactRepository extends ServiceEntityRepository
     }
 
 
-    /**
-     * Search for contacts by owner ID
-     * @param int $user_id
-     * @param int $organization_id
-     * @param int $offset
-     * @param int $count
-     * @return int|mixed|string
-     */
-    public function findContacts(int $user_id = 0, $organization_id = 0, int $offset = 0, int $count = 100)
+	/**
+	 * Search for contacts by owner ID
+	 * @param int $user_id
+	 * @param int $organization_id
+	 * @param string $q
+	 * @param int $offset
+	 * @param int $count
+	 * @return int|mixed|string
+	 */
+    public function findContacts(int $user_id = 0, $organization_id = 0, $q = "", int $offset = 0, int $count = 100)
     {
         $qb = $this->createQueryBuilder("c");
+
+        if (!empty($q)) {
+            $qb = $qb->orWhere("c.first_name like :first_name")->setParameter("first_name", "%$q%");
+            $qb = $qb->orWhere("c.last_name like :last_name")->setParameter("last_name", "%$q%");
+            $qb = $qb->orWhere("c.middle_name like :middle_name")->setParameter("middle_name", "%$q%");
+            $qb = $qb->orWhere("c.notes like :notes")->setParameter("notes", "%$q%");
+        }
 
         if ($user_id > 0) {
             $qb = $qb->andWhere("c.user = :user_id")
