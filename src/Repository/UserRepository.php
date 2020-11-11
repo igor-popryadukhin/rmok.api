@@ -41,18 +41,17 @@ class UserRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('u');
 
         if ($organization_id > 0) {
-            $qb = $qb->leftJoin("u.organization", "organization");
-            $qb = $qb->andWhere("organization.id = :organization_id")
-                ->setParameter("organization_id", $organization_id);
+            $qb = $qb->andWhere("u.organization = :organization_id")
+				->setParameter("organization_id", $organization_id);
         }
 
         if (!empty($q)) {
-            $qb
-                ->orWhere("u.first_name like :first_name")->setParameter("first_name", "%$q%")
-                ->orWhere("u.last_name like :last_name")->setParameter("last_name", "%$q%")
-                ->orWhere("u.middle_name like :middle_name")->setParameter("middle_name", "%$q%")
-                ->orWhere("u.created_at like :created_at")->setParameter("created_at", "%$q%");
-        }
+			$qb->andWhere(
+				"u.first_name like :first_name or u.last_name like :last_name or u.middle_name like :middle_name")
+				->setParameter("first_name", "%$q%")
+				->setParameter("last_name", "%$q%")
+				->setParameter("middle_name", "%$q%");
+		}
 
         if ($role != null) {
             if (is_array($role)) {
