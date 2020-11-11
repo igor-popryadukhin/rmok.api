@@ -151,7 +151,7 @@ class UserController extends AbstractController
             $user->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
         } elseif ($role->isLeaderCC()) {
             if (!$currentUser->getOrganization() instanceof Organization) {
-                throw new UnprocessableEntity($translator->trans("The server understood the request, but it turned out that the user did not belong to any organization.".[], null, $request->getLocale()), "organization_not_assigned");
+                throw new UnprocessableEntity($translator->trans("The server understood the request, but it turned out that the user did not belong to any organization.", [], null, $request->getLocale()), "organization_not_assigned");
             }
             $user->setOrganization($currentUser->getOrganization());
         }
