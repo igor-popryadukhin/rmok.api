@@ -346,4 +346,12 @@ class Contact
     {
         $this->default_phone = $default_phone;
     }
+
+	/**
+	 * @return DateTime
+	 */
+	public function getCreatedAt(): DateTime
+	{
+		return $this->created_at;
+	}
 }
