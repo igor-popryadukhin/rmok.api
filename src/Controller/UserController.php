@@ -35,19 +35,25 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class UserController extends AbstractController
 {
-    /**
-     * @Route(methods={"GET"})
-     * @param Request $request
-     * @param UserRepository $userRepository
-     * @param NormalizerInterface $normalizer
-     * @return JsonResponse
-     * @throws ExceptionInterface
-     */
-    public function getUsers(Request $request, UserRepository $userRepository, NormalizerInterface $normalizer)
+	/**
+	 * @Route(methods={"GET"})
+	 * @param Request $request
+	 * @param UserRepository $userRepository
+	 * @param NormalizerInterface $normalizer
+	 * @param User $currentUser
+	 * @param UserRole $currentUserRole
+	 * @return JsonResponse
+	 * @throws ExceptionInterface
+	 */
+    public function getUsers(
+    	Request $request,
+		UserRepository $userRepository,
+		NormalizerInterface $normalizer,
+		User $currentUser,
+		UserRole $currentUserRole
+	)
     {
-        /** @var User $user */
-        $user = $this->getUser();
-        if ($user->getRole()->getId() == RoleType::R_LEADER_CC) {
+        if ($currentUserRole->getId() == RoleType::R_LEADER_CC) {
             $users = $userRepository->findUsers(
                 $request->get("q", ""),
                [RoleType::R_LEADER_GROUP, RoleType::R_OPERATOR],
@@ -73,6 +79,7 @@ class UserController extends AbstractController
                 "firstName",
                 "lastName",
                 "middleName",
+				"organization" => ["id", "name"],
                 "project" => [
                     "id",
                     "name",

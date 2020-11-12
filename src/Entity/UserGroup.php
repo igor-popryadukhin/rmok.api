@@ -4,12 +4,10 @@ namespace App\Entity;
 
 use App\Repository\UserGroupRepository;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 /**
  * @ORM\Entity(repositoryClass=UserGroupRepository::class)
  * @ORM\Table(name="users_group")
- * @UniqueEntity(fields={"name"}, errorPath="name", message="A group with this name already exists.")
  */
 class UserGroup
 {

@@ -65,11 +65,22 @@ class ContactController extends AbstractController
         /** @var User $user */
         $user = $this->getUser();
 
+        $dateRange = [];
+        if ($request->query->has("dates")) {
+			$dateRange = array_map(function ($item) {
+        		$date = new DateTime();
+				$date->setTimestamp($item);
+        		return $date;
+			}, explode(",", $request->get("dates")));
+		}
+
         if ($role->isAdmin()) {
             $contacts = $contactRepository->findContacts(
               $request->get("user_id", 0),
               $request->get("organization_id", 0),
+              $request->get("project_id", 0),
               $request->get("q", ""),
+			  $dateRange,
               $request->get("offset", 0),
               $request->get("count", 100)
             );
@@ -77,7 +88,9 @@ class ContactController extends AbstractController
             $contacts = $contactRepository->findContacts(
               $request->get("user_id", 0),
               $user->getOrganization()->getId(),
+			  $request->get("project_id", 0),
 			  $request->get("q", ""),
+			  $dateRange,
               $request->get("offset", 0),
               $request->get("count", 100)
             );
@@ -85,12 +98,13 @@ class ContactController extends AbstractController
             $contacts = $contactRepository->findContacts(
               $user->getId(),
               $user->getOrganization()->getId(),
+              $user->getProject()->getId(),
 			  $request->get("q", ""),
+			  $dateRange,
               $request->get("offset", 0),
               $request->get("count", 100)
             );
         }
-
 
         $contactsCount = $contactRepository->getLastQueryCount();
 
@@ -105,9 +119,16 @@ class ContactController extends AbstractController
 				"defaultPhone" => ["id", "value", "label", "countryCode", "countryCallingCode"],
                 "user" => [
                     "id", "firstName", "lastName", "middleName"
-                ]
+                ],
+				"createdAt",
             ],
             AbstractNormalizer::CALLBACKS => [
+				"createdAt" => function ($inner) {
+					if ($inner instanceof DateTime) {
+						return $inner->getTimestamp();
+					}
+					return $inner;
+				},
 				"value" => function ($inner, $outer) use ($phoneNumberUtil, $role, $libPhoneNumber) {
 
 					if ($outer instanceof ContactPhone) {

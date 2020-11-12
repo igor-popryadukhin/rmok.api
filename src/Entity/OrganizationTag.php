@@ -3,9 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\OrganizationTagRepository;
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
-use Doctrine\ORM\PersistentCollection;
 
 /**
  * @ORM\Entity(repositoryClass=OrganizationTagRepository::class)
@@ -26,10 +24,9 @@ class OrganizationTag
     private ?string $name;
 
     /**
-     * @var ArrayCollection|PersistentCollection
-     * @ORM\ManyToOne  (targetEntity="Organization")
+     * @ORM\ManyToOne (targetEntity="Organization")
      */
-    private $organizations;
+    private ?Organization $organization;
 
     /**
      * @return int
@@ -69,21 +66,5 @@ class OrganizationTag
     public function setOrganization(?Organization $organization): void
     {
         $this->organization = $organization;
-    }
-
-    /**
-     * @return ArrayCollection|PersistentCollection
-     */
-    public function getOrganizations()
-    {
-        return $this->organizations;
-    }
-
-    /**
-     * @param ArrayCollection|PersistentCollection $organizations
-     */
-    public function setOrganizations($organizations): void
-    {
-        $this->organizations = $organizations;
     }
 }

@@ -2,11 +2,13 @@
 
 namespace App\Controller;
 
+use App\DBAL\RoleType;
 use App\Entity\Organization;
 use App\Entity\OrganizationEmail;
 use App\Entity\OrganizationPhone;
 use App\Entity\OrganizationTag;
 use App\Entity\User;
+use App\Entity\UserRole;
 use App\Exception\Http\BadRequestException;
 use App\Exception\Http\NotFoundException;
 use App\Repository\OrganizationEmailRepository;
@@ -18,6 +20,7 @@ use App\Service\LibPhoneNumber;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\PersistentCollection;
 use libphonenumber\PhoneNumberFormat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -150,6 +153,25 @@ class OrganizationController extends AbstractController
                         return $inner->getTimestamp();
                     }
                     return $inner;
+                },
+
+                "phones" => function ($inner) {
+                    if ($inner instanceof PersistentCollection) {
+						return $inner->map(function ($element) {
+							/** @var OrganizationPhone $element */
+							return [
+								"id" => $element->getId(),
+								"country_calling_code" => $element->getCountryCallingCode(),
+								"country_code" => $element->getCountryCode(),
+								"label" => $element->getLabel(),
+								"value" => [
+									"international" => $element->getInternational(),
+									"e164" => $element->getValue()
+								]
+							];
+						});
+                    }
+                    return $inner;
                 }
             ]
         ]);
@@ -188,7 +210,7 @@ class OrganizationController extends AbstractController
         foreach ($request->get("tags", []) as $item) {
             if (is_numeric($item)) {
                 $tag = $organizationTagRepository->find($item);
-                $manager->persist($tag);
+				$organization->addTag($tag);
             } else {
                 $tag = new OrganizationTag();
                 $tag->setName($item);
@@ -201,10 +223,14 @@ class OrganizationController extends AbstractController
         }
 
         // Emails
-//        foreach ($request->get("emails", []) as $item) {
-//            $email = new OrganizationEmail($item["value"], $item["label"], $organization);
-//            $organization->addEmail($email);
-//        }
+        foreach ($request->get("emails", []) as $item) {
+            $email = new OrganizationEmail();
+            $email->setLabel($item["label"]);
+            $email->setValue($item["value"]);
+			$email->setOrganization($organization);
+
+            $organization->addEmail($email);
+        }
 
         // Phones
         $phoneUtil = $libPhoneNumber->getPhoneUtil();
@@ -218,9 +244,11 @@ class OrganizationController extends AbstractController
             $phone = new OrganizationPhone();
             $phone->setLabel($item["label"]);
             $phone->setValue($phoneUtil->format($phoneNumber, PhoneNumberFormat::E164));
+            $phone->setInternational($phoneUtil->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL));
             $phone->setCountryCallingCode($item["country_calling_code"]);
             $phone->setCountryCode($item["country_code"]);
             $phone->setOrganization($organization);
+
             $organization->addPhone($phone);
         }
 
@@ -256,8 +284,6 @@ class OrganizationController extends AbstractController
         UserRepository $userRepository,
         OrganizationRepository $organizationRepository,
         OrganizationTagRepository $organizationTagRepository,
-        OrganizationPhoneRepository $organizationPhoneRepository,
-        OrganizationEmailRepository $organizationEmailRepository,
         EntityManagerInterface $manager,
         LibPhoneNumber $libPhoneNumber
     )
@@ -289,7 +315,6 @@ class OrganizationController extends AbstractController
 
             if ($tag instanceof OrganizationTag) {
                 $organization->addTag($tag);
-                $tag->setOrganization($organization);
                 $manager->persist($organization);
             }
         }
@@ -319,7 +344,8 @@ class OrganizationController extends AbstractController
             $phoneNumber = $libPhoneNumber->parsePhoneNumber($item["value"], $item["country_code"]);
             $organizationPhone = new OrganizationPhone();
             $organizationPhone->setLabel($item["label"]);
-            $organizationPhone->setValue($phoneNumber->getNationalNumber());
+            $organizationPhone->setValue($libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::E164));
+            $organizationPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL));
             $organizationPhone->setCountryCode($item["country_code"]);
             $organizationPhone->setCountryCallingCode($phoneNumber->getCountryCode());
             $organizationPhone->setOrganization($organization);
@@ -366,30 +392,32 @@ class OrganizationController extends AbstractController
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
-    /**
-     * @Route(
-     *     path="/tags",
-     *     methods={"GET"}
-     * )
-     * @param OrganizationTagRepository $organizationTagRepository
-     * @param NormalizerInterface $normalizer
-     * @return JsonResponse
-     * @throws ExceptionInterface
-     */
+	/**
+	 * @Route(
+	 *     path="/tags",
+	 *     methods={"GET"}
+	 * )
+	 * @param NormalizerInterface $normalizer
+	 * @param OrganizationRepository $organizationRepository
+	 * @param User $currentUser
+	 * @param UserRole $currentUserRole
+	 * @return JsonResponse
+	 * @throws ExceptionInterface
+	 */
     public function getTags(
-        OrganizationTagRepository $organizationTagRepository,
-        NormalizerInterface $normalizer
+        NormalizerInterface $normalizer,
+		User $currentUser,
+		UserRole $currentUserRole
     )
     {
-        /** @var User $user */
-        $user = $this->getUser();
-        $organization = $user->getOrganization();
-
-        if ($organization instanceof Organization) {
-            $tags = $organization->getTags();
-        } else {
-            $organizationTagRepository->findAll();
-        }
+		$tags = new ArrayCollection();
+        if (in_array($currentUserRole->getId(), [
+        	RoleType::R_LEADER_CC,
+			RoleType::R_OPERATOR,
+			RoleType::R_LEADER_GROUP
+		])) {
+        	$tags = $currentUser->getOrganization()->getTags();
+		}
 
         $tagsNormalized = $normalizer->normalize($tags, "json", [
             AbstractNormalizer::ATTRIBUTES => [

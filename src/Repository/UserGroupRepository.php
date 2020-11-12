@@ -40,17 +40,12 @@ class UserGroupRepository extends ServiceEntityRepository
         $qb = $qb->leftJoin("ug.organization", "organization");
 
         if (!empty($q)) {
-            $qb = $qb
-                ->orWhere("ug.name like :name")->setParameter("name", "%$q%")
-                ->orWhere("organization.name like :organization_name")->setParameter("organization_name", "%$q%")
-                ->orWhere("organization.sphere_activity like :sphere_activity")->setParameter("sphere_activity", "%$q%")
-                ->orWhere("organization.cpp like :cpp")->setParameter("cpp", "%$q%")
-                ->orWhere("organization.inn like :inn")->setParameter("inn", "%$q%");
+            $qb = $qb->andWhere("ug.name like :name")->setParameter("name", "%$q%");
         }
 
         if ($organization_id > 0) {
-            $qb = $qb->andWhere("organization.id = :organization_id")
-                ->setParameter("organization_id", $organization_id);
+            $qb = $qb->andWhere("ug.organization = :organization_id")
+				->setParameter("organization_id", $organization_id);
         }
 
         try {

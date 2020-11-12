@@ -243,7 +243,11 @@ class GroupController extends AbstractController
                     "firstName",
                     "lastName",
                     "middleName"
-                ]
+                ],
+				"organization" => [
+					"id",
+					"name"
+				]
             ]
         ]);
         return $this->json($groupNormalized);

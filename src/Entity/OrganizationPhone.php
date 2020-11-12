@@ -38,6 +38,12 @@ class OrganizationPhone
      */
     private ?string $value;
 
+	/**
+	 * @var string|null
+	 * @ORM\Column(type="string", length=50)
+	 */
+	private ?string $international;
+
     /**
      * @var string|null
      * @ORM\Column(type="string", length=100)
@@ -138,4 +144,20 @@ class OrganizationPhone
     {
         $this->country_code = $country_code;
     }
+
+	/**
+	 * @return string|null
+	 */
+	public function getInternational(): ?string
+	{
+		return $this->international;
+	}
+
+	/**
+	 * @param string|null $international
+	 */
+	public function setInternational(?string $international): void
+	{
+		$this->international = $international;
+	}
 }

@@ -32,7 +32,8 @@ class ProjectController extends AbstractController
 	 * @param Request $request
 	 * @param ProjectRepository $projectRepository
 	 * @param NormalizerInterface $normalizer
-	 * @param UserRole $role
+	 * @param User $currentUser
+	 * @param UserRole $currentUserRole
 	 * @return JsonResponse
 	 * @throws ExceptionInterface
 	 */
@@ -40,13 +41,12 @@ class ProjectController extends AbstractController
     	Request $request,
 		ProjectRepository $projectRepository,
 		NormalizerInterface $normalizer,
-		UserRole $role
+		User $currentUser,
+		UserRole $currentUserRole
 	)
     {
-        /** @var User $user */
-        $user = $this->getUser();
 
-        if ($role->isAdmin()) {
+        if ($currentUserRole->isAdmin()) {
             $projects = $projectRepository->findProjects(
                 $request->get("q", ""),
                 $request->get("organization_id", 0),
@@ -61,9 +61,23 @@ class ProjectController extends AbstractController
                 "comment",
                 "createdAt"
             ];
-        } else {
+        } else if ($currentUserRole->isLeaderCC()) {
+			$projects = $projectRepository->findProjects(
+				$request->get("q", ""),
+				$currentUser->getOrganization()->getId(),
+				$request->get("offset", 0),
+				$request->get("count", 100),
+			);
+			$attributes = [
+				"id",
+				"name",
+				"owner" => ["id", "firstName", "lastName", "middleName"],
+				"comment",
+				"createdAt"
+			];
+		} else {
             $projects = $projectRepository->findByUserId(
-                $user->getId(),
+                $currentUser->getId(),
                 $request->get("offset", 0),
                 $request->get("count", 100),
             );

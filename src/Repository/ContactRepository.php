@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Contact;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
@@ -29,12 +30,21 @@ class ContactRepository extends ServiceEntityRepository
 	 * Search for contacts by owner ID
 	 * @param int $user_id
 	 * @param int $organization_id
+	 * @param int $project_id
 	 * @param string $q
+	 * @param array $dateRange
 	 * @param int $offset
 	 * @param int $count
 	 * @return int|mixed|string
 	 */
-    public function findContacts(int $user_id = 0, $organization_id = 0, $q = "", int $offset = 0, int $count = 100)
+    public function findContacts(
+    	int $user_id = 0,
+		int $organization_id = 0,
+		int $project_id = 0,
+		string $q = "",
+		array $dateRange = [],
+		int $offset = 0,
+		int $count = 100)
     {
         $qb = $this->createQueryBuilder("c");
 
@@ -53,6 +63,17 @@ class ContactRepository extends ServiceEntityRepository
         if ($organization_id > 0) {
             $qb = $qb->andWhere("c.organization = :organization_id")
               ->setParameter("organization_id", $organization_id);
+        }
+
+        if ($project_id > 0) {
+            $qb = $qb->andWhere("c.project = :project_id")
+				->setParameter("project_id", $project_id);
+        }
+
+        if (count($dateRange) === 2) {
+            $qb = $qb->andWhere("c.created_at >= :from_created_at and c.created_at <= :to_created_at")
+				->setParameter("from_created_at", $dateRange[0], Types::DATE_MUTABLE)
+				->setParameter("to_created_at", $dateRange[1], Types::DATE_MUTABLE);
         }
 
         try {
