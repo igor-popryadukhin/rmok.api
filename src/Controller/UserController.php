@@ -54,18 +54,21 @@ class UserController extends AbstractController
 	)
     {
         if ($currentUserRole->getId() == RoleType::R_LEADER_CC) {
-            $users = $userRepository->findUsers(
+        	// todo: Attention the manager can get all users
+        	$users = $userRepository->findUsers(
                 $request->get("q", ""),
-               [RoleType::R_LEADER_GROUP, RoleType::R_OPERATOR],
-                $request->get("organization_id", 0),
+				RoleType::strToArray($request->get("roles", null)),
+				$currentUser->getOrganization()->getId(),
+				$request->get("project_id", 0),
                 $request->get("offset", 0),
                 $request->get("count", 100)
             );
         } else {
             $users = $userRepository->findUsers(
                 $request->get("q", ""),
-                $request->get("role", null),
+				RoleType::strToArray($request->get("roles", null)),
                 $request->get("organization_id", 0),
+				$request->get("project_id", 0),
                 $request->get("offset", 0),
                 $request->get("count", 100)
             );

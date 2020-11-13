@@ -84,4 +84,20 @@ class RoleType extends Type
             self::R_OPERATOR
         ];
     }
+
+	/**
+	 * Converts a string value to an array.
+	 * @param string $str
+	 * @return array
+	 */
+	public static function strToArray(string $str): array {
+		$items = explode(",", str_replace(" ", "", $str));
+		$stack = [];
+		foreach ($items as $item) {
+			if (in_array($item, self::toArray())) {
+				$stack[] = $item;
+			}
+		}
+		return $stack;
+	}
 }

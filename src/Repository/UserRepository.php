@@ -28,21 +28,34 @@ class UserRepository extends ServiceEntityRepository
     }
 
 
-    /**
-     * @param string $q
-     * @param string|array|null $role
-     * @param int $organization_id
-     * @param int $offset
-     * @param int $count
-     * @return int|mixed|string
-     */
-    public function findUsers(string $q = '', $role = null, int $organization_id = 0, int $offset = 0, int $count = 100)
+	/**
+	 * @param string $q
+	 * @param array $roles
+	 * @param int $organization_id
+	 * @param int $project_id
+	 * @param int $offset
+	 * @param int $count
+	 * @return int|mixed|string
+	 */
+    public function findUsers(
+    	string $q = "",
+		array $roles = [],
+		int $organization_id = 0,
+		int $project_id = 0,
+		int $offset = 0,
+		int $count = 100
+	)
     {
         $qb = $this->createQueryBuilder('u');
 
         if ($organization_id > 0) {
             $qb = $qb->andWhere("u.organization = :organization_id")
 				->setParameter("organization_id", $organization_id);
+        }
+
+        if ($project_id > 0) {
+            $qb = $qb->andWhere("u.project = :project_id")
+				->setParameter("project_id", $project_id);
         }
 
         if (!empty($q)) {
@@ -53,18 +66,8 @@ class UserRepository extends ServiceEntityRepository
 				->setParameter("middle_name", "%$q%");
 		}
 
-        if ($role != null) {
-            if (is_array($role)) {
-                $roles = implode(",", array_map(function ($e) { return "'$e'"; }, $role));
-                $qb->leftJoin("u.role", "role")
-                    ->addSelect("role")
-                    ->andWhere("role.id in ($roles)");
-            } else {
-                $qb->leftJoin("u.role", "role")
-                    ->addSelect("role")
-                    ->andWhere("role.id = :role")
-                    ->setParameter("role", $role);
-            }
+        if (count($roles) > 0) {
+			$qb->andWhere("u.role in (:roles)")->setParameter("roles", array_values($roles));
         }
 
         try {
