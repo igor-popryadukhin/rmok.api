@@ -82,6 +82,12 @@ class ContactHistory
 	 */
 	private ?string $type;
 
+	/**
+	 * @var DateTime|null
+	 * @ORM\Column(type="datetime", nullable=true)
+	 */
+	private ?DateTime $created_at;
+
     /**
      * ContactHistory constructor.
      */
@@ -89,6 +95,7 @@ class ContactHistory
     {
         $this->start_time = new DateTime();
         $this->end_time = new DateTime();
+		$this->created_at = new DateTime();
         // $this->id = Uuid::uuid4();
     }
 
@@ -282,5 +289,13 @@ class ContactHistory
 	public function setSessionEndTime(?DateTime $session_end_time): void
 	{
 		$this->session_end_time = $session_end_time;
+	}
+
+	/**
+	 * @return DateTime|null
+	 */
+	public function getCreatedAt(): ?DateTime
+	{
+		return $this->created_at;
 	}
 }
