@@ -50,7 +50,7 @@ class Organization
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\ManyToMany(targetEntity="OrganizationTag", inversedBy="organizations")
+     * @ORM\ManyToMany(targetEntity="OrganizationTag")
      * @ORM\JoinTable(name="organizations_to_tags",
      *     joinColumns={@ORM\JoinColumn(name="organization_id", referencedColumnName="id")},
      *     inverseJoinColumns={@ORM\JoinColumn(name="tag_id", referencedColumnName="id")}

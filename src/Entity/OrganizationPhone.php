@@ -52,7 +52,7 @@ class OrganizationPhone
 
     /**
      * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", cascade={"persist"}, inversedBy="phone_numbers")
+     * @ORM\ManyToOne(targetEntity="Organization", cascade={"persist"}, inversedBy="phones")
      * @ORM\JoinColumn(name="contact_id", onDelete="CASCADE")
      */
     private ?Organization $organization;
