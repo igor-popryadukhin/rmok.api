@@ -513,7 +513,8 @@ class ContactController extends AbstractController
                 "status",
                 "comment",
                 "type",
-                "target"
+                "target",
+                "createdAt"
             ],
 
             AbstractNormalizer::CALLBACKS => [
@@ -543,7 +544,14 @@ class ContactController extends AbstractController
                         return $inner->getTimestamp();
                     }
                     return $inner;
-                }
+                },
+
+				"createdAt" => function ($inner) {
+					if ($inner instanceof DateTime) {
+						return $inner->getTimestamp();
+					}
+					return $inner;
+				},
             ]
         ]);
 
@@ -624,7 +632,8 @@ class ContactController extends AbstractController
 				"status",
 				"comment",
 				"type",
-				"target"
+				"target",
+				"createdAt"
 			],
 
 			AbstractNormalizer::CALLBACKS => [
@@ -654,7 +663,14 @@ class ContactController extends AbstractController
 						return $inner->getTimestamp();
 					}
 					return $inner;
-				}
+				},
+
+				"createdAt" => function ($inner) {
+					if ($inner instanceof DateTime) {
+						return $inner->getTimestamp();
+					}
+					return $inner;
+				},
 			]
 		]);
 

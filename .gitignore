@@ -16,3 +16,5 @@
 /phpunit.xml
 ###< symfony/phpunit-bridge ###
 /config/secrets/dev/dev.decrypt.private.php
+/docker/mysql/FIAS/
+/debug.log

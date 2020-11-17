@@ -4,10 +4,12 @@ You are prohibited from performing this operation.: Вам запрещено в
 A group with this name already exists.: Группа с таким наименование уже существует.
 Group not found.: Группа не найдена.
 User not found.: Пользователь не найден.
+Task not found.: Задача не найдена.
 Contact history not found.: История контакта не найдена.
 Contact not found.: Контакт не найден.
 The phone number was not found.: Номер телефона не найден.
 The project was not found.: Проект не найден.
 Falsch formulierte Anfrage: Некорректно сформулированный запрос
+'The request must contain required parameters: %params%': 'Запрос должен содержать обязательные параметры: %params%'
 
 Access denied!: Доступ запрещён!

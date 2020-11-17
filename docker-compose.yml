@@ -44,6 +44,8 @@ services:
       - 3306
     networks:
       - api
+    volumes:
+      - ./docker/mysql/FIAS:/FIAS
     environment:
       MYSQL_ROOT_PASSWORD: 7jH8wj2Aqkpc2C29sA7w
       MYSQL_DATABASE: rmok

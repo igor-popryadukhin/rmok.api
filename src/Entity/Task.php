@@ -15,41 +15,33 @@ class Task
     /**
      * @ORM\Id
      * @ORM\GeneratedValue
-     * @ORM\Column(type="bigint")
+     * @ORM\Column(type="integer")
      */
-    private int $id;
+    private ?int $id;
 
     /**
      * @var string|null
-     * @ORM\Column(type="string")
-     */
-    private ?string $name;
-
-    /**
-     * @var string|null
-     * @ORM\Column(type="string")
+     * @ORM\Column(type="text", nullable=true)
      */
     private ?string $description;
 
     /**
      * @var string|null
-     * @ORM\Column(type="string")
+     * @ORM\Column(name="`type`", type="task_type")
      */
     private ?string $type;
 
     /**
-     * @var string|null
-     * @ORM\Column(type="string")
-     */
-    private ?string $status;
-
-    /**
-     * Period of execution
-     *
      * @var DateTime|null
      * @ORM\Column(type="datetime")
      */
-    private ?DateTime $period_of_execution;
+    private ?DateTime $planned_for;
+
+    /**
+     * @var bool
+     * @ORM\Column(type="boolean")
+     */
+    private bool $done = false;
 
     /**
      * @var DateTime|null
@@ -58,10 +50,16 @@ class Task
     private ?DateTime $created_at;
 
     /**
-     * @var UserGroup|null
+     * @var User|null
      * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
      */
-    private ?UserGroup $user;
+    private ?User $user;
+
+    /**
+     * @var User|null
+     * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
+     */
+    private ?User $author;
 
     /**
      * @var Organization|null
@@ -69,12 +67,17 @@ class Task
      */
     private ?Organization $organization = null;
 
+	/**
+	 * @var Contact|null
+	 * @ORM\ManyToOne(targetEntity="Contact", fetch="EXTRA_LAZY")
+	 */
+	private ?Contact $contact = null;
+
     /**
      * Task constructor.
      */
     public function __construct()
     {
-        $this->period_of_execution = new DateTime();
         $this->created_at = new DateTime();
     }
 
@@ -87,51 +90,19 @@ class Task
     }
 
     /**
-     * @return UserGroup|null
+     * @return User|null
      */
-    public function getUser(): ?UserGroup
+    public function getUser(): ?User
     {
         return $this->user;
     }
 
     /**
-     * @param UserGroup|null $user
+     * @param User|null $user
      */
-    public function setUser(?UserGroup $user): void
+    public function setUser(?User $user): void
     {
         $this->user = $user;
-    }
-
-    /**
-     * @return DateTime|null
-     */
-    public function getPeriodOfExecution(): ?DateTime
-    {
-        return $this->period_of_execution;
-    }
-
-    /**
-     * @param DateTime|null $period_of_execution
-     */
-    public function setPeriodOfExecution(?DateTime $period_of_execution): void
-    {
-        $this->period_of_execution = $period_of_execution;
-    }
-
-    /**
-     * @return string|null
-     */
-    public function getName(): ?string
-    {
-        return $this->name;
-    }
-
-    /**
-     * @param string|null $name
-     */
-    public function setName(?string $name): void
-    {
-        $this->name = $name;
     }
 
     /**
@@ -149,4 +120,108 @@ class Task
     {
         $this->organization = $organization;
     }
+
+	/**
+	 * @return string|null
+	 */
+	public function getType(): ?string
+	{
+		return $this->type;
+	}
+
+	/**
+	 * @param string|null $type
+	 */
+	public function setType(?string $type): void
+	{
+		$this->type = $type;
+	}
+
+	/**
+	 * @return string|null
+	 */
+	public function getDescription(): ?string
+	{
+		return $this->description;
+	}
+
+	/**
+	 * @param string|null $description
+	 */
+	public function setDescription(?string $description): void
+	{
+		$this->description = $description;
+	}
+
+	/**
+	 * @return DateTime|null
+	 */
+	public function getPlannedFor(): ?DateTime
+	{
+		return $this->planned_for;
+	}
+
+	/**
+	 * @param DateTime|null $planned_for
+	 */
+	public function setPlannedFor(?DateTime $planned_for): void
+	{
+		$this->planned_for = $planned_for;
+	}
+
+	/**
+	 * @return bool
+	 */
+	public function isDone(): bool
+	{
+		return $this->done;
+	}
+
+	/**
+	 * @param bool $done
+	 */
+	public function setDone(bool $done): void
+	{
+		$this->done = $done;
+	}
+
+	/**
+	 * @return User|null
+	 */
+	public function getAuthor(): ?User
+	{
+		return $this->author;
+	}
+
+	/**
+	 * @param User|null $author
+	 */
+	public function setAuthor(?User $author): void
+	{
+		$this->author = $author;
+	}
+
+	/**
+	 * @return DateTime|null
+	 */
+	public function getCreatedAt(): ?DateTime
+	{
+		return $this->created_at;
+	}
+
+	/**
+	 * @return Contact|null
+	 */
+	public function getContact(): ?Contact
+	{
+		return $this->contact;
+	}
+
+	/**
+	 * @param Contact|null $contact
+	 */
+	public function setContact(?Contact $contact): void
+	{
+		$this->contact = $contact;
+	}
 }

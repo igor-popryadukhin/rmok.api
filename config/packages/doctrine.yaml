@@ -6,6 +6,7 @@ doctrine:
       role:  App\DBAL\RoleType
       contact_history_type:  App\DBAL\ContactHistoryType
       contact_call_direction_type:  App\DBAL\ContactCallDirectionType
+      task_type:  App\DBAL\TaskType
     mapping_types:
       enum: string
 
