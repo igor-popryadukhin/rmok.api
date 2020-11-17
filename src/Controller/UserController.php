@@ -57,7 +57,7 @@ class UserController extends AbstractController
         	// todo: Attention the manager can get all users
         	$users = $userRepository->findUsers(
                 $request->get("q", ""),
-				RoleType::strToArray($request->get("roles", null)),
+				RoleType::strToArray($request->get("roles", "")),
 				$currentUser->getOrganization()->getId(),
 				$request->get("project_id", 0),
                 $request->get("offset", 0),
