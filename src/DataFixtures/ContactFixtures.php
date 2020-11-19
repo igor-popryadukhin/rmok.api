@@ -153,6 +153,7 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
                 $phone_number->setlabel($phone_number_item["label"]);
                 $phone_number->setCountryCode($phone_number_item["country_code"]);
                 $phone_number->setCountryCallingCode($pn->getCountryCode());
+                $phone_number->setInternational($phoneUtils->format($pn, PhoneNumberFormat::INTERNATIONAL));
 
                 if (!$contact->getDefaultPhone()) {
                     $contact->setDefaultPhone($phone_number);
