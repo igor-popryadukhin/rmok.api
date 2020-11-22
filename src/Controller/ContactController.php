@@ -398,7 +398,9 @@ class ContactController extends AbstractController
         $phoneNumber = $libPhoneNumber->parsePhoneNumber($number);
         $phoneUtils = $libPhoneNumber->getPhoneUtil();
 
-        $contact = $contactRepository->findByPhoneNumber($phoneUtils->format($phoneNumber, PhoneNumberFormat::E164));
+        $contact = $contactRepository->findByPhoneNumber(
+        	$phoneUtils->format($phoneNumber, PhoneNumberFormat::E164)
+		);
 
         if (!$contact instanceof Contact) {
             throw new NotFoundException("Contact not found", "contact_not_found");
