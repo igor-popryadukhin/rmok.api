@@ -112,7 +112,13 @@ class Contact
      */
     private ?Organization $organization = null;
 
-    /**
+	/**
+	 * @ORM\Column(type="boolean")
+	 */
+	private ?bool $isNew = true;
+
+
+	/**
      * Contact constructor.
      */
     public function __construct()
@@ -353,5 +359,21 @@ class Contact
 	public function getCreatedAt(): DateTime
 	{
 		return $this->created_at;
+	}
+
+	/**
+	 * @return bool|null
+	 */
+	public function getIsNew(): ?bool
+	{
+		return $this->isNew;
+	}
+
+	/**
+	 * @param bool|null $isNew
+	 */
+	public function setIsNew(?bool $isNew): void
+	{
+		$this->isNew = $isNew;
 	}
 }
