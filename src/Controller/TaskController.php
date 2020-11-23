@@ -55,11 +55,20 @@ class TaskController extends AbstractController
     )
     {
     	if ($currentUserRole->isOperator()) {
-			$tasks = $taskRepository->findByUserId(
-				$currentUser->getId(),
-				$request->get("offset", 0),
-				$request->get("count", 100)
-			);
+			if ($request->query->has("contact_id")) {
+				$tasks = $taskRepository->findByUserIdAndContactId(
+					$currentUser->getId(),
+					$request->get("contact_id"),
+					$request->get("offset", 0),
+					$request->get("count", 100)
+				);
+			} else {
+				$tasks = $taskRepository->findByUserId(
+					$currentUser->getId(),
+					$request->get("offset", 0),
+					$request->get("count", 100)
+				);
+			}
 		} else {
 			$tasks = $taskRepository->findByUserId(
 				$request->get("user_id", 0),
