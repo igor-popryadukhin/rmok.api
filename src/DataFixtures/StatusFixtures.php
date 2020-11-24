@@ -1,15 +1,15 @@
 <?php
 
-namespace App\DataFixtures;
+namespace Src\DataFixtures;
 
-use App\Entity\Status;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
+use Src\Entity\Status;
 
 /**
  * Class StatusFixtures
- * @package App\DataFixtures
+ * @package Src\DataFixtures
  */
 class StatusFixtures extends Fixture implements DependentFixtureInterface
 {

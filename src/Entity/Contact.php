@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Entity;
+namespace Src\Entity;
 
-use App\Repository\ContactRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
+use Src\Repository\ContactRepository;
 
 /**
  * @ORM\Entity(repositoryClass=ContactRepository::class)

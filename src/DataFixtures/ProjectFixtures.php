@@ -1,16 +1,16 @@
 <?php
 
-namespace App\DataFixtures;
+namespace Src\DataFixtures;
 
-use App\Entity\Project;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
+use Src\Entity\Project;
 
 /**
  * Class ProjectFixtures
- * @package App\DataFixtures
+ * @package Src\DataFixtures
  */
 class ProjectFixtures extends Fixture implements DependentFixtureInterface
 {

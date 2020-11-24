@@ -1,11 +1,11 @@
 <?php
 
 
-namespace App\Security;
+namespace Src\Security;
 
-use App\Exception\Http\UnauthorizedException;
-use App\Service\JWT;
 use Exception;
+use Src\Exception\Http\UnauthorizedException;
+use Src\Service\JWT;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,7 +19,7 @@ use Symfony\Component\Security\Guard\Token\PostAuthenticationGuardToken;
 
 /**
  * Class Authenticator
- * @package App\Security\Admin
+ * @package Src\Security\Admin
  */
 class Authenticator implements AuthenticatorInterface
 {

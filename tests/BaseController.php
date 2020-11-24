@@ -1,7 +1,7 @@
 <?php
 
 
-namespace App\Tests;
+namespace Src\Tests;
 
 
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;

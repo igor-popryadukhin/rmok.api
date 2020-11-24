@@ -1,0 +1,7 @@
+controllers:
+  resource: ../../../src/Controller/Open
+  type: annotation
+
+kernel:
+  resource: ../../../src/OpenKernel.php
+  type: annotation

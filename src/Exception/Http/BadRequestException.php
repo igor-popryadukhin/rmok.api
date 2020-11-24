@@ -1,13 +1,13 @@
 <?php
 
 
-namespace App\Exception\Http;
+namespace Src\Exception\Http;
 
 use Exception;
 
 /**
  * Class BadRequestException
- * @package App\Exception\Http
+ * @package Src\Exception\Http
  */
 class BadRequestException extends Exception implements IHTTPStatus
 {

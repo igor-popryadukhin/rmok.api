@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Repository;
+namespace Src\Repository;
 
-use App\Entity\OrganizationPhone;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Src\Entity\OrganizationPhone;
 
 /**
  * @method OrganizationPhone|null find($id, $lockMode = null, $lockVersion = null)

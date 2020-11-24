@@ -1,11 +1,11 @@
 <?php
 
 
-namespace App\Exception\Http;
+namespace Src\Exception\Http;
 
 /**
  * Interface IHTTPStatus
- * @package App\Exception\Http
+ * @package Src\Exception\Http
  */
 interface IHTTPStatus
 {

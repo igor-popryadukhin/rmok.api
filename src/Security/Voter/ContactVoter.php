@@ -1,18 +1,18 @@
 <?php
 
 
-namespace App\Security\Voter;
+namespace Src\Security\Voter;
 
 
-use App\Entity\Contact;
-use App\Entity\User;
-use App\Entity\UserRole;
+use Src\Entity\Contact;
+use Src\Entity\User;
+use Src\Entity\UserRole;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * Class ContactVoter
- * @package App\Security\Voter
+ * @package Src\Security\Voter
  */
 class ContactVoter extends Voter implements VoterInterface
 {

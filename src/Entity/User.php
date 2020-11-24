@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Entity;
+namespace Src\Entity;
 
-use App\Repository\UserRepository;
-use App\Validator\Constraints as AcmeAssert;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
+use Src\Repository\UserRepository;
+use Src\Validator\Constraints as AcmeAssert;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;

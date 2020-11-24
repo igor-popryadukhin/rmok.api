@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Tests\Controller;
+namespace Src\Tests\Controller;
 
-use App\Tests\BaseController;
+use Src\Tests\BaseController;
 
 class ContactControllerTest extends BaseController
 {

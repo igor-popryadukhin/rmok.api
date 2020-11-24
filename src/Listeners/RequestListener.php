@@ -1,7 +1,7 @@
 <?php
 
 
-namespace App\Listeners;
+namespace Src\Listeners;
 
 
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -9,7 +9,7 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 
 /**
  * Class RequestListener
- * @package App\Listeners
+ * @package Src\Listeners
  */
 class RequestListener implements EventSubscriberInterface
 {

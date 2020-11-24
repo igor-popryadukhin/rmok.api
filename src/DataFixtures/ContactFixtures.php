@@ -1,21 +1,21 @@
 <?php
 
-namespace App\DataFixtures;
+namespace Src\DataFixtures;
 
-use App\Entity\Contact;
-use App\Entity\ContactEmail;
-use App\Entity\ContactPhone;
-use App\Service\LibPhoneNumber;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 use InvalidArgumentException;
 use libphonenumber\PhoneNumberFormat;
+use Src\Entity\Contact;
+use Src\Entity\ContactEmail;
+use Src\Entity\ContactPhone;
+use Src\Service\LibPhoneNumber;
 
 /**
  * Class ContactFixtures
- * @package App\DataFixtures
+ * @package Src\DataFixtures
  */
 class ContactFixtures extends Fixture implements DependentFixtureInterface
 {

@@ -1,7 +1,7 @@
 <?php
 
 
-namespace App\Service;
+namespace Src\Service;
 
 
 use Exception;

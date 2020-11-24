@@ -1,18 +1,18 @@
 <?php
 
 
-namespace App\Security;
+namespace Src\Security;
 
 
-use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
+use Src\Entity\User;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 
 /**
  * Class UserProvider
- * @package App\Security\Admin
+ * @package Src\Security\Admin
  */
 class UserProvider implements UserProviderInterface
 {

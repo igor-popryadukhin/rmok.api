@@ -1,19 +1,19 @@
 <?php
 
-namespace App\DataFixtures;
+namespace Src\DataFixtures;
 
-use App\DBAL\RoleType;
-use App\Entity\User;
-use App\Entity\UserATEConfig;
-use App\Security\Voter\ContactVoter;
-use App\Security\Voter\UserVoter;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
+use Src\DBAL\RoleType;
+use Src\Entity\User;
+use Src\Entity\UserATEConfig;
+use Src\Security\Voter\ContactVoter;
+use Src\Security\Voter\UserVoter;
 
 /**
  * Class UserFixtures
- * @package App\DataFixtures
+ * @package Src\DataFixtures
  */
 class UserFixtures extends Fixture implements DependentFixtureInterface
 {

@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Repository;
+namespace Src\Repository;
 
-use App\Entity\UserRole;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Src\Entity\UserRole;
 
 /**
  * @method UserRole|null find($id, $lockMode = null, $lockVersion = null)

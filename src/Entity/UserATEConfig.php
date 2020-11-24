@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Entity;
+namespace Src\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 

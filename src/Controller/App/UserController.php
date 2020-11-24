@@ -1,0 +1,382 @@
+<?php
+
+namespace Src\Controller\App;
+
+use DateTime;
+use Doctrine\ORM\EntityManagerInterface;
+use Src\DBAL\RoleType;
+use Src\Entity\Organization;
+use Src\Entity\User;
+use Src\Entity\UserATEConfig;
+use Src\Entity\UserRole;
+use Src\Exception\Http\BadRequestException;
+use Src\Exception\Http\NotFoundException;
+use Src\Exception\Http\UnprocessableEntity;
+use Src\Repository\OrganizationRepository;
+use Src\Repository\UserGroupRepository;
+use Src\Repository\UserRepository;
+use Src\Repository\UserRoleRepository;
+use Src\Service\LibPhoneNumber;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Serializer\Exception\ExceptionInterface;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * Class UserController
+ * @package Src\Controller\App
+ * @Route("/users")
+ */
+class UserController extends AbstractController
+{
+	/**
+	 * @Route(methods={"GET"})
+	 * @param Request $request
+	 * @param UserRepository $userRepository
+	 * @param NormalizerInterface $normalizer
+	 * @param User $currentUser
+	 * @param UserRole $currentUserRole
+	 * @return JsonResponse
+	 * @throws ExceptionInterface
+	 */
+    public function getUsers(
+    	Request $request,
+		UserRepository $userRepository,
+		NormalizerInterface $normalizer,
+		User $currentUser,
+		UserRole $currentUserRole
+	)
+    {
+        if ($currentUserRole->getId() == RoleType::R_LEADER_CC) {
+        	// todo: Attention the manager can get all users
+        	$users = $userRepository->findUsers(
+                $request->get("q", ""),
+				RoleType::strToArray($request->get("roles", "")),
+				$currentUser->getOrganization()->getId(),
+				$request->get("project_id", 0),
+                $request->get("offset", 0),
+                $request->get("count", 100)
+            );
+        } else {
+            $users = $userRepository->findUsers(
+                $request->get("q", ""),
+				RoleType::strToArray($request->get("roles", null)),
+                $request->get("organization_id", 0),
+				$request->get("project_id", 0),
+                $request->get("offset", 0),
+                $request->get("count", 100)
+            );
+        }
+        $usersCount = $userRepository->getLastQueryCount();
+        $usersNormalized = $normalizer->normalize($users, "json", [
+            AbstractNormalizer::ATTRIBUTES => [
+                "id",
+                "login",
+                "email",
+                "firstName",
+                "lastName",
+                "middleName",
+				"organization" => ["id", "name"],
+                "project" => [
+                    "id",
+                    "name",
+                    "comment"
+                ],
+                "role" => [
+                  "id",
+                  "name",
+                  "attributes",
+                ],
+                "userpic",
+                "createdAt"
+            ],
+            AbstractNormalizer::CALLBACKS => [
+                "createdAt" => function ($inner) {
+                    if ($inner instanceof DateTime) {
+                        return $inner->getTimestamp();
+                    }
+                    return $inner;
+                }
+            ]
+        ]);
+        return $this->json([
+            "count" => $usersCount,
+            "items" => $usersNormalized
+        ]);
+    }
+
+
+    /**
+     * @Route(methods={"POST"})
+     * @param Request $request
+     * @param UserRoleRepository $userRoleRepository
+     * @param UserGroupRepository $userGroupRepository
+     * @param OrganizationRepository $organizationRepository
+     * @param EntityManagerInterface $manager
+     * @param ValidatorInterface $validator
+     * @param LibPhoneNumber $libPhoneNumber
+     * @param TranslatorInterface $translator
+     * @param UserRole $role
+     * @return Response
+     * @throws BadRequestException
+     * @throws UnprocessableEntity
+     */
+    public function post(
+        Request $request,
+        UserRoleRepository $userRoleRepository,
+        UserGroupRepository $userGroupRepository,
+        OrganizationRepository $organizationRepository,
+        EntityManagerInterface $manager,
+        ValidatorInterface $validator,
+        TranslatorInterface $translator,
+        UserRole $role
+    )
+    {
+        /** @var User $currentUser */
+        $currentUser = $this->getUser();
+
+        $user = new User();
+        $user->setLogin($request->get("login"));
+        $user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
+        $user->setFirstName($request->get("first_name"));
+        $user->setLastName($request->get("last_name"));
+        $user->setMiddleName($request->get("middle_name", null));
+        $user->setEmail($request->get("email", null));
+        $user->setPhone($request->get("phone", null));
+
+        // Role
+        $user->setRole($userRoleRepository->find($request->get("role", "operator") ?? "operator"));
+
+        // Group
+        $user->setGroup($userGroupRepository->find($request->get("group_id", 0)));
+
+        // Organization
+        if ($role->isAdmin()) {
+            $user->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
+        } elseif ($role->isLeaderCC()) {
+            if (!$currentUser->getOrganization() instanceof Organization) {
+                throw new UnprocessableEntity($translator->trans("The server understood the request, but it turned out that the user did not belong to any organization.", [], null, $request->getLocale()), "organization_not_assigned");
+            }
+            $user->setOrganization($currentUser->getOrganization());
+        }
+
+        // ATE Config
+        if ($request->request->has("ate_config")) {
+            $config = $request->get("ate_config");
+            $ATEConfig = new UserATEConfig();
+            $ATEConfig->setDisplayName($config["display_name"]);
+            $ATEConfig->setLogin($config["login"]);
+            $ATEConfig->setPassword($config["password"]);
+            $ATEConfig->setServer($config["server"]);
+            $ATEConfig->setPort($config["port"]);
+            $ATEConfig->setUser($user);
+            $user->setAteConfig($ATEConfig);
+        }
+
+        $errors = $validator->validate($user);
+
+        if (count($errors) > 0) {
+            $errorsString = (string) $errors;
+            throw new BadRequestException($errorsString);
+        }
+
+        $manager->persist($user);
+        $manager->flush();
+
+        return new Response("", Response::HTTP_CREATED);
+    }
+
+
+    /**
+     * @Route(
+     *     path="/{id}",
+     *     requirements={"id": "\d+"},
+     *     methods={"PUT"}
+     *     )
+     * @param int $id
+     * @param Request $request
+     * @param UserRepository $userRepository
+     * @param UserRoleRepository $userRoleRepository
+     * @param UserGroupRepository $userGroupRepository
+     * @param EntityManagerInterface $manager
+     * @param ValidatorInterface $validator
+     * @param TranslatorInterface $translator
+     * @return Response
+     * @throws BadRequestException
+     * @throws NotFoundException
+     */
+    public function put(
+        int $id,
+        Request $request,
+        UserRepository $userRepository,
+        UserRoleRepository $userRoleRepository,
+        UserGroupRepository $userGroupRepository,
+        EntityManagerInterface $manager,
+        ValidatorInterface $validator,
+        TranslatorInterface $translator
+    )
+    {
+        $user = $userRepository->find($id);
+
+        if (!$user instanceof User) {
+            throw new NotFoundException($translator->trans("User not found."), "user_not_found");
+        }
+
+        $user->setLogin($request->get("login"));
+
+        if ($request->request->has("password")) {
+            $user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
+        }
+
+        $user->setFirstName($request->get("first_name"));
+        $user->setLastName($request->get("last_name"));
+        $user->setMiddleName($request->get("middle_name", null));
+        $user->setEmail($request->get("email", null));
+
+        $user->setPhone($request->get("phone", null));
+
+        // Role
+        $role = $userRoleRepository->find($request->get("role", "operator") ?? "operator");
+        $user->setRole($role);
+
+        // Group
+        $group = $userGroupRepository->find($request->get("group_id", 0) ?? 0);
+        $user->setGroup($group);
+
+        // ATE Config
+        if ($request->request->has("ate_config")) {
+            $config = $request->get("ate_config");
+            $ATEConfig = new UserATEConfig();
+            $ATEConfig->setDisplayName($config["display_name"]);
+            $ATEConfig->setLogin($config["login"]);
+            $ATEConfig->setPassword($config["password"]);
+            $ATEConfig->setServer($config["server"]);
+            $ATEConfig->setPort($config["port"]);
+            $ATEConfig->setUser($user);
+            $user->setAteConfig($ATEConfig);
+        }
+
+        $errors = $validator->validate($user);
+
+        if (count($errors) > 0) {
+            /*
+             * Uses a __toString method on the $errors variable which is a
+             * ConstraintViolationList object. This gives us a nice string
+             * for debugging.
+             */
+            $errorsString = (string) $errors;
+
+            throw new BadRequestException($errorsString);
+        }
+
+
+        $manager->persist($user);
+        $manager->flush();
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+
+    /**
+     * @Route(
+     *     path="/{id}",
+     *     requirements={"id": "\d+"},
+     *     methods={"GET"}
+     *     )
+     * @param int $id
+     * @param UserRepository $userRepository
+     * @param NormalizerInterface $normalizer
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     * @throws NotFoundException
+     */
+    public function getById(
+        int $id,
+        UserRepository $userRepository,
+        NormalizerInterface $normalizer
+    )
+    {
+        $user = $userRepository->find($id);
+
+        if (!$user instanceof User) {
+            throw new NotFoundException("User not found.", "user_not_found");
+        }
+
+        $userNormalized = $normalizer->normalize($user, "json", [
+            AbstractNormalizer::ATTRIBUTES => [
+                "id",
+                "login",
+                "email",
+                "phone",
+                "firstName",
+                "lastName",
+                "middleName",
+                "organization" => [
+                    "id",
+                    "name",
+                    "site",
+                    "sphereActivity",
+                    "inn",
+                    "cpp",
+                    "tags" => [
+                        "id",
+                        "name"
+                    ],
+                    "phones" => [
+                        "id",
+                        "countryCallingCode",
+                        "countryCode",
+                        "label",
+                        "value",
+                    ],
+                    "emails" => [
+                        "id",
+                        "label",
+                        "value",
+                    ],
+                    "responsible" => [
+                        "id",
+                        "login",
+                        "email",
+                        "phone",
+                        "firstName",
+                        "lastName",
+                        "middleName",
+                        "userpic",
+                        "createdAt"
+                    ]
+                ],
+                "project" => ["id", "name", "comment"],
+                "role" => ["id", "name", "attributes",],
+                "group" => [
+                  "id",
+                  "name",
+                  "teamLeader" => [
+                    "id",
+                    "firstName",
+                    "lastName",
+                    "middleName"
+                  ],
+                ],
+                "userpic",
+                "createdAt"
+            ],
+            AbstractNormalizer::CALLBACKS => [
+                "createdAt" => function ($inner) {
+                    if ($inner instanceof DateTime) {
+                        return $inner->getTimestamp();
+                    }
+                    return $inner;
+                }
+            ]
+        ]);
+        return $this->json($userNormalized);
+    }
+
+}

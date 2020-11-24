@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Repository;
+namespace Src\Repository;
 
-use App\Entity\Region;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Src\Entity\Region;
 
 /**
  * @method Region|null find($id, $lockMode = null, $lockVersion = null)

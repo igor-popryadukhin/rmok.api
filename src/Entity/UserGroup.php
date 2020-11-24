@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Entity;
+namespace Src\Entity;
 
-use App\Repository\UserGroupRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Src\Repository\UserGroupRepository;
 
 /**
  * @ORM\Entity(repositoryClass=UserGroupRepository::class)

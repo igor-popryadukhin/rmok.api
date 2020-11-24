@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Repository;
+namespace Src\Repository;
 
-use App\Entity\OrganizationEmail;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Src\Entity\OrganizationEmail;
 
 /**
  * @method OrganizationEmail|null find($id, $lockMode = null, $lockVersion = null)

@@ -1,16 +1,16 @@
 <?php
 
 
-namespace App\Security\Voter;
+namespace Src\Security\Voter;
 
 
-use App\Entity\User;
+use Src\Entity\User;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * Class UserVoter
- * @package App\Security\Voter
+ * @package Src\Security\Voter
  */
 class UserVoter extends Voter implements VoterInterface
 {

@@ -1,7 +1,7 @@
 <?php
 
 
-namespace App\DBAL;
+namespace Src\DBAL;
 
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
@@ -9,7 +9,7 @@ use Doctrine\DBAL\Types\Type;
 
 /**
  * Class ContactHistoryType
- * @package App\DBAL
+ * @package Src\DBAL
  */
 class ContactHistoryType extends Type
 {

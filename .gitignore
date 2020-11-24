@@ -3,7 +3,7 @@
 /.env.local
 /.env.local.php
 /.env.*.local
-/config/secrets/prod/prod.decrypt.private.php
+/config/open/secrets/prod/prod.decrypt.private.php
 /public/bundles/
 /src/.preload.php
 /var/
@@ -15,6 +15,6 @@
 .phpunit.result.cache
 /phpunit.xml
 ###< symfony/phpunit-bridge ###
-/config/secrets/dev/dev.decrypt.private.php
+/config/open/secrets/dev/dev.decrypt.private.php
 /docker/mysql/FIAS/
 /debug.log

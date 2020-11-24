@@ -1,7 +1,7 @@
 <?php
 
 
-namespace App\DBAL;
+namespace Src\DBAL;
 
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
@@ -10,7 +10,7 @@ use InvalidArgumentException;
 
 /**
  * Class RoleType
- * @package App\DBAL
+ * @package Src\DBAL
  */
 class RoleType extends Type
 {

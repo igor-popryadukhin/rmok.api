@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Entity;
+namespace Src\Entity;
 
-use App\Repository\OrganizationRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
+use Src\Repository\OrganizationRepository;
 
 /**
  * @ORM\Entity(repositoryClass=OrganizationRepository::class)

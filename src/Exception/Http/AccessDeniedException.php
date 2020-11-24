@@ -1,13 +1,13 @@
 <?php
 
 
-namespace App\Exception\Http;
+namespace Src\Exception\Http;
 
 use Exception;
 
 /**
  * Class AccessDeniedException
- * @package App\Exception\Http
+ * @package Src\Exception\Http
  */
 class AccessDeniedException extends Exception implements IHTTPStatus
 {

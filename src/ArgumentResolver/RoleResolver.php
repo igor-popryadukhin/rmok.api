@@ -1,11 +1,11 @@
 <?php
 
 
-namespace App\ArgumentResolver;
+namespace Src\ArgumentResolver;
 
 
-use App\Entity\User;
-use App\Entity\UserRole;
+use Src\Entity\User;
+use Src\Entity\UserRole;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Controller\ArgumentValueResolverInterface;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
@@ -13,7 +13,7 @@ use Symfony\Component\Security\Core\Security;
 
 /**
  * Class RoleResolver
- * @package App\ArgumentResolver
+ * @package Src\ArgumentResolver
  */
 class RoleResolver implements ArgumentValueResolverInterface
 {

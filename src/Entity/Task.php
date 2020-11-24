@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Entity;
+namespace Src\Entity;
 
-use App\Repository\TaskRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
+use Src\Repository\TaskRepository;
 
 /**
  * @ORM\Entity(repositoryClass=TaskRepository::class)

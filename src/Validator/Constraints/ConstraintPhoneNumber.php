@@ -1,14 +1,14 @@
 <?php
 
 
-namespace App\Validator\Constraints;
+namespace Src\Validator\Constraints;
 
 
 use Symfony\Component\Validator\Constraint;
 
 /**
  * Class ConstraintPhoneNumber
- * @package App\Validator
+ * @package Src\Validator
  * @Annotation
  */
 class ConstraintPhoneNumber extends Constraint

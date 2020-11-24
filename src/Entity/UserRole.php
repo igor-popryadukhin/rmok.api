@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Entity;
+namespace Src\Entity;
 
-use App\DBAL\RoleType;
-use App\Repository\UserRoleRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Src\DBAL\RoleType;
+use Src\Repository\UserRoleRepository;
 
 /**
  * @ORM\Entity(repositoryClass=UserRoleRepository::class)

@@ -1,7 +1,7 @@
 <?php
 
 
-namespace App\Validator\Constraints;
+namespace Src\Validator\Constraints;
 
 
 use Exception;
@@ -11,7 +11,7 @@ use Symfony\Component\Validator\ConstraintValidator;
 
 /**
  * Class ConstraintPhoneNumber
- * @package App\Validator
+ * @package Src\Validator
  */
 class ConstraintPhoneNumberValidator extends ConstraintValidator
 {

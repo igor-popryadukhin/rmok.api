@@ -1,11 +1,11 @@
 <?php
 
-namespace App\DataFixtures;
+namespace Src\DataFixtures;
 
-use App\Entity\UserGroup;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
+use Src\Entity\UserGroup;
 
 class UserGroupFixtures extends Fixture implements DependentFixtureInterface
 {

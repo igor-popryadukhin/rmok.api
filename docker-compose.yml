@@ -51,14 +51,31 @@ services:
       MYSQL_DATABASE: rmok
       TZ: "Europe/Moscow"
 
-  nginx-api:
+  nginx-app:
     container_name: rmok.nginx-api
     restart: always
     build:
-      context: docker/nginx/dev
+      context: docker/nginx/dev/app
       dockerfile: Dockerfile
     ports:
-      - 8900:80
+      - 8901:80
+    depends_on:
+      - app
+    expose:
+      - 80
+    networks:
+      - api
+    environment:
+      TZ: "Europe/Moscow"
+
+  nginx-open:
+    container_name: rmok.nginx-open
+    restart: always
+    build:
+      context: docker/nginx/dev/open
+      dockerfile: Dockerfile
+    ports:
+      - 8902:80
     depends_on:
       - app
     expose:

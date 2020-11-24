@@ -1,13 +1,13 @@
 <?php
 
 
-namespace App\Exception\Http;
+namespace Src\Exception\Http;
 
 use Exception;
 
 /**
  * Class UnprocessableEntity
- * @package App\Exception\Http
+ * @package Src\Exception\Http
  */
 class UnprocessableEntity extends Exception implements IHTTPStatus
 {

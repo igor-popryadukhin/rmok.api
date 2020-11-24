@@ -1,17 +1,17 @@
 <?php
 
 
-namespace App\Listeners;
+namespace Src\Listeners;
 
 
-use App\Entity\User;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
+use Src\Entity\User;
 
 /**
  * Class UserPhoneNumberListener
- * @package App\Listeners
+ * @package Src\Listeners
  */
 class UserPhoneNumberListener
 {
