@@ -26,7 +26,6 @@ class TaskRepository extends ServiceEntityRepository
 
 	/**
 	 * @param int $user_id
-	 * @param null $need_all
 	 * @param int $offset
 	 * @param int $count
 	 * @return int|mixed|string
@@ -61,6 +60,45 @@ class TaskRepository extends ServiceEntityRepository
 			->getQuery()
 			->getResult();
     }
+
+	/**
+	 * @param int $user_id
+	 * @param int $contact_id
+	 * @param int $offset
+	 * @param int $count
+	 * @return int|mixed|string
+	 */
+	public function findByUserIdAndContactId(int $user_id, int $contact_id, int $offset = 0, int $count = 100)
+	{
+		$qb = $this->createQueryBuilder("t");
+
+		$qb = $qb->andWhere("t.user = :user_id")->setParameter("user_id", $user_id);
+		$qb = $qb->andWhere("t.contact = :contact_id")->setParameter("contact_id", $contact_id);
+
+		try {
+			$this->lastQueryCount = $qb
+				->select("count(t)")
+				->getQuery()
+				->enableResultCache(3600)
+				->getSingleScalarResult();
+		} catch (NoResultException $e) {
+			$this->lastQueryCount = 0;
+		} catch (NonUniqueResultException $e) {
+			$this->lastQueryCount = 0;
+		}
+
+		if ($count > 1000) { $count = 1000; }
+
+		$qb = $qb->addOrderBy("t.done", "ASC");
+		$qb = $qb->addOrderBy("t.planned_for", "ASC");
+
+		$qb = $qb->setFirstResult($offset);
+		$qb = $qb->setMaxResults($count);
+
+		return $qb->select("t")
+			->getQuery()
+			->getResult();
+	}
 
 
 	/**

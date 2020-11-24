@@ -7,7 +7,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * @ORM\Entity(repositoryClass=ContactPhoneRepository::class)
- * @ORM\Table(name="contacts_phones")
+ * @ORM\Table(name="contacts_phones", indexes={@ORM\Index(name="CONTACT_PHONES_INDEX", columns={"value"})})
  */
 class ContactPhone
 {

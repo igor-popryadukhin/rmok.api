@@ -81,6 +81,8 @@ class ContactController extends AbstractController
               $request->get("project_id", 0),
               $request->get("q", ""),
 			  $dateRange,
+				[],
+              false,
               $request->get("offset", 0),
               $request->get("count", 100)
             );
@@ -91,6 +93,8 @@ class ContactController extends AbstractController
 			  $request->get("project_id", 0),
 			  $request->get("q", ""),
 			  $dateRange,
+				[],
+				false,
               $request->get("offset", 0),
               $request->get("count", 100)
             );
@@ -101,6 +105,8 @@ class ContactController extends AbstractController
               $user->getProject()->getId(),
 			  $request->get("q", ""),
 			  $dateRange,
+				[],
+				false,
               $request->get("offset", 0),
               $request->get("count", 100)
             );
@@ -117,6 +123,7 @@ class ContactController extends AbstractController
                 "middleName",
                 "city",
 				"defaultPhone" => ["id", "value", "label", "countryCode", "countryCallingCode"],
+				"phones" => ["id", "value", "label", "countryCode", "countryCallingCode"],
                 "user" => [
                     "id", "firstName", "lastName", "middleName"
                 ],

@@ -33,6 +33,8 @@ class ContactRepository extends ServiceEntityRepository
 	 * @param int $project_id
 	 * @param string $q
 	 * @param array $dateRange
+	 * @param array $orderBy Example $orderBy[] = ["sort" => "created_at", "order" => "DESC"];
+	 * @param bool $onlyNew
 	 * @param int $offset
 	 * @param int $count
 	 * @return int|mixed|string
@@ -43,8 +45,11 @@ class ContactRepository extends ServiceEntityRepository
 		int $project_id = 0,
 		string $q = "",
 		array $dateRange = [],
+		array $orderBy = [],
+		bool $onlyNew = false,
 		int $offset = 0,
-		int $count = 100)
+		int $count = 100
+	)
     {
         $qb = $this->createQueryBuilder("c");
 
@@ -76,6 +81,10 @@ class ContactRepository extends ServiceEntityRepository
 				->setParameter("to_created_at", $dateRange[1], Types::DATE_MUTABLE);
         }
 
+        if ($onlyNew) {
+			$qb = $qb->andWhere("c.isNew = :is_new")->setParameter("is_new", true);
+		}
+
         try {
             $this->lastQueryCount = $qb
                 ->select("count(c)")
@@ -89,7 +98,15 @@ class ContactRepository extends ServiceEntityRepository
         }
 
         $qb = $qb->select("c");
-        $qb = $qb->addOrderBy("c.created_at", "DESC");
+
+        if (count($orderBy) > 0) {
+        	foreach ($orderBy as $item) {
+				$qb = $qb->addOrderBy("c.".$item["sort"], $item["order"]);
+			}
+		} else {
+			$qb = $qb->orderBy("c.created_at", "DESC");
+		}
+
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
@@ -107,11 +124,12 @@ class ContactRepository extends ServiceEntityRepository
     {
         $qb = $this->createQueryBuilder("c");
 
-        $qb = $qb->leftJoin("c.phone_numbers", "phone_numbers");
-        $qb = $qb->andWhere("phone_numbers.value = :phone_number")
+        $qb = $qb->leftJoin("c.phones", "phones");
+        $qb = $qb->andWhere("phones.value = :phone_number")
             ->setParameter("phone_number", $phoneNumber);
 
         return $qb
+			->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
     }

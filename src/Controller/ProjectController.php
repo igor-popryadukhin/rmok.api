@@ -9,6 +9,7 @@ use App\Entity\UserRole;
 use App\Exception\Http\NotFoundException;
 use App\Repository\OrganizationRepository;
 use App\Repository\ProjectRepository;
+use App\Repository\UserRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -175,16 +176,34 @@ class ProjectController extends AbstractController
 	}
 
 
-    /**
-     * @Route(methods={"POST"})
-     * @param Request $request
-     * @param OrganizationRepository $organizationRepository
-     * @return void
-     */
-    public function post(Request $request, OrganizationRepository $organizationRepository)
+	/**
+	 * @Route(methods={"POST"})
+	 * @param Request $request
+	 * @param OrganizationRepository $organizationRepository
+	 * @param UserRepository $userRepository
+	 * @return void
+	 */
+    public function post(
+    	Request $request,
+		OrganizationRepository $organizationRepository,
+		UserRepository $userRepository
+	)
     {
         $project = new Project();
         $project->setName($request->get("name"));
         $project->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
+
+        $users = new ArrayCollection();
+        foreach ($request->get("users", []) as $value) {
+			$user = $userRepository->find($value);
+			$users->add($user);
+		}
+        $project->setUsers($users);
+
+        $statuses = new ArrayCollection();
+		foreach ($request->get("statuses", []) as $item) {
+			$statuses->add();
+		}
+        $project->setStatuses($users);
     }
 }
