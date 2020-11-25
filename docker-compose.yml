@@ -52,7 +52,7 @@ services:
       TZ: "Europe/Moscow"
 
   nginx-app:
-    container_name: rmok.nginx-api
+    container_name: rmok.nginx-app
     restart: always
     build:
       context: docker/nginx/dev/app
