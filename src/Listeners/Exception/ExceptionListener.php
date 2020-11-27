@@ -134,8 +134,9 @@ class ExceptionListener implements EventSubscriberInterface
     private function handleHttpStatus(ExceptionEvent $event, IHTTPStatus $exception)
     {
         $jr = new JsonResponse([
-            "error_code" => $exception->getErrorCode(),
+            "error_code"    => $exception->getErrorCode(),
             "error_message" => $exception->getErrorMessage(),
+            "errors"        => $exception->getErrors(),
         ], $exception->getHttpStatusCode(), $this->headers);
         return $jr->send();
     }

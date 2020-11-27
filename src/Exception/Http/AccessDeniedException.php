@@ -15,19 +15,21 @@ class AccessDeniedException extends Exception implements IHTTPStatus
 
     private $error_message;
     private $error_code;
-
+    private $errors;
     /**
      * NotFoundException constructor.
      * @param $error_message
      * @param $error_code
      * @param $previous
+     * @param array $errors
      */
-    public function __construct($error_message, $error_code, $previous = null)
+    public function __construct($error_message, $error_code, $previous = null, $errors = null)
     {
         parent::__construct($error_message, 0, $previous);
 
         $this->error_message = $error_message;
         $this->error_code = $error_code;
+        $this->errors = $errors;
     }
 
     /**
@@ -52,5 +54,13 @@ class AccessDeniedException extends Exception implements IHTTPStatus
     public function getHttpStatusCode()
     {
         return self::STATUS_CODE;
+    }
+
+    /**
+     * @return array|null
+     */
+    public function getErrors()
+    {
+        return $this->errors;
     }
 }

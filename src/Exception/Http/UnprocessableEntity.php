@@ -15,19 +15,27 @@ class UnprocessableEntity extends Exception implements IHTTPStatus
 
     private $error_message;
     private $error_code;
+    private $errors;
 
     /**
      * NotFoundException constructor.
      * @param $error_message
      * @param $error_code
      * @param $previous
+     * @param array $errors
      */
-    public function __construct($error_message = "Unprocessable Entity", $error_code = "unprocessable_entity", $previous = null)
+    public function __construct(
+        $error_message = "Unprocessable Entity",
+        $error_code = "unprocessable_entity",
+        $previous = null,
+        $errors = null
+    )
     {
         parent::__construct($error_message, 0, $previous);
 
         $this->error_message = $error_message;
         $this->error_code = $error_code;
+        $this->errors = $errors;
     }
 
     /**
@@ -52,5 +60,13 @@ class UnprocessableEntity extends Exception implements IHTTPStatus
     public function getHttpStatusCode()
     {
         return self::STATUS_CODE;
+    }
+
+    /**
+     * @return array|null
+     */
+    public function getErrors()
+    {
+        return $this->errors;
     }
 }
