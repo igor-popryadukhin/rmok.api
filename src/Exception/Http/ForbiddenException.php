@@ -22,8 +22,8 @@ class ForbiddenException extends Exception implements IHTTPStatus
      * NotFoundException constructor.
      * @param $error_message
      * @param $error_code
-     * @param $previous
      * @param array $errors
+     * @param $previous
      */
     public function __construct($error_message, $error_code = "forbidden", $errors = null, $previous = null)
     {
