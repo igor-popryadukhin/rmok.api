@@ -37,3 +37,6 @@ services:
   Src\Service\JWT:
     arguments:
       $jwt_exp: '%env(JWT_EXP)%'
+
+  src.service.request_validator:
+    class: Src\Service\RequestValidator
