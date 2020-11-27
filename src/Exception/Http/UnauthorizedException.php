@@ -24,7 +24,7 @@ class UnauthorizedException extends Exception implements IHTTPStatus
      * @param $previous
      * @param array $errors
      */
-    public function __construct($error_message, $error_code, $previous = null, $errors = null)
+    public function __construct($error_message, $error_code, $errors = null, $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 

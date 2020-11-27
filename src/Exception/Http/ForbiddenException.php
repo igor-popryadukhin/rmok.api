@@ -25,7 +25,7 @@ class ForbiddenException extends Exception implements IHTTPStatus
      * @param $previous
      * @param array $errors
      */
-    public function __construct($error_message, $error_code = "forbidden", $previous = null, $errors = null)
+    public function __construct($error_message, $error_code = "forbidden", $errors = null, $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 

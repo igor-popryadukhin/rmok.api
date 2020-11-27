@@ -27,8 +27,8 @@ class UnprocessableEntity extends Exception implements IHTTPStatus
     public function __construct(
         $error_message = "Unprocessable Entity",
         $error_code = "unprocessable_entity",
-        $previous = null,
-        $errors = null
+        $errors = null,
+        $previous = null
     )
     {
         parent::__construct($error_message, 0, $previous);
