@@ -4,6 +4,7 @@
 namespace Src\Controller\Open;
 
 
+use Src\Exception\Http\BadRequestException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Routing\Annotation\Route;
 
@@ -21,8 +22,11 @@ class ExampleController extends AbstractController
      */
     public function authorization()
     {
-    	return $this->json([
-    		"message" => "Hello world"
-		]);
+        $array = [
+            'Actually, '=>' There ',
+            'Are'=>'No',
+            'Problems'=>',Really'
+        ];
+    	throw new BadRequestException('Has Error', '1984', null, $array);
     }
 }

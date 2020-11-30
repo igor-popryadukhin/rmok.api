@@ -15,19 +15,23 @@ class BadRequestException extends Exception implements IHTTPStatus
 
     private $error_message;
     private $error_code;
+    private $errors;
 
     /**
      * BadRequestException constructor.
      * @param $error_message
      * @param $error_code
+     * @param array $errors
      * @param null $previous
      */
-    public function __construct($error_message, $error_code = "bad_request", $previous = null)
+    public function __construct($error_message, $error_code = "bad_request", $errors = null, $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 
         $this->error_message = $error_message;
         $this->error_code = $error_code;
+        $this->errors = $errors;
+
     }
 
     /**
@@ -52,5 +56,13 @@ class BadRequestException extends Exception implements IHTTPStatus
     public function getHttpStatusCode()
     {
         return self::STATUS_CODE;
+    }
+
+    /**
+     * @return array|null
+     */
+    public function getErrors()
+    {
+        return $this->errors;
     }
 }
