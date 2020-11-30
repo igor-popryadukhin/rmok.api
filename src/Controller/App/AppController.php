@@ -3,12 +3,8 @@
 namespace Src\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
-use libphonenumber\PhoneNumberFormat;
 use Src\Entity\Organization;
 use Src\Entity\OrganizationApp;
-use Src\Entity\OrganizationEmail;
-use Src\Entity\OrganizationPhone;
-use Src\Entity\OrganizationTag;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
@@ -90,52 +86,16 @@ class AppController extends AbstractController
         $organizationApp = new OrganizationApp();
         $organizationApp->setName($request->get("name"));
         $organizationApp->setOrganization($organization);
+        $organizationApp->setClientId(bin2hex(random_bytes(32)));
+        $organizationApp->setClientSecret(bin2hex(random_bytes(32)));
 
-        // Tags
-        foreach ($request->get("tags", []) as $item) {
-            if (is_numeric($item)) {
-                $tag = $organizationTagRepository->find($item);
-				$organizationApp->addTag($tag);
-            } else {
-                $tag = new OrganizationTag();
-                $tag->setName($item);
-            }
-
-            if ($tag instanceof OrganizationTag) {
-                $organizationApp->addTag($tag);
-                $tag->setOrganization($organizationApp);
-            }
-        }
-
-        // Emails
-        foreach ($request->get("emails", []) as $item) {
-            $email = new OrganizationEmail();
-            $email->setLabel($item["label"]);
-            $email->setValue($item["value"]);
-			$email->setOrganization($organizationApp);
-
-            $organizationApp->addEmail($email);
-        }
-
-        // Phones
-        $phoneUtil = $libPhoneNumber->getPhoneUtil();
-        foreach ($request->get("phones", []) as $item) {
-            if (!$libPhoneNumber->validate($item["value"], $phoneUtil->getRegionCodeForCountryCode($item["country_calling_code"]))) {
-                throw new BadRequestException("Invalid phone number", "invalid_phone_number");
-            }
-
-            $phoneNumber = $libPhoneNumber->parsePhoneNumber($item["value"]);
-
-            $phone = new OrganizationPhone();
-            $phone->setLabel($item["label"]);
-            $phone->setValue($phoneUtil->format($phoneNumber, PhoneNumberFormat::E164));
-            $phone->setInternational($phoneUtil->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL));
-            $phone->setCountryCallingCode($item["country_calling_code"]);
-            $phone->setCountryCode($item["country_code"]);
-            $phone->setOrganization($organizationApp);
-
-            $organizationApp->addPhone($phone);
-        }
+//		$errors = $validator->validate($organizationApp);
+//
+//		if (count($errors) > 0) {
+//			$errorsString = (string) $errors;
+//
+//			throw new BadRequestException($errorsString);
+//		}
 
         $manager->persist($organizationApp);
         $manager->flush();

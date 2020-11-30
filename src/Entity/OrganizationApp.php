@@ -6,7 +6,7 @@ namespace Src\Entity;
 
 
 use Doctrine\ORM\Mapping as ORM;
-use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidInterface;
 use Src\Repository\OrganizationAppRepository;
 
 
@@ -24,12 +24,12 @@ class OrganizationApp
     private ?int $id;
 
 	/**
-	 * @ORM\Column(type="uuid", unique=true)
+	 * @ORM\Column(type="string", length=64, unique=true, nullable=true)
 	 */
 	private ?string $client_id;
 
 	/**
-	 * @ORM\Column(type="uuid", unique=true)
+	 * @ORM\Column(type="string", length=64, unique=true, nullable=true)
 	 */
 	private ?string $client_secret;
 
@@ -39,7 +39,7 @@ class OrganizationApp
 	private ?string $name;
 
 	/**
-	 * @ORM\Column(type="string")
+	 * @ORM\Column(type="string", nullable=true)
 	 */
 	private ?string $callback_url;
 
@@ -60,8 +60,8 @@ class OrganizationApp
 	 */
     public function __construct()
 	{
-		 $this->client_id = Uuid::uuid4();
-		 $this->client_secret = Uuid::uuid4();
+		 //$this->client_id = Uuid::uuid4();
+		 //$this->client_secret = Uuid::uuid4();
 	}
 
 	public function getId(): ?int
@@ -131,5 +131,37 @@ class OrganizationApp
 	public function setRefreshToken(?string $refresh_token): void
 	{
 		$this->refresh_token = $refresh_token;
+	}
+
+	/**
+	 * @return UuidInterface|string|null
+	 */
+	public function getClientId()
+	{
+		return $this->client_id;
+	}
+
+	/**
+	 * @param UuidInterface|string|null $client_id
+	 */
+	public function setClientId($client_id): void
+	{
+		$this->client_id = $client_id;
+	}
+
+	/**
+	 * @return string|null
+	 */
+	public function getClientSecret()
+	{
+		return $this->client_secret;
+	}
+
+	/**
+	 * @param string|null $client_secret
+	 */
+	public function setClientSecret($client_secret): void
+	{
+		$this->client_secret = $client_secret;
 	}
 }
