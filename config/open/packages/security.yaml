@@ -10,12 +10,11 @@ security:
       security: false
 
     main:
-      anonymous: ~
+      anonymous: true
       stateless: true
-#      provider: app_security_user_provider
-#      guard:
-#        authenticators:
-#          - Src\Security\Authenticator
+      guard:
+        authenticators:
+          - Src\Security\Open\Authenticator
 
       # activate different ways to authenticate
       # https://symfony.com/doc/current/security.html#firewalls-authentication
