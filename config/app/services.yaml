@@ -48,3 +48,6 @@ services:
         event: 'preFlush'
         entity: Src\Entity\User
         lazy: true
+
+  src.service.request_validator:
+    class: Src\Service\RequestValidator
