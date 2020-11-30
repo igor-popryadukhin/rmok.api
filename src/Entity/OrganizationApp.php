@@ -24,13 +24,11 @@ class OrganizationApp
     private ?int $id;
 
 	/**
-	 * @ORM\Id
 	 * @ORM\Column(type="uuid", unique=true)
 	 */
 	private ?string $client_id;
 
 	/**
-	 * @ORM\Id
 	 * @ORM\Column(type="uuid", unique=true)
 	 */
 	private ?string $client_secret;
@@ -44,6 +42,18 @@ class OrganizationApp
 	 * @ORM\Column(type="string")
 	 */
 	private ?string $callback_url;
+
+	/**
+	 * @var Organization|null
+	 * @ORM\ManyToOne(targetEntity="Organization", fetch="EAGER")
+	 */
+	private ?Organization $organization = null;
+
+	/**
+	 * @var string|null
+	 * @ORM\Column(type="string", nullable=true)
+	 */
+	private ?string $refresh_token;
 
 	/**
 	 * OrganizationApp constructor.
@@ -89,5 +99,37 @@ class OrganizationApp
 	public function setCallbackUrl(?string $callback_url): void
 	{
 		$this->callback_url = $callback_url;
+	}
+
+	/**
+	 * @return Organization|null
+	 */
+	public function getOrganization(): ?Organization
+	{
+		return $this->organization;
+	}
+
+	/**
+	 * @param Organization|null $organization
+	 */
+	public function setOrganization(?Organization $organization): void
+	{
+		$this->organization = $organization;
+	}
+
+	/**
+	 * @return string|null
+	 */
+	public function getRefreshToken(): ?string
+	{
+		return $this->refresh_token;
+	}
+
+	/**
+	 * @param string|null $refresh_token
+	 */
+	public function setRefreshToken(?string $refresh_token): void
+	{
+		$this->refresh_token = $refresh_token;
 	}
 }
