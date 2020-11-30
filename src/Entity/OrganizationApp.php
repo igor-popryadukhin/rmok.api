@@ -5,14 +5,22 @@ namespace Src\Entity;
 
 
 
+use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 use Ramsey\Uuid\UuidInterface;
 use Src\Repository\OrganizationAppRepository;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
 
 /**
  * @ORM\Entity(repositoryClass=OrganizationAppRepository::class)
  * @ORM\Table(name="organizations_apps")
+ * @UniqueEntity(
+ *     fields={"client_id"},
+ *     errorPath="client_id",
+ *     message="This application already exists"
+ * )
  */
 class OrganizationApp
 {
@@ -24,27 +32,32 @@ class OrganizationApp
     private ?int $id;
 
 	/**
-	 * @ORM\Column(type="string", length=64, unique=true, nullable=true)
+	 * @ORM\Column(type="string", length=32, unique=true, nullable=true)
 	 */
 	private ?string $client_id;
 
 	/**
-	 * @ORM\Column(type="string", length=64, unique=true, nullable=true)
+	 * @ORM\Column(type="string", length=64, nullable=true)
 	 */
 	private ?string $client_secret;
 
 	/**
+	 * @Assert\NotBlank
+	 * @Assert\Length(min="3", max="100")
+	 * @Assert\Length(min="3", max="100")
+	 * @Assert\Regex("/^[A-zА-яё\- ]+/")
 	 * @ORM\Column(type="string", length=100)
 	 */
 	private ?string $name;
 
 	/**
-	 * @ORM\Column(type="string", nullable=true)
+	 * @ORM\Column(type="string", length=255, nullable=true)
 	 */
 	private ?string $callback_url;
 
 	/**
 	 * @var Organization|null
+	 * @Assert\NotBlank
 	 * @ORM\ManyToOne(targetEntity="Organization", fetch="EAGER")
 	 */
 	private ?Organization $organization = null;
@@ -56,12 +69,17 @@ class OrganizationApp
 	private ?string $refresh_token;
 
 	/**
+	 * @var DateTime
+	 * @ORM\Column(type="datetime", nullable=true)
+	 */
+	private DateTime $created_at;
+
+	/**
 	 * OrganizationApp constructor.
 	 */
     public function __construct()
 	{
-		 //$this->client_id = Uuid::uuid4();
-		 //$this->client_secret = Uuid::uuid4();
+		$this->created_at = new DateTime();
 	}
 
 	public function getId(): ?int

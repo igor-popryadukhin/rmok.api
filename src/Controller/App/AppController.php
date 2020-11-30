@@ -86,16 +86,21 @@ class AppController extends AbstractController
         $organizationApp = new OrganizationApp();
         $organizationApp->setName($request->get("name"));
         $organizationApp->setOrganization($organization);
-        $organizationApp->setClientId(bin2hex(random_bytes(32)));
+        $organizationApp->setClientId(bin2hex(random_bytes(16)));
         $organizationApp->setClientSecret(bin2hex(random_bytes(32)));
 
-//		$errors = $validator->validate($organizationApp);
-//
-//		if (count($errors) > 0) {
-//			$errorsString = (string) $errors;
-//
-//			throw new BadRequestException($errorsString);
-//		}
+		$violations = $validator->validate($organizationApp);
+
+		if (count($violations) > 0) {
+			$errors = [];
+			foreach ($violations as $violation) {
+				$errors[] = [
+					"property_name" => $violation->getPropertyPath(),
+					"message" => $violation->getMessage()
+				];
+			}
+			throw new BadRequestException("", "bad_request", $errors);
+		}
 
         $manager->persist($organizationApp);
         $manager->flush();
