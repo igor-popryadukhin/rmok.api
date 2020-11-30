@@ -13,3 +13,5 @@ Falsch formulierte Anfrage: Некорректно сформулированн�
 'The request must contain required parameters: %params%': 'Запрос должен содержать обязательные параметры: %params%'
 
 Access denied!: Доступ запрещён!
+You are not authorized to perform this action.: Нет прав для выполнения этого действия.
+Bad request.: Неверный запрос.

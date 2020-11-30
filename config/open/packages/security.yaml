@@ -1,12 +1,16 @@
 security:
   # https://symfony.com/doc/current/security.html#where-do-users-come-from-user-providers
-#  providers:
-#    app_security_user_provider:
-#      id: Src\Security\UserProvider
+  providers:
+    app_security_provider:
+      id: Src\Security\UserProvider
 
   firewalls:
     dev:
       pattern: ^/(_(profiler|wdt)|css|images|js)/
+      security: false
+
+    auth:
+      pattern: ^/auth
       security: false
 
     main:
