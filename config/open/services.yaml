@@ -36,7 +36,15 @@ services:
 
   Src\Service\JWT:
     arguments:
+      $jwt_key: '%env(JWT_KEY)%'
       $jwt_exp: '%env(JWT_EXP)%'
+
+  Src\Security\Open\JWTTokenStorage:
+    public: false
+
+  src.security.open.jwttoken_storage:
+    alias: Src\Security\Open\JWTTokenStorage
+    public: true
 
   src.service.request_validator:
     class: Src\Service\RequestValidator

@@ -66,7 +66,7 @@ class UserController extends AbstractController
         } else {
             $users = $userRepository->findUsers(
                 $request->get("q", ""),
-				RoleType::strToArray($request->get("roles", null)),
+				RoleType::strToArray($request->get("roles", "")),
                 $request->get("organization_id", 0),
 				$request->get("project_id", 0),
                 $request->get("offset", 0),

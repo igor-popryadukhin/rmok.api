@@ -19,33 +19,36 @@ class JWT
     private $nbf = null;
     private $exp = null;
     private string $alg = "HS512";
-    private int $jwt_exp = 7200;
+    private int $jwt_exp;
     private AlgorithmManager $algorithmManager;
-    private string $jwt_key = "MDRiNGY0MmU1NTkwNGUxYjgzM2UwNzdiZTQ0M2EwODA";
+    private string $jwt_key;
     private JWSVerifier $jwsVerifier;
     private JWSSerializerManager $serializerManager;
 
-    /**
-     * JWT constructor.
-     * @param int $jwt_exp
-     */
-    public function __construct(int $jwt_exp = 3600)
+	/**
+	 * JWT constructor.
+	 * @param string $jwt_key
+	 * @param int $jwt_exp
+	 */
+    public function __construct(string $jwt_key, int $jwt_exp = 3600)
     {
+        $this->jwt_key = $jwt_key;
         $this->jwt_exp = $jwt_exp;
         $this->algorithmManager = new AlgorithmManager([new HS512(), new HS256()]);
         $this->jwsVerifier = new JWSVerifier($this->algorithmManager);
         $this->serializerManager = new JWSSerializerManager([new CompactSerializer()]);
     }
 
-    /**
-     * @param array $payload
-     * @return string
-     */
-    public function makeAccessToken(array $payload)
+	/**
+	 * @param array $payload
+	 * @param int $jwt_exp
+	 * @return string
+	 */
+    public function makeAccessToken(array $payload, int $jwt_exp = 0)
     {
         $iat = time();
         $nbf = $iat;
-        $exp = $iat + ($this->jwt_exp);
+        $exp = $iat + ($jwt_exp <= 0 ? $this->jwt_exp : $jwt_exp);
 
         $this->exp = $exp;
 

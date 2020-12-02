@@ -49,7 +49,7 @@ class RequestValidator
 			new Assert\GroupSequence($this->groups)
 		);
 
-		if ($raiseException) {
+		if ($raiseException && count($violations) > 0) {
 			$errors = [];
 			foreach ($violations as $violation) {
 				$errors[] = [
