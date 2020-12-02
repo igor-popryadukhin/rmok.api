@@ -113,7 +113,6 @@ class AppController extends AbstractController
 	 * @param TranslatorInterface $translator
 	 * @return Response
 	 * @throws ExceptionInterface
-	 * @throws ForbiddenException
 	 */
 	public function getById(
 		int $app_id,
@@ -124,11 +123,11 @@ class AppController extends AbstractController
 		TranslatorInterface $translator
 	)
 	{
-		if (!$currentUserRole->isAdmin()) {
-			throw new ForbiddenException(
-				$translator->trans("You are not authorized to perform this action.", [], null, $request->getLocale())
-			);
-		}
+//		if ($currentUserRole->isAdmin()) {
+//			throw new ForbiddenException(
+//				$translator->trans("You are not authorized to perform this action.", [], null, $request->getLocale())
+//			);
+//		}
 
 		$app = $organizationAppRepository->find($app_id);
 
@@ -207,11 +206,14 @@ class AppController extends AbstractController
 			);
 		}
 
+    	$clientId = bin2hex(random_bytes(16));
+    	$clientSecret = bin2hex(random_bytes(32));
+
         $organizationApp = new OrganizationApp();
         $organizationApp->setName($request->get("name"));
         $organizationApp->setOrganization($organization);
-        $organizationApp->setClientId(bin2hex(random_bytes(16)));
-        $organizationApp->setClientSecret(bin2hex(random_bytes(32)));
+        $organizationApp->setClientId($clientId);
+        $organizationApp->setClientSecret(password_hash($clientSecret, PASSWORD_BCRYPT));
 
 		$violations = $validator->validate($organizationApp);
 
@@ -229,6 +231,9 @@ class AppController extends AbstractController
         $manager->persist($organizationApp);
         $manager->flush();
 
-        return new Response("", Response::HTTP_CREATED);
+        return $this->json([
+        	"client_id" => $clientId,
+        	"client_secret" => $clientSecret
+		], Response::HTTP_CREATED);
     }
 }

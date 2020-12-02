@@ -4,6 +4,7 @@
 namespace Src\Security\Open;
 
 use Exception;
+use Src\Entity\User;
 use Src\Exception\Http\UnauthorizedException;
 use Src\Service\JWT;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -26,14 +27,17 @@ class Authenticator implements AuthenticatorInterface
 	private string $code_error = "user_unauthorized";
 	private string $message_error = "";
 	private JWT $jwt;
+	private JWTTokenStorage $JWTTokenStorage;
 
 	/**
 	 * Authenticator constructor.
 	 * @param JWT $JWT
+	 * @param JWTTokenStorage $JWTTokenStorage
 	 */
-	public function __construct(JWT $JWT)
+	public function __construct(JWT $JWT, JWTTokenStorage $JWTTokenStorage)
 	{
 		$this->jwt = $JWT;
+		$this->JWTTokenStorage = $JWTTokenStorage;
 	}
 
 	/**
@@ -59,6 +63,7 @@ class Authenticator implements AuthenticatorInterface
 					return false;
 				}
 
+				$this->JWTTokenStorage->setPayload($payload);
 				return true;
 			} else {
 				$this->code_error = "token_failed_authentication";
@@ -104,16 +109,10 @@ class Authenticator implements AuthenticatorInterface
 	 * @param mixed $credentials
 	 * @param UserProviderInterface $userProvider
 	 * @return UserInterface
-	 * @throws UnauthorizedException
 	 */
 	public function getUser($credentials, UserProviderInterface $userProvider)
 	{
-		try {
-			$payload = $this->jwt->extractPayload($credentials["token"]);
-			return $userProvider->loadUserById($payload["user_id"]);
-		} catch (Exception $e) {
-			throw new UnauthorizedException('Invalid access token', 'invalid_access_token');
-		}
+		return new User();
 	}
 
 	/**
@@ -146,7 +145,7 @@ class Authenticator implements AuthenticatorInterface
 	{
 		return new JsonResponse([
 			"error_code" => $this->code_error,
-			"error_description" => empty($this->message_error) ? "User unauthorized" : $this->message_error,
+			"error_message" => empty($this->message_error) ? "User unauthorized" : $this->message_error,
 		], Response::HTTP_UNAUTHORIZED, [
 			"Access-Control-Allow-Origin" => "*"
 		]);

@@ -146,7 +146,7 @@ class Authenticator implements AuthenticatorInterface
     {
         return new JsonResponse([
             "error_code" => $this->code_error,
-            "error_description" => empty($this->message_error) ? "User unauthorized" : $this->message_error,
+            "error_message" => empty($this->message_error) ? "User unauthorized" : $this->message_error,
         ], Response::HTTP_UNAUTHORIZED, [
             "Access-Control-Allow-Origin" => "*"
         ]);

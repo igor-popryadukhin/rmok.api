@@ -15,12 +15,12 @@ use Src\Entity\OrganizationTag;
 use Src\Entity\User;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
+use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
-use Src\Repository\OrganizationEmailRepository;
-use Src\Repository\OrganizationPhoneRepository;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\OrganizationTagRepository;
 use Src\Repository\UserRepository;
+use Src\Service\JWT;
 use Src\Service\LibPhoneNumber;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -30,6 +30,7 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class OrganizationController
@@ -89,25 +90,24 @@ class OrganizationController extends AbstractController
         ]);
     }
 
-    /**
-     * @Route(
-     *     path="/{id}",
-     *     requirements={"id": "\d+"},
-     *     methods={"GET"}
-     *     )
-     * @param int $id
-     * @param OrganizationRepository $organizationRepository
-     * @param NormalizerInterface $normalizer
-     * @param LibPhoneNumber $libPhoneNumber
-     * @return JsonResponse
-     * @throws ExceptionInterface
-     * @throws NotFoundException
-     */
+
+	/**
+	 * @Route(
+	 *     path="/{id}",
+	 *     requirements={"id": "\d+"},
+	 *     methods={"GET"}
+	 *     )
+	 * @param int $id
+	 * @param OrganizationRepository $organizationRepository
+	 * @param NormalizerInterface $normalizer
+	 * @return JsonResponse
+	 * @throws ExceptionInterface
+	 * @throws NotFoundException
+	 */
     public function getById(
         int $id,
         OrganizationRepository $organizationRepository,
-        NormalizerInterface $normalizer,
-        LibPhoneNumber $libPhoneNumber
+        NormalizerInterface $normalizer
     )
     {
         $organization = $organizationRepository->find($id);
@@ -115,8 +115,6 @@ class OrganizationController extends AbstractController
         if (!$organization instanceof Organization) {
             throw new NotFoundException("Organization not found", "organization_not_found");
         }
-
-        $phoneUtil = $libPhoneNumber->getPhoneUtil();
 
         $organizationNormalized = $normalizer->normalize($organization, "json", [
             AbstractNormalizer::ATTRIBUTES => [
@@ -177,6 +175,90 @@ class OrganizationController extends AbstractController
         ]);
         return $this->json($organizationNormalized);
     }
+
+
+	/**
+	 * @Route(
+	 *     path="/my",
+	 *     methods={"GET"}
+	 *     )
+	 * @param NormalizerInterface $normalizer
+	 * @param User $currentUser
+	 * @return JsonResponse
+	 * @throws ExceptionInterface
+	 * @throws NotFoundException
+	 */
+	public function getMyOrganization(
+		NormalizerInterface $normalizer,
+		User $currentUser
+	)
+	{
+		$organization = $currentUser->getOrganization();
+
+		if (!$organization instanceof Organization) {
+			throw new NotFoundException("Organization not found", "organization_not_found");
+		}
+
+		$organizationNormalized = $normalizer->normalize($organization, "json", [
+			AbstractNormalizer::ATTRIBUTES => [
+				"id",
+				"name",
+				"cpp",
+				"inn",
+				"sphereActivity",
+				"site",
+				"emails" => [
+					"label",
+					"value"
+				],
+				"phones" => [
+					"id",
+					"countryCallingCode",
+					"countryCode",
+					"label",
+					"value"
+				],
+				"responsible" => [
+					"id",
+					"firstName",
+					"lastName"
+				],
+				"tags" => [
+					"id",
+					"name"
+				]
+			],
+			AbstractNormalizer::CALLBACKS => [
+				"createdAt" => function ($inner) {
+					if ($inner instanceof DateTime) {
+						return $inner->getTimestamp();
+					}
+					return $inner;
+				},
+
+				"phones" => function ($inner) {
+					if ($inner instanceof PersistentCollection) {
+						return $inner->map(function ($element) {
+							/** @var OrganizationPhone $element */
+							return [
+								"id" => $element->getId(),
+								"country_calling_code" => $element->getCountryCallingCode(),
+								"country_code" => $element->getCountryCode(),
+								"label" => $element->getLabel(),
+								"value" => [
+									"international" => $element->getInternational(),
+									"e164" => $element->getValue()
+								]
+							];
+						});
+					}
+					return $inner;
+				}
+			]
+		]);
+		return $this->json($organizationNormalized);
+	}
+
 
     /**
      * @Route(
@@ -259,25 +341,23 @@ class OrganizationController extends AbstractController
     }
 
 
-    /**
-     * @Route(
-     *     path="/{id}",
-     *     requirements={"id": "\d+"},
-     *     methods={"PUT"}
-     * )
-     * @param int $id
-     * @param Request $request
-     * @param UserRepository $userRepository
-     * @param OrganizationRepository $organizationRepository
-     * @param OrganizationTagRepository $organizationTagRepository
-     * @param OrganizationPhoneRepository $organizationPhoneRepository
-     * @param OrganizationEmailRepository $organizationEmailRepository
-     * @param EntityManagerInterface $manager
-     * @param LibPhoneNumber $libPhoneNumber
-     * @return Response
-     * @throws BadRequestException
-     * @throws NotFoundException
-     */
+	/**
+	 * @Route(
+	 *     path="/{id}",
+	 *     requirements={"id": "\d+"},
+	 *     methods={"PUT"}
+	 * )
+	 * @param int $id
+	 * @param Request $request
+	 * @param UserRepository $userRepository
+	 * @param OrganizationRepository $organizationRepository
+	 * @param OrganizationTagRepository $organizationTagRepository
+	 * @param EntityManagerInterface $manager
+	 * @param LibPhoneNumber $libPhoneNumber
+	 * @return Response
+	 * @throws BadRequestException
+	 * @throws NotFoundException
+	 */
     public function put(
         int $id,
         Request $request,
@@ -392,6 +472,7 @@ class OrganizationController extends AbstractController
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
+
 	/**
 	 * @Route(
 	 *     path="/tags",
@@ -428,4 +509,44 @@ class OrganizationController extends AbstractController
 
         return $this->json($tagsNormalized);
     }
+
+
+	/**
+	 * @Route(
+	 *     path="/access-token/generate",
+	 *     methods={"GET"}
+	 * )
+	 * @param Request $request
+	 * @param TranslatorInterface $translator
+	 * @param User $currentUser
+	 * @param UserRole $currentUserRole
+	 * @param JWT $JWT
+	 * @return Response
+	 * @throws ForbiddenException
+	 */
+	public function generatePersonalAccessToken(
+		Request $request,
+		TranslatorInterface $translator,
+		User $currentUser,
+		UserRole $currentUserRole,
+		JWT $JWT
+	)
+	{
+		if (!$currentUserRole->isLeaderCC()) {
+			throw new ForbiddenException(
+				$translator->trans("You are not authorized to perform this action.", [], null, $request->getLocale())
+			);
+		}
+
+		$organization = $currentUser->getOrganization();
+
+		$expires_in = 31536000; // 1 Год
+		$access_token = $JWT->makeAccessToken([ "organization_id" => $organization->getId() ], $expires_in);
+
+		return $this->json([
+			"access_token" => $access_token,
+			"expires_in" => $expires_in,
+			"token_type" => "Bearer"
+		]);
+	}
 }

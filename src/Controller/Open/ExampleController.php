@@ -4,29 +4,26 @@
 namespace Src\Controller\Open;
 
 
-use Src\Exception\Http\BadRequestException;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Src\Classes\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Annotation\Route;
 
 /**
  * Class ExampleController
- * @package Src\Controller\App
+ * @package Src\Controller\Open
  */
 class ExampleController extends AbstractController
 {
 
-    /**
-     * @Route(
-     *   path="/"
-     * )
-     */
-    public function authorization()
+	/**
+	 * @Route(
+	 *   path="/"
+	 * )
+	 * @return JsonResponse
+	 */
+    public function test()
     {
-        $array = [
-            'Actually, '=>' There ',
-            'Are'=>'No',
-            'Problems'=>',Really'
-        ];
-    	throw new BadRequestException('Has Error', '1984', null, $array);
+    	$org = $this->getCurrentOrganization();
+    	return $this->json(["ok" => true]);
     }
 }
