@@ -48,3 +48,6 @@ services:
 
   src.service.request_validator:
     class: Src\Service\RequestValidator
+
+  src.validator.property_validator.property_validator:
+    class: Src\Validator\PropertyValidator\PropertyValidator
