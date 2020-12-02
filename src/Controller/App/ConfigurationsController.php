@@ -30,9 +30,10 @@ class ConfigurationsController extends AbstractController
      * @return JsonResponse
      * @throws ExceptionInterface
      */
-    public function getATEConfigurations(NormalizerInterface $normalizer)
+    public function getATEConfigurations(
+    	NormalizerInterface $normalizer
+	)
     {
-        /** @var User $user */
         $user = $this->getUser();
         $ateConfig = $user->getPbxConfig() ?? new UserPBXConfig();
 

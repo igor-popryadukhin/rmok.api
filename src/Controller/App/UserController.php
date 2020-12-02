@@ -49,10 +49,10 @@ class UserController extends AbstractController
     	Request $request,
 		UserRepository $userRepository,
 		NormalizerInterface $normalizer,
-		User $currentUser,
 		UserRole $currentUserRole
 	)
     {
+		$currentUser = $this->getUser();
         if ($currentUserRole->getId() == RoleType::R_LEADER_CC) {
         	// todo: Attention the manager can get all users
         	$users = $userRepository->findUsers(

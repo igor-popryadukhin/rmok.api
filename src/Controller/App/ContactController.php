@@ -66,13 +66,13 @@ class ContactController extends AbstractController
         $user = $this->getUser();
 
         $dateRange = [];
-        if ($request->query->has("dates")) {
-			$dateRange = array_map(function ($item) {
-        		$date = new DateTime();
-				$date->setTimestamp($item);
-        		return $date;
-			}, explode(",", $request->get("dates")));
-		}
+//        if ($request->query->has("dates")) {
+//			$dateRange = array_map(function ($item) {
+//        		$date = new DateTime();
+//				$date->setTimestamp($item);
+//        		return $date;
+//			}, explode(",", $request->get("dates")));
+//		}
 
         if ($role->isAdmin()) {
             $contacts = $contactRepository->findContacts(

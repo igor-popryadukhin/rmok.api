@@ -5,7 +5,9 @@ namespace Src\Classes;
 
 
 use Src\Entity\Organization;
+use Src\Entity\User;
 use Src\Security\Open\JWTTokenStorage;
+use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
  * Inherit this class to have additional functionality in your controller
@@ -34,5 +36,13 @@ abstract class AbstractController extends \Symfony\Bundle\FrameworkBundle\Contro
 		return $this->getDoctrine()
 			->getRepository(Organization::class)
 			->find($this->JWTTokenStorage->get("organization_id"));
+	}
+
+	/**
+	 * @return User|UserInterface|null
+	 */
+	public function getUser()
+	{
+		return parent::getUser();
 	}
 }
