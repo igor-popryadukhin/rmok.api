@@ -13,7 +13,7 @@ use Symfony\Component\PropertyAccess\PropertyAccessor;
  */
 class ConstraintBuilder
 {
-	private $constraints;
+	private array $constraints = [];
 	private PropertyAccessor $propertyAccess;
 
 	public function __construct()
@@ -28,7 +28,7 @@ class ConstraintBuilder
 	 */
 	public function add(string $name, array $constraint)
 	{
-		$this->constraints[$name] = $constraint;
+		$this->propertyAccess->setValue($this->constraints, "[$name]", $constraint);
 		return $this;
 	}
 
