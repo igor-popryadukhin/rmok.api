@@ -6,13 +6,13 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * @ORM\Entity
- * @ORM\Table(name="users_ate_configurations")
+ * @ORM\Table(name="users_pbx_configurations")
  */
-class UserATEConfig
+class UserPBXConfig
 {
     /**
      * @ORM\Id
-     * @ORM\OneToOne (targetEntity="User", inversedBy="ate_config", fetch="EXTRA_LAZY")
+     * @ORM\OneToOne (targetEntity="User", inversedBy="pbx_config", fetch="EXTRA_LAZY")
      */
     private ?User $user;
 

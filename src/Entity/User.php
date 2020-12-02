@@ -103,9 +103,9 @@ class User implements UserInterface
     private ?UserGroup $group = null;
 
     /**
-     * @ORM\OneToOne(targetEntity="UserATEConfig", mappedBy="user", fetch="EXTRA_LAZY")
+     * @ORM\OneToOne(targetEntity="UserPBXConfig", mappedBy="user", fetch="LAZY")
      */
-    private ?UserATEConfig $ate_config;
+    private ?UserPBXConfig $pbx_config;
 
     /**
      * @ORM\ManyToOne(targetEntity="UserRole", fetch="EXTRA_LAZY")
@@ -350,19 +350,19 @@ class User implements UserInterface
     }
 
     /**
-     * @return UserATEConfig
+     * @return UserPBXConfig
      */
-    public function getAteConfig(): ?UserATEConfig
+    public function getPbxConfig(): ?UserPBXConfig
     {
-        return $this->ate_config;
+        return $this->pbx_config;
     }
 
     /**
-     * @param UserATEConfig $ate_config
+     * @param UserPBXConfig $pbx_config
      */
-    public function setAteConfig(UserATEConfig $ate_config): void
+    public function setPbxConfig(UserPBXConfig $pbx_config): void
     {
-        $this->ate_config = $ate_config;
+        $this->pbx_config = $pbx_config;
     }
 
     /**

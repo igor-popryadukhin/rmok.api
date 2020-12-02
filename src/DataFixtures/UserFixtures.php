@@ -7,7 +7,7 @@ use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 use Src\DBAL\RoleType;
 use Src\Entity\User;
-use Src\Entity\UserATEConfig;
+use Src\Entity\UserPBXConfig;
 use Src\Security\Voter\ContactVoter;
 use Src\Security\Voter\UserVoter;
 
@@ -36,7 +36,7 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
                 ContactVoter::UPDATE,
                 ContactVoter::DELETE,
             ],
-            "ate_config" => [
+            "pbx_config" => [
                 "server" => "callcenter1-carl.strukov.dev",
                 "port" => 8089,
                 "display_name" => "Admin",
@@ -59,7 +59,7 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
             "email" => "oksana@rmok.ru",
             "phone_number" => "+79772965793",
             "attributes" => [],
-            "ate_config" => [
+            "pbx_config" => [
                 "server" => "callcenter1-carl.strukov.dev",
                 "port" => 8089,
                 "display_name" => "Operator",
@@ -82,7 +82,7 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
             "email" => "igor@rmok.ru",
             "phone_number" => "+79792905792",
             "attributes" => [],
-            "ate_config" => [
+            "pbx_config" => [
                 "server" => "callcenter1-carl.strukov.dev",
                 "port" => 8089,
                 "display_name" => "Operator",
@@ -105,7 +105,7 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
             "email" => "karina@rmok.ru",
             "phone_number" => "+79092975792",
             "attributes" => [],
-            "ate_config" => [
+            "pbx_config" => [
                 "server" => "callcenter1-carl.strukov.dev",
                 "port" => 8089,
                 "display_name" => "Operator",
@@ -139,16 +139,16 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
             $user->setRole($this->getReference($user_item["reference_role"]));
             $user->setOrganization($this->getReference($user_item["reference_organization"]));
 
-            $ateConfig = new UserATEConfig();
-            $ateConfig->setLogin($user_item["ate_config"]["login"]);
-            $ateConfig->setPassword($user_item["ate_config"]["password"]);
-            $ateConfig->setServer($user_item["ate_config"]["server"]);
-            $ateConfig->setPort($user_item["ate_config"]["port"]);
-            $ateConfig->setDisplayName($user_item["ate_config"]["display_name"]);
+            $ateConfig = new UserPBXConfig();
+            $ateConfig->setLogin($user_item["pbx_config"]["login"]);
+            $ateConfig->setPassword($user_item["pbx_config"]["password"]);
+            $ateConfig->setServer($user_item["pbx_config"]["server"]);
+            $ateConfig->setPort($user_item["pbx_config"]["port"]);
+            $ateConfig->setDisplayName($user_item["pbx_config"]["display_name"]);
             $ateConfig->setUser($user);
             $manager->persist($ateConfig);
 
-            $user->setAteConfig($ateConfig);
+            $user->setPbxConfig($ateConfig);
 
             $this->setReference($user_item["reference"], $user);
 

@@ -4,10 +4,11 @@ namespace Src\Controller\App;
 
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use Src\Classes\AbstractController;
 use Src\DBAL\RoleType;
 use Src\Entity\Organization;
 use Src\Entity\User;
-use Src\Entity\UserATEConfig;
+use Src\Entity\UserPBXConfig;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
@@ -17,7 +18,6 @@ use Src\Repository\UserGroupRepository;
 use Src\Repository\UserRepository;
 use Src\Repository\UserRoleRepository;
 use Src\Service\LibPhoneNumber;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -166,17 +166,17 @@ class UserController extends AbstractController
             $user->setOrganization($currentUser->getOrganization());
         }
 
-        // ATE Config
-        if ($request->request->has("ate_config")) {
-            $config = $request->get("ate_config");
-            $ATEConfig = new UserATEConfig();
+        // PBX Config
+        if ($request->request->has("pbx_config")) {
+            $config = $request->get("pbx_config");
+            $ATEConfig = new UserPBXConfig();
             $ATEConfig->setDisplayName($config["display_name"]);
             $ATEConfig->setLogin($config["login"]);
             $ATEConfig->setPassword($config["password"]);
             $ATEConfig->setServer($config["server"]);
             $ATEConfig->setPort($config["port"]);
             $ATEConfig->setUser($user);
-            $user->setAteConfig($ATEConfig);
+            $user->setPbxConfig($ATEConfig);
         }
 
         $errors = $validator->validate($user);
@@ -249,17 +249,17 @@ class UserController extends AbstractController
         $group = $userGroupRepository->find($request->get("group_id", 0) ?? 0);
         $user->setGroup($group);
 
-        // ATE Config
-        if ($request->request->has("ate_config")) {
-            $config = $request->get("ate_config");
-            $ATEConfig = new UserATEConfig();
-            $ATEConfig->setDisplayName($config["display_name"]);
-            $ATEConfig->setLogin($config["login"]);
-            $ATEConfig->setPassword($config["password"]);
-            $ATEConfig->setServer($config["server"]);
-            $ATEConfig->setPort($config["port"]);
-            $ATEConfig->setUser($user);
-            $user->setAteConfig($ATEConfig);
+        // PBX Config
+        if ($request->request->has("pbx_config")) {
+            $config = $request->get("pbx_config");
+            $PBXConfig = new UserPBXConfig();
+            $PBXConfig->setDisplayName($config["display_name"]);
+            $PBXConfig->setLogin($config["login"]);
+            $PBXConfig->setPassword($config["password"]);
+            $PBXConfig->setServer($config["server"]);
+            $PBXConfig->setPort($config["port"]);
+            $PBXConfig->setUser($user);
+            $user->setPbxConfig($PBXConfig);
         }
 
         $errors = $validator->validate($user);
@@ -363,6 +363,13 @@ class UserController extends AbstractController
                     "lastName",
                     "middleName"
                   ],
+                ],
+                "pbxConfig" => [
+                  "server",
+                  "port",
+                  "displayName",
+                  "login",
+                  "password"
                 ],
                 "userpic",
                 "createdAt"

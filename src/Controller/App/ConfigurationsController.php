@@ -3,9 +3,9 @@
 namespace Src\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Src\Classes\AbstractController;
 use Src\Entity\User;
-use Src\Entity\UserATEConfig;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Src\Entity\UserPBXConfig;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,7 +23,7 @@ class ConfigurationsController extends AbstractController
 {
     /**
      * @Route(
-     *     path="/ate",
+     *     path="/bpx",
      *     methods={"GET"}
      * )
      * @param NormalizerInterface $normalizer
@@ -34,8 +34,7 @@ class ConfigurationsController extends AbstractController
     {
         /** @var User $user */
         $user = $this->getUser();
-
-        $ateConfig = $user->getAteConfig() ?? new UserATEConfig();
+        $ateConfig = $user->getPbxConfig() ?? new UserPBXConfig();
 
         $ateConfigNormalized = $normalizer->normalize($ateConfig, "json", [
             AbstractNormalizer::ATTRIBUTES => [
@@ -53,7 +52,7 @@ class ConfigurationsController extends AbstractController
 
     /**
      * @Route(
-     *     path="/ate",
+     *     path="/bpx",
      *     methods={"PUT"}
      * )
      * @param Request $request
@@ -65,7 +64,7 @@ class ConfigurationsController extends AbstractController
         /** @var User $user */
         $user = $this->getUser();
 
-        $ateConfig = $user->getAteConfig();
+        $ateConfig = $user->getPbxConfig();
         $ateConfig->setLogin($request->get("login"));
         $ateConfig->setPassword($request->get("password"));
         $ateConfig->setServer($request->get("server"));
