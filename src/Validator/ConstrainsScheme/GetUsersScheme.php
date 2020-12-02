@@ -1,5 +1,5 @@
 <?php
-namespace Src\Validator\ConstraintsSheme;
+namespace Src\Validator\ConstrainsScheme;
 
 use Symfony\Component\Validator\Constraints as Assert;
 
