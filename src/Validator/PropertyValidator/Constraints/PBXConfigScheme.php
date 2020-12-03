@@ -14,16 +14,12 @@ class PBXConfigScheme implements ConstraintInterface
 
 	public function build(ConstraintBuilder $builder)
 	{
-		$builder->add("id", [
-			new Assert\NotBlank()
+		$builder->add("display_name", []);
+		$builder->add("login", []);
+		$builder->add("password", []);
+		$builder->add("port", [
+			new Assert\Positive()
 		]);
-
-		$builder->add("name", [
-			new Assert\NotBlank(),
-			new Assert\Length([
-				"min" => 3,
-				"max" => 100,
-			])
-		]);
+		$builder->add("server", []);
 	}
 }
