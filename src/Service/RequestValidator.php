@@ -7,10 +7,10 @@ namespace Src\Service;
 use Src\Exception\Http\BadRequestException;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\ParameterBag;
+use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Symfony\Component\Serializer\SerializerInterface;
 
 /**
  * Class RequestValidator
@@ -26,11 +26,13 @@ class RequestValidator
 	];
 	private TranslatorInterface $translator;
     private SerializerInterface $serializer;
+	private $constraints;
 
 	/**
 	 * RequestValidator constructor.
 	 * @param ValidatorInterface $validator
 	 * @param TranslatorInterface $translator
+	 * @param SerializerInterface $serializer
 	 */
 	public function __construct(
         ValidatorInterface $validator,
@@ -79,6 +81,7 @@ class RequestValidator
      */
     public function validate($input, $raiseException = false)
     {
+
         $violations = $this->validator->validate($input->all(),
             new Assert\Collection($this->constraints),
             new Assert\GroupSequence($this->groups)
