@@ -340,17 +340,7 @@ class UserController extends AbstractController
                         "label",
                         "value",
                     ],
-                    "responsible" => [
-                        "id",
-                        "login",
-                        "email",
-                        "phone",
-                        "firstName",
-                        "lastName",
-                        "middleName",
-                        "userpic",
-                        "createdAt"
-                    ]
+                    "responsible" => []
                 ],
                 "project" => ["id", "name", "comment"],
                 "role" => ["id", "name", "attributes",],
@@ -380,7 +370,27 @@ class UserController extends AbstractController
                         return $inner->getTimestamp();
                     }
                     return $inner;
-                }
+                },
+
+
+				"responsible" => function ($inner, $outer) {
+					if ($outer instanceof Organization) {
+						if ($inner instanceof User) {
+							return [
+								"id" 			=> $inner->getId(),
+								"login"			=> $inner->getLogin(),
+								"email"			=> $inner->getEmail(),
+								"phone"			=> $inner->getPhone(),
+								"firstName" 	=> $inner->getFirstName(),
+								"lastName" 		=> $inner->getLastName(),
+								"middleName" 	=> $inner->getMiddleName(),
+								"userpic"	 	=> $inner->getUserpic(),
+								"createdAt" 	=> $inner->getCreatedAt()->getTimestamp(),
+							];
+						}
+					}
+					return $inner;
+				}
             ]
         ]);
         return $this->json($userNormalized);
