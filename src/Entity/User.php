@@ -103,7 +103,7 @@ class User implements UserInterface
     private ?UserGroup $group = null;
 
     /**
-     * @ORM\OneToOne(targetEntity="UserPBXConfig", mappedBy="user", fetch="LAZY")
+     * @ORM\OneToOne(targetEntity="UserPBXConfig", mappedBy="user", cascade={"ALL"}, fetch="LAZY")
      */
     private ?UserPBXConfig $pbx_config;
 

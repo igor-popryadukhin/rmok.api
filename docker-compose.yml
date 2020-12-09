@@ -22,6 +22,7 @@ services:
       - .:/www
       - symfony_vendor:/www/vendor # Внимание! Это сделано для того что бы докер не тупил.
       - symfony_var:/www/var # Внимание! Это сделано для того что бы докер не тупил.
+      - ./var/logs:/www/var/logs
       - ./media:/www/media
       - ./docker/php/dev/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
     depends_on:

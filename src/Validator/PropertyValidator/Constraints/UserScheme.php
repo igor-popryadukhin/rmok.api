@@ -1,0 +1,87 @@
+<?php
+namespace Src\Validator\PropertyValidator\Constraints;
+
+use Exception;
+use libphonenumber\PhoneNumberUtil;
+use Src\DBAL\RoleType;
+use Src\Validator\PropertyValidator\ConstraintBuilder;
+use Src\Validator\PropertyValidator\ConstraintInterface;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
+
+
+class UserScheme implements ConstraintInterface
+{
+	public function build(ConstraintBuilder $builder)
+	{
+		$builder->add("login", []);
+		$builder->add("first_name", [
+			new Assert\NotBlank(),
+			new Assert\Length(["min" => 1, "max" => 255])
+		]);
+		$builder->add("last_name", [
+			new Assert\NotBlank(),
+			new Assert\Length(["min" => 1, "max" => 255])
+		]);
+		$builder->add("middle_name", [
+			new Assert\Length(["max" => 255])
+		]);
+		$builder->add("password", [
+			new Assert\NotCompromisedPassword([
+				"groups" => ["post", "put"]
+			])
+		]);
+		$builder->add("phone", [
+			new Assert\Callback([
+				"callback" => function ($object, ExecutionContextInterface $context) {
+					if (!$this->ValidatePhoneNumber($object)) {
+						$context->buildViolation("Invalid number format")
+							->addViolation();
+					}
+				}
+			])
+		]);
+		$builder->add("email", [
+			new Assert\Email()
+		]);
+		$builder->add("group_id", []);
+
+		$builder->add("role", [
+			new Assert\Choice([
+				"choices" => RoleType::toArray()
+			])
+		]);
+
+		$builder->add("pbx_config", new Assert\Collection([
+			"display_name" => [
+				new Assert\Length(["max" => 20])
+			],
+			"login" => [
+				new Assert\NotBlank()
+			],
+			"password" => new Assert\NotCompromisedPassword(),
+			"server" => [
+				new Assert\NotBlank(),
+			],
+			"port" => [
+				new Assert\NotBlank(),
+				new Assert\Positive()
+			],
+		]));
+	}
+
+
+	/**
+	 * @param string $text
+	 * @param string $defaultRegion
+	 * @return bool
+	 */
+	private function ValidatePhoneNumber(string $text, $defaultRegion = "RU"): bool {
+		$util = PhoneNumberUtil::getInstance();
+		try {
+			return $util->isValidNumber($util->parse($text, $defaultRegion));
+		} catch (Exception $exception) {
+			return false;
+		}
+	}
+}

@@ -18,6 +18,8 @@ use Src\Repository\UserGroupRepository;
 use Src\Repository\UserRepository;
 use Src\Repository\UserRoleRepository;
 use Src\Service\LibPhoneNumber;
+use Src\Validator\PropertyValidator\Constraints\UserScheme;
+use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -193,24 +195,25 @@ class UserController extends AbstractController
     }
 
 
-    /**
-     * @Route(
-     *     path="/{id}",
-     *     requirements={"id": "\d+"},
-     *     methods={"PUT"}
-     *     )
-     * @param int $id
-     * @param Request $request
-     * @param UserRepository $userRepository
-     * @param UserRoleRepository $userRoleRepository
-     * @param UserGroupRepository $userGroupRepository
-     * @param EntityManagerInterface $manager
-     * @param ValidatorInterface $validator
-     * @param TranslatorInterface $translator
-     * @return Response
-     * @throws BadRequestException
-     * @throws NotFoundException
-     */
+	/**
+	 * @Route(
+	 *     path="/{id}",
+	 *     requirements={"id": "\d+"},
+	 *     methods={"PUT"}
+	 *     )
+	 * @param int $id
+	 * @param Request $request
+	 * @param UserRepository $userRepository
+	 * @param UserRoleRepository $userRoleRepository
+	 * @param UserGroupRepository $userGroupRepository
+	 * @param EntityManagerInterface $manager
+	 * @param ValidatorInterface $validator
+	 * @param TranslatorInterface $translator
+	 * @param PropertyValidator $requestValidator
+	 * @return Response
+	 * @throws BadRequestException
+	 * @throws NotFoundException
+	 */
     public function put(
         int $id,
         Request $request,
@@ -219,9 +222,11 @@ class UserController extends AbstractController
         UserGroupRepository $userGroupRepository,
         EntityManagerInterface $manager,
         ValidatorInterface $validator,
-        TranslatorInterface $translator
+        TranslatorInterface $translator,
+		PropertyValidator $requestValidator
     )
     {
+		$requestValidator->validate($request->request->all(), UserScheme::class, ["Default", "put"],true);
         $user = $userRepository->find($id);
 
         if (!$user instanceof User) {
@@ -251,14 +256,17 @@ class UserController extends AbstractController
 
         // PBX Config
         if ($request->request->has("pbx_config")) {
+			// $requestValidator->validate($request->get("pbx_config"), PBXConfigScheme::class, true);
             $config = $request->get("pbx_config");
-            $PBXConfig = new UserPBXConfig();
+
+            $PBXConfig = $user->getPbxConfig() ?? new UserPBXConfig();
             $PBXConfig->setDisplayName($config["display_name"]);
             $PBXConfig->setLogin($config["login"]);
             $PBXConfig->setPassword($config["password"]);
             $PBXConfig->setServer($config["server"]);
             $PBXConfig->setPort($config["port"]);
             $PBXConfig->setUser($user);
+
             $user->setPbxConfig($PBXConfig);
         }
 
@@ -275,8 +283,6 @@ class UserController extends AbstractController
             throw new BadRequestException($errorsString);
         }
 
-
-        $manager->persist($user);
         $manager->flush();
 
         return new Response("", Response::HTTP_NO_CONTENT);

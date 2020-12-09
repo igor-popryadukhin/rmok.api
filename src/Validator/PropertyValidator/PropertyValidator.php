@@ -33,26 +33,34 @@ class PropertyValidator
 
 	/**
 	 * @param array|mixed $object
-	 * @param string $classSchema
+	 * @param string|array $constraints	Имя класса реализующего ConstraintInterface или массив constraints
 	 * @param array|null $groups
 	 * @param bool $raiseException
 	 * @return ConstraintViolationListInterface
 	 * @throws BadRequestException
 	 */
-    public function validate($object, string $classSchema, array $groups = null, $raiseException = false)
+    public function validate($object, $constraints, array $groups = null, $raiseException = false)
     {
-		$class = new $classSchema();
-		$cb = new ConstraintBuilder();
-		$class->build($cb);
-
 		$assertGroups = null;
 		if ($groups) {
 			$assertGroups = new Assert\GroupSequence($groups);
 		}
-        $violations = $this->validator->validate($object,
-            new Assert\Collection($cb->getConstraints()),
-			$assertGroups
-        );
+
+    	if (is_array($constraints)) {
+			$violations = $this->validator->validate($object,
+				new Assert\Collection($constraints),
+				$assertGroups
+			);
+		} else {
+			$class = new $constraints();
+			$cb = new ConstraintBuilder();
+			$class->build($cb);
+
+			$violations = $this->validator->validate($object,
+				new Assert\Collection($cb->getConstraints()),
+				$assertGroups
+			);
+		}
 
         if ($raiseException and count($violations) > 0) {
             $errors = [];

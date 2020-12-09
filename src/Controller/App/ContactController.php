@@ -82,7 +82,6 @@ class ContactController extends AbstractController
               $request->get("q", ""),
 			  $dateRange,
 				[],
-              false,
               $request->get("offset", 0),
               $request->get("count", 100)
             );
@@ -94,7 +93,6 @@ class ContactController extends AbstractController
 			  $request->get("q", ""),
 			  $dateRange,
 				[],
-				false,
               $request->get("offset", 0),
               $request->get("count", 100)
             );
@@ -106,7 +104,6 @@ class ContactController extends AbstractController
 			  $request->get("q", ""),
 			  $dateRange,
 				[],
-				false,
               $request->get("offset", 0),
               $request->get("count", 100)
             );

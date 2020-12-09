@@ -3,20 +3,27 @@
 namespace Src\Controller\App;
 
 use DateTime;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Exception;
 use libphonenumber\PhoneNumberFormat;
+use Src\Classes\AbstractController;
 use Src\Entity\ContactPhone;
+use Src\Entity\Project;
 use Src\Entity\User;
 use Src\Entity\UserRole;
+use Src\Exception\Http\BadRequestException;
+use Src\Exception\Http\NotFoundException;
 use Src\Repository\ContactRepository;
 use Src\Service\LibPhoneNumber;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Class LeadController
@@ -57,7 +64,7 @@ class LeadController extends AbstractController
 		}
 
         $orderBy = [];
-		$orderBy[] = ["sort" => "created_at", "order" => "DESC"];
+		$orderBy[] = ["sort" => "id", "order" => "ASC"];
 
 		$contacts = $contactRepository->findContacts(
 			$currentUser->getId(),
@@ -66,7 +73,6 @@ class LeadController extends AbstractController
 			$request->get("q", ""),
 			$dateRange,
 			$orderBy,
-			true,
 			$request->get("offset", 0),
 			$request->get("count", 100)
 		);
@@ -136,4 +142,63 @@ class LeadController extends AbstractController
             "items" => $contactsNormalized
         ]);
     }
+
+	/**
+	 * @Route(
+	 *     path="/next",
+	 *     methods={"GET"}
+	 * )
+	 * @param Request $request
+	 * @param ContactRepository $contactRepository
+	 * @param PropertyValidator $propertyValidator
+	 * @return JsonResponse
+	 * @throws BadRequestException
+	 * @throws NonUniqueResultException
+	 * @throws NotFoundException
+	 */
+	public function getNext(
+		Request $request,
+		ContactRepository $contactRepository,
+		PropertyValidator $propertyValidator
+	)
+	{
+		$propertyValidator->validate($request->query->all(), [
+			"contact_id" => [
+				new Assert\Regex("/^\d+/")
+			]
+		], null, true);
+
+		$currentProject = $this->getUser()->getProject();
+
+		if (!is_a($currentProject, Project::class)) {
+			throw new Exception("Project not found");
+		}
+
+		$qb = $contactRepository->createQueryBuilder("c");
+		$qb->select("c.id");
+
+		$qb = $qb->andWhere("c.project = :project_id")
+			->setParameter("project_id", $currentProject->getId());
+
+		$qb = $qb->andWhere("c.id > :contact_id")
+			->setParameter("contact_id", $request->get("contact_id"));
+
+		$qb = $qb->andWhere("c.calling = :calling")
+			->setParameter("calling", false);
+
+		$qb = $qb->andWhere("c.user = :user_id")
+			->setParameter("user_id", $this->getUser()->getId());
+
+		$qb = $qb->setMaxResults(1);
+
+		try {
+			$next_contact_id = $qb->getQuery()->getSingleScalarResult();
+		} catch (NoResultException $exception) {
+			throw new NotFoundException("Next Lead was not found");
+		}
+
+		return $this->json([
+			"contact_id" => $next_contact_id
+		]);
+	}
 }

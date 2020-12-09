@@ -34,7 +34,6 @@ class ContactRepository extends ServiceEntityRepository
 	 * @param string $q
 	 * @param array $dateRange
 	 * @param array $orderBy Example $orderBy[] = ["sort" => "created_at", "order" => "DESC"];
-	 * @param bool $onlyNew
 	 * @param int $offset
 	 * @param int $count
 	 * @return int|mixed|string
@@ -46,7 +45,6 @@ class ContactRepository extends ServiceEntityRepository
 		string $q = "",
 		array $dateRange = [],
 		array $orderBy = [],
-		bool $onlyNew = false,
 		int $offset = 0,
 		int $count = 100
 	)
@@ -80,10 +78,6 @@ class ContactRepository extends ServiceEntityRepository
 				->setParameter("from_created_at", $dateRange[0], Types::DATE_MUTABLE)
 				->setParameter("to_created_at", $dateRange[1], Types::DATE_MUTABLE);
         }
-
-        if ($onlyNew) {
-			$qb = $qb->andWhere("c.isNew = :is_new")->setParameter("is_new", true);
-		}
 
         try {
             $this->lastQueryCount = $qb

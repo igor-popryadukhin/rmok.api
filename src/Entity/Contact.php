@@ -113,9 +113,10 @@ class Contact
     private ?Organization $organization = null;
 
 	/**
+	 * True Означает, что мы позвонили данному контакту
 	 * @ORM\Column(type="boolean")
 	 */
-	private ?bool $isNew = true;
+	private ?bool $calling = false;
 
 
 	/**
@@ -364,16 +365,16 @@ class Contact
 	/**
 	 * @return bool|null
 	 */
-	public function getIsNew(): ?bool
+	public function getCalling(): ?bool
 	{
-		return $this->isNew;
+		return $this->calling;
 	}
 
 	/**
-	 * @param bool|null $isNew
+	 * @param bool|null $calling
 	 */
-	public function setIsNew(?bool $isNew): void
+	public function setCalling(?bool $calling): void
 	{
-		$this->isNew = $isNew;
+		$this->calling = $calling;
 	}
 }
