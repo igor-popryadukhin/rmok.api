@@ -38,9 +38,15 @@ class StatusGroup
 
 	/**
 	 * @var Organization|null
-	 * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
+	 * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
 	 */
 	private ?Organization $organization = null;
+
+	/**
+	 * @var Project|null
+	 * @ORM\ManyToOne(targetEntity="Project", inversedBy="statuses", fetch="LAZY")
+	 */
+	private ?Project $project;
 
 	/**
 	 * StatusGroup constructor.
@@ -120,5 +126,21 @@ class StatusGroup
 	public function setStatuses(ArrayCollection $statuses): void
 	{
 		$this->statuses = $statuses;
+	}
+
+	/**
+	 * @return Project|null
+	 */
+	public function getProject(): ?Project
+	{
+		return $this->project;
+	}
+
+	/**
+	 * @param Project|null $project
+	 */
+	public function setProject(?Project $project): void
+	{
+		$this->project = $project;
 	}
 }

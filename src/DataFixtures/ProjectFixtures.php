@@ -45,7 +45,7 @@ class ProjectFixtures extends Fixture implements DependentFixtureInterface
             $project->setName($item["name"]);
             $project->setComment($item["comment"]);
 
-            $project->setUsers($users);
+            $project->setMembers($users);
             $project->setOrganization($this->getReference($item["reference_organization"]));
 
             $this->setReference($item['reference'], $project);

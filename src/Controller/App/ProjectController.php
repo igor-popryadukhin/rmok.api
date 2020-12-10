@@ -4,17 +4,23 @@ namespace Src\Controller\App;
 
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\ORM\EntityManagerInterface;
 use Src\Entity\Project;
+use Src\Entity\Status;
 use Src\Entity\StatusGroup;
 use Src\Entity\User;
 use Src\Entity\UserRole;
+use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\UserRepository;
+use Src\Validator\PropertyValidator\Constraints\ProjectScheme;
+use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
@@ -141,6 +147,7 @@ class ProjectController extends AbstractController
 				"id",
 				"name",
 				"comment",
+				"members",
 				"statuses" => [
 					"id",
 					"name",
@@ -181,29 +188,61 @@ class ProjectController extends AbstractController
 	 * @param Request $request
 	 * @param OrganizationRepository $organizationRepository
 	 * @param UserRepository $userRepository
-	 * @return void
+	 * @param PropertyValidator $propertyValidator
+	 * @param EntityManagerInterface $entityManager
+	 * @return Response
+	 * @throws BadRequestException
 	 */
     public function post(
     	Request $request,
 		OrganizationRepository $organizationRepository,
-		UserRepository $userRepository
+		UserRepository $userRepository,
+		PropertyValidator $propertyValidator,
+		EntityManagerInterface $entityManager
 	)
     {
-        $project = new Project();
+		$propertyValidator->validate($request->request->all(), ProjectScheme::class, null, true);
+
+		$project = new Project();
         $project->setName($request->get("name"));
         $project->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
 
-        $users = new ArrayCollection();
-        foreach ($request->get("users", []) as $value) {
-			$user = $userRepository->find($value);
-			$users->add($user);
+        // Участники проекта
+        $members = new ArrayCollection();
+        foreach ($request->get("members", []) as $member) {
+			$user = $userRepository->find($member);
+			$members->add($user);
 		}
-        $project->setUsers($users);
+        $project->setMembers($members);
 
+        // Статусы проекта
         $statuses = new ArrayCollection();
 		foreach ($request->get("statuses", []) as $item) {
-			$statuses->add();
+			$statusGroup = new StatusGroup();
+			$statusGroup->setName($item["name"]);
+			$statusGroup->setColor($item["color"]);
+			$statusGroup->setProject($project);
+			$statusGroup->setOrganization($project->getOrganization());
+
+			foreach ($item["children"] as $child) {
+				$status = new Status();
+				$status->setName($child);
+				$status->setGroup($statusGroup);
+
+				$entityManager->persist($status);
+
+				$statusGroup->getStatuses()->add($status);
+			}
+
+			$entityManager->persist($statusGroup);
+
+			$statuses->add($statusGroup);
 		}
-        $project->setStatuses($users);
+        $project->setStatuses($statuses);
+
+		$entityManager->persist($project);
+		$entityManager->flush();
+
+		return new Response("", Response::HTTP_CREATED);
     }
 }

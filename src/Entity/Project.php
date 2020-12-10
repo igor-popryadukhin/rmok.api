@@ -47,21 +47,17 @@ class Project
      *     inverseJoinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id")}
      *  )
      */
-    private $users;
+    private $members;
 
     /**
      * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
+     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
      */
     private ?Organization $organization = null;
 
 	/**
 	 * @var ArrayCollection|PersistentCollection
-	 * @ORM\ManyToMany(targetEntity="StatusGroup", fetch="EXTRA_LAZY")
-	 * @ORM\JoinTable(name="projects_to_statuses",
-	 *     joinColumns={@ORM\JoinColumn(name="project_id", referencedColumnName="id")},
-	 *     inverseJoinColumns={@ORM\JoinColumn(name="status_group_id", referencedColumnName="id")}
-	 *  )
+	 * @ORM\OneToMany (targetEntity="StatusGroup", mappedBy="project", fetch="LAZY")
 	 */
 	private $statuses;
 
@@ -71,7 +67,7 @@ class Project
     public function __construct()
     {
         $this->statuses = new ArrayCollection();
-        $this->users = new ArrayCollection();
+        $this->members = new ArrayCollection();
         $this->created_at = new DateTime();
     }
 
@@ -150,17 +146,17 @@ class Project
     /**
      * @return ArrayCollection|PersistentCollection
      */
-    public function getUsers()
+    public function getMembers()
     {
-        return $this->users;
+        return $this->members;
     }
 
     /**
-     * @param ArrayCollection|PersistentCollection $users
+     * @param ArrayCollection|PersistentCollection $members
      */
-    public function setUsers($users): void
+    public function setMembers($members): void
     {
-        $this->users = $users;
+        $this->members = $members;
     }
 
 		/**
