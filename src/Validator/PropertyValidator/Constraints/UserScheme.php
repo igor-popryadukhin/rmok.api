@@ -27,8 +27,11 @@ class UserScheme implements ConstraintInterface
 			new Assert\Length(["max" => 255])
 		]);
 		$builder->add("password", [
+			new Assert\NotBlank([
+				"groups" => ["post"]
+			]),
 			new Assert\NotCompromisedPassword([
-				"groups" => ["post", "put"]
+				"groups" => ["Default", "post"]
 			])
 		]);
 		$builder->add("phone", [
@@ -59,7 +62,7 @@ class UserScheme implements ConstraintInterface
 			"login" => [
 				new Assert\NotBlank()
 			],
-			"password" => new Assert\NotCompromisedPassword(),
+			"password" => [],
 			"server" => [
 				new Assert\NotBlank(),
 			],

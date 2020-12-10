@@ -4,14 +4,12 @@ namespace Src\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Src\DBAL\RoleType;
-use Src\Entity\Organization;
 use Src\Entity\User;
 use Src\Entity\UserGroup;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
-use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\UserGroupRepository;
 use Src\Repository\UserRepository;
@@ -88,22 +86,22 @@ class GroupController extends AbstractController
         return $this->json($groupsNormalized);
     }
 
-    /**
-     * @Route(methods={"POST"})
-     * @param Request $request
-     * @param UserRepository $userRepository
-     * @param OrganizationRepository $organizationRepository
-     * @param EntityManagerInterface $manager
-     * @param ValidatorInterface $validator
-     * @param TranslatorInterface $translator
-     * @return Response
-     * @throws BadRequestException
-     * @throws ForbiddenException
-     * @throws UnprocessableEntity
-     */
+	/**
+	 * @Route(methods={"POST"})
+	 * @param Request $request
+	 * @param UserRepository $userRepository
+	 * @param OrganizationRepository $organizationRepository
+	 * @param EntityManagerInterface $manager
+	 * @param ValidatorInterface $validator
+	 * @param TranslatorInterface $translator
+	 * @return Response
+	 * @throws BadRequestException
+	 * @throws ForbiddenException
+	 */
     public function post(
         Request $request,
         UserRepository $userRepository,
+        OrganizationRepository $organizationRepository,
         EntityManagerInterface $manager,
         ValidatorInterface $validator,
         TranslatorInterface $translator
@@ -116,11 +114,7 @@ class GroupController extends AbstractController
             throw new ForbiddenException($translator->trans("You are prohibited from performing this operation.", [], null, $request->getLocale()));
         }
 
-        $organization = $user->getOrganization();
-
-        if (!$organization instanceof Organization) {
-            throw new UnprocessableEntity($translator->trans("The server understood the request, but it turned out that the user did not belong to any organization.", [], null, $request->getLocale()), "organization_not_assigned");
-        }
+        $organization = $organizationRepository->find($request->get("organization_id", 0));
 
         $group = new UserGroup();
         $group->setName($request->get("name"));

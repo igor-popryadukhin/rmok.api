@@ -31,6 +31,7 @@ class UserRepository extends ServiceEntityRepository
 	/**
 	 * @param string $q
 	 * @param array $roles
+	 * @param int $group_id
 	 * @param int $organization_id
 	 * @param int $project_id
 	 * @param int $offset
@@ -40,13 +41,19 @@ class UserRepository extends ServiceEntityRepository
     public function findUsers(
     	string $q = "",
 		array $roles = [],
+		int $group_id = 0,
 		int $organization_id = 0,
 		int $project_id = 0,
 		int $offset = 0,
 		int $count = 100
 	)
     {
-        $qb = $this->createQueryBuilder('u');
+        $qb = $this->createQueryBuilder("u");
+
+		if ($group_id > 0) {
+			$qb = $qb->andWhere("u.group = :group_id")
+				->setParameter("group_id", $group_id);
+		}
 
         if ($organization_id > 0) {
             $qb = $qb->andWhere("u.organization = :organization_id")
@@ -85,22 +92,14 @@ class UserRepository extends ServiceEntityRepository
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
+        $qb = $qb->addOrderBy("u.organization", "ASC");
+        $qb = $qb->addOrderBy("u.group", "ASC");
+
         return $qb->select("u")
             ->getQuery()
             ->getResult();
     }
 
-    /*
-    public function findOneBySomeField($value): ?User
-    {
-        return $this->createQueryBuilder('o')
-            ->andWhere('o.exampleField = :val')
-            ->setParameter('val', $value)
-            ->getQuery()
-            ->getOneOrNullResult()
-        ;
-    }
-    */
     /**
      * @return int
      */

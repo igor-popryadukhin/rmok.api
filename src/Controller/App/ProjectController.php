@@ -147,7 +147,12 @@ class ProjectController extends AbstractController
 				"id",
 				"name",
 				"comment",
-				"members",
+				"members" => [
+					"id",
+					"firstName",
+					"lastName",
+					"middleName"
+				],
 				"statuses" => [
 					"id",
 					"name",

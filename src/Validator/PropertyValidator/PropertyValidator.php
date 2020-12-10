@@ -93,7 +93,7 @@ class PropertyValidator
 		if ($groups) {
 			$assertGroups = new Assert\GroupSequence($groups);
 		}
-		$violations = $this->validator->validateProperty($object, $propertyName, $assertGroups);
+		$violations = $this->validator->validateProperty((object)$object, $propertyName, $assertGroups);
 
 		if ($raiseException and count($violations) > 0) {
 			$errors = [];

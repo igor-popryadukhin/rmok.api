@@ -8,6 +8,7 @@ use Src\Classes\AbstractController;
 use Src\DBAL\RoleType;
 use Src\Entity\Organization;
 use Src\Entity\User;
+use Src\Entity\UserGroup;
 use Src\Entity\UserPBXConfig;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
@@ -55,20 +56,31 @@ class UserController extends AbstractController
 	)
     {
 		$currentUser = $this->getUser();
-        if ($currentUserRole->getId() == RoleType::R_LEADER_CC) {
-        	// todo: Attention the manager can get all users
+        if ($currentUserRole->isLeaderCC()) {
         	$users = $userRepository->findUsers(
                 $request->get("q", ""),
 				RoleType::strToArray($request->get("roles", "")),
+				$request->get("group_id", 0),
 				$currentUser->getOrganization()->getId(),
 				$request->get("project_id", 0),
                 $request->get("offset", 0),
                 $request->get("count", 100)
             );
-        } else {
+        } else if ($currentUserRole->isTeamLeader()) {
+			$users = $userRepository->findUsers(
+				$request->get("q", ""),
+				[RoleType::R_OPERATOR],
+				$currentUser->getGroup()->getId(),
+				$currentUser->getOrganization()->getId(),
+				$request->get("project_id", 0),
+				$request->get("offset", 0),
+				$request->get("count", 100)
+			);
+		} else {
             $users = $userRepository->findUsers(
                 $request->get("q", ""),
 				RoleType::strToArray($request->get("roles", "")),
+				$request->get("group_id", 0),
                 $request->get("organization_id", 0),
 				$request->get("project_id", 0),
                 $request->get("offset", 0),
@@ -84,6 +96,7 @@ class UserController extends AbstractController
                 "firstName",
                 "lastName",
                 "middleName",
+				"group" => ["id", "name"],
 				"organization" => ["id", "name"],
                 "project" => [
                     "id",
@@ -236,7 +249,10 @@ class UserController extends AbstractController
         $user->setLogin($request->get("login"));
 
         if ($request->request->has("password")) {
-            $user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
+        	if (!empty($request->get("password"))) {
+				$requestValidator->validateProperty($request->request->all(), "password", null,  false);
+				$user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
+			}
         }
 
         $user->setFirstName($request->get("first_name"));
@@ -378,8 +394,23 @@ class UserController extends AbstractController
                     return $inner;
                 },
 
+				"teamLeader" => function ($inner, $outer)
+				{
+					if ($outer instanceof UserGroup) {
+						if ($inner instanceof User) {
+							return [
+								"id" 			=> $inner->getId(),
+								"firstName" 	=> $inner->getFirstName(),
+								"lastName" 		=> $inner->getLastName(),
+								"middleName" 	=> $inner->getMiddleName()
+							];
+						}
+					}
+					return $inner;
+				},
 
-				"responsible" => function ($inner, $outer) {
+				"responsible" => function ($inner, $outer)
+				{
 					if ($outer instanceof Organization) {
 						if ($inner instanceof User) {
 							return [
