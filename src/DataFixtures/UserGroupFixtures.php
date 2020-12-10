@@ -21,7 +21,7 @@ class UserGroupFixtures extends Fixture implements DependentFixtureInterface
             "reference_organization" => "organization_1",
         ],
         [
-            "reference" => "group_leaders_organization_1",
+            "reference" => "team_leaders_organization_1",
             "name" => "Руководители",
             "reference_organization" => "organization_1",
         ],
@@ -37,7 +37,7 @@ class UserGroupFixtures extends Fixture implements DependentFixtureInterface
             "reference_organization" => "organization_2",
         ],
         [
-            "reference" => "group_leaders_organization_2",
+            "reference" => "team_leaders_organization_2",
             "name" => "Руководители",
             "reference_organization" => "organization_2",
         ]

@@ -495,7 +495,7 @@ class OrganizationController extends AbstractController
         if (in_array($currentUserRole->getId(), [
         	RoleType::R_LEADER_CC,
 			RoleType::R_OPERATOR,
-			RoleType::R_LEADER_GROUP
+			RoleType::R_TEAM_LEADER
 		])) {
         	$tags = $currentUser->getOrganization()->getTags();
 		}

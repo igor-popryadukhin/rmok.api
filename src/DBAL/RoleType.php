@@ -19,7 +19,7 @@ class RoleType extends Type
 
     const R_ADMIN           = 'r_admin';            // This is the administrator
     const R_LEADER_CC       = 'r_leader_cc';        // This is the head of the call center
-    const R_LEADER_GROUP    = 'r_leader_group';     // This is the team leader
+    const R_TEAM_LEADER   	= 'r_team_leader';      // This is the team leader
     const R_OPERATOR        = 'r_operator';         // This is the operator
 
 
@@ -80,7 +80,7 @@ class RoleType extends Type
         return [
             self::R_ADMIN,
             self::R_LEADER_CC,
-            self::R_LEADER_GROUP,
+            self::R_TEAM_LEADER,
             self::R_OPERATOR
         ];
     }

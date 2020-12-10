@@ -31,8 +31,8 @@ class RoleFixtures extends Fixture
             ]
         ],
         [
-            "reference" => RoleType::R_LEADER_GROUP,
-            "id" => RoleType::R_LEADER_GROUP,
+            "reference" => RoleType::R_TEAM_LEADER,
+            "id" => RoleType::R_TEAM_LEADER,
             "name" => "Руководитель группы",
             "attributes" => [
             ]
