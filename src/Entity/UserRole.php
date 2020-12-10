@@ -95,9 +95,9 @@ class UserRole
      * Will return true if this is the head of the group
      * @return bool
      */
-    public function isLeaderGroup(): bool
+    public function isTeamLeader(): bool
     {
-        return $this->id == RoleType::R_LEADER_GROUP;
+        return $this->id == RoleType::R_TEAM_LEADER;
     }
 
     /**

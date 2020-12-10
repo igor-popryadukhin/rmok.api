@@ -67,7 +67,7 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
                 "password" => "4e22df493698986b6bd2fa10c466562d"
             ],
             "reference_group" => "group_administrators_organization_1",
-            "reference_role" => RoleType::R_LEADER_GROUP,
+            "reference_role" => RoleType::R_TEAM_LEADER,
             "reference_organization" => "organization_1",
         ],
 

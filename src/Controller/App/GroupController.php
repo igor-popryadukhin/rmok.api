@@ -112,7 +112,7 @@ class GroupController extends AbstractController
         /** @var User $user */
         $user = $this->getUser();
 
-        if ($user->getRole()->isOperator() or $user->getRole()->isLeaderGroup()) {
+        if ($user->getRole()->isOperator() or $user->getRole()->isTeamLeader()) {
             throw new ForbiddenException($translator->trans("You are prohibited from performing this operation.", [], null, $request->getLocale()));
         }
 
