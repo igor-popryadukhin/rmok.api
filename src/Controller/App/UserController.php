@@ -18,7 +18,6 @@ use Src\Repository\OrganizationRepository;
 use Src\Repository\UserGroupRepository;
 use Src\Repository\UserRepository;
 use Src\Repository\UserRoleRepository;
-use Src\Service\LibPhoneNumber;
 use Src\Validator\PropertyValidator\Constraints\UserScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -69,7 +68,7 @@ class UserController extends AbstractController
         } else if ($currentUserRole->isTeamLeader()) {
 			$users = $userRepository->findUsers(
 				$request->get("q", ""),
-				[RoleType::R_OPERATOR],
+				[],
 				$currentUser->getGroup()->getId(),
 				$currentUser->getOrganization()->getId(),
 				$request->get("project_id", 0),
@@ -127,21 +126,20 @@ class UserController extends AbstractController
     }
 
 
-    /**
-     * @Route(methods={"POST"})
-     * @param Request $request
-     * @param UserRoleRepository $userRoleRepository
-     * @param UserGroupRepository $userGroupRepository
-     * @param OrganizationRepository $organizationRepository
-     * @param EntityManagerInterface $manager
-     * @param ValidatorInterface $validator
-     * @param LibPhoneNumber $libPhoneNumber
-     * @param TranslatorInterface $translator
-     * @param UserRole $role
-     * @return Response
-     * @throws BadRequestException
-     * @throws UnprocessableEntity
-     */
+	/**
+	 * @Route(methods={"POST"})
+	 * @param Request $request
+	 * @param UserRoleRepository $userRoleRepository
+	 * @param UserGroupRepository $userGroupRepository
+	 * @param OrganizationRepository $organizationRepository
+	 * @param EntityManagerInterface $manager
+	 * @param ValidatorInterface $validator
+	 * @param TranslatorInterface $translator
+	 * @param UserRole $role
+	 * @return Response
+	 * @throws BadRequestException
+	 * @throws UnprocessableEntity
+	 */
     public function post(
         Request $request,
         UserRoleRepository $userRoleRepository,
