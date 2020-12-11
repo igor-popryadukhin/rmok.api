@@ -12,7 +12,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 class PBXConfigScheme implements ConstraintInterface
 {
 
-	public function build(ConstraintBuilder $builder)
+	public function build(ConstraintBuilder $builder, $variant = null)
 	{
 		$builder->add("display_name", []);
 		$builder->add("login", []);

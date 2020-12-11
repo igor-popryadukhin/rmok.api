@@ -12,7 +12,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 class UserScheme implements ConstraintInterface
 {
-	public function build(ConstraintBuilder $builder)
+	public function build(ConstraintBuilder $builder, $variant = null)
 	{
 		$builder->add("login", []);
 		$builder->add("first_name", [
