@@ -32,7 +32,7 @@ class StatusGroup
 
 	/**
 	 * @var ArrayCollection|PersistentCollection
-	 * @ORM\OneToMany(targetEntity="Status", mappedBy="group")
+	 * @ORM\OneToMany(targetEntity="Status", cascade="ALL", mappedBy="group")
 	 */
 	private $statuses;
 

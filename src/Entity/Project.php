@@ -43,8 +43,8 @@ class Project
      * @var ArrayCollection|PersistentCollection
      * @ORM\ManyToMany(targetEntity="User", inversedBy="projects", fetch="EXTRA_LAZY")
      * @ORM\JoinTable(name="projects_to_users",
-     *     joinColumns={@ORM\JoinColumn(name="project_id", referencedColumnName="id")},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id")}
+     *     joinColumns={@ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="CASCADE")},
+     *     inverseJoinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id", onDelete="CASCADE")}
      *  )
      */
     private $members;
@@ -57,7 +57,7 @@ class Project
 
 	/**
 	 * @var ArrayCollection|PersistentCollection
-	 * @ORM\OneToMany (targetEntity="StatusGroup", mappedBy="project", fetch="LAZY")
+	 * @ORM\OneToMany (targetEntity="StatusGroup", mappedBy="project", cascade="ALL", fetch="LAZY")
 	 */
 	private $statuses;
 
