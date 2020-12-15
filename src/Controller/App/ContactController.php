@@ -328,7 +328,7 @@ class ContactController extends AbstractController
                 "defaultPhone" => ["id", "value", "label", "countryCode", "countryCallingCode"],
                 "phones" => ["id", "value", "label", "countryCode", "countryCallingCode"],
                 "emails" => ["id", "value", "label"],
-                "user" => ["id", "firstName", "lastName", "middleName"]
+                "owner" => ["id", "firstName", "lastName", "middleName"]
             ],
 
             AbstractNormalizer::CALLBACKS => [
@@ -775,7 +775,7 @@ class ContactController extends AbstractController
         $contactHistory->setDirection($request->get("direction", null));
         $contactHistory->setTarget($request->get("target", null));
         $contactHistory->setComment($request->get("comment", null));
-        $contactHistory->setUser($user);
+        $contactHistory->setOwner($user);
 
         $manager->persist($contactHistory);
         $manager->flush();
@@ -822,7 +822,7 @@ class ContactController extends AbstractController
 
 		// If an operator tries to update the information of another operator, throw an exception!
 		if ($userRole->isOperator()) {
-			if ($contactHistory->getUser()->getId() !== $currentUser->getId()) {
+			if ($contactHistory->getOwner()->getId() !== $currentUser->getId()) {
 				throw new ForbiddenException($translator->trans("Access denied!", [], null, $request->getLocale()));
 			}
 		}
