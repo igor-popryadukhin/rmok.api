@@ -517,6 +517,7 @@ class ContactController extends AbstractController
                 "endTime",
                 "direction",
                 "status",
+                "statusColor",
                 "comment",
                 "type",
                 "target",
@@ -830,6 +831,7 @@ class ContactController extends AbstractController
 			$status = $statusRepository->find($request->get("status_id", 0));
 			if ($status instanceof Status) {
 				$contactHistory->setStatus($status->getName());
+				$contactHistory->setStatusColor($status->getGroup()->getColor());
 			}
 		}
 

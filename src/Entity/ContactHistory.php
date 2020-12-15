@@ -78,6 +78,12 @@ class ContactHistory
 	private ?string $status;
 
 	/**
+	 * Цвет статуса (Цвет задаётся на этапе создания статусов в проекте)
+	 * @ORM\Column(type="string", length=9, nullable=true)
+	 */
+	private ?string $status_color;
+
+	/**
 	 * @ORM\Column(name="`type`", type="contact_history_type", nullable=true)
 	 */
 	private ?string $type;
@@ -297,5 +303,21 @@ class ContactHistory
 	public function getCreatedAt(): ?DateTime
 	{
 		return $this->created_at;
+	}
+
+	/**
+	 * @return string|null
+	 */
+	public function getStatusColor(): ?string
+	{
+		return $this->status_color;
+	}
+
+	/**
+	 * @param string|null $status_color
+	 */
+	public function setStatusColor(?string $status_color): void
+	{
+		$this->status_color = $status_color;
 	}
 }
