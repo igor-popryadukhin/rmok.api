@@ -118,6 +118,7 @@ class ProjectController extends AbstractController
 	/**
 	 * @Route(
 	 *     path="/{project_id}",
+	 *     requirements={"project_id": "\d+"},
 	 *     methods={"GET"}
 	 * )
 	 * @param int $project_id
@@ -243,12 +244,7 @@ class ProjectController extends AbstractController
 				],
 				"statuses" => [
 					"id",
-					"name",
-					"group" => [
-						"id",
-						"name",
-						"color",
-					]
+					"name"
 				],
 				"createdAt"
 			],
