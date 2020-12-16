@@ -68,7 +68,8 @@ class PropertyValidator
             foreach ($violations as $violation) {
                 $errors[] = [
                     "property_name" => $violation->getPropertyPath(),
-                    "message" => $violation->getMessage()
+                    "message" => $violation->getMessage(),
+                    "code" => $violation->getCode()
                 ];
             }
             throw new BadRequestException(

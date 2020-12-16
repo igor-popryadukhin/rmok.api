@@ -7,6 +7,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
 use Exception;
 use libphonenumber\PhoneNumberFormat;
+use Src\Classes\AbstractController;
 use Src\DBAL\ContactHistoryType;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
@@ -25,7 +26,8 @@ use Src\Repository\ContactRepository;
 use Src\Repository\StatusRepository;
 use Src\Security\Voter\ContactVoter;
 use Src\Service\LibPhoneNumber;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Src\Validator\PropertyValidator\Constraints\ContactScheme;
+use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -184,16 +186,25 @@ class ContactController extends AbstractController
 	 * @param LibPhoneNumber $libPhoneNumber
 	 * @param User $currentUser
 	 * @param UserRole $currentUserRole
+	 * @param PropertyValidator $propertyValidator
 	 * @return Response
+	 * @throws BadRequestException
 	 */
     public function postContacts(
         Request $request,
         EntityManagerInterface $manager,
         LibPhoneNumber $libPhoneNumber,
 		User $currentUser,
-		UserRole $currentUserRole
-    )
-    {
+		UserRole $currentUserRole,
+		PropertyValidator $propertyValidator
+    ): Response
+	{
+    	// Проверяю входящие данные
+		$propertyValidator->validate($request->request->all(), ContactScheme::class, null, true, "post");
+
+		$currentUser = $this->getUser();
+		$currentUserRole = $currentUser->getRole();
+
         $contact = new Contact();
         $contact->setFirstName($request->get("first_name"));
         $contact->setLastName($request->get("last_name"));
@@ -229,7 +240,7 @@ class ContactController extends AbstractController
             $contactPhone->setCountryCode($item["country_code"]);
             $contactPhone->setCountryCallingCode($number->getCountryCode());
             $contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
-            $contactPhone->setLabel($item["label"]);
+            $contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);
             $contactPhone->setContact($contact);
 
             $manager->persist($contactPhone);
