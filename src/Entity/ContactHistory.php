@@ -73,7 +73,8 @@ class ContactHistory
     private ?User $owner;
 
 	/**
-	 * @ORM\Column(name="`status`", type="string", nullable=true)
+	 * Наименование статуса
+	 * @ORM\Column(name="`status`", type="string", length=32, nullable=true)
 	 */
 	private ?string $status;
 
