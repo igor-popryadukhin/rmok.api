@@ -25,7 +25,7 @@ class NotFoundException extends Exception implements IHTTPStatus
      * @param array $errors
      * @param $previous
      */
-    public function __construct($error_message, $error_code = "not_found", $errors = null, $previous = null)
+    public function __construct($error_message, $error_code = "not_found", $errors = [], $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 

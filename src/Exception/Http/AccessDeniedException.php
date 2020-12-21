@@ -23,7 +23,7 @@ class AccessDeniedException extends Exception implements IHTTPStatus
      * @param array $errors
      * @param $previous
      */
-    public function __construct($error_message, $error_code, $errors = null, $previous = null)
+    public function __construct($error_message, $error_code, $errors = [], $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 
