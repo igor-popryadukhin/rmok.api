@@ -10,7 +10,6 @@ use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\StatusGroup;
 use Src\Entity\User;
-use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\OrganizationRepository;
@@ -41,19 +40,13 @@ class ProjectController extends AbstractController
 	 * @param Request $request
 	 * @param ProjectRepository $projectRepository
 	 * @param NormalizerInterface $normalizer
-	 * @param User $currentUser
-	 * @param UserRole $currentUserRole
 	 * @return JsonResponse
 	 * @throws ExceptionInterface
 	 */
-    public function findProjects(
-    	Request $request,
-		ProjectRepository $projectRepository,
-		NormalizerInterface $normalizer,
-		User $currentUser,
-		UserRole $currentUserRole
-	)
-    {
+    public function findProjects(Request $request, ProjectRepository $projectRepository, NormalizerInterface $normalizer): JsonResponse
+	{
+		$currentUser = $this->getUser();
+		$currentUserRole = $currentUser->getRole();
 
         if ($currentUserRole->isAdmin()) {
             $projects = $projectRepository->findProjects(
@@ -93,7 +86,6 @@ class ProjectController extends AbstractController
             $attributes = [
                 "id",
                 "name",
-                "owner" => ["id", "firstName", "lastName", "middleName"],
                 "comment",
                 "createdAt"
             ];
