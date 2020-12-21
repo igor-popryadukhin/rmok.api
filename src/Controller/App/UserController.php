@@ -7,6 +7,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
 use Src\DBAL\RoleType;
 use Src\Entity\Organization;
+use Src\Entity\Project;
 use Src\Entity\User;
 use Src\Entity\UserGroup;
 use Src\Entity\UserPBXConfig;
@@ -15,6 +16,7 @@ use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\OrganizationRepository;
+use Src\Repository\ProjectRepository;
 use Src\Repository\UserGroupRepository;
 use Src\Repository\UserRepository;
 use Src\Repository\UserRoleRepository;
@@ -431,4 +433,51 @@ class UserController extends AbstractController
         return $this->json($userNormalized);
     }
 
+	/**
+	 * Установить проект пользователю
+	 *
+	 * @Route(
+	 *     path="/{user_id}/projects/{project_id}",
+	 *     requirements={"user_id": "\d+"},
+	 *     requirements={"project_id": "\d+"},
+	 *     methods={"GET", "PATCH"}
+	 * )
+	 * @param int $user_id
+	 * @param int $project_id
+	 * @param Request $request
+	 * @param UserRepository $userRepository
+	 * @param ProjectRepository $projectRepository
+	 * @param EntityManagerInterface $manager
+	 * @param TranslatorInterface $translator
+	 * @return Response
+	 * @throws NotFoundException
+	 */
+	public function setProject(
+		int $user_id,
+		int $project_id,
+		Request $request,
+		UserRepository $userRepository,
+		ProjectRepository $projectRepository,
+		EntityManagerInterface $manager,
+		TranslatorInterface $translator
+	): Response
+	{
+		$project = $projectRepository->find($project_id);
+
+		if (!$project instanceof Project) {
+			throw new NotFoundException($translator->trans("The project was not found.", [], null, $request->getLocale()), "project_not_found");
+		}
+
+		$user = $userRepository->find($user_id);
+
+		if (!$user instanceof User) {
+			throw new NotFoundException($translator->trans("User not found.", [], null, $request->getLocale()), "user_not_found");
+		}
+
+		$user->setProject($project);
+
+		$manager->flush();
+
+		return new Response("", Response::HTTP_NO_CONTENT);
+	}
 }
