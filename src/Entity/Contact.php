@@ -102,7 +102,7 @@ class Contact
 
     /**
      * @var DateTime
-     * @ORM\Column(type="date")
+     * @ORM\Column(type="datetime")
      */
     private DateTime $created_at;
 
