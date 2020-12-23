@@ -70,7 +70,7 @@ class UserController extends AbstractController
         } else if ($currentUserRole->isTeamLeader()) {
 			$users = $userRepository->findUsers(
 				$request->get("q", ""),
-				[],
+				RoleType::strToArray($request->get("roles", "")),
 				$currentUser->getGroup()->getId(),
 				$currentUser->getOrganization()->getId(),
 				$request->get("project_id", 0),
