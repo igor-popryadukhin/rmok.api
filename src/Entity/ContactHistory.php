@@ -20,36 +20,49 @@ class ContactHistory
     private ?int $id;
 
     /**
+	 * Контакт, которому принадлежит запись.
+	 *
      * @var Contact|null
      * @ORM\ManyToOne(targetEntity="Contact", inversedBy="history", cascade={"persist"})
      */
     private ?Contact $contact;
 
 	/**
+	 * Сессия, время начала действия звонка, после того как кнопка позвонить была нажата.
+	 *
 	 * @var DateTime|null
 	 * @ORM\Column(type="datetime", nullable=true)
 	 */
 	private ?DateTime $session_start_time;
 
 	/**
+	 * Сессия, время завершения после того как все вызовы завершены.
+	 *
 	 * @var DateTime|null
 	 * @ORM\Column(type="datetime", nullable=true)
 	 */
 	private ?DateTime $session_end_time;
 
     /**
+	 * Время начала звонка, непосредственно разговор.
+	 *
      * @var DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?DateTime $start_time;
+    private ?DateTime $call_start_time;
 
     /**
+	 * Время завершения звонка, непосредственно разговор.
+	 *
      * @var DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?DateTime $end_time;
+    private ?DateTime $call_end_time;
 
     /**
+	 * Направление звонка
+	 * Подробнее в классе Src\DBAL\ContactCallDirectionType
+	 *
      * @var string|null
      * @ORM\Column(type="contact_call_direction_type", nullable=true)
      */
@@ -57,16 +70,21 @@ class ContactHistory
 
     /**
      * Номер телефона +79250000000
+	 *
      * @ORM\Column(type="string", nullable=true)
      */
     private ?string $target;
 
     /**
+	 * Комментарий
+	 *
      * @ORM\Column(type="text", nullable=true)
      */
     private ?string $comment;
 
     /**
+	 * Владелец истории (пользователь системы)
+	 *
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User", fetch="LAZY")
      */
@@ -74,22 +92,29 @@ class ContactHistory
 
 	/**
 	 * Наименование статуса
+	 *
 	 * @ORM\Column(name="`status`", type="string", length=32, nullable=true)
 	 */
 	private ?string $status;
 
 	/**
 	 * Цвет статуса (Цвет задаётся на этапе создания статусов в проекте)
+	 *
 	 * @ORM\Column(type="string", length=9, nullable=true)
 	 */
 	private ?string $status_color;
 
 	/**
+	 * Тип исторической записи
+	 * Подробнее в классе Src\DBAL\ContactHistoryType
+	 *
 	 * @ORM\Column(name="`type`", type="contact_history_type", nullable=true)
 	 */
 	private ?string $type;
 
 	/**
+	 * Дата и время создания исторической записи
+	 *
 	 * @var DateTime|null
 	 * @ORM\Column(type="datetime", nullable=true)
 	 */
@@ -100,10 +125,9 @@ class ContactHistory
      */
     public function __construct()
     {
-        $this->start_time = new DateTime();
-        $this->end_time = new DateTime();
+        $this->call_start_time = new DateTime();
+        $this->call_end_time = new DateTime();
 		$this->created_at = new DateTime();
-        // $this->id = Uuid::uuid4();
     }
 
     /**
@@ -141,17 +165,17 @@ class ContactHistory
     /**
      * @return DateTime|null
      */
-    public function getStartTime(): ?DateTime
+    public function getCallStartTime(): ?DateTime
     {
-        return $this->start_time;
+        return $this->call_start_time;
     }
 
     /**
-     * @param DateTime|null $start_time
+     * @param DateTime|null $call_start_time
      */
-    public function setStartTime(?DateTime $start_time): void
+    public function setCallStartTime(?DateTime $call_start_time): void
     {
-        $this->start_time = $start_time;
+        $this->call_start_time = $call_start_time;
     }
 
     /**
@@ -173,17 +197,17 @@ class ContactHistory
     /**
      * @return DateTime|null
      */
-    public function getEndTime(): ?DateTime
+    public function getCallEndTime(): ?DateTime
     {
-        return $this->end_time;
+        return $this->call_end_time;
     }
 
     /**
-     * @param DateTime|null $end_time
+     * @param DateTime|null $call_end_time
      */
-    public function setEndTime(?DateTime $end_time): void
+    public function setCallEndTime(?DateTime $call_end_time): void
     {
-        $this->end_time = $end_time;
+        $this->call_end_time = $call_end_time;
     }
 
     /**

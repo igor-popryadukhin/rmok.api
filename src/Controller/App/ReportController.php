@@ -260,10 +260,10 @@ class ReportController extends AbstractController
 		$contactHistoryNormalized = $normalizer->normalize($contactHistoryItems, "json", [
 			AbstractNormalizer::ATTRIBUTES => [
 				"id",
-				"startTime",
+				"callStartTime",
 				"sessionStartTime",
 				"sessionEndTime",
-				"endTime",
+				"callEndTime",
 				"direction",
 				"status",
 				"statusColor",
@@ -301,14 +301,14 @@ class ReportController extends AbstractController
 					return $inner;
 				},
 
-				"startTime" => function ($inner) {
+				"callStartTime" => function ($inner) {
 					if ($inner instanceof DateTime) {
 						return $inner->getTimestamp();
 					}
 					return $inner;
 				},
 
-				"endTime" => function ($inner) {
+				"callEndTime" => function ($inner) {
 					if ($inner instanceof DateTime) {
 						return $inner->getTimestamp();
 					}

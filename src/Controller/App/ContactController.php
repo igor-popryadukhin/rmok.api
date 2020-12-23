@@ -522,10 +522,10 @@ class ContactController extends AbstractController
         $contactHistoryNormalized = $normalizer->normalize($contactHistory, "json", [
             AbstractNormalizer::ATTRIBUTES => [
                 "id",
-                "startTime",
+                "callStartTime",
                 "sessionStartTime",
                 "sessionEndTime",
-                "endTime",
+                "callEndTime",
                 "direction",
                 "status",
                 "statusColor",
@@ -550,14 +550,14 @@ class ContactController extends AbstractController
 					return $inner;
 				},
 
-                "startTime" => function ($inner) {
+                "callStartTime" => function ($inner) {
                     if ($inner instanceof DateTime) {
                         return $inner->getTimestamp();
                     }
                     return $inner;
                 },
 
-                "endTime" => function ($inner) {
+                "callEndTime" => function ($inner) {
                     if ($inner instanceof DateTime) {
                         return $inner->getTimestamp();
                     }
@@ -642,10 +642,10 @@ class ContactController extends AbstractController
 		$contactHistoryNormalized = $normalizer->normalize($contactHistory, "json", [
 			AbstractNormalizer::ATTRIBUTES => [
 				"id",
-				"startTime",
+				"callStartTime",
 				"sessionStartTime",
 				"sessionEndTime",
-				"endTime",
+				"callEndTime",
 				"direction",
 				"status",
 				"comment",
@@ -669,14 +669,14 @@ class ContactController extends AbstractController
 					return $inner;
 				},
 
-				"startTime" => function ($inner) {
+				"callStartTime" => function ($inner) {
 					if ($inner instanceof DateTime) {
 						return $inner->getTimestamp();
 					}
 					return $inner;
 				},
 
-				"endTime" => function ($inner) {
+				"callEndTime" => function ($inner) {
 					if ($inner instanceof DateTime) {
 						return $inner->getTimestamp();
 					}
@@ -751,15 +751,13 @@ class ContactController extends AbstractController
             throw new NotFoundException("Contact not found", "contact_not_found");
         }
 
-        // Date object indicating the time when the session started.
-        // Takes its value at the moment when accepted event was fired.
-        $startTime = new DateTime();
-        $startTime->setTimestamp($request->get("start_timestamp", $startTime->getTimestamp()));
+        // Объект Date, указывающий время начала сеанса звонка.
+        $callStartTime = new DateTime();
+        $callStartTime->setTimestamp($request->get("start_timestamp", $callStartTime->getTimestamp()));
 
-        // Date object indicating the time when the session ended.
-        // Takes its value at the moment when ended event was fired.
-        $endTime = new DateTime();
-        $endTime->setTimestamp($request->get("end_timestamp", $endTime->getTimestamp()));
+        // Объект Date, указывающий время окончания сеанса звонка.
+        $callEndTime = new DateTime();
+        $callEndTime->setTimestamp($request->get("end_timestamp", $callEndTime->getTimestamp()));
 
         $contactHistory = new ContactHistory();
 
@@ -780,8 +778,8 @@ class ContactController extends AbstractController
 
 
         $contactHistory->setContact($contact);
-        $contactHistory->setStartTime($startTime);
-        $contactHistory->setEndTime($endTime);
+        $contactHistory->setCallStartTime($callStartTime);
+        $contactHistory->setCallEndTime($callEndTime);
         $contactHistory->setType($request->get("type"));
         $contactHistory->setDirection($request->get("direction", null));
         $contactHistory->setTarget($request->get("target", null));
