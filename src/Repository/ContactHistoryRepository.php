@@ -60,6 +60,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
             $this->lastQueryCount = 0;
         }
 
+		$qb = $qb->addOrderBy("ch.created_at", "DESC");
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
@@ -88,6 +89,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
             $this->lastQueryCount = 0;
         }
 
+		$qb = $qb->addOrderBy("ch.created_at", "DESC");
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
