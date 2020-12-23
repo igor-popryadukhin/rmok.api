@@ -2,10 +2,14 @@
 
 namespace Src\Repository;
 
+use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
+use Psr\Log\LoggerInterface;
+use Src\Classes\DateRange;
+use Src\DBAL\ContactHistoryType;
 use Src\Entity\ContactHistory;
 
 /**
@@ -17,10 +21,12 @@ use Src\Entity\ContactHistory;
 class ContactHistoryRepository extends ServiceEntityRepository
 {
     private int $lastQueryCount = 0;
+	private LoggerInterface $logger;
 
-    public function __construct(ManagerRegistry $registry)
+	public function __construct(ManagerRegistry $registry, LoggerInterface $logger)
     {
         parent::__construct($registry, ContactHistory::class);
+        $this->logger = $logger;
     }
 
 	/**
@@ -92,17 +98,294 @@ class ContactHistoryRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    /*
-    public function findOneBySomeField($value): ?ContactHistory
-    {
-        return $this->createQueryBuilder('c')
-            ->andWhere('c.exampleField = :val')
-            ->setParameter('val', $value)
-            ->getQuery()
-            ->getOneOrNullResult()
-        ;
-    }
-    */
+	/**
+	 * Поиск последних совершённых звонков в разрезе дат
+	 *
+	 *    Фактически в базу данных выполняется 2 запроса
+	 *  - Для получения количества
+	 *  - Для получения значений
+	 *
+	 * @param DateRange $dateRange
+	 * @param int $owner_id
+	 * @param array $orderBy
+	 * @param DateTime|null $contactCreated
+	 * @param int $offset
+	 * @param int $count
+	 * @return array Результат массив из двух ключей count - количество записей для выборки подмножества, items - результат выборки
+	 */
+	public function findLastCallByDateRange(DateRange $dateRange, $owner_id = 0, array $orderBy = [], ?DateTime $contactCreated = null, int $offset = 0, int $count = 100): array
+	{
+		$qbMain = $this->createQueryBuilder("ch");
+		$qbMain = $qbMain->leftJoin("ch.contact", "contact");
+
+		// Под запрос для выборки последних записей истории
+		// Группируется по контакту
+		// Условие выборки в рамках диапазона дат
+		$qbSubSelect = $this->createQueryBuilder("ch2");
+		$qbSubSelect = $qbSubSelect->select("MAX(ch2.id)");
+		$qbSubSelect = $qbSubSelect->addGroupBy("ch2.contact");
+		$qbSubSelect = $qbSubSelect->andWhere("ch2.type = :type");
+		$qbSubSelect = $qbSubSelect->andWhere($qbSubSelect->expr()->between("ch2.created_at", ":start_created_at", ":end_created_at"));
+
+		if ((int)$owner_id > 0) {
+			$qbSubSelect = $qbSubSelect->andWhere("ch2.owner = :owner_id");
+		}
+
+		if ($contactCreated instanceof DateTime) {
+			$qbSubSelect = $qbSubSelect->leftJoin("ch2.contact", "contact2");
+			$qbSubSelect = $qbSubSelect
+				->andWhere($qbSubSelect
+					->expr()
+					->between("contact2.created_at", ":contact_start_created_at", ":contact_end_created_at")
+				);
+		}
+
+		// Основной запроса
+		$qbMain = $qbMain->andWhere($qbMain->expr()->in("ch.id", $qbSubSelect->getDQL()));
+
+		$qbMain = $qbMain->setParameters([
+			"type" => ContactHistoryType::convert(ContactHistoryType::CALL),
+			"start_created_at" => $dateRange->getStart(),
+			"end_created_at" => $dateRange->getEnd()
+		]);
+
+		if ($contactCreated instanceof DateTime) {
+
+			$contactCreatedStart = new DateTime();
+			$contactCreatedStart->setTimestamp($contactCreated->getTimestamp());
+			$contactCreatedStart->setTime(0,0,0);
+
+			$contactCreatedEnd = new DateTime();
+			$contactCreatedEnd->setTimestamp($contactCreated->getTimestamp());
+			$contactCreatedEnd->setTime(23,59,59);
+			$qbMain = $qbMain->setParameter("contact_start_created_at", $contactCreatedStart);
+			$qbMain = $qbMain->setParameter("contact_end_created_at", $contactCreatedEnd);
+		}
+
+		if ((int)$owner_id > 0) {
+			$qbMain = $qbMain->setParameter("owner_id", $owner_id);
+		}
+
+		try {
+			$lastQueryCount = (int)$qbMain
+				->select("count(ch)")
+				->getQuery()
+				->enableResultCache(3600)
+				->getSingleScalarResult();
+		} catch (NoResultException | NonUniqueResultException $e) {
+			$lastQueryCount = 0;
+		}
+
+		foreach ($orderBy as $key => $order) {
+			$qbMain = $qbMain->addOrderBy("ch.$key", strtoupper($order));
+		}
+
+		$qbMain = $qbMain->setFirstResult($offset);
+		$qbMain = $qbMain->setMaxResults($count);
+
+		return [
+			"count" => $lastQueryCount,
+			"items" => $qbMain->select("ch")
+				->getQuery()
+				->getResult()
+		];
+	}
+
+	/**
+	 * Количество вызовов в разрезе дат
+	 *
+	 * @param DateRange|null $dateRange
+	 * @param int $owner_id
+	 * @param DateTime|null $contactCreatedAt
+	 * @return int
+	 */
+	public function totalCalls(DateRange $dateRange, $owner_id = 0, ?DateTime $contactCreatedAt = null): int
+	{
+		$qb = $this->createQueryBuilder("ch")
+			->select("count(ch)");
+
+		if ($contactCreatedAt instanceof DateTime) {
+
+			if ($contactCreatedAt instanceof DateTime) {
+
+				$qb = $qb->leftJoin("ch.contact", "contact");
+				$qb = $qb
+					->andWhere($qb
+						->expr()
+						->between("contact.created_at", ":contact_start_created_at", ":contact_end_created_at")
+					);
+			}
+
+
+			$contactCreatedStart = new DateTime();
+			$contactCreatedStart->setTimestamp($contactCreatedAt->getTimestamp());
+			$contactCreatedStart->setTime(0,0,0);
+
+			$contactCreatedEnd = new DateTime();
+			$contactCreatedEnd->setTimestamp($contactCreatedAt->getTimestamp());
+			$contactCreatedEnd->setTime(23,59,59);
+
+			$qb = $qb->setParameter("contact_start_created_at", $contactCreatedStart);
+			$qb = $qb->setParameter("contact_end_created_at", $contactCreatedEnd);
+		}
+
+		// В рамках временного интервала
+		$qb = $qb->andWhere("ch.created_at >= :start_created_at and ch.created_at <= :end_created_at");
+		$qb = $qb->setParameter("start_created_at", $dateRange->getStart());
+		$qb = $qb->setParameter("end_created_at", $dateRange->getEnd());
+		$qb = $qb->andWhere("ch.type = :type")->setParameter("type", ContactHistoryType::convert(ContactHistoryType::CALL));
+
+		if ($owner_id > 0) {
+			$qb = $qb->andWhere("ch.owner = :owner_id");
+			$qb = $qb->setParameter("owner_id", $owner_id);
+		}
+
+		try {
+			return (int)$qb
+				->select("count(ch)")
+				->getQuery()
+				->enableResultCache(60)
+				->getSingleScalarResult();
+		} catch (NoResultException | NonUniqueResultException $e) {
+			$this->logger->critical("При запросе количества звонков возникло исключение!", [
+				"code" => $e->getCode(),
+				"message" => $e->getMessage(),
+				"line" => $e->getLine(),
+				"file" => $e->getFile(),
+			]);
+			return 0;
+		}
+	}
+
+	/**
+	 * @param DateRange|null $dateRange
+	 * @param int $owner_id
+	 * @param DateTime|null $contactCreatedAt
+	 * @return int
+	 */
+	public function totalClients(DateRange $dateRange, $owner_id = 0, ?DateTime $contactCreatedAt = null): int
+	{
+		$qbMain = $this->createQueryBuilder("ch")
+			->select("COUNT(DISTINCT ch.contact)");
+
+		// Под запрос для выборки последних записей истории
+		// Группируется по контакту
+		// Условие выборки в рамках диапазона дат
+		$qbSubSelect = $this->createQueryBuilder("ch2");
+		$qbSubSelect = $qbSubSelect->select("MAX(ch2.id)");
+		$qbSubSelect = $qbSubSelect->addGroupBy("ch2.contact");
+		$qbSubSelect = $qbSubSelect->andWhere("ch2.type = :type");
+		$qbSubSelect = $qbSubSelect->andWhere($qbSubSelect->expr()->between("ch2.created_at", ":start_created_at", ":end_created_at"));
+
+		if ($owner_id > 0) {
+			$qbSubSelect = $qbSubSelect->andWhere("ch2.owner = :owner_id");
+		}
+
+		if ($contactCreatedAt instanceof DateTime) {
+			$qbSubSelect = $qbSubSelect->leftJoin("ch2.contact", "contact2");
+			$qbSubSelect = $qbSubSelect
+				->andWhere($qbSubSelect
+					->expr()
+					->between("contact2.created_at", ":contact_start_created_at", ":contact_end_created_at")
+				);
+		}
+
+		// В рамках временного интервала
+		$qbMain = $qbMain
+			->where($qbMain->expr()->in("ch.id", $qbSubSelect->getDQL()))
+			->setParameters([
+				"type" => ContactHistoryType::convert(ContactHistoryType::CALL),
+				"start_created_at" => $dateRange->getStart(),
+				"end_created_at" => $dateRange->getEnd()
+			]);
+
+		if ($contactCreatedAt instanceof DateTime) {
+
+			$contactCreatedStart = new DateTime();
+			$contactCreatedStart->setTimestamp($contactCreatedAt->getTimestamp());
+			$contactCreatedStart->setTime(0,0,0);
+
+			$contactCreatedEnd = new DateTime();
+			$contactCreatedEnd->setTimestamp($contactCreatedAt->getTimestamp());
+			$contactCreatedEnd->setTime(23,59,59);
+			$qbMain = $qbMain->setParameter("contact_start_created_at", $contactCreatedStart);
+			$qbMain = $qbMain->setParameter("contact_end_created_at", $contactCreatedEnd);
+		}
+
+		if ($owner_id > 0) {
+			$qbMain = $qbMain->setParameter("owner_id", $owner_id);
+		}
+
+		try {
+			return (int)$qbMain
+				->select("count(ch)")
+				->getQuery()
+				->enableResultCache(60)
+				->getSingleScalarResult();
+		} catch (NoResultException | NonUniqueResultException $e) {
+			$this->logger->critical("При запросе количества клиентов возникло исключение!", [
+				"code" => $e->getCode(),
+				"message" => $e->getMessage(),
+				"line" => $e->getLine(),
+				"file" => $e->getFile(),
+			]);
+			return 0;
+		}
+	}
+
+	/**
+	 * @param DateRange|null $dateRange
+	 * @param int $owner_id
+	 * @param DateTime|null $contactCreatedAt
+	 * @return array|int|string
+	 */
+	public function pieCalls (?DateRange $dateRange = null, int $owner_id = 0, ?DateTime $contactCreatedAt = null)
+	{
+		$qb = $this->createQueryBuilder("ch");
+		$qb = $qb->select("ch.status, ch.status_color, COUNT(ch.status) as count");
+
+		if ($contactCreatedAt instanceof DateTime) {
+			$qb = $qb->leftJoin("ch.contact", "contact");
+			$qb = $qb
+				->andWhere($qb
+					->expr()
+					->between("contact.created_at", ":contact_start_created_at", ":contact_end_created_at")
+				);
+
+			$contactCreatedStart = new DateTime();
+			$contactCreatedStart->setTimestamp($contactCreatedAt->getTimestamp());
+			$contactCreatedStart->setTime(0,0,0);
+
+			$contactCreatedEnd = new DateTime();
+			$contactCreatedEnd->setTimestamp($contactCreatedAt->getTimestamp());
+			$contactCreatedEnd->setTime(23,59,59);
+
+			$qb = $qb->setParameter("contact_start_created_at", $contactCreatedStart);
+			$qb = $qb->setParameter("contact_end_created_at", $contactCreatedEnd);
+		}
+
+		// Выборка в интервале
+		if ($dateRange) {
+			$qb = $qb->andWhere($qb->expr()->between("ch.created_at", ":start_created_at", ":end_created_at"));
+			$qb = $qb->setParameter("start_created_at", $dateRange->getStart());
+			$qb = $qb->setParameter("end_created_at", $dateRange->getEnd());
+		}
+
+		if ($owner_id > 0) {
+			$qb = $qb->andWhere("ch.owner = :owner_id");
+			$qb = $qb->setParameter("owner_id", $owner_id);
+		}
+
+		$qb = $qb->addOrderBy("ch.status_color", "ASC");
+
+		$qb = $qb->addGroupBy("ch.status");
+		$qb = $qb->addGroupBy("ch.status_color");
+
+		$query = $qb->getQuery();
+
+		return $query->getArrayResult();
+	}
+
     /**
      * @return int
      */

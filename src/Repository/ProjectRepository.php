@@ -70,6 +70,8 @@ class ProjectRepository extends ServiceEntityRepository
     }
 
     /**
+	 * Поиск проектов по идентификатору пользователя
+	 *
      * @param int $user_id
      * @param int $offset
      * @param int $count
@@ -78,8 +80,8 @@ class ProjectRepository extends ServiceEntityRepository
     public function findByUserId(int $user_id, $offset = 0, int $count = 100)
     {
         $qb = $this->createQueryBuilder('p');
-        $qb = $qb->leftJoin("p.users", "users");
-        $qb = $qb->andWhere("users.id = :user_id")->setParameter("user_id", $user_id);
+        $qb = $qb->leftJoin("p.members", "members");
+        $qb = $qb->andWhere("members.id = :member_id")->setParameter("member_id", $user_id);
 
         try {
             $this->lastQueryCount = $qb
@@ -87,13 +89,11 @@ class ProjectRepository extends ServiceEntityRepository
                 ->getQuery()
                 ->enableResultCache(3600)
                 ->getSingleScalarResult();
-        } catch (NoResultException $e) {
-            $this->lastQueryCount = 0;
-        } catch (NonUniqueResultException $e) {
+        } catch (NoResultException | NonUniqueResultException $e) {
             $this->lastQueryCount = 0;
         }
 
-        $qb = $qb->setFirstResult($offset);
+		$qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
         return $qb->select("p")

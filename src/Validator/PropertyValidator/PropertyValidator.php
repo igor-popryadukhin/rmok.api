@@ -36,7 +36,7 @@ class PropertyValidator
 	 * @param string|array $constraints Имя класса реализующего ConstraintInterface или массив constraints
 	 * @param array|null $groups
 	 * @param bool $raiseException
-	 * @param array $exclude
+	 * @param null $variant
 	 * @return ConstraintViolationListInterface
 	 * @throws BadRequestException
 	 */
