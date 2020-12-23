@@ -324,6 +324,25 @@ class ReportController extends AbstractController
 			]
 		]);
 
+		// Простые математические операции
+		// Из большего вычитаем меньшее, получаем разницу.
+		// Это и есть время звонка/сессии в секундах
+		foreach ($contactHistoryNormalized as $key => $item) {
+			$contactHistoryNormalized[$key]["call_duration"] = $item["call_end_time"] - $item["call_start_time"];
+			// Удаляю ненужные данные из массива
+			unset(
+				$contactHistoryNormalized[$key]["call_end_time"],
+				$contactHistoryNormalized[$key]["call_start_time"]
+			);
+
+			$contactHistoryNormalized[$key]["session_duration"] = $item["session_end_time"] - $item["session_start_time"];
+			// Удаляю ненужные данные из массива
+			unset(
+				$contactHistoryNormalized[$key]["session_end_time"],
+				$contactHistoryNormalized[$key]["session_start_time"]
+			);
+		}
+
 		return $this->json([
 			"count" => $contactHistoryCount,		// Всего элементов в истории
 			"items" => $contactHistoryNormalized,	// Элементы истории
