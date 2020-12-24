@@ -166,6 +166,8 @@ class ContactHistoryRepository extends ServiceEntityRepository
 			$qbMain = $qbMain->setParameter("owner_id", $owner_id);
 		}
 
+		$qbMain = $qbMain->andWhere($qbMain->expr()->isNotNull("ch.status"));
+
 		try {
 			$lastQueryCount = (int)$qbMain
 				->select("count(ch)")
@@ -239,6 +241,8 @@ class ContactHistoryRepository extends ServiceEntityRepository
 			$qb = $qb->andWhere("ch.owner = :owner_id");
 			$qb = $qb->setParameter("owner_id", $owner_id);
 		}
+
+		$qb = $qb->andWhere($qb->expr()->isNotNull("ch.status"));
 
 		try {
 			return (int)$qb
@@ -316,6 +320,8 @@ class ContactHistoryRepository extends ServiceEntityRepository
 			$qbMain = $qbMain->setParameter("owner_id", $owner_id);
 		}
 
+		$qbMain = $qbMain->andWhere($qbMain->expr()->isNotNull("ch.status"));
+
 		try {
 			return (int)$qbMain
 				->select("count(ch)")
@@ -375,6 +381,8 @@ class ContactHistoryRepository extends ServiceEntityRepository
 			$qb = $qb->andWhere("ch.owner = :owner_id");
 			$qb = $qb->setParameter("owner_id", $owner_id);
 		}
+
+		$qb = $qb->andWhere($qb->expr()->isNotNull("ch.status"));
 
 		$qb = $qb->addOrderBy("ch.status_color", "ASC");
 
