@@ -577,29 +577,14 @@ class ContactController extends AbstractController
         $contactHistoryNormalized = array_map(function ($inner) {
 
         	// Call time
-			try {
-				$start = new DateTime();
-				$end = new DateTime();
-
-				$start->setTimestamp($inner['start_time']);
-				$end->setTimestamp($inner['end_time']);
-
-				$inner['duration'] = $end->diff($start, true)->s;
-			} catch (Exception $exception) {
-				$inner['duration'] = 0;
-			}
+			$inner['call_duration'] = (int)$inner['call_end_time'] - (int)$inner['call_start_time'];
+			unset($inner['call_start_time']);
+			unset($inner['call_end_time']);
 
 			// Session time
-			try {
-				$sessionStart = new DateTime();
-				$sessionEnd = new DateTime();
-				$sessionStart->setTimestamp($inner['session_start_time']);
-				$sessionEnd->setTimestamp($inner['session_end_time']);
-				$inner['session_duration'] = $sessionEnd->diff($sessionStart, true)->s;
-			} catch (Exception $exception) {
-				$inner['session_duration'] = 0;
-			}
-
+			$inner['session_duration'] = (int)$inner['session_end_time'] - (int)$inner['session_start_time'];
+			unset($inner['session_start_time']);
+			unset($inner['session_end_time']);
 
 			return $inner;
         }, $contactHistoryNormalized);
