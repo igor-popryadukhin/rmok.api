@@ -120,6 +120,14 @@ class ContactHistory
 	 */
 	private ?DateTime $created_at;
 
+	/**
+	 * ID записи аудио файла
+	 *
+	 * @var string|null
+	 * @ORM\Column(type="string", length=36, nullable=true)
+	 */
+	private ?string $audio_recording_id;
+
     /**
      * ContactHistory constructor.
      */
@@ -344,5 +352,21 @@ class ContactHistory
 	public function setStatusColor(?string $status_color): void
 	{
 		$this->status_color = $status_color;
+	}
+
+	/**
+	 * @return string|null
+	 */
+	public function getAudioRecordingId(): ?string
+	{
+		return $this->audio_recording_id;
+	}
+
+	/**
+	 * @param string|null $audio_recording_id
+	 */
+	public function setAudioRecordingId(?string $audio_recording_id): void
+	{
+		$this->audio_recording_id = $audio_recording_id;
 	}
 }

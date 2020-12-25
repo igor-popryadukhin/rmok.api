@@ -766,10 +766,11 @@ class ContactController extends AbstractController
         $contactHistory->setCallStartTime($callStartTime);
         $contactHistory->setCallEndTime($callEndTime);
         $contactHistory->setType($request->get("type"));
-        $contactHistory->setDirection($request->get("direction", null));
-        $contactHistory->setTarget($request->get("target", null));
-        $contactHistory->setComment($request->get("comment", null));
+        $contactHistory->setDirection($request->get("direction"));
+        $contactHistory->setTarget($request->get("target"));
+        $contactHistory->setComment($request->get("comment"));
         $contactHistory->setOwner($user);
+        $contactHistory->setAudioRecordingId($request->get("audio_record_id"));
 
         $manager->persist($contactHistory);
         $manager->flush();
