@@ -347,7 +347,7 @@ class ContactHistoryController extends AbstractController
 		TranslatorInterface $translator,
 		User $currentUser,
 		UserRole $userRole
-	)
+	): Response
 	{
 		$contactHistory = $contactHistoryRepository->find($history_id);
 
@@ -432,15 +432,18 @@ class ContactHistoryController extends AbstractController
 				]);
 
 			} catch (Exception | AwsException $exception) {
-				$message = "Audio file not found in cloud, cause: ";
 
 				if ($exception instanceof AwsException) {
-					$message = $message . $exception->getAwsErrorMessage();
+					$message = $translator->trans("Audio file not found in cloud, cause: cause_param", [
+						"cause_param" => $exception->getAwsErrorMessage()
+					], null, $request->getLocale());
 				} else {
-					$message = $message . $exception->getMessage();
+					$message = $translator->trans("Audio file not found in cloud, cause: cause_param", [
+						"cause_param" => $exception->getMessage()
+					], null, $request->getLocale());
 				}
 
-				throw new NotFoundException("Audio file not found in cloud, cause: " . $message, "audio_not_found");
+				throw new NotFoundException($message, "audio_not_found");
 			}
 
 			/** @var Stream $stream */
