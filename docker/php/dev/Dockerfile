@@ -37,9 +37,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
 #      mbstring \
 
 # Install Composer.
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
-    && ln -s $(composer config --global home) /root/composer
-ENV PATH=$PATH:/root/composer/vendor/bin COMPOSER_ALLOW_SUPERUSER=1
+RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
 RUN chmod -R 777 /www/var/log \
     && chmod -R 777 /www/var

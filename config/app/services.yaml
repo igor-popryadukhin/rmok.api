@@ -5,6 +5,7 @@
 # https://symfony.com/doc/current/best_practices/configuration.html#application-related-configuration
 parameters:
   app.project_dir: '%kernel.project_dir%'
+  app.cache_dir: '%kernel.cache_dir%'
 
 services:
   # default configuration for services in *this* file
@@ -52,3 +53,12 @@ services:
 
   src.service.request_validator:
     class: Src\Service\RequestValidator
+
+  # Сервис для временного хранения файлов записи
+  Src\Service\FileCache:
+    arguments:
+      $options:
+        root: '%kernel.cache_dir%/audio'
+        domain: 'http://127.0.0.1:8901'
+        prefix: 'contacts/history/audio'
+        time_life: 86400

@@ -271,6 +271,7 @@ class ReportController extends AbstractController
 				"type",
 				"target",
 				"createdAt",
+				"audioRecordingId",
 				"owner" => [
 					"id",
 					"firstName",

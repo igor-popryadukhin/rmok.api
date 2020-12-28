@@ -13,6 +13,11 @@ security:
       pattern: ^/account/authorization
       security: false
 
+    # Отдаём файлы без авторизации
+    contacts_history_audio_file:
+      pattern: ^/contacts/history/audio
+      security: false
+
     main:
       anonymous: ~
       stateless: true

@@ -6,6 +6,7 @@
         "ext-ctype": "*",
         "ext-iconv": "*",
         "ext-json": "*",
+        "aws/aws-sdk-php-resources": "^0.3.0",
         "composer/package-versions-deprecated": "^1.11",
         "doctrine/annotations": "^1.10",
         "doctrine/doctrine-bundle": "^2.1",
@@ -21,13 +22,14 @@
         "symfony/dotenv": "5.1.*",
         "symfony/flex": "^v1.10.0",
         "symfony/framework-bundle": "5.1.*",
+        "symfony/http-client": "v5.1.9",
+        "symfony/mime": "5.1.*",
         "symfony/monolog-bundle": "^3.5",
         "symfony/security-bundle": "5.1.*",
         "symfony/serializer": "5.1.*",
         "symfony/translation": "5.1.*",
         "symfony/validator": "5.1.*",
         "symfony/yaml": "5.1.*",
-        "symfony/http-client": "v5.1.9",
         "web-token/jwt-framework": "^2.2"
     },
     "require-dev": {
@@ -70,10 +72,8 @@
             "assets:install %PUBLIC_DIR%": "symfony-cmd"
         },
         "post-install-cmd": [
-            "@auto-scripts"
         ],
         "post-update-cmd": [
-            "@auto-scripts"
         ]
     },
     "conflict": {
