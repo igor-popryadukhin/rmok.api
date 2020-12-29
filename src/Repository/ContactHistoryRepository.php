@@ -106,12 +106,13 @@ class ContactHistoryRepository extends ServiceEntityRepository
 	 *  - Для получения значений
 	 *
 	 * @param DateRange $dateRange
-	 * @param int $owner_id
-	 * @param array $orderBy
-	 * @param DateTime|null $contactCreated
-	 * @param int $offset
-	 * @param int $count
-	 * @return array Результат массив из двух ключей count - количество записей для выборки подмножества, items - результат выборки
+	 * @param int $owner_id						Владелец истории, фактически это внутренний идентификатор пользователя системы.
+	 * @param array $orderBy					Сортировка результатов.
+	 * 											Ключ это название поля по которому сортируем, значение, тип сортировки.
+	 * @param DateTime|null $contactCreated		Дата создания контакта.
+	 * @param int $offset						Смещение относительно первого найденного элемента для выборки определенного подмножества.
+	 * @param int $count						Количество возвращаемых элементов.
+	 * @return array 							Результат массив из двух ключей count - количество записей, items - результат выборки.
 	 */
 	public function findLastCallByDateRange(DateRange $dateRange, $owner_id = 0, array $orderBy = [], ?DateTime $contactCreated = null, int $offset = 0, int $count = 100): array
 	{
@@ -166,6 +167,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 			$qbMain = $qbMain->setParameter("owner_id", $owner_id);
 		}
 
+		// Не берём во внимание записи с неопределённым статусом.
 		$qbMain = $qbMain->andWhere($qbMain->expr()->isNotNull("ch.status"));
 
 		try {
@@ -192,6 +194,86 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				->getResult()
 		];
 	}
+
+	/**
+	 * Поиск всех совершённых звонков в разрезе дат
+	 *
+	 *    Фактически в базу данных выполняется 2 запроса
+	 *  - Для получения количества
+	 *  - Для получения значений
+	 *
+	 * @param DateRange $dateRange
+	 * @param int $owner_id						Владелец истории, фактически это внутренний идентификатор пользователя системы.
+	 * @param array $orderBy					Сортировка результатов.
+	 * 											Ключ это название поля по которому сортируем, значение, тип сортировки.
+	 * @param DateTime|null $contactCreated		Дата создания контакта.
+	 * @param int $offset						Смещение относительно первого найденного элемента для выборки определенного подмножества.
+	 * @param int $count						Количество возвращаемых элементов.
+	 * @return array 							Результат массив из двух ключей count - количество записей, items - результат выборки.
+	 */
+	public function findAllCallByDateRange(DateRange $dateRange, $owner_id = 0, array $orderBy = [], ?DateTime $contactCreated = null, int $offset = 0, int $count = 100): array
+	{
+		$qbMain = $this->createQueryBuilder("ch");
+		$qbMain = $qbMain->leftJoin("ch.contact", "contact");
+
+		// Основной запроса
+		$qbMain = $qbMain
+			->andWhere("ch.type = :type")
+			->setParameter("type", ContactHistoryType::convert(ContactHistoryType::CALL));
+
+		$qbMain = $qbMain->andWhere($qbMain
+			->expr()
+			->between("ch.created_at", ":start_created_at", ":end_created_at"))
+			->setParameter("start_created_at", $dateRange->getStart())
+			->setParameter("end_created_at", $dateRange->getEnd());
+
+
+		// Когда контакт был создан
+		if ($contactCreated instanceof DateTime) {
+
+			$contactCreatedStart = new DateTime();
+			$contactCreatedStart->setTimestamp($contactCreated->getTimestamp());
+			$contactCreatedStart->setTime(0,0,0);
+
+			$contactCreatedEnd = new DateTime();
+			$contactCreatedEnd->setTimestamp($contactCreated->getTimestamp());
+			$contactCreatedEnd->setTime(23,59,59);
+			$qbMain = $qbMain->setParameter("contact_start_created_at", $contactCreatedStart);
+			$qbMain = $qbMain->setParameter("contact_end_created_at", $contactCreatedEnd);
+		}
+
+		if ((int)$owner_id > 0) {
+			$qbMain = $qbMain->setParameter("owner_id", $owner_id);
+		}
+
+		// Не берём во внимание записи с неопределённым статусом.
+		$qbMain = $qbMain->andWhere($qbMain->expr()->isNotNull("ch.status"));
+
+		try {
+			$lastQueryCount = (int)$qbMain
+				->select("count(ch)")
+				->getQuery()
+				->enableResultCache(3600)
+				->getSingleScalarResult();
+		} catch (NoResultException | NonUniqueResultException $e) {
+			$lastQueryCount = 0;
+		}
+
+		foreach ($orderBy as $key => $order) {
+			$qbMain = $qbMain->addOrderBy("ch.$key", strtoupper($order));
+		}
+
+		$qbMain = $qbMain->setFirstResult($offset);
+		$qbMain = $qbMain->setMaxResults($count);
+
+		return [
+			"count" => $lastQueryCount,
+			"items" => $qbMain->select("ch")
+				->getQuery()
+				->getResult()
+		];
+	}
+
 
 	/**
 	 * Количество вызовов в разрезе дат
@@ -320,6 +402,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 			$qbMain = $qbMain->setParameter("owner_id", $owner_id);
 		}
 
+		// Не берём во внимание записи с неопределённым статусом.
 		$qbMain = $qbMain->andWhere($qbMain->expr()->isNotNull("ch.status"));
 
 		try {

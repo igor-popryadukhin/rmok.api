@@ -165,7 +165,7 @@ class ReportController extends AbstractController
 	 * @throws ExceptionInterface
 	 * @throws BadRequestException
 	 */
-	public function getLastHistory(
+	public function getHistory(
 		Request $request,
 		ContactHistoryRepository $contactHistoryRepository,
 		NormalizerInterface $normalizer,
@@ -241,17 +241,36 @@ class ReportController extends AbstractController
 			$contactCreatedAt->setTimestamp($request->get("contact_created_at"));
 		}
 
-		// Поиск исторических данных о звонках в разрезе дат
-		// $dateRange обязательный параметр
-		// В результате получим массив с двумя ключами count и items
-		$contactHistoryResult = $contactHistoryRepository->findLastCallByDateRange(
-			$dateRange,
-			$request->get("owner_id", 0),
-			$orderBy,
-			$contactCreatedAt,
-			$request->get("offset", 0),
-			$request->get("count", 10)
-		);
+		// В зависимости от передаваемого параметра type меняется результат ответа
+		// type = 'last' - Результат по последним вызовам
+		// type = 'all'	 - Результат по всем вызовам
+		if ($request->get("type", "last") === "last") {
+			// Поиск исторических данных о звонках в разрезе дат
+			// $dateRange обязательный параметр
+			// В результате получим массив с двумя ключами count и items
+			$contactHistoryResult = $contactHistoryRepository->findLastCallByDateRange(
+				$dateRange,
+				$request->get("owner_id", 0),
+				$orderBy,
+				$contactCreatedAt,
+				$request->get("offset", 0),
+				$request->get("count", 10)
+			);
+		} elseif ($request->get("type", "all") === "all") {
+
+			// Поиск исторических данных о звонках в разрезе дат
+			// $dateRange обязательный параметр
+			// В результате получим массив с двумя ключами count и items
+			$contactHistoryResult = $contactHistoryRepository->findAllCallByDateRange(
+				$dateRange,
+				$request->get("owner_id", 0),
+				$orderBy,
+				$contactCreatedAt,
+				$request->get("offset", 0),
+				$request->get("count", 10)
+			);
+		}
+
 
 		$contactHistoryCount = $contactHistoryResult["count"];
 		$contactHistoryItems = $contactHistoryResult["items"];
