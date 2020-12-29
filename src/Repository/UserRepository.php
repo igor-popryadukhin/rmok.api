@@ -107,4 +107,46 @@ class UserRepository extends ServiceEntityRepository
     {
         return $this->lastQueryCount;
     }
+
+
+    /**
+     * Возвращает список Пользователей, состоящих в проекте.
+     * так же можно указать доп параметры фильрации по таблице пользователей
+     * @param int $projectId
+     * @param array $params
+
+     * @return int|mixed|string
+     */
+    public function findUsersByProject($projectId,$params)
+    {
+
+        $qb = $this->createQueryBuilder('u');
+
+        $qb->leftJoin("u.projects", "projects");
+        $qb->andWhere("projects.id = :project_id")->setParameter("project_id", $projectId);
+
+
+        if($params){
+            foreach ($params as $key=>$value){
+                $qb->andWhere("u.".$key." = :".$key)->setParameter($key, $value);
+            }
+        }
+        try {
+            $this->lastQueryCount = $qb
+                ->select("count(u)")
+                ->getQuery()
+                ->enableResultCache(3600)
+                ->getSingleScalarResult();
+        } catch (NoResultException $e) {
+            $this->lastQueryCount = 0;
+        } catch (NonUniqueResultException $e) {
+            $this->lastQueryCount = 0;
+        }
+
+
+
+        return $qb->select("u")
+            ->getQuery()
+            ->getResult();
+    }
 }
