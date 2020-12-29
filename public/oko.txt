@@ -1,0 +1,49 @@
+array (
+  'type' => 'call',
+  'lead' => 
+  array (
+    'external_id' => NULL,
+  ),
+  'call' => 
+  array (
+    'direction' => 'outgoing_canceled',
+    'status' => NULL,
+    'type' => 'call',
+  ),
+)array (
+  'type' => 'call',
+  'lead' => 
+  array (
+    'external_id' => NULL,
+  ),
+  'call' => 
+  array (
+    'direction' => 'outgoing_canceled',
+    'status' => 'Глупый клиент, я сам бросил трубку',
+    'type' => 'call',
+  ),
+)array (
+  'type' => 'call',
+  'lead' => 
+  array (
+    'external_id' => NULL,
+  ),
+  'call' => 
+  array (
+    'direction' => 'outgoing_canceled',
+    'status' => NULL,
+    'type' => 'call',
+  ),
+)array (
+  'type' => 'call',
+  'lead' => 
+  array (
+    'external_id' => NULL,
+  ),
+  'call' => 
+  array (
+    'direction' => 'outgoing_canceled',
+    'status' => 'Не дозвонился',
+    'type' => 'call',
+  ),
+)

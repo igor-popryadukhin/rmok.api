@@ -8,6 +8,7 @@ use Src\Entity\Organization;
 use Src\Service\WebHookService;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use DateTime;
 /**
  * Class ContactHistoryListener
  * @package Src\Listeners
@@ -45,6 +46,33 @@ class ContactHistoryListener
                     'direction',
                     'type',
                     'status'
+                ],
+                AbstractNormalizer::CALLBACKS => [
+                    "session_start_time" => function ($inner) {
+                        if ($inner instanceof DateTime) {
+                            return $inner->getTimestamp();
+                        }
+                        return $inner;
+                    },
+
+                    "session_end_time" => function ($inner) {
+                        if ($inner instanceof DateTime) {
+                            return $inner->getTimestamp();
+                        }
+                        return $inner;
+                    },
+                    "start_time" => function ($inner) {
+                        if ($inner instanceof DateTime) {
+                            return $inner->getTimestamp();
+                        }
+                        return $inner;
+                    },
+                    "end_time" => function ($inner) {
+                        if ($inner instanceof DateTime) {
+                            return $inner->getTimestamp();
+                        }
+                        return $inner;
+                    },
                 ]
             ]);
 
@@ -68,6 +96,8 @@ class ContactHistoryListener
 
                     ]*/
                 ];
+            $whService = new WebHookService();
+            $whService ->sendContactHistory($url,$data);
             file_put_contents('oko.txt',var_export($data,true),FILE_APPEND);
         }
     }
