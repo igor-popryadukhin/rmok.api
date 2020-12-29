@@ -76,6 +76,11 @@ class Organization
      */
     private ?User $responsible;
 
+    /**
+     * @ORM\Column(type="string", length=255)
+     */
+    private ?string $webHookFirst;
+
 
     /**
      * Organization constructor.
@@ -106,6 +111,22 @@ class Organization
     public function setName(?string $name): void
     {
         $this->name = $name;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getWebHookFirst(): ?string
+    {
+        return $this->webHookFirst;
+    }
+
+    /**
+     * @param string|null $name
+     */
+    public function setWebHookFirst(?string $webHookFirst): void
+    {
+        $this->webHookFirst = $webHookFirst;
     }
 
     /**
