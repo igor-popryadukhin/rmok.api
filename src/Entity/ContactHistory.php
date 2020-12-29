@@ -95,7 +95,7 @@ class ContactHistory
 	 *
 	 * @ORM\Column(name="`status`", type="string", length=32, nullable=true)
 	 */
-	private ?string $status;
+	private ?string $status = null ;
 
 	/**
 	 * Цвет статуса (Цвет задаётся на этапе создания статусов в проекте)
