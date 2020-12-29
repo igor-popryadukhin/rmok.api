@@ -22,6 +22,8 @@ use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\StatusRepository;
 use Src\Service\FileCache;
+use Src\Validator\PropertyValidator\Constraints\HistoryScheme;
+use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -256,23 +258,39 @@ class ContactHistoryController extends AbstractController
 	 * @param ContactRepository $contactRepository
 	 * @param EntityManagerInterface $manager
 	 * @param TranslatorInterface $translator
+	 * @param PropertyValidator $propertyValidator
 	 * @return Response
 	 * @throws BadRequestException
 	 * @throws NotFoundException
+	 * @throws ForbiddenException
 	 */
 	public function postHistory(
 		int $contact_id,
 		Request $request,
 		ContactRepository $contactRepository,
 		EntityManagerInterface $manager,
-		TranslatorInterface $translator
-	)
+		TranslatorInterface $translator,
+		PropertyValidator $propertyValidator
+	): Response
 	{
+		// Проверяю входящие данные
+		$propertyValidator->validate($request->request->all(), HistoryScheme::class, null, true);
+
 		$user = $this->getUser();
 		$contact = $contactRepository->find($contact_id);
 
 		if (!$contact instanceof Contact) {
 			throw new NotFoundException("Contact not found", "contact_not_found");
+		}
+
+		// Если оператор, проверяем, принадлежность
+		if ($user->getRole()->isOperator()) {
+			if ($contact->getUser()->getId() != $contact->getUser()->getId()) {
+				throw new ForbiddenException(
+					$translator->trans("You are prohibited from performing this operation.", null, null, $request->getLocale()),
+					"forbidden"
+				);
+			}
 		}
 
 		// Объект Date, указывающий время начала сеанса звонка.
@@ -299,7 +317,6 @@ class ContactHistoryController extends AbstractController
 			$contactHistory->setSessionStartTime($sessionStartTime);
 			$contactHistory->setSessionEndTime($sessionEndTime);
 		}
-
 
 		$contactHistory->setContact($contact);
 		$contactHistory->setCallStartTime($callStartTime);
