@@ -93,7 +93,7 @@ class ContactHistory
 	/**
 	 * Наименование статуса
 	 *
-	 * @ORM\Column(name="`status`", type="string", length=32, nullable=true)
+	 * @ORM\Column(name="`status`", type="string", length=100, nullable=true)
 	 */
 	private ?string $status = null ;
 
