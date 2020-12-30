@@ -20,7 +20,7 @@ use Src\Entity\ContactHistory;
  */
 class ContactHistoryRepository extends ServiceEntityRepository
 {
-	private int $lastQueryCount = 0;
+    private int $lastQueryCount = 0;
 	private LoggerInterface $logger;
 
 	public function __construct(ManagerRegistry $registry, LoggerInterface $logger)
@@ -158,21 +158,16 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		$qbMain = $qbMain->setParameter("type", ContactHistoryType::convert(ContactHistoryType::CALL));
 		$qbMain = $qbMain->setParameter("start_created_at", $dateRange->getStart());
 		$qbMain = $qbMain->setParameter("end_created_at", $dateRange->getEnd());
-		$qbMain = $qbMain->setParameters([
-			"type" => ContactHistoryType::convert(ContactHistoryType::CALL),
-			"start_created_at" => $dateRange->getStart(),
-			"end_created_at" => $dateRange->getEnd()
-		]);
 
 		if ($contactCreated instanceof DateTime) {
 
 			$contactCreatedStart = new DateTime();
 			$contactCreatedStart->setTimestamp($contactCreated->getTimestamp());
-			$contactCreatedStart->setTime(0, 0, 0);
+			$contactCreatedStart->setTime(0,0,0);
 
 			$contactCreatedEnd = new DateTime();
 			$contactCreatedEnd->setTimestamp($contactCreated->getTimestamp());
-			$contactCreatedEnd->setTime(23, 59, 59);
+			$contactCreatedEnd->setTime(23,59,59);
 			$qbMain = $qbMain->setParameter("contact_start_created_at", $contactCreatedStart);
 			$qbMain = $qbMain->setParameter("contact_end_created_at", $contactCreatedEnd);
 		}
@@ -508,7 +503,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 
 			$contactCreatedEnd = new DateTime();
 			$contactCreatedEnd->setTimestamp($contactCreatedAt->getTimestamp());
-			$contactCreatedEnd->setTime(23, 59, 59);
+			$contactCreatedEnd->setTime(23,59,59);
 
 			$qb = $qb->setParameter("contact_start_created_at", $contactCreatedStart);
 			$qb = $qb->setParameter("contact_end_created_at", $contactCreatedEnd);
