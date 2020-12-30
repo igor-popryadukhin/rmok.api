@@ -16,9 +16,11 @@ use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * Class ReportController
+ *
  * @package Src\Controller\App
  * @Route("/reports")
  */
@@ -32,66 +34,68 @@ class ReportController extends AbstractController
 	 * @param Request $request
 	 * @param ContactHistoryRepository $contactHistoryRepository
 	 * @param PropertyValidator $propertyValidator
+	 *
 	 * @return JsonResponse
 	 * @throws BadRequestException
 	 */
-    public function pie(
-    	Request $request,
+	public function pie(
+		Request $request,
 		ContactHistoryRepository $contactHistoryRepository,
 		PropertyValidator $propertyValidator
 	): JsonResponse
 	{
+		$propertyValidator->validate($request->query->all(), $this->constraints(), null, true);
 		// Преобразование TIMESTAMP в DateTime
 		$dateStart = new DateTime();
 		$dateEnd = new DateTime();
 		switch ($dateString = $request->get("date", "today")) {
-			case "today": {
+			case "today":
+			{
 				// Сегодня
 				$dateStart->setTime(0, 0);
-				$dateEnd->setTime(23, 59,59);
+				$dateEnd->setTime(23, 59, 59);
 				break;
 			}
-			case "yesterday": {
+			case "yesterday":
+			{
 				// Вчера
 				$dateStart->sub(new DateInterval("P1D"));
 				$dateStart->setTime(0, 0);
 				$dateEnd->sub(new DateInterval("P1D"));
-				$dateEnd->setTime(23, 59,59);
+				$dateEnd->setTime(23, 59, 59);
 				break;
 			}
-			case "this_week": {
+			case "this_week":
+			{
 				// Эта неделя
 				$dateStart->sub(new DateInterval("P1W"));
 				$dateStart->setTime(0, 0);
-				$dateEnd->setTime(23, 59,59);
+				$dateEnd->setTime(23, 59, 59);
 				break;
 			}
-			case "last_week": {
+			case "last_week":
+			{
 				// На прошлой неделе
 				$dateStart->sub(new DateInterval("P2W"));
 				$dateStart->setTime(0, 0);
 				$dateEnd->sub(new DateInterval("P1W"));
-				$dateEnd->setTime(23, 59,59);
+				$dateEnd->setTime(23, 59, 59);
 				break;
 			}
-			case "month": {
+			case "month":
+			{
 				// Месяц
 				$dateStart->sub(new DateInterval("P1M"));
 				$dateStart->setTime(0, 0);
-				$dateEnd->setTime(23, 59,59);
+				$dateEnd->setTime(23, 59, 59);
 				break;
 			}
-			default: {
-				$propertyValidator->validate($request->query->all(), [
-					"date" => [
-						new Assert\Type(["type" => "string"]),
-						new Assert\Regex(["pattern" => "/\d+,\d+$/m"])]
-				], null,  true);
-
+			default:
+			{
 				list($timestampStart, $timestampEnd) = explode(",", $dateString, 2);
 				$dateStart->setTimestamp($timestampStart);
 				$dateEnd->setTimestamp($timestampEnd);
-				$dateEnd->setTime(23, 59,59);
+				$dateEnd->setTime(23, 59, 59);
 			}
 		}
 
@@ -125,31 +129,47 @@ class ReportController extends AbstractController
 			$pieColors[] = $item["status_color"];
 		}
 
+		if ($this->getUser()->getRole()->isAdmin() or $this->getUser()->getRole()->isLeaderCC()) {
+			// Если пользователь из является администратором или руководителем КЦ то позволим влиять на параметры:
+			//  $groupId, $ownerId
+			$groupId = $request->get("group_id", 0);
+			$ownerId = $request->get("owner_id", 0);
+		} elseif ($this->getUser()->getRole()->isTeamLeader()) {
+			// Если пользователь из является тим лидом то позволим влиять на параметры:
+			// $ownerId
+			$groupId = $this->getUser()->getGroup()->getId();
+			$ownerId = $request->get("owner_id", 0);
+		} else {
+			// Все остальные смотрят только свою статистику.
+			$ownerId = $this->getUser()->getId();
+		}
 
 		// Всего сделано звонков
 		$totalCalls = $contactHistoryRepository->totalCalls(
 			$dateRange,
-			$request->get("owner_id", 0),
+			$groupId,
+			$ownerId,
 			$contactCreatedAt
 		);
 		// Всего клиентов прозвонено
 		$totalClients = $contactHistoryRepository->totalClients(
 			$dateRange,
-			$request->get("owner_id", 0),
+			$groupId,
+			$ownerId,
 			$contactCreatedAt
 		);
 
 
 		return $this->json([
-            "total_calls" 	=> $totalCalls,					// Общее количество звонков
-            "total_clients" => $totalClients,				// Всего клиентов
-            "pie_chart" 	=> [							// Круговая диаграмма
-            	"labels" 	=> $pieLabels,
-            	"series" 	=> $pieSeries,
-            	"colors" 	=> $pieColors
+			"total_calls" => $totalCalls,                    // Общее количество звонков
+			"total_clients" => $totalClients,                // Всего клиентов
+			"pie_chart" => [                            // Круговая диаграмма
+				"labels" => $pieLabels,
+				"series" => $pieSeries,
+				"colors" => $pieColors
 			],
-        ]);
-    }
+		]);
+	}
 
 
 	/**
@@ -161,6 +181,7 @@ class ReportController extends AbstractController
 	 * @param ContactHistoryRepository $contactHistoryRepository
 	 * @param NormalizerInterface $normalizer
 	 * @param PropertyValidator $propertyValidator
+	 *
 	 * @return JsonResponse
 	 * @throws ExceptionInterface
 	 * @throws BadRequestException
@@ -172,57 +193,58 @@ class ReportController extends AbstractController
 		PropertyValidator $propertyValidator
 	): JsonResponse
 	{
+		$propertyValidator->validate($request->query->all(), $this->constraints(), null, true);
 		// Преобразование TIMESTAMP в DateTime
 		$dateStart = new DateTime();
 		$dateEnd = new DateTime();
 		switch ($dateString = $request->get("date", "today")) {
-			case "today": {
+			case "today":
+			{
 				// Сегодня
 				$dateStart->setTime(0, 0);
-				$dateEnd->setTime(23, 59,59);
+				$dateEnd->setTime(23, 59, 59);
 				break;
 			}
-			case "yesterday": {
+			case "yesterday":
+			{
 				// Вчера
 				$dateStart->sub(new DateInterval("P1D"));
 				$dateStart->setTime(0, 0);
 				$dateEnd->sub(new DateInterval("P1D"));
-				$dateEnd->setTime(23, 59,59);
+				$dateEnd->setTime(23, 59, 59);
 				break;
 			}
-			case "this_week": {
+			case "this_week":
+			{
 				// Эта неделя
 				$dateStart->sub(new DateInterval("P1W"));
 				$dateStart->setTime(0, 0);
-				$dateEnd->setTime(23, 59,59);
+				$dateEnd->setTime(23, 59, 59);
 				break;
 			}
-			case "last_week": {
+			case "last_week":
+			{
 				// На прошлой неделе
 				$dateStart->sub(new DateInterval("P2W"));
 				$dateStart->setTime(0, 0);
 				$dateEnd->sub(new DateInterval("P1W"));
-				$dateEnd->setTime(23, 59,59);
+				$dateEnd->setTime(23, 59, 59);
 				break;
 			}
-			case "month": {
+			case "month":
+			{
 				// Месяц
 				$dateStart->sub(new DateInterval("P1M"));
 				$dateStart->setTime(0, 0);
-				$dateEnd->setTime(23, 59,59);
+				$dateEnd->setTime(23, 59, 59);
 				break;
 			}
-			default: {
-				$propertyValidator->validate($request->query->all(), [
-					"date" => [
-						new Assert\Type(["type" => "string"]),
-						new Assert\Regex(["pattern" => "/\d+,\d+$/m"])]
-				], null,  true);
-
+			default:
+			{
 				list($timestampStart, $timestampEnd) = explode(",", $dateString, 2);
 				$dateStart->setTimestamp($timestampStart);
 				$dateEnd->setTimestamp($timestampEnd);
-				$dateEnd->setTime(23, 59,59);
+				$dateEnd->setTime(23, 59, 59);
 			}
 		}
 
@@ -241,6 +263,21 @@ class ReportController extends AbstractController
 			$contactCreatedAt->setTimestamp($request->get("contact_created_at"));
 		}
 
+		if ($this->getUser()->getRole()->isAdmin() or $this->getUser()->getRole()->isLeaderCC()) {
+			// Если пользователь из является администратором или руководителем КЦ то позволим влиять на параметры:
+			//  $groupId, $ownerId
+			$groupId = $request->get("group_id", 0);
+			$ownerId = $request->get("owner_id", 0);
+		} elseif ($this->getUser()->getRole()->isTeamLeader()) {
+			// Если пользователь из является тим лидом то позволим влиять на параметры:
+			// $ownerId
+			$groupId = $this->getUser()->getGroup()->getId();
+			$ownerId = $request->get("owner_id", 0);
+		} else {
+			// Все остальные смотрят только свою статистику.
+			$ownerId = $this->getUser()->getId();
+		}
+
 		// В зависимости от передаваемого параметра type меняется результат ответа
 		// type = 'last' - Результат по последним вызовам
 		// type = 'all'	 - Результат по всем вызовам
@@ -250,7 +287,8 @@ class ReportController extends AbstractController
 			// В результате получим массив с двумя ключами count и items
 			$contactHistoryResult = $contactHistoryRepository->findLastCallByDateRange(
 				$dateRange,
-				$request->get("owner_id", 0),
+				$groupId,
+				$ownerId,
 				$orderBy,
 				$contactCreatedAt,
 				$request->get("offset", 0),
@@ -263,7 +301,8 @@ class ReportController extends AbstractController
 			// В результате получим массив с двумя ключами count и items
 			$contactHistoryResult = $contactHistoryRepository->findAllCallByDateRange(
 				$dateRange,
-				$request->get("owner_id", 0),
+				$groupId,
+				$ownerId,
 				$orderBy,
 				$contactCreatedAt,
 				$request->get("offset", 0),
@@ -364,8 +403,89 @@ class ReportController extends AbstractController
 		}
 
 		return $this->json([
-			"count" => $contactHistoryCount,		// Всего элементов в истории
-			"items" => $contactHistoryNormalized,	// Элементы истории
+			"count" => $contactHistoryCount,        // Всего элементов в истории
+			"items" => $contactHistoryNormalized,    // Элементы истории
 		]);
+	}
+
+	/**
+	 * Схема для проверки параметров запроса
+	 * Опциональные параметры
+	 *
+	 * @return array
+	 */
+	private function constraints(): array
+	{
+		return [
+			"history_page" => [
+				new Assert\Optional([
+					"constraints" => [
+						new Assert\Positive()
+					]
+				])
+			],
+			"owner_id" => [
+				new Assert\Optional([
+					"constraints" => [
+						new Assert\Positive()
+					]
+				])
+			],
+			"contact_created_at" => [
+				new Assert\Optional([
+					"constraints" => [
+						new Assert\Positive()
+					]
+				])
+			],
+			"date" => [
+				new Assert\Optional([
+					"constraints" => [
+						new Assert\Callback([
+							"callback" => function ($object, ExecutionContextInterface $context) {
+								$choices = ["today", "yesterday", "this_week", "last_week", "month"];
+
+								if (preg_match("/\d+,\d+$/m", $object) == 1) {
+									return;
+								} elseif (in_array($object, $choices)) {
+									return;
+								}
+
+								array_push($choices, "\d+,\d+");
+
+								$context
+									->buildViolation("Invalid parameter value, only allowed: params")
+									->setParameter("params", join(" | ", $choices))
+									->addViolation();
+							}
+						])
+					]
+				])
+			],
+			"type" => [
+				new Assert\Optional([
+					"constraints" => [
+						new Assert\Choice([
+							"choices" => ["all", "last"],
+							"multiple" => false
+						])
+					]
+				])
+			],
+			"offset" => [
+				new Assert\Optional([
+					"constraints" => [
+						new Assert\PositiveOrZero()
+					]
+				])
+			],
+			"count" => [
+				new Assert\Optional([
+					"constraints" => [
+						new Assert\Positive()
+					]
+				])
+			]
+		];
 	}
 }
