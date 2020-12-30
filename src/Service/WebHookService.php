@@ -32,9 +32,9 @@ class WebHookService
             $url,
             [
                 'headers' => [
-                    'content-type' => 'application/json'
+                    'Content-Type'=>'application/json'
                 ],
-                'body' =>$params
+                'json' =>$params
             ]
         );
     }
