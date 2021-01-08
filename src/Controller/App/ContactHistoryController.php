@@ -72,7 +72,11 @@ class ContactHistoryController extends AbstractController
 				"sessionEndTime",
 				"callEndTime",
 				"direction",
-				"status",
+				"status" => [
+					"id",
+					"name"
+				],
+				"statusResult",
 				"statusColor",
 				"comment",
 				"type",
@@ -172,7 +176,12 @@ class ContactHistoryController extends AbstractController
 				"sessionEndTime",
 				"callEndTime",
 				"direction",
-				"status",
+				"status" => [
+					"id",
+					"name"
+				],
+				"statusResult",
+				"statusColor",
 				"comment",
 				"type",
 				"target",
@@ -382,7 +391,8 @@ class ContactHistoryController extends AbstractController
 		if ($request->request->has("status_id")) {
 			$status = $statusRepository->find($request->get("status_id", 0));
 			if ($status instanceof Status) {
-				$contactHistory->setStatus($status->getName());
+				$contactHistory->setStatus($status);
+				$contactHistory->setStatusResult($status->getName());
 				$contactHistory->setStatusColor($status->getGroup()->getColor());
 			}
 		}

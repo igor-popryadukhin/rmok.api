@@ -91,11 +91,18 @@ class ContactHistory
     private ?User $owner;
 
 	/**
-	 * Наименование статуса
+	 * Статус
 	 *
-	 * @ORM\Column(name="`status`", type="string", length=100, nullable=true)
+	 * @ORM\ManyToOne (targetEntity="Status", fetch="EAGER")
 	 */
-	private ?string $status;
+	private ?Status $status;
+
+	/**
+	 * Результат
+	 *
+	 * @ORM\Column(type="string", length=100, nullable=true)
+	 */
+	private ?string $status_result;
 
 	/**
 	 * Цвет статуса (Цвет задаётся на этапе создания статусов в проекте)
@@ -269,17 +276,17 @@ class ContactHistory
 	/**
 	 * @return string|null
 	 */
-	public function getStatus(): ?string
+	public function getStatusResult(): ?string
 	{
-		return $this->status;
+		return $this->status_result;
 	}
 
 	/**
-	 * @param string|null $status
+	 * @param string|null $status_result
 	 */
-	public function setStatus(?string $status): void
+	public function setStatusResult(?string $status_result): void
 	{
-		$this->status = $status;
+		$this->status_result = $status_result;
 	}
 
 	/**
@@ -368,5 +375,21 @@ class ContactHistory
 	public function setAudioRecordingId(?string $audio_recording_id): void
 	{
 		$this->audio_recording_id = $audio_recording_id;
+	}
+
+	/**
+	 * @return Status|null
+	 */
+	public function getStatus(): ?Status
+	{
+		return $this->status;
+	}
+
+	/**
+	 * @param Status|null $status
+	 */
+	public function setStatus(?Status $status): void
+	{
+		$this->status = $status;
 	}
 }

@@ -181,7 +181,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		}
 
 		// Не берём во внимание записи с неопределённым статусом.
-		$qbMain = $qbMain->andWhere($qbMain->expr()->isNotNull("ch.status"));
+		$qbMain = $qbMain->andWhere($qbMain->expr()->isNotNull("ch.status_result"));
 
 		try {
 			$lastQueryCount = (int)$qbMain
@@ -273,7 +273,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		}
 
 		// Не берём во внимание записи с неопределённым статусом.
-		$qbMain = $qbMain->andWhere($qbMain->expr()->isNotNull("ch.status"));
+		$qbMain = $qbMain->andWhere($qbMain->expr()->isNotNull("ch.status_result"));
 
 		try {
 			$lastQueryCount = (int)$qbMain
@@ -362,7 +362,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 			$qb = $qb->setParameter("group_id", $group_id);
 		}
 
-		$qb = $qb->andWhere($qb->expr()->isNotNull("ch.status"));
+		$qb = $qb->andWhere($qb->expr()->isNotNull("ch.status_result"));
 
 		try {
 			return (int)$qb
@@ -458,7 +458,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		}
 
 		// Не берём во внимание записи с неопределённым статусом.
-		$qbMain = $qbMain->andWhere($qbMain->expr()->isNotNull("ch.status"));
+		$qbMain = $qbMain->andWhere($qbMain->expr()->isNotNull("ch.status_result"));
 
 		try {
 			return (int)$qbMain
@@ -487,7 +487,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 	public function pieCalls(?DateRange $dateRange = null, int $owner_id = 0, ?DateTime $contactCreatedAt = null)
 	{
 		$qb = $this->createQueryBuilder("ch");
-		$qb = $qb->select("ch.status, ch.status_color, COUNT(ch.status) as count");
+		$qb = $qb->select("ch.status_result, ch.status_color, COUNT(ch.status_result) as count");
 
 		if ($contactCreatedAt instanceof DateTime) {
 			$qb = $qb->leftJoin("ch.contact", "contact");
@@ -521,11 +521,11 @@ class ContactHistoryRepository extends ServiceEntityRepository
 			$qb = $qb->setParameter("owner_id", $owner_id);
 		}
 
-		$qb = $qb->andWhere($qb->expr()->isNotNull("ch.status"));
+		$qb = $qb->andWhere($qb->expr()->isNotNull("ch.status_result"));
 
 		$qb = $qb->addOrderBy("ch.status_color", "ASC");
 
-		$qb = $qb->addGroupBy("ch.status");
+		$qb = $qb->addGroupBy("ch.status_result");
 		$qb = $qb->addGroupBy("ch.status_color");
 
 		$query = $qb->getQuery();
