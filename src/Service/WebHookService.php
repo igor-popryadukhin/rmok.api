@@ -21,7 +21,6 @@ class WebHookService
 
 
     /**
-     * MinerleadSendSkoroZvonCommand constructor.
      * @param string $url
      * @param array  $params
      */
