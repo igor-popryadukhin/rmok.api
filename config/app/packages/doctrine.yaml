@@ -7,6 +7,7 @@ doctrine:
       contact_history_type:  Src\DBAL\ContactHistoryType
       contact_call_direction_type:  Src\DBAL\ContactCallDirectionType
       task_type:  Src\DBAL\TaskType
+      status_action:  Src\DBAL\StatusActionType
     mapping_types:
       enum: string
 

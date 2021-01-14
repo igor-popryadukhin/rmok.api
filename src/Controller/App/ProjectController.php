@@ -128,7 +128,7 @@ class ProjectController extends AbstractController
 		ProjectRepository $projectRepository,
 		NormalizerInterface $normalizer,
 		TranslatorInterface $translator
-	)
+	): JsonResponse
 	{
 		$project = $projectRepository->find($project_id);
 
@@ -150,11 +150,7 @@ class ProjectController extends AbstractController
 			"statuses" => [
 				"id",
 				"name",
-				"group" => [
-					"id",
-					"name",
-					"color",
-				]
+				"action"
 			],
 			"createdAt"
 		];

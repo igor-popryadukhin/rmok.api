@@ -136,6 +136,7 @@ class UserController extends AbstractController
 	 * @param OrganizationRepository $organizationRepository
 	 * @param EntityManagerInterface $manager
 	 * @param ValidatorInterface $validator
+	 * @param PropertyValidator $propertyValidator
 	 * @param TranslatorInterface $translator
 	 * @param UserRole $role
 	 * @return Response
@@ -149,11 +150,14 @@ class UserController extends AbstractController
         OrganizationRepository $organizationRepository,
         EntityManagerInterface $manager,
         ValidatorInterface $validator,
+        PropertyValidator $propertyValidator,
         TranslatorInterface $translator,
         UserRole $role
-    )
-    {
-        /** @var User $currentUser */
+    ): Response
+	{
+		$propertyValidator->validate($request->request->all(), UserScheme::class, null, true);
+
+		/** @var User $currentUser */
         $currentUser = $this->getUser();
 
         $user = new User();

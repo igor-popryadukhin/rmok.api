@@ -24,14 +24,18 @@ class UserScheme implements ConstraintInterface
 			new Assert\Length(["min" => 1, "max" => 255])
 		]);
 		$builder->add("middle_name", [
-			new Assert\Length(["max" => 255])
+			new Assert\Optional([
+				"constraints" => [
+					new Assert\Length(["max" => 255])
+				]
+			])
 		]);
 		$builder->add("password", [
-			new Assert\NotBlank([
-				"groups" => ["post"]
-			]),
-			new Assert\NotCompromisedPassword([
-				"groups" => ["Default", "post"]
+			new Assert\Optional([
+				"constraints" => [
+					new Assert\NotBlank(),
+					new Assert\NotCompromisedPassword()
+				]
 			])
 		]);
 		$builder->add("phone", [
