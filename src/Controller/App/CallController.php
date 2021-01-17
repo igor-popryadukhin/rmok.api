@@ -19,78 +19,80 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
  * Class CallController
+ *
  * @package Src\Controller\App
  * @Route("/calls")
  */
 class CallController extends AbstractController
 {
-    /**
-     * @Route(
-     *     methods={"GET"}
-     * )
-     * @param Request $request
-     * @param ContactHistoryRepository $contactHistoryRepository
-     * @param NormalizerInterface $normalizer
-     * @param LibPhoneNumber $libPhoneNumber
-     * @return JsonResponse
-     * @throws ExceptionInterface
-     */
-    public function getCalls(
-        Request $request,
-        ContactHistoryRepository $contactHistoryRepository,
-        NormalizerInterface $normalizer,
-        LibPhoneNumber $libPhoneNumber
-    )
-    {
-        /** @var User $user */
-        $user = $this->getUser();
+		/**
+		 * @Route(
+		 *     methods={"GET"}
+		 * )
+		 * @param Request $request
+		 * @param ContactHistoryRepository $contactHistoryRepository
+		 * @param NormalizerInterface $normalizer
+		 * @param LibPhoneNumber $libPhoneNumber
+		 *
+		 * @return JsonResponse
+		 * @throws ExceptionInterface
+		 */
+		public function getCalls(
+			Request $request,
+			ContactHistoryRepository $contactHistoryRepository,
+			NormalizerInterface $normalizer,
+			LibPhoneNumber $libPhoneNumber
+		)
+		{
+				/** @var User $user */
+				$user = $this->getUser();
 
-        $contacts = $contactHistoryRepository->findByContactId(
-            $user->getId(),
-            $request->get("offset", 0),
-            $request->get("count", 100)
-        );
-        $contactsCount = $contactHistoryRepository->getLastQueryCount();
+				$contacts = $contactHistoryRepository->findByContactId(
+					$user->getId(),
+					$request->get("offset", 0),
+					$request->get("count", 100)
+				);
+				$contactsCount = $contactHistoryRepository->getLastQueryCount();
 
-        $contactsNormalized = $normalizer->normalize($contacts, "json", [
-            AbstractNormalizer::ATTRIBUTES => [
-                "id",
-                "firstName",
-                "lastName",
-                "middleName",
-                "city",
-                "phoneNumberDefault" => [
-                    "id", "value", "type"
-                ],
-                "owner" => [
-                    "id", "firstName", "lastName", "middleName"
-                ]
-            ],
-            AbstractNormalizer::CALLBACKS => [
-                "type" => function ($inner) {
-                    return $inner->getId();
-                },
+				$contactsNormalized = $normalizer->normalize($contacts, "json", [
+					AbstractNormalizer::ATTRIBUTES => [
+						"id",
+						"firstName",
+						"lastName",
+						"middleName",
+						"city",
+						"phoneNumberDefault" => [
+							"id", "value", "type"
+						],
+						"owner" => [
+							"id", "firstName", "lastName", "middleName"
+						]
+					],
+					AbstractNormalizer::CALLBACKS => [
+						"type" => function ($inner) {
+								return $inner->getId();
+						},
 
-                "phoneNumberDefault" => function ($inner) use ($libPhoneNumber) {
-                    if ($inner instanceof ContactPhone) {
-                        $phoneNumber = $libPhoneNumber->parsePhoneNumber($inner->getValue());
-                        $phone_number = $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL);
+						"phoneNumberDefault" => function ($inner) use ($libPhoneNumber) {
+								if ($inner instanceof ContactPhone) {
+										$phoneNumber = $libPhoneNumber->parsePhoneNumber($inner->getValue());
+										$phone_number = $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL);
 
-                        if (!$this->isGranted(ContactVoter::READ, Contact::class)) {
-                            $inner->setValue(preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $phone_number));
-                        } else {
-                            $inner->setValue($phone_number);
-                        }
-                    }
+										if (!$this->isGranted(ContactVoter::READ, Contact::class)) {
+												$inner->setValue(preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $phone_number));
+										} else {
+												$inner->setValue($phone_number);
+										}
+								}
 
-                    return $inner;
-                }
-            ]
-        ]);
+								return $inner;
+						}
+					]
+				]);
 
-        return $this->json([
-            "count" => $contactsCount,
-            "items" => $contactsNormalized
-        ]);
-    }
+				return $this->json([
+					"count" => $contactsCount,
+					"items" => $contactsNormalized
+				]);
+		}
 }

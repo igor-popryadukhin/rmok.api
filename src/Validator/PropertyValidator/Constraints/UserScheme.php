@@ -51,30 +51,53 @@ class UserScheme implements ConstraintInterface
 		$builder->add("email", [
 			new Assert\Email()
 		]);
-		$builder->add("group_id", []);
+
+		$builder->add("organization_id", [
+			new Assert\Optional()
+		]);
+
+		$builder->add("project_id", [
+			new Assert\Optional()
+		]);
+
+		$builder->add("group_id", [
+			new Assert\Optional()
+		]);
 
 		$builder->add("role", [
 			new Assert\Choice([
-				"choices" => RoleType::toArray()
+				"choices" => RoleType::toArray(),
+				"min" => 1,
+				"max" => 1
 			])
 		]);
 
-		$builder->add("pbx_config", new Assert\Collection([
-			"display_name" => [
-				new Assert\Length(["max" => 20])
-			],
-			"login" => [
-				new Assert\NotBlank()
-			],
-			"password" => [],
-			"server" => [
-				new Assert\NotBlank(),
-			],
-			"port" => [
-				new Assert\NotBlank(),
-				new Assert\Positive()
-			],
-		]));
+		$builder->add("pbx_config", [
+			new Assert\Optional([
+				"constraints" => [
+					new Assert\Collection([
+						"fields" => [
+							"display_name" => [
+								new Assert\Length(["max" => 20])
+							],
+							"login" => [
+								new Assert\NotBlank()
+							],
+							"password" => [
+								new Assert\NotBlank()
+							],
+							"server" => [
+								new Assert\NotBlank(),
+							],
+							"port" => [
+								new Assert\NotBlank(),
+								new Assert\Positive()
+							],
+						]
+					])
+				]
+			])
+		]);
 	}
 
 

@@ -26,7 +26,7 @@ class Status
 	private ?string $name;
 
 	/**
-	 * @ORM\Column(type="status_action")
+	 * @ORM\Column(type="status_action", nullable=true)
 	 */
 	private ?string $action = null;
 

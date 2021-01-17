@@ -3,7 +3,7 @@ FROM php:7.4-fpm
 RUN mkdir -p /www \
       && mkdir -p /www/var/log \
       && mkdir -p /www/var/cache \
-      && mkdir -p /www/media
+      && mkdir -p /www/var/media
 
 WORKDIR /www
 
@@ -28,32 +28,15 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
       mysqli \
       opcache \
       pdo_mysql \
+      pdo_pgsql \
       xsl \
-      zip \
-      sockets \
-    && docker-php-ext-enable sockets
+      zip
 # already installed:
 #      iconv \
 #      mbstring \
 
 # Install Composer.
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
-    && ln -s $(composer config --global home) /root/composer
-ENV PATH=$PATH:/root/composer/vendor/bin COMPOSER_ALLOW_SUPERUSER=1
+RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
-# Install prestissimo (composer plugin). Plugin that downloads packages in parallel to speed up the installation process
-# After release of Composer 2.x, remove prestissimo, because parallelism already merged into Composer 2.x branch:
-# https://github.com/composer/composer/pull/7904
-RUN composer global require hirak/prestissimo
-
-COPY compose*.json ./
-RUN composer install
-COPY . .
-RUN composer dump-env prod
-
-RUN chmod -R 777 /www/var \
-    && rm -Rf /www/config/packages \
-    && rm -Rf /www/config/routes \
-    && rm -f /www/config/*.yaml \
-    && rm -f /www/config/bundles.php \
-    && chmod -R 777 /www/media
+RUN chmod -R 777 /www/var/log \
+    && chmod -R 777 /www/var

@@ -24,7 +24,7 @@ class OrganizationTag
     private ?string $name;
 
     /**
-     * @ORM\ManyToOne (targetEntity="Organization")
+     * @ORM\ManyToOne (targetEntity="Organization", inversedBy="tags", fetch="LAZY")
      */
     private ?Organization $organization;
 
