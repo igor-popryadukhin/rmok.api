@@ -17,7 +17,7 @@ use Src\Entity\User;
  */
 class UserRepository extends ServiceEntityRepository
 {
-		private int $lastQueryCount = 0;
+
 
 		/**
 		 * UserRepository constructor.
@@ -101,41 +101,8 @@ class UserRepository extends ServiceEntityRepository
 					->getResult());
 		}
 
-<<<<<<< HEAD
-        if (count($roles) > 0) {
-			$qb->andWhere("u.role in (:roles)")->setParameter("roles", array_values($roles));
-        }
 
-        try {
-            $this->lastQueryCount = $qb
-                ->select("count(u)")
-                ->getQuery()
-                ->enableResultCache(3600)
-                ->getSingleScalarResult();
-        } catch (NoResultException $e) {
-            $this->lastQueryCount = 0;
-        } catch (NonUniqueResultException $e) {
-            $this->lastQueryCount = 0;
-        }
 
-        $qb = $qb->setFirstResult($offset);
-        $qb = $qb->setMaxResults($count);
-
-        $qb = $qb->addOrderBy("u.organization", "ASC");
-        $qb = $qb->addOrderBy("u.group", "ASC");
-
-        return $qb->select("u")
-            ->getQuery()
-            ->getResult();
-    }
-
-    /**
-     * @return int
-     */
-    public function getLastQueryCount(): int
-    {
-        return $this->lastQueryCount;
-    }
 
 
     /**
@@ -144,9 +111,10 @@ class UserRepository extends ServiceEntityRepository
      * @param int $projectId
      * @param array $params
 
-     * @return int|mixed|string
+     *
+     * @return ObjectResult { count, items }
      */
-    public function findUsersByProject($projectId,$params)
+    public function findUsersByProject($projectId,$params): ObjectResult
     {
 
         $qb = $this->createQueryBuilder('u');
@@ -161,30 +129,20 @@ class UserRepository extends ServiceEntityRepository
             }
         }
         try {
-            $this->lastQueryCount = $qb
+            $lastQueryCount = $qb
                 ->select("count(u)")
                 ->getQuery()
                 ->enableResultCache(3600)
                 ->getSingleScalarResult();
-        } catch (NoResultException $e) {
-            $this->lastQueryCount = 0;
-        } catch (NonUniqueResultException $e) {
-            $this->lastQueryCount = 0;
+        } catch (NoResultException | NonUniqueResultException $e) {
+            $lastQueryCount = 0;
         }
 
 
 
-        return $qb->select("u")
+        return new ObjectResult($lastQueryCount, $qb->select("u")
             ->getQuery()
-            ->getResult();
+            ->getResult());
     }
-=======
-		/**
-		 * @return int
-		 */
-		public function getLastQueryCount(): int
-		{
-				return $this->lastQueryCount;
-		}
->>>>>>> develop
+
 }

@@ -160,7 +160,7 @@ class ContactsController extends AbstractController
         $contact->setMiddleName($request->get("middle_name", null));
         $contact->setCity($request->get("city", null));
         $contact->setRegion($request->get("region", null));
-        $contact->setUser($userInProject);
+        $contact->setResponsible($userInProject);
         $contact->setOrganization($this->getCurrentOrganization());
         $contact->setProject($project);
         $contact->setExternalId($request->get("external_id"));

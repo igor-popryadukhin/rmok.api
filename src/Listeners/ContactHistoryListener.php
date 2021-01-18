@@ -5,7 +5,7 @@ namespace Src\Listeners;
 
 use Src\Entity\ContactHistory;
 use Src\Service\WebHookService;
-use Doctrine\ORM\EntityManagerInterface;u
+use Doctrine\ORM\EntityManagerInterface;
 use Src\Entity\Status;
 use DateTime;
 

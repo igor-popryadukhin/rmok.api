@@ -22,7 +22,7 @@ use Monolog\Handler\RotatingFileHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
-
+use Src\Classes\ObjectResult;
 
 /**
  * Class UsersController
@@ -139,21 +139,17 @@ class UsersController extends AbstractController
             $usersCount = $userRepository->getLastQueryCount();
         }else{
 
-            $users = $userRepository->findUsersByProject(
+
+            $usersObjectResult = $userRepository->findUsersByProject(
                 $projectId,
                 array(
                     'role'=>'r_operator'
                 )
             );
-
-
-
-
-            $usersCount = $userRepository->getLastQueryCount();
         }
 
 
-        $usersNormalized = $normalizer->normalize($users, "json", [
+        $usersNormalized = $normalizer->normalize($usersObjectResult->getData(), "json", [
             AbstractNormalizer::ATTRIBUTES => [
                 "id",
                 "login",
@@ -189,7 +185,7 @@ class UsersController extends AbstractController
         ]);
 
         $response =  $this->json([
-            "count" => $usersCount,
+            "count" => $usersObjectResult->getCount(),
             "items" => $usersNormalized
         ]);
 
