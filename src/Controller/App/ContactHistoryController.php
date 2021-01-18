@@ -9,8 +9,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use GuzzleHttp\Psr7\Stream;
 use Src\Classes\AbstractController;
+use Src\DBAL\ContactCallOriginatorType;
 use Src\DBAL\ContactHistoryType;
-use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
 use Src\Entity\Status;
 use Src\Entity\User;
@@ -289,15 +289,10 @@ class ContactHistoryController extends AbstractController
 				// Проверяю входящие данные
 				$propertyValidator->validate($request->request->all(), HistoryScheme::class, null, true);
 
-				$user = $this->getUser();
 				$contact = $contactRepository->find($contact_id);
 
-				if (!$contact instanceof Contact) {
-						throw new NotFoundException("Contact not found", "contact_not_found");
-				}
-
 				// Если оператор, проверяем, принадлежность
-				if ($user->getRole()->isOperator()) {
+				if ($this->getUser()->getRole()->isOperator()) {
 						if ($contact->getResponsible()->getId() != $contact->getResponsible()->getId()) {
 								throw new ForbiddenException(
 									$translator->trans("You are prohibited from performing this operation.", null, null, $request->getLocale()),
@@ -335,10 +330,12 @@ class ContactHistoryController extends AbstractController
 				$contactHistory->setCallStartTime($callStartTime);
 				$contactHistory->setCallEndTime($callEndTime);
 				$contactHistory->setType($request->get("type"));
+				$contactHistory->setOriginator($request->get("originator", ContactCallOriginatorType::UNDEFINED));
+				$contactHistory->setCause($request->get("cause", 0));
 				$contactHistory->setDirection($request->get("direction"));
 				$contactHistory->setTarget($request->get("target"));
 				$contactHistory->setComment($request->get("comment"));
-				$contactHistory->setOwner($user);
+				$contactHistory->setOwner($this->getUser());
 				$contactHistory->setAudioRecordingId($request->get("audio_record_id"));
 
 				$manager->persist($contactHistory);

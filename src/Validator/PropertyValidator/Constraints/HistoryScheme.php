@@ -52,6 +52,20 @@ class HistoryScheme implements ConstraintInterface
 					new Assert\Length(["max" => 100])
 				]
 			])
+		])->add("originator", [
+			new Assert\Optional([
+				"constraints" => [
+					new Assert\Choice([
+						"choices" => ["remote", "local"],
+						"min" => 1,
+						"max" => 1,
+					])
+				]
+			])
+		])->add("cause", [
+			new Assert\Optional([
+				"constraints" => []
+			])
 		])->add("direction", [
 			new Assert\NotBlank(),
 			new Assert\Choice([

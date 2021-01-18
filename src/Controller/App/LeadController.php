@@ -10,9 +10,8 @@ use libphonenumber\PhoneNumberFormat;
 use Src\Classes\AbstractController;
 use Src\Entity\ContactPhone;
 use Src\Entity\Project;
-use Src\Entity\User;
-use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
+use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\ContactRepository;
 use Src\Service\LibPhoneNumber;
@@ -40,19 +39,16 @@ class LeadController extends AbstractController
 		 * @param Request $request
 		 * @param ContactRepository $contactRepository
 		 * @param NormalizerInterface $normalizer
-		 * @param User $currentUser
-		 * @param UserRole $role
 		 * @param LibPhoneNumber $libPhoneNumber
 		 *
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
+		 * @throws ForbiddenException
 		 */
 		public function getLeads(
 			Request $request,
 			ContactRepository $contactRepository,
 			NormalizerInterface $normalizer,
-			User $currentUser,
-			UserRole $role,
 			LibPhoneNumber $libPhoneNumber
 		): JsonResponse
 		{
@@ -68,10 +64,14 @@ class LeadController extends AbstractController
 				$orderBy = [];
 				$orderBy[] = ["sort" => "id", "order" => "ASC"];
 
+				if (!$this->getUser()->getProject() instanceof Project) {
+						throw new ForbiddenException("Проект не установлен", "no_project");
+				}
+
 				$contacts = $contactRepository->findContacts(
-					$currentUser->getId(),
-					$currentUser->getOrganization()->getId(),
-					$currentUser->getProject()->getId(),
+					$this->getUser()->getId(),
+					$this->getUser()->getOrganization()->getId(),
+					$this->getUser()->getProject()->getId(),
 					$request->get("q", ""),
 					$dateRange,
 					$orderBy,
@@ -101,7 +101,7 @@ class LeadController extends AbstractController
 								}
 								return $inner;
 						},
-						"value" => function ($inner, $outer) use ($phoneNumberUtil, $role, $libPhoneNumber) {
+						"value" => function ($inner, $outer) use ($phoneNumberUtil, $libPhoneNumber) {
 
 								if ($outer instanceof ContactPhone) {
 										$phoneNumber = $libPhoneNumber->parsePhoneNumber($inner);
@@ -119,7 +119,7 @@ class LeadController extends AbstractController
 										}
 
 										// Hide the number from the administrator
-										if ($role->isAdmin()) {
+										if ($this->getUser()->getRole()->isAdmin()) {
 												return [
 													"international" => preg_replace('/([a-z0-9- ]{6})([0-9a-z- ]+)([a-z0-9- ]{6})$/ism', "$1***$3", $phoneNumberInternational),
 													"e164" => preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $e164)
@@ -190,7 +190,7 @@ class LeadController extends AbstractController
 				$qb = $qb->andWhere("c.calling = :calling")
 					->setParameter("calling", false);
 
-				$qb = $qb->andWhere("c.user = :user_id")
+				$qb = $qb->andWhere("c.responsible = :user_id")
 					->setParameter("user_id", $this->getUser()->getId());
 
 				$qb = $qb->setMaxResults(1);

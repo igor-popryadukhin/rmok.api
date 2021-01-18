@@ -22,7 +22,11 @@ class ContactScheme implements ConstraintInterface
 			new Assert\Length(["min" => 1, "max" => 255])
 		]);
 		$builder->add("middle_name", [
-			new Assert\Length(["max" => 255])
+			new Assert\Optional([
+				"constraints" => [
+					new Assert\Length(["max" => 255])
+				]
+			])
 		]);
 		$builder->add("phones", [
 			new Assert\Type("array"),
@@ -54,20 +58,28 @@ class ContactScheme implements ConstraintInterface
 			])
 		]);
 		$builder->add("emails", [
-			new Assert\Type("array"),
-			new Assert\All([
-				"constraints" => new Assert\Collection([
-					"label" => [
-						new Assert\Length(["max" => 100])
-					],
-					"value" => [
-						new Assert\Email()
-					]
-				])
+			new Assert\Optional([
+				"constraints" => [
+					new Assert\Type("array"),
+					new Assert\All([
+						"constraints" => new Assert\Collection([
+							"label" => [
+								new Assert\Length(["max" => 100])
+							],
+							"value" => [
+								new Assert\Email()
+							]
+						])
+					])
+				]
 			])
 		]);
 		$builder->add("notes", [
-			new Assert\Length(["max" => 1000])
+			new Assert\Optional([
+				"constraints" => [
+					new Assert\Length(["max" => 1000])
+				]
+			])
 		]);
 	}
 

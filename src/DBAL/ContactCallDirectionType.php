@@ -20,7 +20,7 @@ class ContactCallDirectionType extends Type
     const INCOMING_CANCELED = 'incoming_canceled';   // Входящий отменён
     const OUTGOING          = 'outgoing';            // Исходящий
     const OUTGOING_CANCELED = 'outgoing_canceled';   // Исходящий отменён
-    const MISSED       		= 'missed';        		 // Пропущенный
+    const MISSED       			= 'missed';        		 	 // Пропущенный
 
 
 	/**
