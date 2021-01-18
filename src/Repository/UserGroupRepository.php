@@ -6,6 +6,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
+use Src\Classes\ObjectResult;
 use Src\Entity\UserGroup;
 
 /**
@@ -26,15 +27,16 @@ class UserGroupRepository extends ServiceEntityRepository
         parent::__construct($registry, UserGroup::class);
     }
 
-    /**
-     * @param string $q
-     * @param int $organization_id
-     * @param int $offset
-     * @param int $count
-     * @return int|mixed|string
-     */
-    public function findGroups(string $q = '', int $organization_id = 0, int $offset = 0, int $count = 100)
-    {
+	/**
+	 * @param string $q
+	 * @param int $organization_id
+	 * @param int $offset
+	 * @param int $count
+	 *
+	 * @return ObjectResult
+	 */
+    public function findGroups(string $q = '', int $organization_id = 0, int $offset = 0, int $count = 100): ObjectResult
+	{
         $qb = $this->createQueryBuilder('ug');
 
         $qb = $qb->leftJoin("ug.organization", "organization");
@@ -49,23 +51,22 @@ class UserGroupRepository extends ServiceEntityRepository
         }
 
         try {
-            $this->lastQueryCount = $qb
+            $lastQueryCount = $qb
                 ->select("count(ug)")
                 ->getQuery()
                 ->enableResultCache(3600)
                 ->getSingleScalarResult();
-        } catch (NoResultException $e) {
-            $this->lastQueryCount = 0;
-        } catch (NonUniqueResultException $e) {
-            $this->lastQueryCount = 0;
+        } catch (NoResultException | NonUniqueResultException $e) {
+			$lastQueryCount = 0;
         }
 
-        $qb = $qb->setFirstResult($offset);
+		$qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
-        return $qb->select("ug")
-            ->getQuery()
-            ->getResult();
+        return new ObjectResult(
+			$lastQueryCount,
+			$qb->select("ug")->getQuery()->getResult()
+		);
     }
 
 

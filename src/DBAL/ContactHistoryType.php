@@ -18,8 +18,8 @@ class ContactHistoryType extends Type
 
     const CHANGED_STATUS    = 'changed_status';   	// Changed status
     const COMMENT           = 'comment';            // Comment
-    const CALL       		= 'call';        		// Call
-    const MAIL    			= 'mail';     			// Mail
+    const CALL       				= 'call';        		// Call
+    const MAIL    					= 'mail';     			// Mail
 
 
 	/**

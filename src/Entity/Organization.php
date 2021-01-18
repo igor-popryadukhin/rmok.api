@@ -6,10 +6,13 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
 use Src\Repository\OrganizationRepository;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 /**
  * @ORM\Entity(repositoryClass=OrganizationRepository::class)
  * @ORM\Table(name="organizations")
+ * @UniqueEntity(fields={"email"}, errorPath="email", message="The company with the specified email address already exists.")
+ * @UniqueEntity(fields={"phone"}, errorPath="phone", message="The company with the specified phone number already exists.")
  */
 class Organization
 {
@@ -50,31 +53,56 @@ class Organization
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\ManyToMany(targetEntity="OrganizationTag")
-     * @ORM\JoinTable(name="organizations_to_tags",
-     *     joinColumns={@ORM\JoinColumn(name="organization_id", referencedColumnName="id")},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="tag_id", referencedColumnName="id")}
-     *  )
+     * @ORM\OneToMany (targetEntity="OrganizationTag", mappedBy="organization", fetch="LAZY")
      */
     private $tags;
 
     /**
-     * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="OrganizationPhone", mappedBy="organization", cascade={"ALL"}, fetch="EAGER")
+     * @var string|null
+     * @ORM\Column(type="string", unique=true, nullable=true)
      */
-    private $phones;
+    private ?string $phone;
 
     /**
-     * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="OrganizationEmail", mappedBy="organization", cascade={"ALL"}, fetch="EAGER")
+     * @var string|null
+     * @ORM\Column(type="string", unique=true, nullable=true)
      */
-    private $emails;
+    private ?string $email;
 
     /**
+	 * Ответственный
+	 *
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
      */
     private ?User $responsible;
+
+	/**
+	 * @ORM\Column(type="string", length=255, nullable=true)
+	 */
+	private ?string $city;
+
+	/**
+	 * @ORM\Column(type="string", length=255, nullable=true)
+	 */
+	private ?string $address;
+
+	/**
+	 * @ORM\Column(type="string", length=255, nullable=true)
+	 */
+	private ?string $region;
+
+	/**
+	 * @ORM\Column(type="text", nullable=true)
+	 */
+	private ?string $description;
+
+	/**
+	 * Для удаления
+	 *
+	 * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
+	 */
+	private ?bool $to_remove = false;
 
     /**
      * @ORM\Column(type="string", length=255)
@@ -88,8 +116,6 @@ class Organization
     public function __construct()
     {
         $this->tags = new ArrayCollection();
-        $this->phones = new ArrayCollection();
-        $this->emails = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -229,55 +255,117 @@ class Organization
     }
 
     /**
-     * @return ArrayCollection|PersistentCollection
+     * @return string|null
      */
-    public function getEmails()
-    {
-        return $this->emails;
-    }
-
-    /**
-     * @param OrganizationEmail $email
-     */
-    public function addEmail(OrganizationEmail $email)
-    {
-        if (!$this->emails->contains($email)) {
-            $this->emails->add($email);
-        }
+    public function getEmail(): ?string
+	{
+        return $this->email;
     }
 
 
     /**
-     * @param OrganizationPhone $phone
+     * @return string|null
      */
-    public function addPhone(OrganizationPhone $phone)
-    {
-        if (!$this->phones->contains($phone)) {
-            $this->phones->add($phone);
-        }
+    public function getPhone(): ?string
+	{
+        return $this->phone;
     }
 
     /**
-     * @return ArrayCollection|PersistentCollection
+     * @param ArrayCollection|PersistentCollection $phone
      */
-    public function getPhones()
+    public function setPhone($phone): void
     {
-        return $this->phones;
+        $this->phone = $phone;
     }
 
-    /**
-     * @param ArrayCollection|PersistentCollection $phones
-     */
-    public function setPhones($phones): void
+	/**
+	 * @param string|null $email
+	 */
+    public function setEmail(?string $email): void
     {
-        $this->phones = $phones;
+        $this->email = $email;
     }
 
-    /**
-     * @param ArrayCollection|PersistentCollection $emails
-     */
-    public function setEmails($emails): void
-    {
-        $this->emails = $emails;
-    }
+	/**
+	 * @return string|null
+	 */
+	public function getCity(): ?string
+	{
+		return $this->city;
+	}
+
+	/**
+	 * @param string|null $city
+	 */
+	public function setCity(?string $city): void
+	{
+		$this->city = $city;
+	}
+
+	/**
+	 * @return string|null
+	 */
+	public function getAddress(): ?string
+	{
+		return $this->address;
+	}
+
+	/**
+	 * @param string|null $address
+	 */
+	public function setAddress(?string $address): void
+	{
+		$this->address = $address;
+	}
+
+	/**
+	 * @return string|null
+	 */
+	public function getRegion(): ?string
+	{
+		return $this->region;
+	}
+
+	/**
+	 * @param string|null $region
+	 */
+	public function setRegion(?string $region): void
+	{
+		$this->region = $region;
+	}
+
+	/**
+	 * @return string|null
+	 */
+	public function getDescription(): ?string
+	{
+		return $this->description;
+	}
+
+	/**
+	 * @param string|null $description
+	 */
+	public function setDescription(?string $description): void
+	{
+		$this->description = $description;
+	}
+
+	/**
+	 * @return bool|null
+	 */
+	public function getToRemove(): ?bool
+	{
+		return $this->to_remove;
+	}
+
+	/**
+	 * @param bool|null $to_remove
+	 */
+	public function setToRemove(?bool $to_remove): void
+	{
+		$this->to_remove = $to_remove;
+	}
+
+
 }

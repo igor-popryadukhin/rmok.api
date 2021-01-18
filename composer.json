@@ -30,10 +30,10 @@
         "symfony/translation": "5.1.*",
         "symfony/validator": "5.1.*",
         "symfony/yaml": "5.1.*",
-        "web-token/jwt-framework": "^2.2"
+        "web-token/jwt-framework": "^2.2",
+        "doctrine/doctrine-fixtures-bundle": "^3.3"
     },
     "require-dev": {
-        "doctrine/doctrine-fixtures-bundle": "^3.3",
         "phpmetrics/phpmetrics": "^2.7",
         "symfony/browser-kit": "^5.1",
         "symfony/css-selector": "^5.1",

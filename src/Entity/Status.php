@@ -3,6 +3,8 @@
 namespace Src\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
+use InvalidArgumentException;
+use Src\DBAL\StatusActionType;
 use Src\Repository\StatusRepository;
 
 /**
@@ -22,6 +24,11 @@ class Status
 	 * @ORM\Column(type="string", length=100)
 	 */
 	private ?string $name;
+
+	/**
+	 * @ORM\Column(type="status_action", nullable=true)
+	 */
+	private ?string $action = null;
 
 	/**
 	 * @var StatusGroup|null
@@ -67,5 +74,24 @@ class Status
 	public function setGroup(?StatusGroup $group): void
 	{
 		$this->group = $group;
+	}
+
+	/**
+	 * @return string|null
+	 */
+	public function getAction(): ?string
+	{
+		return $this->action;
+	}
+
+	/**
+	 * @param string|null $action
+	 */
+	public function setAction(?string $action): void
+	{
+		if (!in_array($action, StatusActionType::toArray())) {
+			throw new InvalidArgumentException("Неверное значение аргумента, допустимы следующие значения: " . join(" | ", StatusActionType::toArray()));
+		}
+		$this->action = $action;
 	}
 }

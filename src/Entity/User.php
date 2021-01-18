@@ -7,7 +7,6 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
 use Src\Repository\UserRepository;
-use Src\Validator\Constraints as AcmeAssert;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -43,16 +42,15 @@ class User implements UserInterface
 
     /**
      * @var string|null
-     * @ORM\Column(type="string", unique=true)
+     * @ORM\Column(type="string", unique=true, nullable=true)
      */
-    private ?string $email;
+    private ?string $email = null;
 
     /**
      * @var string|null
-     * @AcmeAssert\ConstraintPhoneNumber(message="Invalid number format", defaultRegion="RU")
-     * @ORM\Column(type="string", length=50, unique=true)
+     * @ORM\Column(type="string", length=50, unique=true, nullable=true)
      */
-    private ?string $phone;
+    private ?string $phone = null;
 
     /**
      * @var string|null
