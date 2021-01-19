@@ -6,15 +6,12 @@ use DateTime;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Exception;
-use libphonenumber\PhoneNumberFormat;
 use Src\Classes\AbstractController;
-use Src\Entity\ContactPhone;
 use Src\Entity\Project;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\ContactRepository;
-use Src\Service\LibPhoneNumber;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,7 +36,6 @@ class LeadController extends AbstractController
 		 * @param Request $request
 		 * @param ContactRepository $contactRepository
 		 * @param NormalizerInterface $normalizer
-		 * @param LibPhoneNumber $libPhoneNumber
 		 *
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
@@ -48,8 +44,7 @@ class LeadController extends AbstractController
 		public function getLeads(
 			Request $request,
 			ContactRepository $contactRepository,
-			NormalizerInterface $normalizer,
-			LibPhoneNumber $libPhoneNumber
+			NormalizerInterface $normalizer
 		): JsonResponse
 		{
 				$dateRange = [];
@@ -79,7 +74,6 @@ class LeadController extends AbstractController
 					$request->get("count", 100)
 				);
 
-				$phoneNumberUtil = $libPhoneNumber->getPhoneUtil();
 				$contactsNormalized = $normalizer->normalize($contacts->getData(), "json", [
 					AbstractNormalizer::ATTRIBUTES => [
 						"id",
@@ -87,8 +81,8 @@ class LeadController extends AbstractController
 						"lastName",
 						"middleName",
 						"city",
-						"defaultPhone" => ["id", "value", "label", "countryCode", "countryCallingCode"],
-						"phones" => ["id", "value", "label", "countryCode", "countryCallingCode"],
+						"defaultPhone" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
+						"phones" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
 						"responsible" => [
 							"id", "firstName", "lastName", "middleName"
 						],
@@ -99,39 +93,6 @@ class LeadController extends AbstractController
 								if ($inner instanceof DateTime) {
 										return $inner->getTimestamp();
 								}
-								return $inner;
-						},
-						"value" => function ($inner, $outer) use ($phoneNumberUtil, $libPhoneNumber) {
-
-								if ($outer instanceof ContactPhone) {
-										$phoneNumber = $libPhoneNumber->parsePhoneNumber($inner);
-
-										try {
-												$phoneNumberInternational = $phoneNumberUtil->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL);
-										} catch (Exception $exception) {
-												$phoneNumberInternational = "";
-										}
-
-										try {
-												$e164 = $phoneNumberUtil->format($phoneNumber, PhoneNumberFormat::E164);
-										} catch (Exception $exception) {
-												$e164 = "";
-										}
-
-										// Hide the number from the administrator
-										if ($this->getUser()->getRole()->isAdmin()) {
-												return [
-													"international" => preg_replace('/([a-z0-9- ]{6})([0-9a-z- ]+)([a-z0-9- ]{6})$/ism', "$1***$3", $phoneNumberInternational),
-													"e164" => preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $e164)
-												];
-										} else {
-												return [
-													"international" => $phoneNumberInternational,
-													"e164" => $e164
-												];
-										}
-								}
-
 								return $inner;
 						}
 					]

@@ -5,7 +5,6 @@ namespace Src\Controller\App;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
-use Doctrine\ORM\PersistentCollection;
 use Exception;
 use libphonenumber\PhoneNumberFormat;
 use Src\Classes\AbstractController;
@@ -55,8 +54,7 @@ class ContactController extends AbstractController
 		public function getContacts(
 			Request $request,
 			ContactRepository $contactRepository,
-			NormalizerInterface $normalizer,
-			LibPhoneNumber $libPhoneNumber
+			NormalizerInterface $normalizer
 		): JsonResponse
 		{
 
@@ -104,8 +102,10 @@ class ContactController extends AbstractController
 						"lastName",
 						"middleName",
 						"city",
-						"defaultPhone" => ["id", "value", "international", "label", "countryCode", "countryCallingCode"],
-						"phones" => ["id", "value", "international", "label", "countryCode", "countryCallingCode"],
+						"region",
+						"address",
+						"defaultPhone" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
+						"phones" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
 						"responsible" => [
 							"id", "firstName", "lastName", "middleName"
 						],
@@ -119,42 +119,6 @@ class ContactController extends AbstractController
 								if ($inner instanceof DateTime) {
 										return $inner->getTimestamp();
 								}
-								return $inner;
-						},
-						"phones" => function ($inner, $outer) {
-
-								if ($inner instanceof PersistentCollection) {
-
-										$collection = [];
-
-										/** @var ContactPhone $item */
-										foreach ($inner->toArray() as $item) {
-												$collection[] = [
-													"id" => $item->getId(),
-													"label" => $item->getLabel(),
-													"international" => $item->getInternational(),
-													"raw" => $item->getValue(),
-													"country_calling_code" => $item->getCountryCallingCode(),
-													"country_code" => $item->getCountryCode(),
-												];
-										}
-
-										return $collection;
-
-										// Hide the number from the administrator
-//						if ($this->getUser()->getRole()->isAdmin()) {
-//							return [
-//								"international" => preg_replace('/([a-z0-9- ]{6})([0-9a-z- ]+)([a-z0-9- ]{6})$/ism', "$1***$3", $phoneNumberInternational),
-//								"e164" => preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $e164)
-//							];
-//						} else {
-//							return [
-//								"international" => 1,
-//								"e164" => 1
-//							];
-//						}
-								}
-
 								return $inner;
 						}
 					]
@@ -194,8 +158,11 @@ class ContactController extends AbstractController
 				$contact = new Contact();
 				$contact->setFirstName($request->get("first_name"));
 				$contact->setLastName($request->get("last_name"));
-				$contact->setMiddleName($request->get("middle_name", null));
-				$contact->setNotes($request->get("notes", null));
+				$contact->setMiddleName($request->get("middle_name"));
+				$contact->setNotes($request->get("notes"));
+				$contact->setCity($request->get("city"));
+				$contact->setRegion($request->get("region"));
+				$contact->setAddress($request->get("address"));
 
 				if ($this->getUser()->getRole()->isOperator()) {
 						$contact->setResponsible($this->getUser());
@@ -225,10 +192,96 @@ class ContactController extends AbstractController
 				$phones = $request->get("phones", []);
 				foreach ($phones as $item) {
 
-						$number = $libPhoneNumber->parsePhoneNumber($item["value"], $item["country_code"]);
+						$number = $libPhoneNumber->parsePhoneNumber($item["raw"], $item["country_code"]);
 
 						$contactPhone = new ContactPhone();
-						$contactPhone->setValue($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
+						$contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
+						$contactPhone->setCountryCode($item["country_code"]);
+						$contactPhone->setCountryCallingCode($number->getCountryCode());
+						$contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
+						$contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);
+						$contactPhone->setContact($contact);
+
+						$manager->persist($contactPhone);
+				}
+				$manager->persist($contact);
+				$manager->flush();
+				return new Response("", Response::HTTP_CREATED);
+		}
+
+
+		/**
+		 * @Route(
+		 *     path="/{contact_id}",
+		 *     methods={"PATCH"}
+		 * )
+		 * @param int $contact_id
+		 * @param Request $request
+		 * @param EntityManagerInterface $manager
+		 * @param ContactRepository $contactRepository
+		 * @param LibPhoneNumber $libPhoneNumber
+		 * @param PropertyValidator $propertyValidator
+		 *
+		 * @return Response
+		 * @throws BadRequestException
+		 */
+		public function patchContacts(
+			int $contact_id,
+			Request $request,
+			EntityManagerInterface $manager,
+			ContactRepository $contactRepository,
+			LibPhoneNumber $libPhoneNumber,
+			PropertyValidator $propertyValidator
+		): Response
+		{
+				$propertyValidator->validate($request->request->all(), ContactScheme::class, null, true);
+
+				$contact = $contactRepository->find($contact_id);
+
+				$contact->setFirstName($request->get("first_name", $contact->getFirstName()));
+				$contact->setLastName($request->get("last_name", $contact->getLastName()));
+				$contact->setMiddleName($request->get("middle_name", $contact->getMiddleName()));
+				$contact->setNotes($request->get("notes", $contact->getNotes()));
+				$contact->setCity($request->get("city", $contact->getCity()));
+				$contact->setRegion($request->get("region", $contact->getRegion()));
+				$contact->setAddress($request->get("address", $contact->getRegion()));
+
+				// Emails
+				$emails = $request->get("emails", []);
+
+				if (count($emails) > 0) {
+						foreach ($contact->getEmails() as $value) {
+								$manager->remove($value);
+						}
+						$manager->flush();
+				}
+
+				foreach ($emails as $item) {
+
+						$contactEmail = new ContactEmail();
+						$contactEmail->setValue($item["value"]);
+						$contactEmail->setLabel($item["label"]);
+						$contactEmail->setContact($contact);
+
+						$manager->persist($contactEmail);
+				}
+
+				// Phones
+				$phones = $request->get("phones", []);
+
+				if (count($phones) > 0) {
+						foreach ($contact->getPhones() as $value) {
+								$manager->remove($value);
+						}
+						$manager->flush();
+				}
+
+				foreach ($phones as $item) {
+
+						$number = $libPhoneNumber->parsePhoneNumber($item["raw"], $item["country_code"]);
+
+						$contactPhone = new ContactPhone();
+						$contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
 						$contactPhone->setCountryCode($item["country_code"]);
 						$contactPhone->setCountryCallingCode($number->getCountryCode());
 						$contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
@@ -268,7 +321,7 @@ class ContactController extends AbstractController
 			ContactPhoneRepository $contactPhoneRepository,
 			EntityManagerInterface $manager,
 			TranslatorInterface $translator
-		)
+		): Response
 		{
 				$contact = $contactRepository->find($contact_id);
 
@@ -309,10 +362,8 @@ class ContactController extends AbstractController
 		public function getById(
 			int $id,
 			ContactRepository $contactRepository,
-			NormalizerInterface $normalizer,
-			LibPhoneNumber $libPhoneNumber,
-			UserRole $role
-		)
+			NormalizerInterface $normalizer
+		): JsonResponse
 		{
 				$contact = $contactRepository->find($id);
 
@@ -320,7 +371,6 @@ class ContactController extends AbstractController
 						throw new NotFoundException("Contact not found", "contact_not_found");
 				}
 
-				$phoneNumberUtil = $libPhoneNumber->getPhoneUtil();
 				$contactsNormalized = $normalizer->normalize($contact, "json", [
 					AbstractNormalizer::ATTRIBUTES => [
 						"id",
@@ -329,54 +379,18 @@ class ContactController extends AbstractController
 						"middleName",
 						"city",
 						"region",
+						"address",
 						"notes",
-						"defaultPhone" => ["id", "value", "label", "countryCode", "countryCallingCode"],
-						"phones" => ["id", "value", "label", "countryCode", "countryCallingCode"],
+						"defaultPhone" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
+						"phones" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
 						"emails" => ["id", "value", "label"],
 						"owner" => ["id", "firstName", "lastName", "middleName"]
-					],
-
-					AbstractNormalizer::CALLBACKS => [
-
-							// todo: For performance it is better to keep pre-formatted variants
-						"value" => function ($inner, $outer) use ($phoneNumberUtil, $role, $libPhoneNumber) {
-
-								if ($outer instanceof ContactPhone) {
-										$phoneNumber = $libPhoneNumber->parsePhoneNumber($inner);
-
-										try {
-												$phoneNumberInternational = $phoneNumberUtil->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL);
-										} catch (Exception $exception) {
-												$phoneNumberInternational = "";
-										}
-
-										try {
-												$e164 = $phoneNumberUtil->format($phoneNumber, PhoneNumberFormat::E164);
-										} catch (Exception $exception) {
-												$e164 = "";
-										}
-
-										// Hide the number from the administrator
-										if ($role->isAdmin()) {
-												return [
-													"international" => preg_replace('/([a-z0-9- ]{6})([0-9a-z- ]+)([a-z0-9- ]{6})$/ism', "$1***$3", $phoneNumberInternational),
-													"e164" => preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $e164)
-												];
-										} else {
-												return [
-													"international" => $phoneNumberInternational,
-													"e164" => $e164
-												];
-										}
-								}
-
-								return $inner;
-						}
 					]
 				]);
 
 				return $this->json($contactsNormalized);
 		}
+
 
 		/**
 		 * @Route(
@@ -401,7 +415,7 @@ class ContactController extends AbstractController
 			ContactRepository $contactRepository,
 			NormalizerInterface $normalizer,
 			LibPhoneNumber $libPhoneNumber
-		)
+		): JsonResponse
 		{
 				if (!$libPhoneNumber->validate($number)) {
 						throw new BadRequestException('The phone number is incorrect', 'invalid_phone_number');
@@ -426,8 +440,8 @@ class ContactController extends AbstractController
 						"city",
 						"region",
 						"notes",
-						"defaultPhone" => ["id", "value", "label", "countryCode", "countryCallingCode"],
-						"phones" => ["id", "value", "type"],
+						"defaultPhone" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
+						"phones" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
 						"emails" => ["id", "value", "type"],
 						"user" => ["id", "firstName", "lastName", "middleName"]
 					],
@@ -447,6 +461,7 @@ class ContactController extends AbstractController
 
 				return $this->json($contactsNormalized);
 		}
+
 
 		/**
 		 * @Route(

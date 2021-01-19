@@ -7,7 +7,7 @@ use Src\Repository\ContactPhoneRepository;
 
 /**
  * @ORM\Entity(repositoryClass=ContactPhoneRepository::class)
- * @ORM\Table(name="contacts_phones", indexes={@ORM\Index(name="CONTACT_PHONES_INDEX", columns={"value"})})
+ * @ORM\Table(name="contacts_phones", indexes={@ORM\Index(name="CONTACT_PHONES_INDEX", columns={"raw"})})
  */
 class ContactPhone
 {
@@ -33,9 +33,9 @@ class ContactPhone
 
     /**
      * @var string|null
-     * @ORM\Column(name="value", type="string", length=20)
+     * @ORM\Column(type="string", length=20)
      */
-    private ?string $value;
+    private ?string $raw;
 
 	/**
 	 * @var string|null
@@ -59,17 +59,17 @@ class ContactPhone
     /**
      * @return string|null
      */
-    public function getValue(): ?string
+    public function getRaw(): ?string
     {
-        return $this->value;
+        return $this->raw;
     }
 
     /**
-     * @param string|null $value
+     * @param string|null $raw
      */
-    public function setValue(?string $value): void
+    public function setRaw(?string $raw): void
     {
-        $this->value = $value;
+        $this->raw = $raw;
     }
 
     /**

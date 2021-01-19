@@ -75,13 +75,13 @@ class CallController extends AbstractController
 
 						"phoneNumberDefault" => function ($inner) use ($libPhoneNumber) {
 								if ($inner instanceof ContactPhone) {
-										$phoneNumber = $libPhoneNumber->parsePhoneNumber($inner->getValue());
+										$phoneNumber = $libPhoneNumber->parsePhoneNumber($inner->getRaw());
 										$phone_number = $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL);
 
 										if (!$this->isGranted(ContactVoter::READ, Contact::class)) {
-												$inner->setValue(preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $phone_number));
+												$inner->setRaw(preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $phone_number));
 										} else {
-												$inner->setValue($phone_number);
+												$inner->setRaw($phone_number);
 										}
 								}
 
