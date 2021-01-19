@@ -114,7 +114,7 @@ class ContactHistory
 		 *
 		 * @ORM\ManyToOne (targetEntity="Status", fetch="EAGER")
 		 */
-		private ?Status $status;
+		private ?Status $status = null;
 
 		/**
 		 * Результат

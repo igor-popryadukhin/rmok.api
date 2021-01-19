@@ -30,9 +30,9 @@ class ContactHistoryListener
     /**
      * @param  ContactHistory $entity
      */
-    public function preFlush ($entity) {
-        if ($entity instanceof ContactHistory) {
-            if($entity->getStatus() != null){
+    public function preFlush (ContactHistory $entity) {
+
+          //  if($entity->getStatus() != null){
                 $contact = $entity->getContact();
                 $url     = $contact->getProject()->getOrganization()->getWebHookFirst();
 
@@ -55,8 +55,8 @@ class ContactHistoryListener
 
                 $whService = new WebHookService();
                 $whService ->sendContactHistory($url,$data);
-            }
-        }
+          //  }
+
     }
 
 
