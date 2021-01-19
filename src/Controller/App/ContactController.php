@@ -133,7 +133,7 @@ class ContactController extends AbstractController
 													"id" => $item->getId(),
 													"label" => $item->getLabel(),
 													"international" => $item->getInternational(),
-													"raw" => $item->getValue(),
+													"raw" => $item->getRaw(),
 													"country_calling_code" => $item->getCountryCallingCode(),
 													"country_code" => $item->getCountryCode(),
 												];
@@ -228,7 +228,7 @@ class ContactController extends AbstractController
 						$number = $libPhoneNumber->parsePhoneNumber($item["value"], $item["country_code"]);
 
 						$contactPhone = new ContactPhone();
-						$contactPhone->setValue($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
+						$contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
 						$contactPhone->setCountryCode($item["country_code"]);
 						$contactPhone->setCountryCallingCode($number->getCountryCode());
 						$contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
@@ -312,7 +312,7 @@ class ContactController extends AbstractController
 			NormalizerInterface $normalizer,
 			LibPhoneNumber $libPhoneNumber,
 			UserRole $role
-		)
+		): JsonResponse
 		{
 				$contact = $contactRepository->find($id);
 
@@ -331,43 +331,45 @@ class ContactController extends AbstractController
 						"region",
 						"notes",
 						"defaultPhone" => ["id", "value", "label", "countryCode", "countryCallingCode"],
-						"phones" => ["id", "value", "label", "countryCode", "countryCallingCode"],
+						"phones",
 						"emails" => ["id", "value", "label"],
 						"owner" => ["id", "firstName", "lastName", "middleName"]
 					],
 
 					AbstractNormalizer::CALLBACKS => [
 
-							// todo: For performance it is better to keep pre-formatted variants
-						"value" => function ($inner, $outer) use ($phoneNumberUtil, $role, $libPhoneNumber) {
+						"phones" => function ($inner) {
 
-								if ($outer instanceof ContactPhone) {
-										$phoneNumber = $libPhoneNumber->parsePhoneNumber($inner);
+								if ($inner instanceof PersistentCollection) {
 
-										try {
-												$phoneNumberInternational = $phoneNumberUtil->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL);
-										} catch (Exception $exception) {
-												$phoneNumberInternational = "";
+										$collection = [];
+
+										/** @var ContactPhone $item */
+										foreach ($inner->toArray() as $item) {
+												$collection[] = [
+													"id" => $item->getId(),
+													"label" => $item->getLabel(),
+													"international" => $item->getInternational(),
+													"raw" => $item->getRaw(),
+													"country_calling_code" => $item->getCountryCallingCode(),
+													"country_code" => $item->getCountryCode(),
+												];
 										}
 
-										try {
-												$e164 = $phoneNumberUtil->format($phoneNumber, PhoneNumberFormat::E164);
-										} catch (Exception $exception) {
-												$e164 = "";
-										}
+										return $collection;
 
 										// Hide the number from the administrator
-										if ($role->isAdmin()) {
-												return [
-													"international" => preg_replace('/([a-z0-9- ]{6})([0-9a-z- ]+)([a-z0-9- ]{6})$/ism', "$1***$3", $phoneNumberInternational),
-													"e164" => preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $e164)
-												];
-										} else {
-												return [
-													"international" => $phoneNumberInternational,
-													"e164" => $e164
-												];
-										}
+//						if ($this->getUser()->getRole()->isAdmin()) {
+//							return [
+//								"international" => preg_replace('/([a-z0-9- ]{6})([0-9a-z- ]+)([a-z0-9- ]{6})$/ism', "$1***$3", $phoneNumberInternational),
+//								"e164" => preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $e164)
+//							];
+//						} else {
+//							return [
+//								"international" => 1,
+//								"e164" => 1
+//							];
+//						}
 								}
 
 								return $inner;
