@@ -122,7 +122,7 @@ class ContactRepository extends ServiceEntityRepository
 				$qb = $this->createQueryBuilder("c");
 
 				$qb = $qb->leftJoin("c.phones", "phones");
-				$qb = $qb->andWhere("phones.value = :phone_number")
+				$qb = $qb->andWhere("phones.raw = :phone_number")
 					->setParameter("phone_number", $phoneNumber);
 
 				return $qb

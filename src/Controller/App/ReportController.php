@@ -124,7 +124,7 @@ class ReportController extends AbstractController
 				$pieSeries = [];
 				$pieColors = [];
 				foreach ($pie as $item) {
-						$pieLabels[] = sprintf("%s — %d", $item["status"], (int)$item["count"]);
+						$pieLabels[] = sprintf("%s — %d", $item["status_result"], (int)$item["count"]);
 						$pieSeries[] = (int)$item["count"];
 						$pieColors[] = $item["status_color"];
 				}
@@ -323,7 +323,7 @@ class ReportController extends AbstractController
 						"sessionEndTime",
 						"callEndTime",
 						"direction",
-						"status",
+						"statusResult",
 						"statusColor",
 						"comment",
 						"type",
