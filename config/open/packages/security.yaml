@@ -13,6 +13,10 @@ security:
       pattern: ^/auth
       security: false
 
+    operators_free:
+      pattern: ^/operators/free
+      security: false
+
     main:
       anonymous: true
       stateless: true
