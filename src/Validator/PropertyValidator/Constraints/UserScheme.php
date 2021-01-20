@@ -1,9 +1,11 @@
 <?php
+
 namespace Src\Validator\PropertyValidator\Constraints;
 
 use Exception;
 use libphonenumber\PhoneNumberUtil;
 use Src\DBAL\RoleType;
+use Src\DBAL\UserStatusType;
 use Src\Validator\PropertyValidator\ConstraintBuilder;
 use Src\Validator\PropertyValidator\ConstraintInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -72,6 +74,18 @@ class UserScheme implements ConstraintInterface
 			])
 		]);
 
+		$builder->add("status", [
+			new Assert\Optional([
+				"constraints" => [
+					new Assert\Choice([
+						"choices" => UserStatusType::toArray(),
+						"min" => 1,
+						"max" => 1
+					])
+				]
+			])
+		]);
+
 		$builder->add("pbx_config", [
 			new Assert\Optional([
 				"constraints" => [
@@ -104,9 +118,11 @@ class UserScheme implements ConstraintInterface
 	/**
 	 * @param string $text
 	 * @param string $defaultRegion
+	 *
 	 * @return bool
 	 */
-	private function ValidatePhoneNumber(string $text, $defaultRegion = "RU"): bool {
+	private function ValidatePhoneNumber(string $text, $defaultRegion = "RU"): bool
+	{
 		$util = PhoneNumberUtil::getInstance();
 		try {
 			return $util->isValidNumber($util->parse($text, $defaultRegion));

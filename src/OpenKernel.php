@@ -39,6 +39,10 @@ class OpenKernel extends BaseKernel
 
     protected function configureContainer(ContainerConfigurator $container): void
     {
+				// Experimental common config
+				$container->import('../config/common/{packages}/*.yaml');
+				$container->import('../config/common/{packages}/'.$this->environment.'/*.yaml');
+
         $container->import('../config/open/{packages}/*.yaml');
         $container->import('../config/open/{packages}/'.$this->environment.'/*.yaml');
 

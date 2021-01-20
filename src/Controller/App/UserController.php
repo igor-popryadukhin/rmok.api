@@ -6,6 +6,7 @@ use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
 use Src\DBAL\RoleType;
+use Src\DBAL\UserStatusType;
 use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\User;
@@ -114,6 +115,7 @@ class UserController extends AbstractController
 							"name",
 							"attributes",
 						],
+						"status",
 						"userpic",
 						"createdAt"
 					],
@@ -177,6 +179,7 @@ class UserController extends AbstractController
 				$user->setMiddleName($request->get("middle_name", null));
 				$user->setEmail($request->get("email", null));
 				$user->setPhone($request->get("phone", null));
+				$user->setStatus(UserStatusType::DO_NOT_DISTURB);
 
 				// Role
 				$user->setRole($userRoleRepository->find($request->get("role", "operator") ?? "operator"));
@@ -407,6 +410,7 @@ class UserController extends AbstractController
 							"password"
 						],
 						"userpic",
+						"status",
 						"createdAt"
 					],
 					AbstractNormalizer::CALLBACKS => [

@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Jose\Component\Core\AlgorithmManager;
 use Jose\Component\Signature\Algorithm\HS256;
 use Jose\Component\Signature\Algorithm\HS512;
+use Src\Classes\AbstractController;
 use Src\Entity\User;
 use Src\Entity\UserRole;
 use Src\Exception\Http\NotFoundException;
@@ -16,7 +17,6 @@ use Src\Exception\Http\UnauthorizedException;
 use Src\Repository\UserRepository;
 use Src\Repository\UserRoleRepository;
 use Src\Service\JWT;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -164,6 +164,7 @@ class AccountController extends AbstractController
 						"userpic",
 						"email",
 						"phone",
+						"status",
 						"organization" => [
 							"id",
 							"name",
@@ -283,6 +284,27 @@ class AccountController extends AbstractController
 				return $this->json([
 					"result" => $role_id === $role->getId()
 				]);
+		}
+
+		/**
+		 * @Route(
+		 *     path="/status/{status}",
+		 *     requirements={"status": "^\w+"},
+		 *     methods={"GET"}
+		 * )
+		 * @param string $status
+		 * @param EntityManagerInterface $entityManager
+		 *
+		 * @return Response
+		 */
+		public function setStatus(string $status, EntityManagerInterface $entityManager): Response
+		{
+				$currentUser = $this->getUser();
+				$currentUser->setStatus($status);
+
+				$entityManager->flush();
+
+				return new Response("", Response::HTTP_NO_CONTENT);
 		}
 
 

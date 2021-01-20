@@ -142,6 +142,12 @@ class User implements UserInterface
      * @ORM\Column(type="boolean")
      */
     private ?bool $isLocked = false;
+
+		/**
+		 * @ORM\Column(type="user_status")
+		 */
+		private ?string $status;
+
     /**
      * User constructor.
      */
@@ -473,4 +479,20 @@ class User implements UserInterface
     {
         $this->project = $project;
     }
+
+		/**
+		 * @return string|null
+		 */
+		public function getStatus(): ?string
+		{
+				return $this->status;
+		}
+
+		/**
+		 * @param string|null $status
+		 */
+		public function setStatus(?string $status): void
+		{
+				$this->status = $status;
+		}
 }
