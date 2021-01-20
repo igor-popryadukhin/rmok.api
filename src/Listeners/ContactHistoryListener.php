@@ -3,10 +3,11 @@
 
 namespace Src\Listeners;
 
-
-use Doctrine\ORM\EntityManagerInterface;
 use Src\Entity\ContactHistory;
+use Src\Service\WebHookService;
+use Doctrine\ORM\EntityManagerInterface;
 use Src\Entity\Status;
+use DateTime;
 
 /**
  * Слушатель
@@ -17,13 +18,48 @@ use Src\Entity\Status;
  */
 class ContactHistoryListener
 {
-	private ?Status $oldStatus = null;
-	private EntityManagerInterface $entityManager;
 
-	public function __construct(EntityManagerInterface $entityManager)
-	{
-		$this->entityManager = $entityManager;
-	}
+    private ?Status $oldStatus = null;
+    private EntityManagerInterface $entityManager;
+
+    public function __construct(EntityManagerInterface $entityManager)
+    {
+        $this->entityManager = $entityManager;
+    }
+
+    /**
+     * @param  ContactHistory $entity
+     */
+    public function preFlush (ContactHistory $entity) {
+
+          //  if($entity->getStatus() != null){
+                $contact = $entity->getContact();
+                $url     = $contact->getProject()->getOrganization()->getWebHookFirst();
+
+                $data =
+                    [
+                        'type' => $entity->getType(),
+                        'lead' =>[
+                            'external_id'        => $contact->getExternalId()
+                        ],
+                        'call' =>[
+                            'session_start_time' => $entity->getSessionStartTime(), //->getTimestamp(),
+                            'session_end_time'   => $entity->getSessionEndTime(),   //->getTimestamp(),
+                            'start_time'         => $entity->getCallStartTime(),    //->getTimestamp(),
+                            'end_time'           => $entity->getCallEndTime(),      //->getTimestamp(),
+                            'direction'          => $entity->getDirection(),
+                            'status'             => $entity->getStatus(),
+                            'comment'            => $entity->getComment()
+                        ]
+                    ];
+
+                $whService = new WebHookService();
+                $whService ->sendContactHistory($url,$data);
+          //  }
+
+    }
+
+
 
 	/**
 	 * @param $entity
@@ -74,4 +110,5 @@ class ContactHistoryListener
 			$a->getAction() === $a->getAction() &&
 			$a->getId() === $a->getId();
 	}
+
 }

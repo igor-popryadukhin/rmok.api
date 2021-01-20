@@ -17,7 +17,7 @@ use Src\Entity\User;
  */
 class UserRepository extends ServiceEntityRepository
 {
-		private int $lastQueryCount = 0;
+
 
 		/**
 		 * UserRepository constructor.
@@ -101,11 +101,48 @@ class UserRepository extends ServiceEntityRepository
 					->getResult());
 		}
 
-		/**
-		 * @return int
-		 */
-		public function getLastQueryCount(): int
-		{
-				return $this->lastQueryCount;
-		}
+
+
+
+
+    /**
+     * Возвращает список Пользователей, состоящих в проекте.
+     * так же можно указать доп параметры фильрации по таблице пользователей
+     * @param int $projectId
+     * @param array $params
+
+     *
+     * @return ObjectResult { count, items }
+     */
+    public function findUsersByProject($projectId,$params): ObjectResult
+    {
+
+        $qb = $this->createQueryBuilder('u');
+
+        $qb->leftJoin("u.projects", "projects");
+        $qb->andWhere("projects.id = :project_id")->setParameter("project_id", $projectId);
+
+
+        if($params){
+            foreach ($params as $key=>$value){
+                $qb->andWhere("u.".$key." = :".$key)->setParameter($key, $value);
+            }
+        }
+        try {
+            $lastQueryCount = $qb
+                ->select("count(u)")
+                ->getQuery()
+                ->enableResultCache(3600)
+                ->getSingleScalarResult();
+        } catch (NoResultException | NonUniqueResultException $e) {
+            $lastQueryCount = 0;
+        }
+
+
+
+        return new ObjectResult($lastQueryCount, $qb->select("u")
+            ->getQuery()
+            ->getResult());
+    }
+
 }

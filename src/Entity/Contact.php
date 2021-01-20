@@ -119,6 +119,13 @@ class Contact
 	private ?bool $calling = false;
 
 
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $externalId;
+
+
 	/**
      * Contact constructor.
      */
@@ -280,6 +287,22 @@ class Contact
     public function setNotes(?string $notes): void
     {
         $this->notes = $notes;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getExternalId(): ?string
+    {
+        return $this->externalId;
+    }
+
+    /**
+     * @param string|null $notes
+     */
+    public function setExternalId(?string $externalId): void
+    {
+        $this->externalId = $externalId;
     }
 
     /**

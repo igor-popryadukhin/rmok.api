@@ -12,6 +12,7 @@ use Src\Repository\ContactHistoryRepository;
  */
 class ContactHistory
 {
+
 		/**
 		 * @ORM\Id
 		 * @ORM\GeneratedValue
@@ -113,7 +114,7 @@ class ContactHistory
 		 *
 		 * @ORM\ManyToOne (targetEntity="Status", fetch="EAGER")
 		 */
-		private ?Status $status;
+		private ?Status $status = null;
 
 		/**
 		 * Результат
@@ -442,4 +443,5 @@ class ContactHistory
 		{
 				$this->cause = $cause;
 		}
+
 }

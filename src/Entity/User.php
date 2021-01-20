@@ -118,7 +118,11 @@ class User implements UserInterface
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\ManyToMany(targetEntity="Project", mappedBy="users", fetch="EXTRA_LAZY")
+     * @ORM\ManyToMany(targetEntity="Project", mappedBy="members", fetch="EXTRA_LAZY")
+     * @ORM\JoinTable(name="projects_to_users",
+     *     joinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id")},
+     *     inverseJoinColumns={@ORM\JoinColumn(name="project_id", referencedColumnName="id")}
+     *  )
      */
     private $projects;
 
@@ -127,6 +131,17 @@ class User implements UserInterface
      */
     private ?Project $project;
 
+
+    /**
+     * @var DateTime
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private ?DateTime $locked_at;
+
+    /**
+     * @ORM\Column(type="boolean")
+     */
+    private ?bool $isLocked = false;
     /**
      * User constructor.
      */
@@ -325,6 +340,38 @@ class User implements UserInterface
     public function getCreatedAt(): DateTime
     {
         return $this->created_at;
+    }
+
+    /**
+     * @return DateTime||null
+     */
+    public function getLockedAt()
+    {
+        return $this->locked_at;
+    }
+
+    /**
+     * @param DateTime $lockedAt
+     */
+    public function setLockedAt($lockedAt): void
+    {
+        $this->locked_at = $lockedAt;
+    }
+
+    /**
+     * @return bool|null
+     */
+    public function getIsLocked(): ?bool
+    {
+        return $this->isLocked;
+    }
+
+    /**
+     * @param bool|null $isNew
+     */
+    public function setIsLocked(?bool $isLocked): void
+    {
+        $this->isLocked = $isLocked;
     }
 
     public function getRoles()
