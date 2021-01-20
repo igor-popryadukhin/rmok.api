@@ -251,7 +251,11 @@ class OrganizationController extends AbstractController
 				$organization->setCpp($request->get("cpp"));
 				$organization->setSphereActivity($request->get("sphere_activity"));
 				$organization->setSite($request->get("site"));
-				$organization->setResponsible($userRepository->find($request->get("responsible", 0)));
+
+				if ($request->request->has("responsible")) {
+						$organization->setResponsible($userRepository->find($request->get("responsible")));
+				}
+
 				$organization->setPhone($request->get("phone"));
 				$organization->setEmail($request->get("email"));
 				$organization->setCity($request->get("city"));

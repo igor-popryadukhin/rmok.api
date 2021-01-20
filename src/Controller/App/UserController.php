@@ -279,6 +279,10 @@ class UserController extends AbstractController
 						$user->setProject($manager->getRepository(Project::class)->find($request->get("project_id")));
 				}
 
+				if ($request->request->has("organization_id")) {
+						$user->setOrganization($manager->getRepository(Organization::class)->find($request->get("organization_id")));
+				}
+
 
 				// Role
 				$role = $userRoleRepository->find($request->get("role", "operator") ?? "operator");

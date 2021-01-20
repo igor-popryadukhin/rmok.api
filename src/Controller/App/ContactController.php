@@ -45,8 +45,6 @@ class ContactController extends AbstractController
 		 * @param Request $request
 		 * @param ContactRepository $contactRepository
 		 * @param NormalizerInterface $normalizer
-		 * @param UserRole $currentUserRole
-		 * @param LibPhoneNumber $libPhoneNumber
 		 *
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
@@ -86,7 +84,7 @@ class ContactController extends AbstractController
 						$contacts = $contactRepository->findContacts(
 							$this->getUser()->getId(),
 							$this->getUser()->getOrganization()->getId(),
-							$this->getUser()->getProject()->getId(),
+							0,
 							$request->get("q", ""),
 							$dateRange,
 							[],

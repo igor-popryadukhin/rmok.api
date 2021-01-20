@@ -68,6 +68,7 @@ class PropertyValidator
             foreach ($violations as $violation) {
                 $errors[] = [
                     "property_name" => $violation->getPropertyPath(),
+                    "value" => $violation->getInvalidValue(),
                     "message" => $violation->getMessage(),
                     "code" => $violation->getCode()
                 ];
