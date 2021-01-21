@@ -89,7 +89,7 @@ class UsersController extends AbstractController
             OpenApiGetUsersScheme::class,
             null,
             false,
-             $all
+            $all
         );
 
         if (count($violations) > 0) {
@@ -128,7 +128,7 @@ class UsersController extends AbstractController
         }
 
         if($all){
-            $users = $userRepository->findUsers(
+            $usersObjectResult = $userRepository->findUsers(
                 '',
                 array(
                     'r_operator'
@@ -136,7 +136,7 @@ class UsersController extends AbstractController
                 0,
                 $organization->getId()
             );
-            $usersCount = $userRepository->getLastQueryCount();
+
         }else{
 
 
