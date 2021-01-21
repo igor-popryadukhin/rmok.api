@@ -144,7 +144,7 @@ class UserController extends AbstractController
 		 * @param UserRoleRepository $userRoleRepository
 		 * @param UserGroupRepository $userGroupRepository
 		 * @param OrganizationRepository $organizationRepository
-		 * @param EntityManagerInterface $manager
+		 * @param EntityManagerInterface $entityManager
 		 * @param ValidatorInterface $validator
 		 * @param PropertyValidator $propertyValidator
 		 * @param TranslatorInterface $translator
@@ -159,14 +159,19 @@ class UserController extends AbstractController
 			UserRoleRepository $userRoleRepository,
 			UserGroupRepository $userGroupRepository,
 			OrganizationRepository $organizationRepository,
-			EntityManagerInterface $manager,
+			EntityManagerInterface $entityManager,
 			ValidatorInterface $validator,
 			PropertyValidator $propertyValidator,
 			TranslatorInterface $translator,
 			UserRole $role
 		): Response
 		{
-				$propertyValidator->validate($request->request->all(), UserScheme::class, null, true);
+				$propertyValidator->validate(
+					$request->request->all(),
+					UserScheme::class,
+					null,
+					true
+				);
 
 				/** @var User $currentUser */
 				$currentUser = $this->getUser();
@@ -200,25 +205,21 @@ class UserController extends AbstractController
 				// PBX Config
 				if ($request->request->has("pbx_config")) {
 						$config = $request->get("pbx_config");
-						$ATEConfig = new UserPBXConfig();
-						$ATEConfig->setDisplayName($config["display_name"]);
-						$ATEConfig->setLogin($config["login"]);
-						$ATEConfig->setPassword($config["password"]);
-						$ATEConfig->setServer($config["server"]);
-						$ATEConfig->setPort($config["port"]);
-						$ATEConfig->setUser($user);
-						$user->setPbxConfig($ATEConfig);
+
+						$PBXConfig = new UserPBXConfig();
+						$PBXConfig->setDisplayName($config["display_name"]);
+						$PBXConfig->setLogin($config["login"]);
+						$PBXConfig->setPassword($config["password"]);
+						$PBXConfig->setServer($config["server"]);
+						$PBXConfig->setPort($config["port"]);
+						$PBXConfig->setUser($user);
+						$user->setPbxConfig($PBXConfig);
+
+						$propertyValidator->validateEntity($PBXConfig);
 				}
 
-				$errors = $validator->validate($user);
-
-				if (count($errors) > 0) {
-						$errorsString = (string)$errors;
-						throw new BadRequestException($errorsString);
-				}
-
-				$manager->persist($user);
-				$manager->flush();
+				$entityManager->persist($user);
+				$entityManager->flush();
 
 				return new Response("", Response::HTTP_CREATED);
 		}
@@ -235,10 +236,10 @@ class UserController extends AbstractController
 		 * @param UserRepository $userRepository
 		 * @param UserRoleRepository $userRoleRepository
 		 * @param UserGroupRepository $userGroupRepository
-		 * @param EntityManagerInterface $manager
+		 * @param EntityManagerInterface $entityManager
 		 * @param ValidatorInterface $validator
 		 * @param TranslatorInterface $translator
-		 * @param PropertyValidator $requestValidator
+		 * @param PropertyValidator $propertyValidator
 		 *
 		 * @return Response
 		 * @throws BadRequestException
@@ -250,13 +251,18 @@ class UserController extends AbstractController
 			UserRepository $userRepository,
 			UserRoleRepository $userRoleRepository,
 			UserGroupRepository $userGroupRepository,
-			EntityManagerInterface $manager,
-			ValidatorInterface $validator,
+			EntityManagerInterface $entityManager,
 			TranslatorInterface $translator,
-			PropertyValidator $requestValidator
+			PropertyValidator $propertyValidator
 		): Response
 		{
-				$requestValidator->validate($request->request->all(), UserScheme::class, ["Default", "put"], true);
+				$propertyValidator->validate(
+					$request->request->all(),
+					UserScheme::class,
+					null,
+					true
+				);
+
 				$user = $userRepository->find($id);
 
 				if (!$user instanceof User) {
@@ -267,7 +273,7 @@ class UserController extends AbstractController
 
 				if ($request->request->has("password")) {
 						if (!empty($request->get("password"))) {
-								$requestValidator->validateProperty($request->request->all(), "password", null, false);
+								$propertyValidator->validateProperty($request->request->all(), "password", null, false);
 								$user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
 						}
 				}
@@ -279,11 +285,11 @@ class UserController extends AbstractController
 				$user->setPhone($request->get("phone"));
 
 				if ($request->request->has("project_id")) {
-						$user->setProject($manager->getRepository(Project::class)->find($request->get("project_id")));
+						$user->setProject($entityManager->getRepository(Project::class)->find($request->get("project_id")));
 				}
 
 				if ($request->request->has("organization_id")) {
-						$user->setOrganization($manager->getRepository(Organization::class)->find($request->get("organization_id")));
+						$user->setOrganization($entityManager->getRepository(Organization::class)->find($request->get("organization_id")));
 				}
 
 
@@ -308,23 +314,14 @@ class UserController extends AbstractController
 						$PBXConfig->setPort($config["port"]);
 						$PBXConfig->setUser($user);
 
+						$propertyValidator->validateEntity($PBXConfig, null, null, true, "An error occurred while filling in the PBX parameters!");
+
 						$user->setPbxConfig($PBXConfig);
 				}
 
-				$errors = $validator->validate($user);
+				$propertyValidator->validateEntity($user, null, null, true, "Произошла ошибка, во время обновления данных пользователя.");
 
-				if (count($errors) > 0) {
-						/*
-						 * Uses a __toString method on the $errors variable which is a
-						 * ConstraintViolationList object. This gives us a nice string
-						 * for debugging.
-						 */
-						$errorsString = (string)$errors;
-
-						throw new BadRequestException($errorsString);
-				}
-
-				$manager->flush();
+				$entityManager->flush();
 
 				return new Response("", Response::HTTP_NO_CONTENT);
 		}

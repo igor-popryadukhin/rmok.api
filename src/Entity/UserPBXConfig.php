@@ -3,20 +3,31 @@
 namespace Src\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * @ORM\Entity
- * @ORM\Table(name="users_pbx_configurations")
+ * @ORM\Table(name="users_pbx_configurations",
+ *     uniqueConstraints={
+ * 				@ORM\UniqueConstraint(name="PBX_CONFIG_UNIQUE", columns={"server", "login"})
+ * })
+ * @UniqueEntity(
+ *     fields={"server", "login"},
+ *     errorPath="login", message="Telephony parameters are already in use."
+ * )
  */
 class UserPBXConfig
 {
     /**
+		 * @Assert\NotBlank
      * @ORM\Id
      * @ORM\OneToOne (targetEntity="User", inversedBy="pbx_config", fetch="EXTRA_LAZY")
      */
     private ?User $user;
 
     /**
+		 * @Assert\NotBlank
      * @var string|null
      * @ORM\Column(type="string")
      */
@@ -35,12 +46,14 @@ class UserPBXConfig
     private ?string $display_name;
 
     /**
+		 * @Assert\NotBlank()
      * @var string|null
      * @ORM\Column(type="string")
      */
     private ?string $login;
 
     /**
+		 * @Assert\NotBlank
      * @var string|null
      * @ORM\Column(type="string")
      */
