@@ -5,6 +5,8 @@ namespace Src\Validator\PropertyValidator;
 
 
 use Src\Exception\Http\BadRequestException;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -20,14 +22,18 @@ class PropertyValidator
 
 		private ValidatorInterface $validator;
 		private TranslatorInterface $translator;
+		private ?Request $request;
 
 		/**
 		 * RequestValidator constructor.
 		 *
 		 * @param ValidatorInterface $validator
+		 * @param TranslatorInterface $translator
+		 * @param RequestStack $requestStack
 		 */
-		public function __construct(ValidatorInterface $validator, TranslatorInterface $translator)
+		public function __construct(ValidatorInterface $validator, TranslatorInterface $translator, RequestStack $requestStack)
 		{
+				$this->request = $requestStack->getCurrentRequest();
 				$this->validator = $validator;
 				$this->translator = $translator;
 		}
@@ -43,7 +49,7 @@ class PropertyValidator
 		 * @return ConstraintViolationListInterface
 		 * @throws BadRequestException
 		 */
-		public function validate($object, $constraints, array $groups = null, $raiseException = false, string $message = "")
+		public function validate($object, $constraints, array $groups = null, $raiseException = false, string $message = ""): ConstraintViolationListInterface
 		{
 				$assertGroups = null;
 				if ($groups) {
@@ -77,7 +83,7 @@ class PropertyValidator
 								];
 						}
 						throw new BadRequestException(
-							$this->translator->trans($message ?? "Bad request."),
+							$this->translator->trans($message ?? "Bad request.", [], null, $this->request->getLocale()),
 							"bad_request",
 							$errors
 						);
@@ -124,7 +130,7 @@ class PropertyValidator
 		 * @param null $constraints
 		 * @param array|null $groups
 		 * @param false $raiseException
-		 * @param string $message
+		 * @param string|null $message
 		 *
 		 * @return ConstraintViolationListInterface
 		 * @throws BadRequestException
@@ -144,7 +150,7 @@ class PropertyValidator
 								];
 						}
 						throw new BadRequestException(
-							$this->translator->trans($message ?? "Bad request."),
+							$this->translator->trans($message ?? "Bad request.", [], null, $this->request->getLocale()),
 							"bad_request",
 							$errors
 						);

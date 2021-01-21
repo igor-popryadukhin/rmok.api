@@ -16,3 +16,4 @@ Access denied!: Доступ запрещён!
 You are not authorized to perform this action.: Нет прав для выполнения этого действия.
 Bad request.: Неверный запрос.
 'Audio file not found in cloud, cause: cause_param': 'Аудио файл не найден в облаке, причина: cause_param'
+An error occurred while filling in the PBX parameters!: Произошла ошибка при заполнении параметров АТС!
