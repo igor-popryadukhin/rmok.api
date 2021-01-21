@@ -37,9 +37,18 @@ class ConfigurationsController extends AbstractController
 		)
 		{
 				$user = $this->getUser();
-				$ateConfig = $user->getPbxConfig() ?? new UserPBXConfig();
+				$pbxConfig = $user->getPbxConfig();
 
-				$ateConfigNormalized = $normalizer->normalize($ateConfig, "json", [
+				if (!$pbxConfig instanceof UserPBXConfig) {
+						$pbxConfig = new UserPBXConfig();
+						$pbxConfig->setDisplayName("");
+						$pbxConfig->setServer("");
+						$pbxConfig->setPort(0);
+						$pbxConfig->setLogin("");
+						$pbxConfig->setPassword("");
+				}
+
+				$ateConfigNormalized = $normalizer->normalize($pbxConfig, "json", [
 					AbstractNormalizer::ATTRIBUTES => [
 						"displayName",
 						"server",
@@ -63,17 +72,29 @@ class ConfigurationsController extends AbstractController
 		 *
 		 * @return Response
 		 */
-		public function putATEConfigurations(Request $request, EntityManagerInterface $manager)
+		public function putATEConfigurations(Request $request, EntityManagerInterface $manager): Response
 		{
-				/** @var User $user */
-				$user = $this->getUser();
+				/** @var User $currentUser */
+				$currentUser = $this->getUser();
 
-				$ateConfig = $user->getPbxConfig();
+				$ateConfig = $currentUser->getPbxConfig();
+
+				$isNew = false;
+				if (!$ateConfig instanceof UserPBXConfig) {
+						$ateConfig = new UserPBXConfig();
+						$ateConfig->setUser($currentUser);
+						$isNew = true;
+				}
+
 				$ateConfig->setLogin($request->get("login"));
 				$ateConfig->setPassword($request->get("password"));
 				$ateConfig->setServer($request->get("server"));
 				$ateConfig->setPort($request->get("port"));
 				$ateConfig->setDisplayName($request->get("display_name"));
+
+				if ($isNew) {
+						$manager->persist($ateConfig);
+				}
 
 				$manager->flush();
 
