@@ -424,6 +424,22 @@ class ReportController extends AbstractController
 							]
 						])
 					],
+					"history_sort_by" => [
+						new Assert\Optional([
+							"constraints" => []
+						])
+					],
+					"history_sort_direction" => [
+						new Assert\Optional([
+							"constraints" => [
+								new Assert\Choice([
+									"choices" => ["asc", "desc"],
+									"multiple" => false,
+									"min" => 1
+								])
+							]
+						])
+					],
 					"owner_id" => [
 						new Assert\Optional([
 							"constraints" => [
