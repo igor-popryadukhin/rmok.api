@@ -27,6 +27,7 @@ class UserGroup
     /**
      * @var User|null
      * @ORM\ManyToOne (targetEntity="User", fetch="EXTRA_LAZY")
+		 * @ORM\JoinColumn(name="team_leader_id", referencedColumnName="id", onDelete="SET NULL")
      */
     private ?User $team_leader;
 

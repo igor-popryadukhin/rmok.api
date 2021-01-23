@@ -97,6 +97,7 @@ class User implements UserInterface
     /**
      * @var UserGroup|null
      * @ORM\ManyToOne(targetEntity="UserGroup", fetch="EXTRA_LAZY")
+		 * @ORM\JoinColumn(name="group_id", referencedColumnName="id", onDelete="SET NULL")
      */
     private ?UserGroup $group = null;
 

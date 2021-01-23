@@ -3,6 +3,7 @@
 namespace Src\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Src\Classes\AbstractController;
 use Src\DBAL\RoleType;
 use Src\Entity\User;
 use Src\Entity\UserGroup;
@@ -13,7 +14,6 @@ use Src\Exception\Http\NotFoundException;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\UserGroupRepository;
 use Src\Repository\UserRepository;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -202,18 +202,26 @@ class GroupController extends AbstractController
 		 * )
 		 * @param string $id
 		 * @param UserGroupRepository $groupRepository
-		 * @param NormalizerInterface $normalizer
+		 * @param EntityManagerInterface $entityManager
 		 *
 		 * @return Response
+		 * @throws ForbiddenException
 		 * @throws NotFoundException
 		 */
-		public function delete(string $id, UserGroupRepository $groupRepository, NormalizerInterface $normalizer)
+		public function delete(string $id, UserGroupRepository $groupRepository, EntityManagerInterface $entityManager): Response
 		{
 				$group = $groupRepository->find($id);
 
-				if (!$group instanceof UserGroup) {
-						throw new NotFoundException("Group not found..", "group_not_found");
+				if (!$this->getUser()->getRole()->isAdmin()) {
+						throw new ForbiddenException("You are not authorized to perform this action.");
 				}
+
+				if (!$group instanceof UserGroup) {
+						throw new NotFoundException("Group not found", "group_not_found");
+				}
+
+				$entityManager->remove($group);
+				$entityManager->flush();
 
 				return new Response("", Response::HTTP_NO_CONTENT);
 		}
