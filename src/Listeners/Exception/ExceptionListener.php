@@ -6,11 +6,14 @@ namespace Src\Listeners\Exception;
 use Src\Exception\HTTP\IHTTPStatus;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 /**
@@ -20,12 +23,19 @@ use Throwable;
 class ExceptionListener implements EventSubscriberInterface
 {
     private array $headers = [];
+		private TranslatorInterface $translator;
+		private ?Request $request;
 
-    /**
-     * ExceptionListener constructor.
-     */
-    public function __construct()
+		/**
+		 * ExceptionListener constructor.
+		 *
+		 * @param TranslatorInterface $translator
+		 * @param RequestStack $requestStack
+		 */
+    public function __construct(TranslatorInterface $translator, RequestStack $requestStack)
     {
+        $this->translator = $translator;
+        $this->request = $requestStack->getCurrentRequest();
         $this->headers = array_merge($this->headers, [
             "Access-Control-Allow-Origin" => "*"
         ]);
@@ -135,7 +145,7 @@ class ExceptionListener implements EventSubscriberInterface
     {
         $jr = new JsonResponse([
             "error_code"    => $exception->getErrorCode(),
-            "error_message" => $exception->getErrorMessage(),
+            "error_message" => $this->translator->trans($exception->getErrorMessage(), [], null, $this->request->getLocale()),
             "errors"        => $exception->getErrors(),
         ], $exception->getHttpStatusCode(), $this->headers);
         return $jr->send();
@@ -145,7 +155,7 @@ class ExceptionListener implements EventSubscriberInterface
     {
         $jr = new JsonResponse([
             "error_code" => "access_denied",
-            "error_message" => $exception->getMessage(),
+            "error_message" => $this->translator->trans($exception->getMessage(), [], null, $this->request->getLocale()),
         ], $exception->getStatusCode(), $this->headers);
         return $jr->send();
     }

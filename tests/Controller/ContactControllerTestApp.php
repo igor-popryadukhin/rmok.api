@@ -2,9 +2,9 @@
 
 namespace Src\Tests\Controller;
 
-use Src\Tests\BaseController;
+use Src\Tests\AppBaseController;
 
-class ContactControllerTest extends BaseController
+class ContactControllerTestApp extends AppBaseController
 {
 
 //    public function testPostContacts()

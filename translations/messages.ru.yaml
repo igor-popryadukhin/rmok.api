@@ -11,6 +11,9 @@ The phone number was not found.: Номер телефона не найден.
 The project was not found.: Проект не найден.
 Falsch formulierte Anfrage: Некорректно сформулированный запрос
 'The request must contain required parameters: %params%': 'Запрос должен содержать обязательные параметры: %params%'
+The request could not be completed because the required data is missing.: Запрос не может быть выполнен, так как отсутствуют необходимые данные.
+The request could not be fulfilled due to the lack of a responsible person.: Запрос не может быть выполнен из-за отсутствия ответственного лица.
+The request could not be fulfilled due to the lack of configuration for connecting to the PBX.: Запрос не может быть выполнен из-за отсутствия конфигурации подключения к АТС.
 
 Access denied!: Доступ запрещён!
 You are not authorized to perform this action.: Нет прав для выполнения этого действия.
