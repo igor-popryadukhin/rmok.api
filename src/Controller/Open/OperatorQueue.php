@@ -4,10 +4,16 @@
 namespace Src\Controller\Open;
 
 
+use Doctrine\ORM\NonUniqueResultException;
 use Exception;
 use libphonenumber\PhoneNumberUtil;
 use Src\Classes\AbstractController;
+use Src\Entity\Contact;
+use Src\Entity\User;
+use Src\Entity\UserPBXConfig;
 use Src\Exception\Http\BadRequestException;
+use Src\Exception\Http\UnprocessableEntity;
+use Src\Repository\ContactHistoryRepository;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,13 +37,17 @@ class OperatorQueue extends AbstractController
 		 * )
 		 * @param Request $request
 		 * @param PropertyValidator $propertyValidator
+		 * @param ContactHistoryRepository $contactHistoryRepository
 		 *
 		 * @return JsonResponse
 		 * @throws BadRequestException
+		 * @throws NonUniqueResultException
+		 * @throws UnprocessableEntity
 		 */
 		public function operatorsFree(
 			Request $request,
-			PropertyValidator $propertyValidator
+			PropertyValidator $propertyValidator,
+			ContactHistoryRepository $contactHistoryRepository
 		): JsonResponse
 		{
 				$propertyValidator->validate($request->request->all(), [
@@ -56,8 +66,36 @@ class OperatorQueue extends AbstractController
 					]
 				], null, true);
 
+				$destinationNumbers = []; // Массив содержащий логины подключения к АТС
+
+				// Получаю историю одного контакта
+				$contactHistory = $contactHistoryRepository->findOneByTargetLast($request->get("number_source"));
+
+				// Получаю контакт
+				$contact = $contactHistory->getContact();
+				if (!$contact instanceof Contact) {
+						throw new UnprocessableEntity("The request could not be completed because the required data is missing.");
+				}
+
+				// Получаю ответственного контакта
+				$responsible = $contact->getResponsible();
+				if (!$responsible instanceof User) {
+						throw new UnprocessableEntity("The request could not be fulfilled due to the lack of a responsible person.");
+				}
+
+				// У ответственного наверняка есть конфигурация подключения к АТС
+				$PBXConfig = $responsible->getPbxConfig();
+				if (!$PBXConfig instanceof UserPBXConfig) {
+						throw new UnprocessableEntity("The request could not be fulfilled due to the lack of configuration for connecting to the PBX.");
+				}
+
+				// todo: Допилить логику очереди.
+				// На данный момент, переменная $destinationNumbers будет содержать всего один элемент массива
+				// В будущем, бы должны возвращать более одного элемента
+				$destinationNumbers[] = $PBXConfig->getLogin();
+
 				return $this->json([
-					"destination_numbers" => ["1001", "1101", "1100", "1102", "1103", "1104"]
+					"destination_numbers" => $destinationNumbers // ["1001", "1101", "1100", "1102", "1103", "1104"]
 				]);
 		}
 

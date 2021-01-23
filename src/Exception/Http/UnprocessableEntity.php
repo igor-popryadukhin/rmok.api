@@ -6,7 +6,13 @@ namespace Src\Exception\Http;
 use Exception;
 
 /**
+ * Код состояния ответа HTTP 422 Unprocessable Entity указывает,
+ * что сервер понимает тип содержимого в теле запроса и синтаксис
+ * запроса является правильным, но серверу не удалось обработать
+ * инструкции содержимого.
+ *
  * Class UnprocessableEntity
+ *
  * @package Src\Exception\Http
  */
 class UnprocessableEntity extends Exception implements IHTTPStatus

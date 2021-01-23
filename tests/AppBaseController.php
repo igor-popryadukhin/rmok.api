@@ -8,7 +8,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class BaseController extends WebTestCase
+class AppBaseController extends WebTestCase
 {
     public static KernelBrowser $client;
     static string $access_token = "";
