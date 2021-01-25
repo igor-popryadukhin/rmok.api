@@ -171,7 +171,7 @@ class TaskController extends AbstractController
 						}
 						$contact = $contactRepository->find($request->get("contact_id"));
 						if (!$contact instanceof Contact) {
-								throw new UnprocessableEntity($translator->trans("The server understood the request, but it turned out that the user did not belong to any organization.", [], null, $request->getLocale()), "organization_not_assigned");
+								throw new UnprocessableEntity($translator->trans("The current user does not belong to any organization", [], null, $request->getLocale()), "organization_not_assigned");
 						}
 						$task->setContact($contactRepository->find($request->get("contact_id", 0)));
 				}

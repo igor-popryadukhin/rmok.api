@@ -14,6 +14,7 @@ use Src\Entity\UserGroup;
 use Src\Entity\UserPBXConfig;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
+use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\OrganizationRepository;
@@ -63,6 +64,12 @@ class UserController extends AbstractController
 				$propertyValidator->validate($request->query->all(), UserSearchScheme::class, null, true);
 
 				$currentUser = $this->getUser();
+
+				$userGroupId = 0;
+				if ($currentUser->getGroup() instanceof UserGroup) {
+						$userGroupId = $currentUser->getGroup()->getId();
+				}
+
 				if ($currentUser->getRole()->isLeaderCC()) {
 						$users = $userRepository->findUsers(
 							$request->get("q", ""),
@@ -74,11 +81,9 @@ class UserController extends AbstractController
 							$request->get("count", 100)
 						);
 				} else if ($currentUser->getRole()->isTeamLeader()) {
-						$users = $userRepository->findUsers(
+						$users = $userRepository->findUsersByGroupId(
+							$userGroupId,
 							$request->get("q", ""),
-							RoleType::strToArray($request->get("roles", "")),
-							$currentUser->getGroup()->getId(),
-							$currentUser->getOrganization()->getId(),
 							$request->get("project_id", 0),
 							$request->get("offset", 0),
 							$request->get("count", 100)
@@ -145,59 +150,69 @@ class UserController extends AbstractController
 		 * @param UserGroupRepository $userGroupRepository
 		 * @param OrganizationRepository $organizationRepository
 		 * @param EntityManagerInterface $entityManager
-		 * @param ValidatorInterface $validator
 		 * @param PropertyValidator $propertyValidator
-		 * @param TranslatorInterface $translator
-		 * @param UserRole $role
 		 *
 		 * @return Response
 		 * @throws BadRequestException
 		 * @throws UnprocessableEntity
+		 * @throws ForbiddenException
 		 */
-		public function post(
+		public function userCreate(
 			Request $request,
 			UserRoleRepository $userRoleRepository,
 			UserGroupRepository $userGroupRepository,
 			OrganizationRepository $organizationRepository,
 			EntityManagerInterface $entityManager,
-			ValidatorInterface $validator,
-			PropertyValidator $propertyValidator,
-			TranslatorInterface $translator,
-			UserRole $role
+			PropertyValidator $propertyValidator
 		): Response
 		{
+				/** @var User $currentUser */
+				$currentUser = $this->getUser();
+
+				if ($currentUser->getRole()->isOperator()) {
+						throw new ForbiddenException("You are not authorized to perform this action.");
+				}
+
 				$propertyValidator->validate(
 					$request->request->all(),
 					UserScheme::class,
-					null,
+					[$currentUser->getRole()->getId()],
 					true
 				);
-
-				/** @var User $currentUser */
-				$currentUser = $this->getUser();
 
 				$user = new User();
 				$user->setLogin($request->get("login"));
 				$user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
 				$user->setFirstName($request->get("first_name"));
 				$user->setLastName($request->get("last_name"));
-				$user->setMiddleName($request->get("middle_name", null));
-				$user->setEmail($request->get("email", null));
-				$user->setPhone($request->get("phone", null));
+				$user->setMiddleName($request->get("middle_name"));
+				$user->setEmail($request->get("email"));
+				$user->setPhone($request->get("phone"));
 				$user->setStatus(UserStatusType::DO_NOT_DISTURB);
 
-				// Role
-				$user->setRole($userRoleRepository->find($request->get("role", "operator") ?? "operator"));
+				// Роли с расширенными правами, могут задавать только "администратор" и "руководитель колл-центра"
+				if ($currentUser->getRole()->isAdmin() or $currentUser->getRole()->isLeaderCC()) {
+						$user->setRole($userRoleRepository->find($request->get("role")));
+				} else {
+						$user->setRole($userRoleRepository->find(RoleType::R_OPERATOR));
+				}
 
-				// Group
-				$user->setGroup($userGroupRepository->find($request->get("group_id", 0)));
+				if ($currentUser->getRole()->isTeamLeader()) {
+						// Если руководитель группы
+						if (!$currentUser->getGroup() instanceof UserGroup) {
+								throw new UnprocessableEntity("The current user is not a member of any group");
+						}
+						$user->setGroup($userGroupRepository->find($currentUser->getGroup()->getId()));
+				} else {
+						$user->setGroup($userGroupRepository->find($request->get("group_id", 0)));
+				}
 
-				// Organization
-				if ($role->isAdmin()) {
+				// Организация
+				if ($currentUser->getRole()->isAdmin()) {
 						$user->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
-				} elseif ($role->isLeaderCC()) {
+				} else {
 						if (!$currentUser->getOrganization() instanceof Organization) {
-								throw new UnprocessableEntity($translator->trans("The server understood the request, but it turned out that the user did not belong to any organization.", [], null, $request->getLocale()), "organization_not_assigned");
+								throw new UnprocessableEntity("The current user does not belong to any organization", "organization_not_assigned");
 						}
 						$user->setOrganization($currentUser->getOrganization());
 				}
@@ -272,10 +287,7 @@ class UserController extends AbstractController
 				$user->setLogin($request->get("login"));
 
 				if ($request->request->has("password")) {
-						if (!empty($request->get("password"))) {
-								$propertyValidator->validateProperty($request->request->all(), "password", null, false);
-								$user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
-						}
+						$user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
 				}
 
 				$user->setFirstName($request->get("first_name"));

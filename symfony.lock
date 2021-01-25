@@ -105,6 +105,9 @@
     "fgrosse/phpasn1": {
         "version": "v2.1.1"
     },
+    "fzaninotto/faker": {
+        "version": "v1.9.2"
+    },
     "giggsey/libphonenumber-for-php": {
         "version": "8.12.10"
     },

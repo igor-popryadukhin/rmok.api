@@ -1,4 +1,4 @@
-The server understood the request, but it turned out that the user did not belong to any organization.: Сервер понял запрос, но оказалось, что пользователь не принадлежит ни к одной организации.
+The current user does not belong to any organization: Текущий пользователь не принадлежит ни к какой организации
 The server understood the request, but it turned out that the user was not a member of the project.: Сервер понял запрос, но оказалось, что пользователь не состоит в проекте.
 You are prohibited from performing this operation.: Вам запрещено выполнение данной операции.
 A group with this name already exists.: Группа с таким наименование уже существует.
@@ -14,7 +14,7 @@ Falsch formulierte Anfrage: Некорректно сформулированн�
 The request could not be completed because the required data is missing.: Запрос не может быть выполнен, так как отсутствуют необходимые данные.
 The request could not be fulfilled due to the lack of a responsible person.: Запрос не может быть выполнен из-за отсутствия ответственного лица.
 The request could not be fulfilled due to the lack of configuration for connecting to the PBX.: Запрос не может быть выполнен из-за отсутствия конфигурации подключения к АТС.
-
+The current user is not a member of any group: Текущий пользователь не состоит ни в одной группе
 Access denied!: Доступ запрещён!
 You are not authorized to perform this action.: Нет прав для выполнения этого действия.
 Bad request.: Неверный запрос.

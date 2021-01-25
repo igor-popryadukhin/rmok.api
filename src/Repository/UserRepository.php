@@ -102,10 +102,63 @@ class UserRepository extends ServiceEntityRepository
 		}
 
 
+		/**
+		 * Поиск пользователей по идентификатору группы
+		 *
+		 * @param int $group_id
+		 * @param string $q
+		 * @param int $project_id
+		 * @param int $offset
+		 * @param int $count
+		 *
+		 * @return ObjectResult
+		 */
+		public function findUsersByGroupId(
+			int $group_id,
+			string $q = "",
+			int $project_id = 0,
+			int $offset = 0,
+			int $count = 100
+		): ObjectResult
+		{
+				$qb = $this->createQueryBuilder("u");
+
+				$qb = $qb->where("u.group = :group_id")->setParameter("group_id", $group_id);
+
+				if ($project_id > 0) {
+						$qb = $qb->andWhere("u.project = :project_id")
+							->setParameter("project_id", $project_id);
+				}
+
+				if (!empty($q)) {
+						$qb->andWhere(
+							"u.first_name like :first_name or u.last_name like :last_name or u.middle_name like :middle_name")
+							->setParameter("first_name", "%$q%")
+							->setParameter("last_name", "%$q%")
+							->setParameter("middle_name", "%$q%");
+				}
+
+				try {
+						$lastQueryCount = $qb
+							->select("count(u)")
+							->getQuery()
+							->enableResultCache(3600)
+							->getSingleScalarResult();
+				} catch (NoResultException | NonUniqueResultException $e) {
+						$lastQueryCount = 0;
+				}
+
+				$qb = $qb->setFirstResult($offset);
+				$qb = $qb->setMaxResults($count);
+
+				return new ObjectResult($lastQueryCount, $qb->select("u")
+					->getQuery()
+					->getResult());
+		}
 
 
 
-    /**
+		/**
      * Возвращает список Пользователей, состоящих в проекте.
      * так же можно указать доп параметры фильрации по таблице пользователей
      * @param int $projectId

@@ -11,6 +11,7 @@ use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
+use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\UserGroupRepository;
 use Src\Repository\UserRepository;
@@ -161,6 +162,7 @@ class GroupController extends AbstractController
 		 * @return Response
 		 * @throws ForbiddenException
 		 * @throws NotFoundException
+		 * @throws UnprocessableEntity
 		 */
 		public function put(
 			int $id,
@@ -168,8 +170,7 @@ class GroupController extends AbstractController
 			UserRepository $userRepository,
 			UserGroupRepository $userGroupRepository,
 			ValidatorInterface $validator,
-			EntityManagerInterface $manager,
-			TranslatorInterface $translator
+			EntityManagerInterface $manager
 		): Response
 		{
 				/** @var User $user */
@@ -178,16 +179,24 @@ class GroupController extends AbstractController
 				$group = $userGroupRepository->find($id);
 
 				if (!$group instanceof UserGroup) {
-						throw new NotFoundException($translator->trans("Group not found."), "group_not_found");
+						throw new NotFoundException("Group not found.", "group_not_found");
 				}
 
 
 				if (!in_array($user->getRole()->getId(), [RoleType::R_ADMIN, RoleType::R_LEADER_CC])) {
-						throw new ForbiddenException($translator->trans("You are prohibited from performing this operation.", [], null, $request->getLocale()));
+						throw new ForbiddenException("You are prohibited from performing this operation.");
+				}
+
+				$userTarget = $userRepository->find($request->get("team_leader_id", 0));
+
+				if (!$userTarget instanceof User) {
+						throw new UnprocessableEntity("User not found.", "user_not_found");
 				}
 
 				$group->setName($request->get("name"));
-				$group->setTeamLeader($userRepository->find($request->get("team_leader_id", 0)));
+				$group->setTeamLeader($userTarget);
+
+				$userTarget->setGroup($group);
 
 				$manager->flush();
 

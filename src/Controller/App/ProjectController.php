@@ -79,6 +79,20 @@ class ProjectController extends AbstractController
 							"comment",
 							"createdAt"
 						];
+				} else if ($currentUserRole->isTeamLeader()) {
+						$projects = $projectRepository->findProjects(
+							$request->get("q", ""),
+							$currentUser->getOrganization()->getId(),
+							$request->get("offset", 0),
+							$request->get("count", 100),
+						);
+						$attributes = [
+							"id",
+							"name",
+							"owner" => ["id", "firstName", "lastName", "middleName"],
+							"comment",
+							"createdAt"
+						];
 				} else {
 						$projects = $projectRepository->findByUserId(
 							$currentUser->getId(),
