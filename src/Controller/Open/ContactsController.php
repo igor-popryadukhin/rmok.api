@@ -5,6 +5,7 @@ namespace Src\Controller\Open;
 
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use Src\Exception\Http\ConflictException;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Src\Repository\OrganizationRepository;
@@ -59,7 +60,7 @@ class ContactsController extends AbstractController
      * @param UserRepository $userRepository,
      * @param LoggerInterface $logger,
      * @param NormalizerInterface $normalizer
-     * @return JsonResponse
+     * @return Response
      * @throws BadRequestException
      */
     public function postContact(
@@ -208,22 +209,24 @@ class ContactsController extends AbstractController
         }
         $contact->setDefaultPhone($defaultPhone);
         $manager->persist($contact);
-        $manager->flush();
 
+        try {
+            $manager->flush();
+        } catch (\Exception $exception) {
+            throw new ConflictException(
+                "Contact could not be flushed, OpenApi-ContactsController",
+                "conflict");
+        }
 
-        $response =  $this->json([
-            "status" => 200,
-            "contact_id" => $contact->getId()
-        ]);
+        $content = json_encode(["contact_id" => $contact->getId()]);
 
         $this->logger->info(
             'Response - ' .
             'Status - '.'200'.
-            $response
+            $content
         );
 
-
-        return $response;
+        return new Response($content, Response::HTTP_CREATED);
     }
 
 
