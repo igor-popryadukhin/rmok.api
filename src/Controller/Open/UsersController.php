@@ -184,9 +184,13 @@ class UsersController extends AbstractController
             ]
         ]);
 
+
         $response =  $this->json([
-            "count" => $usersObjectResult->getCount(),
-            "items" => $usersNormalized
+            "meta" => [
+                "type" => "array",
+                "count" => $usersObjectResult->getCount()
+            ],
+            "data" => $usersNormalized
         ]);
 
         $this->logger->info(

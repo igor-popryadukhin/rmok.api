@@ -136,8 +136,11 @@ class ProjectsController extends AbstractController
         ]);
 
         $response =  $this->json([
-            "count" => count($projectsNormalized),
-            "items" => $projectsNormalized
+            "meta" => [
+                "type" => "array",
+                "count" => count($projectsNormalized)
+            ],
+            "data" => $projectsNormalized
         ]);
 
         $this->logger->info(
