@@ -11,6 +11,7 @@ use GuzzleHttp\Psr7\Stream;
 use Src\Classes\AbstractController;
 use Src\DBAL\ContactCallOriginatorType;
 use Src\DBAL\ContactHistoryType;
+use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
 use Src\Entity\Status;
 use Src\Entity\User;
@@ -290,6 +291,12 @@ class ContactHistoryController extends AbstractController
 				$propertyValidator->validate($request->request->all(), HistoryScheme::class, null, true);
 
 				$contact = $contactRepository->find($contact_id);
+
+				if (!$contact instanceof Contact) {
+						throw new NotFoundException("Contact not found");
+				}
+
+				$contact->setUsed(true); // Помечаю, факт использования
 
 				// Если оператор, проверяем, принадлежность
 				if ($this->getUser()->getRole()->isOperator()) {

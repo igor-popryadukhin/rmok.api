@@ -7,6 +7,7 @@ use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Exception;
 use Src\Classes\AbstractController;
+use Src\Classes\ObjectResult;
 use Src\Entity\Project;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
@@ -20,6 +21,7 @@ use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use function Doctrine\ORM\QueryBuilder;
 
 /**
  * Class LeadController
@@ -47,31 +49,63 @@ class LeadController extends AbstractController
 			NormalizerInterface $normalizer
 		): JsonResponse
 		{
-				$dateRange = [];
-				if ($request->query->has("dates")) {
-						$dateRange = array_map(function ($item) {
-								$date = new DateTime();
-								$date->setTimestamp($item);
-								return $date;
-						}, explode(",", $request->get("dates")));
-				}
-
-				$orderBy = [];
-				$orderBy[] = ["sort" => "id", "order" => "ASC"];
 
 				if (!$this->getUser()->getProject() instanceof Project) {
 						throw new ForbiddenException("Проект не установлен", "no_project");
 				}
 
-				$contacts = $contactRepository->findContacts(
-					$this->getUser()->getId(),
-					$this->getUser()->getOrganization()->getId(),
-					$this->getUser()->getProject()->getId(),
-					$request->get("q", ""),
-					$dateRange,
-					$orderBy,
-					$request->get("offset", 0),
-					$request->get("count", 100)
+				// Разрази меня гром, напишу запрос непосредственно в контроллере, так как это больше негде не используется
+				// Почему я это делаю?
+				
+				$mainQB = $contactRepository->createQueryBuilder("c");
+
+				$q = $request->get("q", "");
+				if (!empty($q)) {
+						$mainQB = $mainQB->orWhere("c.first_name like :first_name")->setParameter("first_name", "%$q%");
+						$mainQB = $mainQB->orWhere("c.last_name like :last_name")->setParameter("last_name", "%$q%");
+						$mainQB = $mainQB->orWhere("c.middle_name like :middle_name")->setParameter("middle_name", "%$q%");
+						$mainQB = $mainQB->orWhere("c.notes like :notes")->setParameter("notes", "%$q%");
+				}
+
+				// И только текущего текущего пользователя
+				$mainQB = $mainQB
+					->andWhere("c.responsible = :user_id")
+					->setParameter("user_id", $this->getUser()->getId());
+
+				// И только в организации текущего пользователя (почти бесполезен)
+				$mainQB = $mainQB
+					->andWhere("c.organization = :organization_id")
+					->setParameter("organization_id", $this->getUser()->getOrganization()->getId());
+
+				// И только текущего текущего проекта
+				$mainQB = $mainQB
+					->andWhere("c.project = :project_id")
+					->setParameter("project_id", $this->getUser()->getProject()->getId());
+
+				// И не показываем использованные (то есть мы уже им позвонили)
+				$mainQB = $mainQB
+					->andWhere("c.used = :used")
+					->setParameter("used", false);
+
+				try {
+						$lastQueryCount = $mainQB
+							->select("count(c)")
+							->getQuery()
+							->enableResultCache(3600)
+							->getSingleScalarResult();
+				} catch (NoResultException | NonUniqueResultException $e) {
+						$lastQueryCount = 0;
+				}
+
+				$mainQB = $mainQB->select("c");
+				$mainQB = $mainQB->orderBy("c.id", "ASC");
+
+				$mainQB = $mainQB->setFirstResult($request->get("offset", 0));
+				$mainQB = $mainQB->setMaxResults($request->get("count", 100));
+				
+				$contacts = new ObjectResult(
+					$lastQueryCount,
+					$mainQB->getQuery()->getResult()
 				);
 
 				$contactsNormalized = $normalizer->normalize($contacts->getData(), "json", [
@@ -139,25 +173,26 @@ class LeadController extends AbstractController
 						throw new Exception("Project not found");
 				}
 
-				$qb = $contactRepository->createQueryBuilder("c");
-				$qb->select("c.id");
+				$mainQB = $contactRepository->createQueryBuilder("c");
+				$mainQB->select("c.id");
 
-				$qb = $qb->andWhere("c.project = :project_id")
+				$mainQB = $mainQB->andWhere("c.project = :project_id")
 					->setParameter("project_id", $currentProject->getId());
 
-				$qb = $qb->andWhere("c.id > :contact_id")
+				$mainQB = $mainQB->andWhere("c.id > :contact_id")
 					->setParameter("contact_id", $request->get("contact_id"));
 
-				$qb = $qb->andWhere("c.calling = :calling")
-					->setParameter("calling", false);
-
-				$qb = $qb->andWhere("c.responsible = :user_id")
+				$mainQB = $mainQB->andWhere("c.responsible = :user_id")
 					->setParameter("user_id", $this->getUser()->getId());
 
-				$qb = $qb->setMaxResults(1);
+				$mainQB = $mainQB
+					->andWhere("c.used = :used")
+					->setParameter("used", false);
+
+				$mainQB = $mainQB->setMaxResults(1);
 
 				try {
-						$next_contact_id = $qb->getQuery()->getSingleScalarResult();
+						$next_contact_id = $mainQB->getQuery()->getSingleScalarResult();
 				} catch (NoResultException $exception) {
 						throw new NotFoundException("Next Lead was not found");
 				}
