@@ -1,0 +1,75 @@
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices/configuration.html#application-related-configuration
+parameters:
+  app.project_dir: '%kernel.project_dir%'
+  app.cache_dir: '%kernel.cache_dir%'
+
+services:
+  # default configuration for services in *this* file
+  _defaults:
+    autowire: true      # Automatically injects dependencies in your services.
+    autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+
+  # makes classes in src/ available to be used as services
+  # this creates a service per class whose id is the fully-qualified class name
+  Src\:
+    resource: '%kernel.project_dir%/src/'
+    exclude:
+      - '%kernel.project_dir%/src/DependencyInjection/'
+      - '%kernel.project_dir%/src/Entity/'
+      - '%kernel.project_dir%/src/Kernel.php'
+      - '%kernel.project_dir%/src/Tests/'
+
+  # controllers are imported separately to make sure services can be injected
+  # as action arguments even if you don't extend any base controller class
+  Src\Controller\App\:
+    resource: '%kernel.project_dir%/src/Controller/App'
+    tags: [ 'controller.service_arguments' ]
+
+  # add more service definitions when explicit configuration is needed
+  # please note that last definitions always *replace* previous ones
+
+  app.service.lib_phone_number:
+    class: Src\Service\LibPhoneNumber
+
+  Src\Service\JWT:
+    arguments:
+      $jwt_key: '%env(JWT_KEY)%'
+      $jwt_exp: '%env(JWT_EXP)%'
+
+  Src\Listeners\UserPhoneNumberListener:
+    tags:
+      - name: 'doctrine.orm.entity_listener'
+        event: 'prePersist'
+        entity: Src\Entity\User
+        lazy: true
+
+  Src\Listeners\ContactHistoryListener:
+    tags:
+      - name: 'doctrine.orm.entity_listener'
+        event: 'postPersist'
+        entity: Src\Entity\ContactHistory
+        lazy: true
+      - name: 'doctrine.orm.entity_listener'
+        event: 'postLoad'
+        entity: Src\Entity\ContactHistory
+        lazy: true
+      - name: 'doctrine.orm.entity_listener'
+        event: 'postUpdate'
+        entity: Src\Entity\ContactHistory
+        lazy: true
+
+  src.service.request_validator:
+    class: Src\Service\RequestValidator
+
+  # Сервис для временного хранения файлов записи
+  Src\Service\FileCache:
+    arguments:
+      $options:
+        root: '%kernel.cache_dir%/audio'
+        domain: 'http://127.0.0.1:8901'
+        prefix: 'contacts/history/audio'
+        time_life: 86400

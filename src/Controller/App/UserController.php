@@ -1,0 +1,518 @@
+<?php
+
+namespace Src\Controller\App;
+
+use DateTime;
+use Doctrine\ORM\EntityManagerInterface;
+use Src\Classes\AbstractController;
+use Src\DBAL\RoleType;
+use Src\DBAL\UserStatusType;
+use Src\Entity\Organization;
+use Src\Entity\Project;
+use Src\Entity\User;
+use Src\Entity\UserGroup;
+use Src\Entity\UserPBXConfig;
+use Src\Entity\UserRole;
+use Src\Exception\Http\BadRequestException;
+use Src\Exception\Http\ForbiddenException;
+use Src\Exception\Http\NotFoundException;
+use Src\Exception\Http\UnprocessableEntity;
+use Src\Repository\OrganizationRepository;
+use Src\Repository\ProjectRepository;
+use Src\Repository\UserGroupRepository;
+use Src\Repository\UserRepository;
+use Src\Repository\UserRoleRepository;
+use Src\Validator\PropertyValidator\Constraints\UserScheme;
+use Src\Validator\PropertyValidator\Constraints\UserSearchScheme;
+use Src\Validator\PropertyValidator\PropertyValidator;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Serializer\Exception\ExceptionInterface;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * Class UserController
+ *
+ * @package Src\Controller\App
+ * @Route("/users")
+ */
+class UserController extends AbstractController
+{
+		/**
+		 * @Route(methods={"GET"})
+		 * @param Request $request
+		 * @param UserRepository $userRepository
+		 * @param NormalizerInterface $normalizer
+		 * @param PropertyValidator $propertyValidator
+		 *
+		 * @return JsonResponse
+		 * @throws ExceptionInterface
+		 * @throws BadRequestException
+		 */
+		public function getUsers(
+			Request $request,
+			UserRepository $userRepository,
+			NormalizerInterface $normalizer,
+			PropertyValidator $propertyValidator
+		): JsonResponse
+		{
+				$propertyValidator->validate($request->query->all(), UserSearchScheme::class, null, true);
+
+				$currentUser = $this->getUser();
+
+				$userGroupId = 0;
+				if ($currentUser->getGroup() instanceof UserGroup) {
+						$userGroupId = $currentUser->getGroup()->getId();
+				}
+
+				if ($currentUser->getRole()->isLeaderCC()) {
+						$users = $userRepository->findUsers(
+							$request->get("q", ""),
+							RoleType::strToArray($request->get("roles", "")),
+							$request->get("group_id", 0),
+							$currentUser->getOrganization()->getId(),
+							$request->get("project_id", 0),
+							$request->get("offset", 0),
+							$request->get("count", 100)
+						);
+				} else if ($currentUser->getRole()->isTeamLeader()) {
+						$users = $userRepository->findUsersByGroupId(
+							$userGroupId,
+							$request->get("q", ""),
+							$request->get("project_id", 0),
+							$request->get("offset", 0),
+							$request->get("count", 100)
+						);
+				} else {
+						$users = $userRepository->findUsers(
+							$request->get("q", ""),
+							RoleType::strToArray($request->get("roles", "")),
+							$request->get("group_id", 0),
+							$request->get("organization_id", 0),
+							$request->get("project_id", 0),
+							$request->get("offset", 0),
+							$request->get("count", 100)
+						);
+				}
+
+				$usersNormalized = $normalizer->normalize($users->getData(), "json", [
+					AbstractNormalizer::ATTRIBUTES => [
+						"id",
+						"login",
+						"email",
+						"firstName",
+						"lastName",
+						"middleName",
+						"group" => ["id", "name"],
+						"organization" => ["id", "name"],
+						"project" => [
+							"id",
+							"name",
+							"comment"
+						],
+						"role" => [
+							"id",
+							"name",
+							"attributes",
+						],
+						"status",
+						"userpic",
+						"createdAt"
+					],
+					AbstractNormalizer::CALLBACKS => [
+						"createdAt" => function ($inner) {
+								if ($inner instanceof DateTime) {
+										return $inner->getTimestamp();
+								}
+								return $inner;
+						}
+					]
+				]);
+				return $this->json([
+					"meta" => [
+						"type" => "array",
+						"count" => $users->getCount()
+					],
+					"data" => $usersNormalized
+				]);
+		}
+
+
+		/**
+		 * @Route(methods={"POST"})
+		 * @param Request $request
+		 * @param UserRoleRepository $userRoleRepository
+		 * @param UserGroupRepository $userGroupRepository
+		 * @param OrganizationRepository $organizationRepository
+		 * @param EntityManagerInterface $entityManager
+		 * @param PropertyValidator $propertyValidator
+		 *
+		 * @return Response
+		 * @throws BadRequestException
+		 * @throws UnprocessableEntity
+		 * @throws ForbiddenException
+		 */
+		public function userCreate(
+			Request $request,
+			UserRoleRepository $userRoleRepository,
+			UserGroupRepository $userGroupRepository,
+			OrganizationRepository $organizationRepository,
+			EntityManagerInterface $entityManager,
+			PropertyValidator $propertyValidator
+		): Response
+		{
+				/** @var User $currentUser */
+				$currentUser = $this->getUser();
+
+				if ($currentUser->getRole()->isOperator()) {
+						throw new ForbiddenException("You are not authorized to perform this action.");
+				}
+
+				$propertyValidator->validate(
+					$request->request->all(),
+					UserScheme::class,
+					[$currentUser->getRole()->getId()],
+					true
+				);
+
+				$user = new User();
+				$user->setLogin($request->get("login"));
+				$user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
+				$user->setFirstName($request->get("first_name"));
+				$user->setLastName($request->get("last_name"));
+				$user->setMiddleName($request->get("middle_name"));
+				$user->setEmail($request->get("email"));
+				$user->setPhone($request->get("phone"));
+				$user->setStatus(UserStatusType::DO_NOT_DISTURB);
+
+				// Роли с расширенными правами, могут задавать только "администратор" и "руководитель колл-центра"
+				if ($currentUser->getRole()->isAdmin() or $currentUser->getRole()->isLeaderCC()) {
+						$user->setRole($userRoleRepository->find($request->get("role")));
+				} else {
+						$user->setRole($userRoleRepository->find(RoleType::R_OPERATOR));
+				}
+
+				if ($currentUser->getRole()->isTeamLeader()) {
+						// Если руководитель группы
+						if (!$currentUser->getGroup() instanceof UserGroup) {
+								throw new UnprocessableEntity("The current user is not a member of any group");
+						}
+						$user->setGroup($userGroupRepository->find($currentUser->getGroup()->getId()));
+				} else {
+						$user->setGroup($userGroupRepository->find($request->get("group_id", 0)));
+				}
+
+				// Организация
+				if ($currentUser->getRole()->isAdmin()) {
+						$user->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
+				} else {
+						if (!$currentUser->getOrganization() instanceof Organization) {
+								throw new UnprocessableEntity("The current user does not belong to any organization", "organization_not_assigned");
+						}
+						$user->setOrganization($currentUser->getOrganization());
+				}
+
+				// PBX Config
+				if ($request->request->has("pbx_config")) {
+						$config = $request->get("pbx_config");
+
+						$PBXConfig = new UserPBXConfig();
+						$PBXConfig->setDisplayName($config["display_name"]);
+						$PBXConfig->setLogin($config["login"]);
+						$PBXConfig->setPassword($config["password"]);
+						$PBXConfig->setServer($config["server"]);
+						$PBXConfig->setPort($config["port"]);
+						$PBXConfig->setUser($user);
+						$user->setPbxConfig($PBXConfig);
+
+						$propertyValidator->validateEntity($PBXConfig);
+				}
+
+				$entityManager->persist($user);
+				$entityManager->flush();
+
+				return new Response("", Response::HTTP_CREATED);
+		}
+
+
+		/**
+		 * @Route(
+		 *     path="/{id}",
+		 *     requirements={"id": "\d+"},
+		 *     methods={"PUT"}
+		 *     )
+		 * @param int $id
+		 * @param Request $request
+		 * @param UserRepository $userRepository
+		 * @param UserRoleRepository $userRoleRepository
+		 * @param UserGroupRepository $userGroupRepository
+		 * @param EntityManagerInterface $entityManager
+		 * @param ValidatorInterface $validator
+		 * @param TranslatorInterface $translator
+		 * @param PropertyValidator $propertyValidator
+		 *
+		 * @return Response
+		 * @throws BadRequestException
+		 * @throws NotFoundException
+		 */
+		public function put(
+			int $id,
+			Request $request,
+			UserRepository $userRepository,
+			UserRoleRepository $userRoleRepository,
+			UserGroupRepository $userGroupRepository,
+			EntityManagerInterface $entityManager,
+			TranslatorInterface $translator,
+			PropertyValidator $propertyValidator
+		): Response
+		{
+				$propertyValidator->validate(
+					$request->request->all(),
+					UserScheme::class,
+					null,
+					true
+				);
+
+				$user = $userRepository->find($id);
+
+				if (!$user instanceof User) {
+						throw new NotFoundException($translator->trans("User not found."), "user_not_found");
+				}
+
+				$user->setLogin($request->get("login"));
+
+				if ($request->request->has("password")) {
+						$user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
+				}
+
+				$user->setFirstName($request->get("first_name"));
+				$user->setLastName($request->get("last_name"));
+				$user->setMiddleName($request->get("middle_name"));
+				$user->setEmail($request->get("email"));
+				$user->setPhone($request->get("phone"));
+
+				if ($request->request->has("project_id")) {
+						$user->setProject($entityManager->getRepository(Project::class)->find($request->get("project_id")));
+				}
+
+				if ($request->request->has("organization_id")) {
+						$user->setOrganization($entityManager->getRepository(Organization::class)->find($request->get("organization_id")));
+				}
+
+
+				// Role
+				$role = $userRoleRepository->find($request->get("role", "operator") ?? "operator");
+				$user->setRole($role);
+
+				// Group
+				$group = $userGroupRepository->find($request->get("group_id", 0) ?? 0);
+				$user->setGroup($group);
+
+				// PBX Config
+				if ($request->request->has("pbx_config")) {
+						// $requestValidator->validate($request->get("pbx_config"), PBXConfigScheme::class, true);
+						$config = $request->get("pbx_config");
+
+						$PBXConfig = $user->getPbxConfig() ?? new UserPBXConfig();
+						$PBXConfig->setDisplayName($config["display_name"]);
+						$PBXConfig->setLogin($config["login"]);
+						$PBXConfig->setPassword($config["password"]);
+						$PBXConfig->setServer($config["server"]);
+						$PBXConfig->setPort($config["port"]);
+						$PBXConfig->setUser($user);
+
+						$propertyValidator->validateEntity($PBXConfig, null, null, true, "An error occurred while filling in the PBX parameters!");
+
+						$user->setPbxConfig($PBXConfig);
+				}
+
+				$propertyValidator->validateEntity($user, null, null, true, "Произошла ошибка, во время обновления данных пользователя.");
+
+				$entityManager->flush();
+
+				return new Response("", Response::HTTP_NO_CONTENT);
+		}
+
+
+		/**
+		 * @Route(
+		 *     path="/{id}",
+		 *     requirements={"id": "\d+"},
+		 *     methods={"GET"}
+		 *     )
+		 * @param int $id
+		 * @param UserRepository $userRepository
+		 * @param NormalizerInterface $normalizer
+		 *
+		 * @return JsonResponse
+		 * @throws ExceptionInterface
+		 * @throws NotFoundException
+		 */
+		public function getById(
+			int $id,
+			UserRepository $userRepository,
+			NormalizerInterface $normalizer
+		): JsonResponse
+		{
+				$user = $userRepository->find($id);
+
+				if (!$user instanceof User) {
+						throw new NotFoundException("User not found.", "user_not_found");
+				}
+
+				$userNormalized = $normalizer->normalize($user, "json", [
+					AbstractNormalizer::ATTRIBUTES => [
+						"id",
+						"login",
+						"email",
+						"phone",
+						"firstName",
+						"lastName",
+						"middleName",
+						"organization" => [
+							"id",
+							"name",
+							"site",
+							"sphereActivity",
+							"inn",
+							"cpp",
+							"tags" => [
+								"id",
+								"name"
+							],
+							"phones" => [
+								"id",
+								"countryCallingCode",
+								"countryCode",
+								"label",
+								"value",
+							],
+							"emails" => [
+								"id",
+								"label",
+								"value",
+							],
+							"responsible" => []
+						],
+						"project" => ["id", "name", "comment"],
+						"role" => ["id", "name", "attributes",],
+						"group" => [
+							"id",
+							"name",
+							"teamLeader" => [
+								"id",
+								"firstName",
+								"lastName",
+								"middleName"
+							],
+						],
+						"pbxConfig" => [
+							"server",
+							"port",
+							"displayName",
+							"login",
+							"password"
+						],
+						"userpic",
+						"status",
+						"createdAt"
+					],
+					AbstractNormalizer::CALLBACKS => [
+						"createdAt" => function ($inner) {
+								if ($inner instanceof DateTime) {
+										return $inner->getTimestamp();
+								}
+								return $inner;
+						},
+
+						"teamLeader" => function ($inner, $outer) {
+								if ($outer instanceof UserGroup) {
+										if ($inner instanceof User) {
+												return [
+													"id" => $inner->getId(),
+													"firstName" => $inner->getFirstName(),
+													"lastName" => $inner->getLastName(),
+													"middleName" => $inner->getMiddleName()
+												];
+										}
+								}
+								return $inner;
+						},
+
+						"responsible" => function ($inner, $outer) {
+								if ($outer instanceof Organization) {
+										if ($inner instanceof User) {
+												return [
+													"id" => $inner->getId(),
+													"login" => $inner->getLogin(),
+													"email" => $inner->getEmail(),
+													"phone" => $inner->getPhone(),
+													"firstName" => $inner->getFirstName(),
+													"lastName" => $inner->getLastName(),
+													"middleName" => $inner->getMiddleName(),
+													"userpic" => $inner->getUserpic(),
+													"createdAt" => $inner->getCreatedAt()->getTimestamp(),
+												];
+										}
+								}
+								return $inner;
+						}
+					]
+				]);
+				return $this->json($userNormalized);
+		}
+
+		/**
+		 * Установить проект пользователю
+		 *
+		 * @Route(
+		 *     path="/{user_id}/projects/{project_id}",
+		 *     requirements={"user_id": "\d+"},
+		 *     requirements={"project_id": "\d+"},
+		 *     methods={"GET", "PATCH"}
+		 * )
+		 * @param int $user_id
+		 * @param int $project_id
+		 * @param Request $request
+		 * @param UserRepository $userRepository
+		 * @param ProjectRepository $projectRepository
+		 * @param EntityManagerInterface $manager
+		 * @param TranslatorInterface $translator
+		 *
+		 * @return Response
+		 * @throws NotFoundException
+		 */
+		public function setProject(
+			int $user_id,
+			int $project_id,
+			Request $request,
+			UserRepository $userRepository,
+			ProjectRepository $projectRepository,
+			EntityManagerInterface $manager,
+			TranslatorInterface $translator
+		): Response
+		{
+				$project = $projectRepository->find($project_id);
+
+				if (!$project instanceof Project) {
+						throw new NotFoundException($translator->trans("The project was not found.", [], null, $request->getLocale()), "project_not_found");
+				}
+
+				$user = $userRepository->find($user_id);
+
+				if (!$user instanceof User) {
+						throw new NotFoundException($translator->trans("User not found.", [], null, $request->getLocale()), "user_not_found");
+				}
+
+				$user->setProject($project);
+
+				$manager->flush();
+
+				return new Response("", Response::HTTP_NO_CONTENT);
+		}
+}

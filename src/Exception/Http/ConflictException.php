@@ -1,0 +1,67 @@
+<?php
+
+
+namespace Src\Exception\Http;
+
+use Exception;
+
+/**
+ * Class ConflictException
+ * @package Src\Exception\Http
+ */
+class ConflictException extends Exception implements IHTTPStatus
+{
+    const STATUS_CODE = 409;
+
+    private $error_message;
+    private $error_code;
+    private $errors;
+
+    /**
+     * ConflictException constructor.
+     * @param $error_message
+     * @param $error_code
+     * @param array $errors
+     * @param null $previous
+     */
+    public function __construct($error_message, $error_code = "conflict", $errors = [], $previous = null)
+    {
+        parent::__construct($error_message, 0, $previous);
+
+        $this->error_message = $error_message;
+        $this->error_code = $error_code;
+        $this->errors = $errors;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getErrorMessage()
+    {
+        return $this->error_message ?? "Запрос не может быть выполнен из-за конфликтного обращения к ресурсу.";
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getErrorCode()
+    {
+        return $this->error_code ?? "conflict";
+    }
+
+    /**
+     * @return int
+     */
+    public function getHttpStatusCode()
+    {
+        return self::STATUS_CODE;
+    }
+
+    /**
+     * @return array|null
+     */
+    public function getErrors()
+    {
+        return $this->errors;
+    }
+}
