@@ -105,9 +105,9 @@ class Organization
 	private ?bool $to_remove = false;
 
     /**
-     * @ORM\Column(type="string", length=255)
+     * @ORM\Column(type="string", length=255, nullable=true)
      */
-    private ?string $webHookFirst;
+    private ?string $webHookFirst = null;
 
 
     /**

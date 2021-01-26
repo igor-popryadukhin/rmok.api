@@ -6,6 +6,7 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
+use Src\DBAL\UserStatusType;
 use Src\Repository\UserRepository;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -147,7 +148,7 @@ class User implements UserInterface
 		/**
 		 * @ORM\Column(type="user_status")
 		 */
-		private ?string $status;
+		private ?string $status = UserStatusType::COFFEE_BREAK;
 
     /**
      * User constructor.
