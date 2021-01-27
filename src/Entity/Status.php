@@ -32,7 +32,7 @@ class Status
 
 	/**
 	 * @var StatusGroup|null
-	 * @ORM\ManyToOne(targetEntity="StatusGroup", inversedBy="statuses", fetch="EXTRA_LAZY")
+	 * @ORM\ManyToOne(targetEntity="StatusGroup", inversedBy="statuses", fetch="LAZY")
 	 */
 	private ?StatusGroup $group = null;
 

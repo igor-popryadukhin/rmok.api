@@ -32,7 +32,7 @@ class StatusGroup
 
 	/**
 	 * @var ArrayCollection|PersistentCollection
-	 * @ORM\OneToMany(targetEntity="Status", cascade="ALL", mappedBy="group")
+	 * @ORM\OneToMany(targetEntity="Status", cascade="ALL", mappedBy="group", fetch="EXTRA_LAZY")
 	 */
 	private $statuses;
 
@@ -45,6 +45,7 @@ class StatusGroup
 	/**
 	 * @var Project|null
 	 * @ORM\ManyToOne(targetEntity="Project", inversedBy="statuses", fetch="LAZY")
+	 * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
 	 */
 	private ?Project $project;
 

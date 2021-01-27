@@ -113,6 +113,7 @@ class ContactHistory
 		 * Статус
 		 *
 		 * @ORM\ManyToOne (targetEntity="Status", fetch="EAGER")
+		 * @ORM\JoinColumn(name="status_id", referencedColumnName="id", onDelete="SET NULL")
 		 */
 		private ?Status $status = null;
 

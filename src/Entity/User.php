@@ -129,13 +129,14 @@ class User implements UserInterface
     private $projects;
 
     /**
-     * @ORM\ManyToOne (targetEntity="Project", fetch="EXTRA_LAZY")
+     * @ORM\ManyToOne (targetEntity="Project", inversedBy="users", fetch="EXTRA_LAZY")
+		 * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
      */
     private ?Project $project;
 
 
     /**
-     * @var DateTime
+     * @var DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
     private ?DateTime $locked_at;

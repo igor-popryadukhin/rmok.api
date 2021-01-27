@@ -58,6 +58,12 @@ class Organization
     private $tags;
 
     /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany (targetEntity="Project", mappedBy="organization", fetch="EXTRA_LAZY")
+     */
+    private $projects;
+
+    /**
      * @var string|null
      * @ORM\Column(type="string", unique=true, nullable=true)
      */
@@ -116,6 +122,7 @@ class Organization
     public function __construct()
     {
         $this->tags = new ArrayCollection();
+        $this->projects = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -366,6 +373,22 @@ class Organization
 	{
 		$this->to_remove = $to_remove;
 	}
+
+		/**
+		 * @return ArrayCollection|PersistentCollection
+		 */
+		public function getProjects()
+		{
+				return $this->projects;
+		}
+
+		/**
+		 * @param ArrayCollection|PersistentCollection $projects
+		 */
+		public function setProjects($projects): void
+		{
+				$this->projects = $projects;
+		}
 
 
 }

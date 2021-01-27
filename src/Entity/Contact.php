@@ -96,6 +96,7 @@ class Contact
 		/**
 		 * @var Project|null
 		 * @ORM\ManyToOne(targetEntity="Project", fetch="EXTRA_LAZY")
+		 * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
 		 */
 		private ?Project $project;
 

@@ -49,9 +49,17 @@ class Project
      */
     private $members;
 
+		/**
+		 * Пользователи находящиеся непосредственно в проекте
+		 *
+		 * @var ArrayCollection|PersistentCollection
+		 * @ORM\OneToMany (targetEntity="User", mappedBy="project", fetch="EXTRA_LAZY")
+		 */
+		private $users;
+
     /**
      * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="Organization", inversedBy="projects", fetch="LAZY")
      */
     private ?Organization $organization = null;
 
@@ -68,6 +76,7 @@ class Project
     {
         $this->statuses = new ArrayCollection();
         $this->members = new ArrayCollection();
+        $this->users = new ArrayCollection();
         $this->created_at = new DateTime();
     }
 
@@ -173,5 +182,21 @@ class Project
 		public function setStatuses($statuses): void
 		{
 				$this->statuses = $statuses;
+		}
+
+		/**
+		 * @return ArrayCollection|PersistentCollection
+		 */
+		public function getUsers()
+		{
+				return $this->users;
+		}
+
+		/**
+		 * @param ArrayCollection|PersistentCollection $users
+		 */
+		public function setUsers($users): void
+		{
+				$this->users = $users;
 		}
 }
