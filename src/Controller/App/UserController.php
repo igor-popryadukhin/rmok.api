@@ -12,11 +12,11 @@ use Src\Entity\Project;
 use Src\Entity\User;
 use Src\Entity\UserGroup;
 use Src\Entity\UserPBXConfig;
-use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
+use Src\Normalizer\UserContextScheme;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\UserGroupRepository;
@@ -100,42 +100,12 @@ class UserController extends AbstractController
 						);
 				}
 
-				$usersNormalized = $normalizer->normalize($users->getData(), "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"login",
-						"email",
-						"firstName",
-						"lastName",
-						"middleName",
-						"group" => ["id", "name"],
-						"organization" => ["id", "name"],
-						"project" => [
-							"id",
-							"name",
-							"comment"
-						],
-						"role" => [
-							"id",
-							"name",
-							"attributes",
-						],
-						"status",
-						"userpic",
-						"createdAt"
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
-				]);
+				$context = new UserContextScheme($this->getUser()->getRole());
+				$usersNormalized = $normalizer->normalize($users->getData(), "json", $context->getContext());
+
 				return $this->json([
 					"meta" => [
-						"type" => "array",
+						"type" => gettype($usersNormalized),
 						"count" => $users->getCount()
 					],
 					"data" => $usersNormalized

@@ -4,6 +4,7 @@
 namespace Src\Tests;
 
 
+use Src\AppKernel;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,7 +28,7 @@ class AppBaseController extends WebTestCase
         self::$client = self::createClient();
         self::$client->request("POST", "/account/authorization", [
             "login" => "admin",
-            "password" => "Q1d0Ks27x7Gl"
+            "password" => "admin"
         ]);
 
 
@@ -49,6 +50,21 @@ class AppBaseController extends WebTestCase
         self::assertIsString($object->token_type);
 
         self::$access_token = $object->access_token;
+				self::$client->getRequest()->headers->set("Authorization", sprintf("Bearer %s", $object->access_token));
     }
+
+		/**
+		 * @return string
+		 */
+		protected static function getKernelClass(): string
+		{
+				return AppKernel::class;
+		}
+
+		protected function tearDown(): void
+		{
+				parent::tearDown();
+				static::$class = null;
+		}
 
 }
