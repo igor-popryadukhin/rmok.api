@@ -1,5 +1,5 @@
 # RMOK
-
+[![pipeline status](https://gitlab.com/iprus74/rmok/badges/develop/pipeline.svg)](https://gitlab.com/iprus74/rmok/-/commits/develop)
 CRM для работы операторов
 
 ## Установка
