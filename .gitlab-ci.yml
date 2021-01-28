@@ -4,29 +4,29 @@ stages:
 
 build:
   stage: build
+  image: docker:latest
+  before_script:
+    - docker login -u $GITLAB_USER_LOGIN -p $REGISTRY_TOKEN $CI_REGISTRY
   script:
-    - echo $PWD
-    - cd /home/user/rmok
-    - git pull
-#    - docker build -t $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_app.$CI_PIPELINE_ID ./docker/nginx/app/
-#    - docker build -t $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_open.$CI_PIPELINE_ID ./docker/nginx/open/
-#    - docker build -t $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:app.$CI_PIPELINE_ID ./docker/php/
-#    - docker push $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_app.$CI_PIPELINE_ID
-#    - docker push $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_open.$CI_PIPELINE_ID
-#    - docker push $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:app.$CI_PIPELINE_ID
+    - docker build -t $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_app.$CI_PIPELINE_ID ./docker/nginx/app/
+    - docker build -t $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_open.$CI_PIPELINE_ID ./docker/nginx/open/
+    - docker build -t $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:app.$CI_PIPELINE_ID ./docker/php/
+    - docker push $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_app.$CI_PIPELINE_ID
+    - docker push $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_open.$CI_PIPELINE_ID
+    - docker push $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:app.$CI_PIPELINE_ID
   only:
     - develop
 
-#deploy:
-#  stage: deploy
-#  image: docker/compose:1.27.4
-#  variables:
-#    DOCKER_HOST: tcp://84.201.160.194:2376
-#  before_script:
-#    - docker login -u $GITLAB_USER_LOGIN -p $REGISTRY_TOKEN $CI_REGISTRY
-#  script:
-#    - docker-compose -f docker-compose-ci.yml pull
-#    - docker-compose -f docker-compose-ci.yml up -d
-#    - docker-compose -f docker-compose-ci.yml exec app composer i --no-progress --no-suggest --no-interaction --quiet --no-scripts
-#  only:
-#    - develop
+deploy:
+  stage: deploy
+  image: docker/compose:1.27.4
+  variables:
+    DOCKER_HOST: tcp://84.201.160.194:2376
+  before_script:
+    - docker login -u $GITLAB_USER_LOGIN -p $REGISTRY_TOKEN $CI_REGISTRY
+  script:
+    - docker-compose -f docker-compose-ci.yml pull
+    - docker-compose -f docker-compose-ci.yml up -d
+    - docker-compose -f docker-compose-ci.yml exec app composer i --no-progress --no-suggest --no-interaction --quiet --no-scripts --prefer-dist
+  only:
+    - develop
