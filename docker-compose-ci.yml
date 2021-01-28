@@ -49,7 +49,7 @@ services:
       MYSQL_DATABASE: rmok
       TZ: "Europe/Moscow"
 
-  nginx-app:
+  nginx_app:
     image: ${CI_REGISTRY}/${CI_PROJECT_NAMESPACE}/${CI_PROJECT_NAME}:nginx_app.${CI_PIPELINE_ID}
     restart: always
     volumes:
@@ -65,7 +65,7 @@ services:
     environment:
       TZ: "Europe/Moscow"
 
-  nginx-open:
+  nginx_open:
     image: ${CI_REGISTRY}/${CI_PROJECT_NAMESPACE}/${CI_PROJECT_NAME}:nginx_open.${CI_PIPELINE_ID}
     restart: always
     ports:
