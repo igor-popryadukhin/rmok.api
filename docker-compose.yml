@@ -16,9 +16,7 @@ services:
     container_name: rmok.app
     restart: always
     image: rmok/app:latest
-    build:
-      context: .
-      dockerfile: ./docker/php/dev/Dockerfile
+    build: ./docker/php
     volumes:
       - .:/www
       - symfony_vendor:/www/vendor # Внимание! Это сделано для того что бы докер не тупил.
@@ -57,9 +55,7 @@ services:
   nginx-app:
     container_name: rmok.nginx-app
     restart: always
-    build:
-      context: .
-      dockerfile: docker/nginx/dev/app/Dockerfile
+    build: docker/nginx/app
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
     ports:
@@ -76,9 +72,7 @@ services:
   nginx-open:
     container_name: rmok.nginx-open
     restart: always
-    build:
-      context: docker/nginx/dev/open
-      dockerfile: Dockerfile
+    build: docker/nginx/open
     ports:
       - 8902:80
     depends_on:
