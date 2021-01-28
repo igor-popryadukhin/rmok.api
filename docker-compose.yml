@@ -24,7 +24,7 @@ services:
       - symfony_var_cache_audio:/www/var/cache/app/audio
       - ./var/logs:/www/var/logs
       - ./media:/www/media
-      - ./docker/php/dev/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
+      - ./docker/php/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
     depends_on:
       - db
     networks:

@@ -18,6 +18,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
       git \
       zip unzip \
     && install-php-extensions \
+      xdebug \
       bcmath \
       bz2 \
       calendar \
@@ -30,7 +31,9 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
       pdo_mysql \
       pdo_pgsql \
       xsl \
-      zip
+      zip \
+      sockets \
+    && docker-php-ext-enable sockets
 # already installed:
 #      iconv \
 #      mbstring \

@@ -44,12 +44,12 @@ class PropertyValidator
 		 * @param string|array $constraints Имя класса реализующего ConstraintInterface или массив constraints
 		 * @param array|null $groups
 		 * @param bool $raiseException
-		 * @param string $message Строка сообщения, которая будет добавлена при генерации исключения.
+		 * @param string|null $message Строка сообщения, которая будет добавлена при генерации исключения.
 		 *
 		 * @return ConstraintViolationListInterface
 		 * @throws BadRequestException
 		 */
-		public function validate($object, $constraints, array $groups = null, $raiseException = false, string $message = ""): ConstraintViolationListInterface
+		public function validate($object, $constraints, array $groups = null, $raiseException = false, ?string $message = null): ConstraintViolationListInterface
 		{
 				$assertGroups = null;
 				if ($groups) {

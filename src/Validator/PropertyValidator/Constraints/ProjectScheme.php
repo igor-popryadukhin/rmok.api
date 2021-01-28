@@ -76,6 +76,14 @@ class ProjectScheme implements ConstraintInterface
 					new Assert\Count(["min" => 1]),
 					new Assert\All([
 						new Assert\Collection([
+							"id" => [
+								new Assert\Optional([
+									"constraints" => [
+										new Assert\NotBlank(),
+										new Assert\Type(["type" => "integer"])
+									]
+								])
+							],
 							"name" => [
 								new Assert\NotBlank(),
 								new Assert\Type(["type" => "string"])
