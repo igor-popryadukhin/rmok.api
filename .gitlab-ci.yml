@@ -4,7 +4,6 @@ stages:
 
 build:
   stage: build
-  image: docker:20.10.2
   script:
     - docker info
     # - docker login -u $GITLAB_USER_LOGIN -p $REGISTRY_TOKEN $CI_REGISTRY
