@@ -17,36 +17,12 @@ services:
       - ./media:/www/media
       - ./docker/php/dev/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
       - symfony_var_cache_audio:/www/var/cache/app/audio
-    depends_on:
-      - db
     networks:
       - api
     expose:
       - 9000
-    healthcheck:
-      test: ["CMD", "php-fpm", "-t"]
-      interval: 3s
-      timeout: 5s
-      retries: 5
     environment:
       PHP_INI_SCAN_DIR: ":/usr/local/etc/php/custom.d"
-      TZ: "Europe/Moscow"
-
-  db:
-    image: library/mysql:8.0.21
-    container_name: rmok.db
-    restart: always
-    ports:
-      - 3310:3306
-    expose:
-      - 3306
-    networks:
-      - api
-    volumes:
-      - ./docker/mysql/FIAS:/FIAS
-    environment:
-      MYSQL_ROOT_PASSWORD: 7jH8wj2Aqkpc2C29sA7w
-      MYSQL_DATABASE: rmok
       TZ: "Europe/Moscow"
 
   nginx_app:
