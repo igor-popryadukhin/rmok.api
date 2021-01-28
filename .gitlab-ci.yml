@@ -4,7 +4,7 @@ stages:
 
 build:
   stage: build
-  image: docker:latest
+  image: docker:stable
   before_script:
     - docker login -u $GITLAB_USER_LOGIN -p $REGISTRY_TOKEN $CI_REGISTRY
   script:
