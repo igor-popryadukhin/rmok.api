@@ -5,7 +5,7 @@ stages:
 build:
   stage: build
   script:
-    - docker info
+    - ls -l
     # - docker login -u $GITLAB_USER_LOGIN -p $REGISTRY_TOKEN $CI_REGISTRY
 #  script:
 #    - docker build -t $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_app.$CI_PIPELINE_ID ./docker/nginx/app/
