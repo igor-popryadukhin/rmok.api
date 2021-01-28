@@ -101,6 +101,22 @@ class OperatorQueue extends AbstractController
 
 
 		/**
+		 * @Route(
+		 *   path="/operators/test",
+		 *   methods={"GET"}
+		 * )
+		 * @return JsonResponse
+		 */
+		public function test(): JsonResponse
+		{
+				return $this->json([
+					"destination_numbers" => [1,2,3,4] // ["1001", "1101", "1100", "1102", "1103", "1104"]
+				]);
+		}
+
+
+
+		/**
 		 * @param string $text
 		 * @param string $defaultRegion
 		 *
