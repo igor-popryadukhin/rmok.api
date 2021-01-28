@@ -30,6 +30,6 @@ deploy:
   script:
     - cat $SYMFONY_ENV > ./.env
     - docker-compose -f docker-compose-ci.yml up -d
-    - docker-compose -f docker-compose-ci.yml exec app composer i --no-progress --no-suggest --no-interaction --quiet --no-scripts --prefer-dist
+    - docker-compose -f docker-compose-ci.yml exec -T app composer i --no-progress --no-suggest --no-interaction --quiet --no-scripts --prefer-dist
   only:
     - develop
