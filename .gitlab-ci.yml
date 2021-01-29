@@ -38,5 +38,6 @@ deploy:
     - docker-compose -f docker-compose-ci.yml up -d --remove-orphans
     - docker-compose -f docker-compose-ci.yml exec -T app composer --version
     - docker-compose -f docker-compose-ci.yml exec -T app composer i --quiet --no-progress --no-scripts --no-interaction --prefer-dist
+    - docker-compose -f docker-compose-ci.yml exec -T app chmod 0777 -R ./var
   only:
     - develop
