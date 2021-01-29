@@ -1,6 +1,5 @@
 stages:
   - build
-  - deploy
 
 services:
   - docker:dind
@@ -15,23 +14,8 @@ build:
   script:
     - cat $SYMFONY_ENV > ./.env
     - ls -la
+    - docker-compose -f docker-compose-ci.yml down
     - docker-compose -f docker-compose-ci.yml build --compress --quiet
     - docker-compose -f docker-compose-ci.yml up -d --remove-orphans
-    - docker-compose -f docker-compose-ci.yml exec -T app sh -c "composer install --no-progress --quiet --prefer-dist 2>/dev/null"
-    - docker-compose -f docker-compose-ci.yml stop
-    - docker-compose -f docker-compose-ci.yml push
   only:
     - develop
-
-#deploy:
-#  stage: deploy
-#  image: docker/compose:1.27.4
-#  variables:
-#    DOCKER_HOST: tcp://84.201.160.194:2376
-#  before_script:
-#    - docker login -u $GITLAB_USER_LOGIN -p $REGISTRY_TOKEN $CI_REGISTRY
-#  script:
-#    - docker-compose -f docker-compose-ci.yml pull
-#    - docker-compose -f docker-compose-ci.yml up -d
-#  only:
-#    - develop
