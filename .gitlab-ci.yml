@@ -1,22 +1,40 @@
 stages:
   - build
+  - deploy
 
-services:
-  - docker:dind
+variables:
+  DOCKER_HOST: tcp://docker:2375
 
 build:
+  image: docker:latest
   stage: build
+  before_script:
+    - docker ps
+    - docker login -u $GITLAB_USER_LOGIN -p $REGISTRY_TOKEN $CI_REGISTRY
+  script:
+    - docker build -t $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_app.$CI_PIPELINE_ID ./docker/nginx/app/
+    - docker build -t $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_open.$CI_PIPELINE_ID ./docker/nginx/open/
+    - cat $SYMFONY_ENV > ./.env
+    - docker build -f ./docker/php/Dockerfile -v .:/www -t $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:app.$CI_PIPELINE_ID .
+    - docker push $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_app.$CI_PIPELINE_ID
+    - docker push $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_open.$CI_PIPELINE_ID
+    - docker push $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:app.$CI_PIPELINE_ID
+  only:
+    - develop
+
+deploy:
+  stage: deploy
   image: docker/compose:1.27.4
   variables:
     DOCKER_HOST: tcp://84.201.160.194:2376
   before_script:
     - docker login -u $GITLAB_USER_LOGIN -p $REGISTRY_TOKEN $CI_REGISTRY
   script:
-    - cat $SYMFONY_ENV > ./.env
     - ls -la
-    - docker-compose -f docker-compose-ci.yml build --quiet
+    - docker-compose -f docker-compose-ci.yml ps
     - docker-compose -f docker-compose-ci.yml down
     - docker-compose -f docker-compose-ci.yml up -d --remove-orphans
-    - docker-compose -f docker-compose-ci.yml exec -T app composer i --quiet --no-progress --no-scripts
+    - docker-compose -f docker-compose-ci.yml exec -T app composer --version
+    - docker-compose -f docker-compose-ci.yml exec -T app composer i --quiet --no-progress --no-scripts --no-interaction --prefer-dist
   only:
     - develop

@@ -41,14 +41,22 @@ class UserScheme implements ConstraintInterface
 			])
 		]);
 		$builder->add("phone", [
-			new Assert\Callback([
-				"callback" => function ($object, ExecutionContextInterface $context) {
-					if (!$this->ValidatePhoneNumber($object)) {
-						$context->buildViolation("Invalid number format")
-							->addViolation();
+			new Assert\Optional(["constraints" => [
+				new Assert\NotBlank(),
+				new Assert\Callback([
+					"callback" => function ($object, ExecutionContextInterface $context) {
+						if (empty($object)) {
+								$context->buildViolation("Invalid number format")
+									->addViolation();
+								return;
+						}
+							if (!$this->ValidatePhoneNumber($object)) {
+									$context->buildViolation("Invalid number format")
+										->addViolation();
+							}
 					}
-				}
-			])
+				])
+			]])
 		]);
 		$builder->add("email", [
 			new Assert\Email()

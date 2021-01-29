@@ -32,7 +32,6 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -114,6 +113,8 @@ class UserController extends AbstractController
 
 
 		/**
+		 * Создать нового пользователя
+		 *
 		 * @Route(methods={"POST"})
 		 * @param Request $request
 		 * @param UserRoleRepository $userRoleRepository
@@ -143,10 +144,15 @@ class UserController extends AbstractController
 						throw new ForbiddenException("You are not authorized to perform this action.");
 				}
 
+				// Создавать администраторов может только администратор
+				if (!$currentUser->getRole()->isAdmin() && $request->get("role") == RoleType::R_ADMIN) {
+						throw new ForbiddenException("You are not authorized to perform this action.");
+				}
+
 				$propertyValidator->validate(
 					$request->request->all(),
 					UserScheme::class,
-					[$currentUser->getRole()->getId()],
+					[],
 					true
 				);
 
@@ -203,6 +209,8 @@ class UserController extends AbstractController
 						$propertyValidator->validateEntity($PBXConfig);
 				}
 
+				$propertyValidator->validateEntity($user, null, [], true, "An error occured while creating a new record");
+
 				$entityManager->persist($user);
 				$entityManager->flush();
 
@@ -222,15 +230,15 @@ class UserController extends AbstractController
 		 * @param UserRoleRepository $userRoleRepository
 		 * @param UserGroupRepository $userGroupRepository
 		 * @param EntityManagerInterface $entityManager
-		 * @param ValidatorInterface $validator
 		 * @param TranslatorInterface $translator
 		 * @param PropertyValidator $propertyValidator
 		 *
 		 * @return Response
 		 * @throws BadRequestException
 		 * @throws NotFoundException
+		 * @throws ForbiddenException
 		 */
-		public function put(
+		public function userUpdate(
 			int $id,
 			Request $request,
 			UserRepository $userRepository,
@@ -241,12 +249,18 @@ class UserController extends AbstractController
 			PropertyValidator $propertyValidator
 		): Response
 		{
+				$currentUser = $this->getUser();
 				$propertyValidator->validate(
 					$request->request->all(),
 					UserScheme::class,
 					null,
 					true
 				);
+
+				// Задавать права администратора, может только администратор
+				if (!$currentUser->getRole()->isAdmin() && $request->get("role") == RoleType::R_ADMIN) {
+						throw new ForbiddenException("You are not authorized to perform this action.");
+				}
 
 				$user = $userRepository->find($id);
 

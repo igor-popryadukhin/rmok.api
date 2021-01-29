@@ -10,12 +10,9 @@ services:
 
   app:
     container_name: rmok.app
+    image: ${CI_REGISTRY}/${CI_PROJECT_NAMESPACE}/${CI_PROJECT_NAME}:app.${CI_PIPELINE_ID}
     restart: always
-    build: ./docker/php
     volumes:
-      - .:/www
-      - ./media:/www/media
-      - ./docker/php/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
       - symfony_var_cache_audio:/www/var/cache/app/audio
     networks:
       - api
@@ -27,7 +24,7 @@ services:
 
   nginx_app:
     container_name: rmok.nginx-app
-    build: docker/nginx/app
+    image: ${CI_REGISTRY}/${CI_PROJECT_NAMESPACE}/${CI_PROJECT_NAME}:nginx_app.${CI_PIPELINE_ID}
     restart: always
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
@@ -44,7 +41,7 @@ services:
 
   nginx_open:
     container_name: rmok.nginx-open
-    build: docker/nginx/open
+    image: ${CI_REGISTRY}/${CI_PROJECT_NAMESPACE}/${CI_PROJECT_NAME}:nginx_open.${CI_PIPELINE_ID}
     restart: always
     ports:
       - 8902:80
