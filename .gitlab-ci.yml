@@ -14,9 +14,6 @@ build:
   script:
     - cat $SYMFONY_ENV > ./.env
     - ls -la
-    - docker-compose -f docker-compose-ci.yml build --compress --quiet
-    - docker-compose -f docker-compose-ci.yml down
-    - docker-compose -f docker-compose-ci.yml up -d --remove-orphans
-    - sudo chmod 0777 -R var
+    - docker-compose -f docker-compose-ci.yml up -d --build --remove-orphans --quiet
   only:
     - develop
