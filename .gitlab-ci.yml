@@ -15,6 +15,6 @@ build:
     - cat $SYMFONY_ENV > ./.env
     - ls -la
     - docker-compose -f docker-compose-ci.yml build --compress --quiet
-    - docker-compose -f docker-compose-ci.yml up -d --remove-orphans --force-recreate
+    - docker-compose -f docker-compose-ci.yml up -d --remove-orphans
   only:
     - develop
