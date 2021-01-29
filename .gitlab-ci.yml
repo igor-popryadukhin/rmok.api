@@ -7,7 +7,7 @@ services:
 
 build:
   stage: build
-  image: docker:stable
+  image: docker/compose:1.27.4
   before_script:
     - docker login -u $GITLAB_USER_LOGIN -p $REGISTRY_TOKEN $CI_REGISTRY
   script:
