@@ -13,7 +13,6 @@ services:
     restart: always
     volumes:
       - .:/www
-      - ./var/logs:/www/var/logs
       - ./media:/www/media
       - ./docker/php/dev/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
       - symfony_var_cache_audio:/www/var/cache/app/audio
