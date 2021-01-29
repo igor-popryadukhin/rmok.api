@@ -14,7 +14,9 @@ build:
   script:
     - cat $SYMFONY_ENV > ./.env
     - ls -la
-    - docker-compose -f docker-compose-ci.yml build --compress --quiet
+    - docker-compose -f docker-compose-ci.yml build --quiet
+    - docker-compose -f docker-compose-ci.yml down
     - docker-compose -f docker-compose-ci.yml up -d --remove-orphans
+    - docker-compose -f docker-compose-ci.yml exec -T app composer i --quiet --no-progress --no-scripts
   only:
     - develop
