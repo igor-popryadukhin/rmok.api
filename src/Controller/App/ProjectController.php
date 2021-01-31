@@ -12,6 +12,7 @@ use Src\Entity\StatusGroup;
 use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
+use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\StatusGroupRepository;
@@ -301,6 +302,7 @@ class ProjectController extends AbstractController
 		 *
 		 * @return Response
 		 * @throws BadRequestException
+		 * @throws UnprocessableEntity
 		 */
 		public function post(
 			Request $request,
@@ -314,7 +316,13 @@ class ProjectController extends AbstractController
 
 				$project = new Project();
 				$project->setName($request->get("name"));
-				$project->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
+
+				// Только администратор может проекту, установить произвольную организацию.
+				if ($this->getUser()->getRole()->isAdmin()) {
+						$project->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
+				} else {
+						$project->setOrganization($this->getUser()->getOrganization());
+				}
 
 				// Участники проекта
 				$members = new ArrayCollection();
@@ -337,6 +345,7 @@ class ProjectController extends AbstractController
 								$status = new Status();
 								$status->setName($child);
 								$status->setGroup($statusGroup);
+								$status->setOrganization($project->getOrganization());
 
 								$entityManager->persist($status);
 
@@ -348,6 +357,8 @@ class ProjectController extends AbstractController
 						$statuses->add($statusGroup);
 				}
 				$project->setStatuses($statuses);
+
+				$propertyValidator->validateEntity($project, null, null, true);
 
 				$entityManager->persist($project);
 				$entityManager->flush();
@@ -363,7 +374,6 @@ class ProjectController extends AbstractController
 		 *     )
 		 * @param int $project_id
 		 * @param Request $request
-		 * @param OrganizationRepository $organizationRepository
 		 * @param UserRepository $userRepository
 		 * @param ProjectRepository $projectRepository
 		 * @param StatusRepository $statusRepository
@@ -377,7 +387,6 @@ class ProjectController extends AbstractController
 		public function put(
 			int $project_id,
 			Request $request,
-			OrganizationRepository $organizationRepository,
 			UserRepository $userRepository,
 			ProjectRepository $projectRepository,
 			StatusRepository $statusRepository,

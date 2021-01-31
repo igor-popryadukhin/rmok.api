@@ -8,3 +8,5 @@ This application already exists: Пользователь с указанным 
 The company with the specified email address already exists.: Компания с указанным адресом электронной почты уже существует.
 The company with the specified phone number already exists.: Компания с указанным номером телефона уже существует.
 Telephony parameters are already in use.: Параметры телефонии уже используюся.
+Minimum number of statuses = 1: Минимальное количество статусов = 1
+Add at least one item to the call status group: Добавьте хотя бы один элемент в группу статусов звонка

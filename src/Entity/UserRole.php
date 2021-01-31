@@ -12,114 +12,118 @@ use Src\Repository\UserRoleRepository;
  */
 class UserRole
 {
-    /**
-     * @ORM\Id
-     * @ORM\Column(type="role")
-     */
-    private string $id;
+		/**
+		 * @ORM\Id
+		 * @ORM\Column(type="role")
+		 */
+		private string $id;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string")
-     */
-    private ?string $name;
+		/**
+		 * @var string|null
+		 * @ORM\Column(type="string")
+		 */
+		private ?string $name;
 
-    /**
-     * @var array|null
-     * @ORM\Column(type="array")
-     */
-    private ?array $attributes = [];
+		/**
+		 * @var array|null
+		 * @ORM\Column(type="array")
+		 */
+		private ?array $attributes = [];
 
-    /**
-     * @return string|null
-     */
-    public function getId(): ?string
-    {
-        return $this->id;
-    }
+		/**
+		 * @return string|null
+		 */
+		public function getId(): ?string
+		{
+				return $this->id;
+		}
 
-    /**
-     * @return string|null
-     */
-    public function getName(): ?string
-    {
-        return $this->name;
-    }
+		/**
+		 * @param string $id
+		 */
+		public function setId(string $id): void
+		{
+				$this->id = $id;
+		}
 
-    /**
-     * @param string|null $name
-     */
-    public function setName(?string $name): void
-    {
-        $this->name = $name;
-    }
+		/**
+		 * @return string|null
+		 */
+		public function getName(): ?string
+		{
+				return $this->name;
+		}
 
-    /**
-     * @return array|null
-     */
-    public function getAttributes(): ?array
-    {
-        return $this->attributes;
-    }
+		/**
+		 * @param string|null $name
+		 */
+		public function setName(?string $name): void
+		{
+				$this->name = $name;
+		}
 
-    /**
-     * @param array|null $attributes
-     */
-    public function setAttributes(?array $attributes): void
-    {
-        $this->attributes = $attributes;
-    }
+		/**
+		 * @return array|null
+		 */
+		public function getAttributes(): ?array
+		{
+				return $this->attributes;
+		}
 
-    /**
-     * @param string $id
-     */
-    public function setId(string $id): void
-    {
-        $this->id = $id;
-    }
+		/**
+		 * @param array|null $attributes
+		 */
+		public function setAttributes(?array $attributes): void
+		{
+				$this->attributes = $attributes;
+		}
 
-    /**
-     * This is an assistant for determining belonging to certain minorities.
-     *
-     * Will return true if this is the operator
-     * @return bool
-     */
-    public function isOperator(): bool
-    {
-        return $this->id == RoleType::R_OPERATOR;
-    }
+		/**
+		 * This is an assistant for determining belonging to certain minorities.
+		 *
+		 * Will return true if this is the operator
+		 *
+		 * @return bool
+		 */
+		public function isOperator(): bool
+		{
+				return $this->id == RoleType::R_OPERATOR;
+		}
 
-    /**
-     * This is an assistant for determining belonging to certain minorities.
-     *
-     * Will return true if this is the head of the group
-     * @return bool
-     */
-    public function isTeamLeader(): bool
-    {
-        return $this->id == RoleType::R_TEAM_LEADER;
-    }
+		/**
+		 * This is an assistant for determining belonging to certain minorities.
+		 *
+		 * Will return true if this is the head of the group
+		 *
+		 * @return bool
+		 */
+		public function isTeamLeader(): bool
+		{
+				return $this->id == RoleType::R_TEAM_LEADER;
+		}
 
-    /**
-     * This is an assistant for determining belonging to certain minorities.
-     *
-     * Will return true if this is the head of the call center
-     * @return bool
-     */
-    public function isLeaderCC(): bool
-    {
-        return $this->id == RoleType::R_LEADER_CC;
-    }
+		/**
+		 * This is an assistant for determining belonging to certain minorities.
+		 *
+		 * Will return true if this is the head of the call center
+		 *
+		 * @return bool
+		 */
+		public function isLeaderCC(): bool
+		{
+				return $this->id == RoleType::R_LEADER_CC;
+		}
 
-    /**
-     * This is an assistant for determining belonging to certain minorities.
-     *
-     * Will return true if this is the administrator
-     * @return bool
-     */
-    public function isAdmin(): bool
-    {
-        return $this->id == RoleType::R_ADMIN;
-    }
+		/**
+		 * This is an assistant for determining belonging to certain minorities.
+		 *
+		 * Will return true if this is the administrator
+		 *
+		 * @return bool
+		 */
+		public function isAdmin(): bool
+		{
+				return $this->id == RoleType::R_ADMIN;
+		}
 
 }

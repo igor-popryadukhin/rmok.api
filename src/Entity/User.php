@@ -21,467 +21,467 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 class User implements UserInterface
 {
-    /**
-     * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="integer")
-     */
-    private int $id;
+		/**
+		 * @ORM\Id
+		 * @ORM\GeneratedValue
+		 * @ORM\Column(type="integer")
+		 */
+		private int $id;
 
-    /**
-     * @var string|null
-     * @Assert\NotBlank
-     * @ORM\Column(type="string", unique=true)
-     */
-    private ?string $login;
+		/**
+		 * @var string|null
+		 * @Assert\NotBlank
+		 * @ORM\Column(type="string", unique=true)
+		 */
+		private ?string $login;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string")
-     */
-    private ?string $password;
+		/**
+		 * @var string|null
+		 * @ORM\Column(type="string")
+		 */
+		private ?string $password;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", unique=true, nullable=true)
-     */
-    private ?string $email = null;
+		/**
+		 * @var string|null
+		 * @ORM\Column(type="string", unique=true, nullable=true)
+		 */
+		private ?string $email = null;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", length=50, unique=true, nullable=true)
-     */
-    private ?string $phone = null;
+		/**
+		 * @var string|null
+		 * @ORM\Column(type="string", length=50, unique=true, nullable=true)
+		 */
+		private ?string $phone = null;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
-    private ?string $first_name;
+		/**
+		 * @var string|null
+		 * @ORM\Column(type="string", nullable=true)
+		 */
+		private ?string $first_name;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
-    private ?string $last_name;
+		/**
+		 * @var string|null
+		 * @ORM\Column(type="string", nullable=true)
+		 */
+		private ?string $last_name;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
-    private ?string $middle_name;
+		/**
+		 * @var string|null
+		 * @ORM\Column(type="string", nullable=true)
+		 */
+		private ?string $middle_name;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
-    private ?string $userpic;
+		/**
+		 * @var string|null
+		 * @ORM\Column(type="string", nullable=true)
+		 */
+		private ?string $userpic;
 
-    /**
-     * @var array|null
-     * @ORM\Column(type="array")
-     */
-    private ?array $attributes = [];
+		/**
+		 * @var array|null
+		 * @ORM\Column(type="array")
+		 */
+		private ?array $attributes = [];
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
-    private ?string $refresh_token;
+		/**
+		 * @var string|null
+		 * @ORM\Column(type="string", nullable=true)
+		 */
+		private ?string $refresh_token;
 
-    /**
-     * @var DateTime
-     * @ORM\Column(type="datetime")
-     */
-    private DateTime $created_at;
+		/**
+		 * @var DateTime
+		 * @ORM\Column(type="datetime")
+		 */
+		private DateTime $created_at;
 
-    /**
-     * @var UserGroup|null
-     * @ORM\ManyToOne(targetEntity="UserGroup", fetch="EXTRA_LAZY")
+		/**
+		 * @var UserGroup|null
+		 * @ORM\ManyToOne(targetEntity="UserGroup", fetch="EXTRA_LAZY")
 		 * @ORM\JoinColumn(name="group_id", referencedColumnName="id", onDelete="SET NULL")
-     */
-    private ?UserGroup $group = null;
+		 */
+		private ?UserGroup $group = null;
 
-    /**
-     * @ORM\OneToOne(targetEntity="UserPBXConfig", mappedBy="user", cascade={"ALL"}, fetch="LAZY")
-     */
-    private ?UserPBXConfig $pbx_config;
+		/**
+		 * @ORM\OneToOne(targetEntity="UserPBXConfig", mappedBy="user", cascade={"ALL"}, fetch="LAZY")
+		 */
+		private ?UserPBXConfig $pbx_config;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="UserRole", fetch="EXTRA_LAZY")
-     */
-    private $role;
+		/**
+		 * @ORM\ManyToOne(targetEntity="UserRole", fetch="EXTRA_LAZY")
+		 */
+		private $role;
 
-    /**
-     * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
-     */
-    private ?Organization $organization = null;
+		/**
+		 * @var Organization|null
+		 * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
+		 */
+		private ?Organization $organization = null;
 
-    /**
-     * @var ArrayCollection|PersistentCollection
-     * @ORM\ManyToMany(targetEntity="Project", mappedBy="members", fetch="EXTRA_LAZY")
-     * @ORM\JoinTable(name="projects_to_users",
-     *     joinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id")},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="project_id", referencedColumnName="id")}
-     *  )
-     */
-    private $projects;
+		/**
+		 * @var ArrayCollection|PersistentCollection
+		 * @ORM\ManyToMany(targetEntity="Project", mappedBy="members", fetch="EXTRA_LAZY")
+		 * @ORM\JoinTable(name="projects_to_users",
+		 *     joinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id")},
+		 *     inverseJoinColumns={@ORM\JoinColumn(name="project_id", referencedColumnName="id")}
+		 *  )
+		 */
+		private $projects;
 
-    /**
-     * @ORM\ManyToOne (targetEntity="Project", inversedBy="users", fetch="EXTRA_LAZY")
+		/**
+		 * @ORM\ManyToOne (targetEntity="Project", inversedBy="users", fetch="EXTRA_LAZY")
 		 * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
-     */
-    private ?Project $project;
+		 */
+		private ?Project $project;
 
 
-    /**
-     * @var DateTime|null
-     * @ORM\Column(type="datetime", nullable=true)
-     */
-    private ?DateTime $locked_at;
+		/**
+		 * @var DateTime|null
+		 * @ORM\Column(type="datetime", nullable=true)
+		 */
+		private ?DateTime $locked_at;
 
-    /**
-     * @ORM\Column(type="boolean")
-     */
-    private ?bool $isLocked = false;
+		/**
+		 * @ORM\Column(type="boolean")
+		 */
+		private ?bool $isLocked = false;
 
 		/**
 		 * @ORM\Column(type="user_status")
 		 */
 		private ?string $status = UserStatusType::COFFEE_BREAK;
 
-    /**
-     * User constructor.
-     */
-    public function __construct()
-    {
-        $this->created_at = new DateTime();
-    }
+		/**
+		 * User constructor.
+		 */
+		public function __construct()
+		{
+				$this->created_at = new DateTime();
+		}
 
-    /**
-     * @return int|null
-     */
-    public function getId(): ?int
-    {
-        return $this->id;
-    }
+		/**
+		 * @return int|null
+		 */
+		public function getId(): ?int
+		{
+				return $this->id;
+		}
 
-    /**
-     * @return UserGroup|null
-     */
-    public function getGroup()
-    {
-        return $this->group;
-    }
+		/**
+		 * @return UserGroup|null
+		 */
+		public function getGroup()
+		{
+				return $this->group;
+		}
 
-    /**
-     * @param UserGroup|null $group
-     */
-    public function setGroup(?UserGroup $group): void
-    {
-        $this->group = $group;
-    }
+		/**
+		 * @param UserGroup|null $group
+		 */
+		public function setGroup(?UserGroup $group): void
+		{
+				$this->group = $group;
+		}
 
-    /**
-     * @return string|null
-     */
-    public function getLogin(): ?string
-    {
-        return $this->login;
-    }
+		/**
+		 * @return string|null
+		 */
+		public function getLogin(): ?string
+		{
+				return $this->login;
+		}
 
-    /**
-     * @param string|null $login
-     */
-    public function setLogin(?string $login): void
-    {
-        $this->login = $login;
-    }
+		/**
+		 * @param string|null $login
+		 */
+		public function setLogin(?string $login): void
+		{
+				$this->login = $login;
+		}
 
-    /**
-     * @return string|null
-     */
-    public function getPassword(): ?string
-    {
-        return $this->password;
-    }
+		/**
+		 * @return string|null
+		 */
+		public function getPassword(): ?string
+		{
+				return $this->password;
+		}
 
-    /**
-     * @param string|null $password
-     */
-    public function setPassword(?string $password): void
-    {
-        $this->password = $password;
-    }
+		/**
+		 * @param string|null $password
+		 */
+		public function setPassword(?string $password): void
+		{
+				$this->password = $password;
+		}
 
-    /**
-     * @return string|null
-     */
-    public function getEmail(): ?string
-    {
-        return $this->email;
-    }
+		/**
+		 * @return string|null
+		 */
+		public function getEmail(): ?string
+		{
+				return $this->email;
+		}
 
-    /**
-     * @param string|null $email
-     */
-    public function setEmail(?string $email): void
-    {
-        $this->email = $email;
-    }
+		/**
+		 * @param string|null $email
+		 */
+		public function setEmail(?string $email): void
+		{
+				$this->email = $email;
+		}
 
-    /**
-     * @return string|null
-     */
-    public function getPhone(): ?string
-    {
-        return $this->phone;
-    }
+		/**
+		 * @return string|null
+		 */
+		public function getPhone(): ?string
+		{
+				return $this->phone;
+		}
 
-    /**
-     * @param string|null $phone
-     */
-    public function setPhone(?string $phone): void
-    {
-        $this->phone = $phone;
-    }
+		/**
+		 * @param string|null $phone
+		 */
+		public function setPhone(?string $phone): void
+		{
+				$this->phone = $phone;
+		}
 
-    /**
-     * @return string|null
-     */
-    public function getFirstName(): ?string
-    {
-        return $this->first_name;
-    }
+		/**
+		 * @return string|null
+		 */
+		public function getFirstName(): ?string
+		{
+				return $this->first_name;
+		}
 
-    /**
-     * @param string|null $first_name
-     */
-    public function setFirstName(?string $first_name): void
-    {
-        $this->first_name = $first_name;
-    }
+		/**
+		 * @param string|null $first_name
+		 */
+		public function setFirstName(?string $first_name): void
+		{
+				$this->first_name = $first_name;
+		}
 
-    /**
-     * @return string|null
-     */
-    public function getLastName(): ?string
-    {
-        return $this->last_name;
-    }
+		/**
+		 * @return string|null
+		 */
+		public function getLastName(): ?string
+		{
+				return $this->last_name;
+		}
 
-    /**
-     * @param string|null $last_name
-     */
-    public function setLastName(?string $last_name): void
-    {
-        $this->last_name = $last_name;
-    }
+		/**
+		 * @param string|null $last_name
+		 */
+		public function setLastName(?string $last_name): void
+		{
+				$this->last_name = $last_name;
+		}
 
-    /**
-     * @return string|null
-     */
-    public function getMiddleName(): ?string
-    {
-        return $this->middle_name;
-    }
+		/**
+		 * @return string|null
+		 */
+		public function getMiddleName(): ?string
+		{
+				return $this->middle_name;
+		}
 
-    /**
-     * @param string|null $middle_name
-     */
-    public function setMiddleName(?string $middle_name): void
-    {
-        $this->middle_name = $middle_name;
-    }
+		/**
+		 * @param string|null $middle_name
+		 */
+		public function setMiddleName(?string $middle_name): void
+		{
+				$this->middle_name = $middle_name;
+		}
 
-    /**
-     * @return string|null
-     */
-    public function getUserpic(): ?string
-    {
-        return $this->userpic;
-    }
+		/**
+		 * @return string|null
+		 */
+		public function getUserpic(): ?string
+		{
+				return $this->userpic;
+		}
 
-    /**
-     * @param string|null $userpic
-     */
-    public function setUserpic(?string $userpic): void
-    {
-        $this->userpic = $userpic;
-    }
+		/**
+		 * @param string|null $userpic
+		 */
+		public function setUserpic(?string $userpic): void
+		{
+				$this->userpic = $userpic;
+		}
 
-    /**
-     * @return array|null
-     */
-    public function getAttributes(): ?array
-    {
-        return $this->attributes ?? [];
-    }
+		/**
+		 * @return array|null
+		 */
+		public function getAttributes(): ?array
+		{
+				return $this->attributes ?? [];
+		}
 
-    /**
-     * @param array $attributes
-     */
-    public function setAttributes(array $attributes): void
-    {
-        $this->attributes = $attributes;
-    }
+		/**
+		 * @param array $attributes
+		 */
+		public function setAttributes(array $attributes): void
+		{
+				$this->attributes = $attributes;
+		}
 
-    /**
-     * @return string|null
-     */
-    public function getRefreshToken(): ?string
-    {
-        return $this->refresh_token;
-    }
+		/**
+		 * @return string|null
+		 */
+		public function getRefreshToken(): ?string
+		{
+				return $this->refresh_token;
+		}
 
-    /**
-     * @param string|null $refresh_token
-     */
-    public function setRefreshToken(?string $refresh_token): void
-    {
-        $this->refresh_token = $refresh_token;
-    }
+		/**
+		 * @param string|null $refresh_token
+		 */
+		public function setRefreshToken(?string $refresh_token): void
+		{
+				$this->refresh_token = $refresh_token;
+		}
 
-    /**
-     * @return DateTime
-     */
-    public function getCreatedAt(): DateTime
-    {
-        return $this->created_at;
-    }
+		/**
+		 * @return DateTime
+		 */
+		public function getCreatedAt(): DateTime
+		{
+				return $this->created_at;
+		}
 
-    /**
-     * @return DateTime||null
-     */
-    public function getLockedAt()
-    {
-        return $this->locked_at;
-    }
+		/**
+		 * @return DateTime||null
+		 */
+		public function getLockedAt()
+		{
+				return $this->locked_at;
+		}
 
-    /**
-     * @param DateTime $lockedAt
-     */
-    public function setLockedAt($lockedAt): void
-    {
-        $this->locked_at = $lockedAt;
-    }
+		/**
+		 * @param DateTime $lockedAt
+		 */
+		public function setLockedAt($lockedAt): void
+		{
+				$this->locked_at = $lockedAt;
+		}
 
-    /**
-     * @return bool|null
-     */
-    public function getIsLocked(): ?bool
-    {
-        return $this->isLocked;
-    }
+		/**
+		 * @return bool|null
+		 */
+		public function getIsLocked(): ?bool
+		{
+				return $this->isLocked;
+		}
 
-    /**
-     * @param bool|null $isNew
-     */
-    public function setIsLocked(?bool $isLocked): void
-    {
-        $this->isLocked = $isLocked;
-    }
+		/**
+		 * @param bool|null $isNew
+		 */
+		public function setIsLocked(?bool $isLocked): void
+		{
+				$this->isLocked = $isLocked;
+		}
 
-    public function getRoles()
-    {
-        return [];
-    }
+		public function getRoles()
+		{
+				return [];
+		}
 
-    public function getSalt()
-    {
-        // TODO: Implement getSalt() method.
-    }
+		public function getSalt()
+		{
+				// TODO: Implement getSalt() method.
+		}
 
-    public function getUsername()
-    {
-        // TODO: Implement getUsername() method.
-    }
+		public function getUsername()
+		{
+				// TODO: Implement getUsername() method.
+		}
 
-    public function eraseCredentials()
-    {
-        // TODO: Implement eraseCredentials() method.
-    }
+		public function eraseCredentials()
+		{
+				// TODO: Implement eraseCredentials() method.
+		}
 
-    /**
-     * @return UserPBXConfig
-     */
-    public function getPbxConfig(): ?UserPBXConfig
-    {
-        return $this->pbx_config;
-    }
+		/**
+		 * @return UserPBXConfig
+		 */
+		public function getPbxConfig(): ?UserPBXConfig
+		{
+				return $this->pbx_config;
+		}
 
-    /**
-     * @param UserPBXConfig $pbx_config
-     */
-    public function setPbxConfig(UserPBXConfig $pbx_config): void
-    {
-        $this->pbx_config = $pbx_config;
-    }
+		/**
+		 * @param UserPBXConfig $pbx_config
+		 */
+		public function setPbxConfig(UserPBXConfig $pbx_config): void
+		{
+				$this->pbx_config = $pbx_config;
+		}
 
-    /**
-     * @return mixed
-     */
-    public function getRole(): ?UserRole
-    {
-        return $this->role;
-    }
+		/**
+		 * @return mixed
+		 */
+		public function getRole(): ?UserRole
+		{
+				return $this->role;
+		}
 
-    /**
-     * @param mixed $role
-     */
-    public function setRole($role): void
-    {
-        $this->role = $role;
-    }
+		/**
+		 * @param mixed $role
+		 */
+		public function setRole($role): void
+		{
+				$this->role = $role;
+		}
 
-    /**
-     * @return Organization|null
-     */
-    public function getOrganization(): ?Organization
-    {
-        return $this->organization;
-    }
+		/**
+		 * @return Organization|null
+		 */
+		public function getOrganization(): ?Organization
+		{
+				return $this->organization;
+		}
 
-    /**
-     * @param Organization|null $organization
-     */
-    public function setOrganization(?Organization $organization): void
-    {
-        $this->organization = $organization;
-    }
+		/**
+		 * @param Organization|null $organization
+		 */
+		public function setOrganization(?Organization $organization): void
+		{
+				$this->organization = $organization;
+		}
 
-    /**
-     * @return ArrayCollection|PersistentCollection
-     */
-    public function getProjects()
-    {
-        return $this->projects;
-    }
+		/**
+		 * @return ArrayCollection|PersistentCollection
+		 */
+		public function getProjects()
+		{
+				return $this->projects;
+		}
 
-    /**
-     * @param ArrayCollection|PersistentCollection $projects
-     */
-    public function setProjects($projects): void
-    {
-        $this->projects = $projects;
-    }
+		/**
+		 * @param ArrayCollection|PersistentCollection $projects
+		 */
+		public function setProjects($projects): void
+		{
+				$this->projects = $projects;
+		}
 
-    /**
-     * @return Project|null
-     */
-    public function getProject(): ?Project
-    {
-        return $this->project;
-    }
+		/**
+		 * @return Project|null
+		 */
+		public function getProject(): ?Project
+		{
+				return $this->project;
+		}
 
-    /**
-     * @param Project|null $project
-     */
-    public function setProject(?Project $project): void
-    {
-        $this->project = $project;
-    }
+		/**
+		 * @param Project|null $project
+		 */
+		public function setProject(?Project $project): void
+		{
+				$this->project = $project;
+		}
 
 		/**
 		 * @return string|null
