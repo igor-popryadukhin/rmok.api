@@ -82,9 +82,7 @@ class ProjectsController extends AbstractController
 
         $violations = $requestValidator->validate(
             $request->query->all(),
-            OpenApiGetProjectsScheme::class,
-            null,
-            false
+            OpenApiGetProjectsScheme::class
         );
 
         if (count($violations) > 0) {
