@@ -60,7 +60,7 @@ class UserController extends AbstractController
 			PropertyValidator $propertyValidator
 		): JsonResponse
 		{
-				$propertyValidator->validate($request->query->all(), UserSearchScheme::class, null, true);
+				$propertyValidator->validate($request->query->all(), UserSearchScheme::class);
 
 				$currentUser = $this->getUser();
 
@@ -149,12 +149,7 @@ class UserController extends AbstractController
 						throw new ForbiddenException("You are not authorized to perform this action.");
 				}
 
-				$propertyValidator->validate(
-					$request->request->all(),
-					UserScheme::class,
-					[],
-					true
-				);
+				$propertyValidator->validate($request->request->all(), UserScheme::class);
 
 				$user = new User();
 				$user->setLogin($request->get("login"));
@@ -250,12 +245,7 @@ class UserController extends AbstractController
 		): Response
 		{
 				$currentUser = $this->getUser();
-				$propertyValidator->validate(
-					$request->request->all(),
-					UserScheme::class,
-					null,
-					true
-				);
+				$propertyValidator->validate($request->request->all(), UserScheme::class);
 
 				// Задавать права администратора, может только администратор
 				if (!$currentUser->getRole()->isAdmin() && $request->get("role") == RoleType::R_ADMIN) {

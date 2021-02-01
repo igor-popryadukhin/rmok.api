@@ -42,37 +42,34 @@ class PropertyValidator
 		/**
 		 * @param array|mixed $object
 		 * @param string|array $constraints Имя класса реализующего ConstraintInterface или массив constraints
-		 * @param array|null $groups
-		 * @param bool $raiseException
-		 * @param string|null $message Строка сообщения, которая будет добавлена при генерации исключения.
+		 * @param array $options
 		 *
 		 * @return ConstraintViolationListInterface
 		 * @throws BadRequestException
 		 */
-		public function validate($object, $constraints, array $groups = null, $raiseException = false, ?string $message = null): ConstraintViolationListInterface
+		public function validate($object, $constraints, array $options = []): ConstraintViolationListInterface
 		{
-				$assertGroups = null;
-				if ($groups) {
-						$assertGroups = new Assert\GroupSequence($groups);
-				}
 
 				if (is_array($constraints)) {
-						$violations = $this->validator->validate($object,
-							new Assert\Collection($constraints),
-							$assertGroups
-						);
+						$violations = $this->validator->validate($object, new Assert\Collection($constraints));
 				} else {
 						$class = new $constraints();
 						$cb = new ConstraintBuilder();
-						$class->build($cb);
 
-						$violations = $this->validator->validate($object,
-							new Assert\Collection($cb->getConstraints()),
-							$assertGroups
-						);
+						$class->build($cb, $options);
+
+						$violations = $this->validator->validate($object, new Assert\Collection($cb->getConstraints()));
 				}
 
-				if ($raiseException and count($violations) > 0) {
+				if (!array_key_exists("raise_exception", $options)) {
+						$options["raise_exception"] = true;
+				}
+
+				if (!array_key_exists("message", $options)) {
+						$options["message"] = "Bad request.";
+				}
+
+				if ($options["raise_exception"] and count($violations) > 0) {
 						$errors = [];
 						foreach ($violations as $violation) {
 								$errors[] = [
@@ -83,7 +80,7 @@ class PropertyValidator
 								];
 						}
 						throw new BadRequestException(
-							$this->translator->trans($message ?? "Bad request.", [], null, $this->request->getLocale()),
+							$this->translator->trans($options["message"], [], null, $this->request->getLocale()),
 							"bad_request",
 							$errors
 						);
@@ -91,55 +88,32 @@ class PropertyValidator
 				return $violations;
 		}
 
-		/**
-		 * @param $object
-		 * @param string $propertyName
-		 * @param array|null $groups
-		 * @param bool $raiseException
-		 *
-		 * @return ConstraintViolationListInterface
-		 * @throws BadRequestException
-		 */
-		public function validateProperty($object, string $propertyName, $groups = null, $raiseException = false): ConstraintViolationListInterface
-		{
-				$assertGroups = null;
-				if ($groups) {
-						$assertGroups = new Assert\GroupSequence($groups);
-				}
-				$violations = $this->validator->validateProperty($object, $propertyName, $assertGroups);
-
-				if ($raiseException and count($violations) > 0) {
-						$errors = [];
-						foreach ($violations as $violation) {
-								$errors[] = [
-									"property_name" => $violation->getPropertyPath(),
-									"message" => $violation->getMessage()
-								];
-						}
-						throw new BadRequestException(
-							$this->translator->trans("Bad request."),
-							"bad_request",
-							$errors
-						);
-				}
-				return $violations;
-		}
 
 		/**
 		 * @param $object
 		 * @param null $constraints
-		 * @param array|null $groups
-		 * @param false $raiseException
-		 * @param string|null $message
+		 * @param array $options
 		 *
 		 * @return ConstraintViolationListInterface
 		 * @throws BadRequestException
 		 */
-		public function validateEntity($object, $constraints = null, array $groups = null, $raiseException = false, ?string $message = null): ConstraintViolationListInterface
+		public function validateEntity($object, $constraints = null, array $options = []): ConstraintViolationListInterface
 		{
-				$violations = $this->validator->validate($object, $constraints, $groups);
+				if (!array_key_exists("raise_exception", $options)) {
+						$options["raise_exception"] = true;
+				}
 
-				if ($raiseException and count($violations) > 0) {
+				if (!array_key_exists("message", $options)) {
+						$options["message"] = "Bad request.";
+				}
+
+				if (!array_key_exists("groups", $options)) {
+						$options["groups"] = null;
+				}
+
+				$violations = $this->validator->validate($object, $constraints, $options["groups"]);
+
+				if ($options["raise_exception"] and count($violations) > 0) {
 						$errors = [];
 						foreach ($violations as $violation) {
 								$errors[] = [
@@ -150,7 +124,7 @@ class PropertyValidator
 								];
 						}
 						throw new BadRequestException(
-							$this->translator->trans($message ?? "Bad request.", [], null, $this->request->getLocale()),
+							$this->translator->trans($options["message"], [], null, $this->request->getLocale()),
 							"bad_request",
 							$errors
 						);

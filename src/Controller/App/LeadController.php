@@ -165,7 +165,7 @@ class LeadController extends AbstractController
 					"contact_id" => [
 						new Assert\Regex("/^\d+/")
 					]
-				], null, true);
+				]);
 
 				$currentProject = $this->getUser()->getProject();
 

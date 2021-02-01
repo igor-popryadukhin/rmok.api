@@ -288,7 +288,7 @@ class ContactHistoryController extends AbstractController
 		): Response
 		{
 				// Проверяю входящие данные
-				$propertyValidator->validate($request->request->all(), HistoryScheme::class, null, true);
+				$propertyValidator->validate($request->request->all(), HistoryScheme::class);
 
 				$contact = $contactRepository->find($contact_id);
 

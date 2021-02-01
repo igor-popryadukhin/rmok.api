@@ -64,7 +64,7 @@ class OperatorQueue extends AbstractController
 							}
 						])
 					]
-				], null, true);
+				]);
 
 				$destinationNumbers = []; // Массив содержащий логины подключения к АТС
 

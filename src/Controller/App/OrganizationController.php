@@ -243,7 +243,7 @@ class OrganizationController extends AbstractController
 			ValidatorInterface $validator
 		): Response
 		{
-				$propertyValidator->validate($request->request->all(), OrganizationScheme::class, null, true);
+				$propertyValidator->validate($request->request->all(), OrganizationScheme::class);
 
 				$organization = new Organization();
 				$organization->setName($request->get("name"));
@@ -328,7 +328,7 @@ class OrganizationController extends AbstractController
 			PropertyValidator $propertyValidator
 		): Response
 		{
-				$propertyValidator->validate($request->request->all(), OrganizationScheme::class, null, true);
+				$propertyValidator->validate($request->request->all(), OrganizationScheme::class);
 
 				$organization = $organizationRepository->find($id);
 

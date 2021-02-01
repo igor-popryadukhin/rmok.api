@@ -9,5 +9,5 @@ namespace Src\Validator\PropertyValidator;
  */
 interface ConstraintInterface
 {
-	public function build(ConstraintBuilder $builder, $variant = null);
+	public function build(ConstraintBuilder $builder, $options = null);
 }

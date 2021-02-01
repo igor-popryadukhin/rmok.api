@@ -44,7 +44,7 @@ class ReportController extends AbstractController
 			PropertyValidator $propertyValidator
 		): JsonResponse
 		{
-				$propertyValidator->validate($request->query->all(), $this->constraints(), null, true);
+				$propertyValidator->validate($request->query->all(), $this->constraints());
 				// Преобразование TIMESTAMP в DateTime
 				$dateStart = new DateTime();
 				$dateEnd = new DateTime();
@@ -193,7 +193,7 @@ class ReportController extends AbstractController
 			PropertyValidator $propertyValidator
 		): JsonResponse
 		{
-				$propertyValidator->validate($request->query->all(), $this->constraints(), null, true);
+				$propertyValidator->validate($request->query->all(), $this->constraints());
 				// Преобразование TIMESTAMP в DateTime
 				$dateStart = new DateTime();
 				$dateEnd = new DateTime();

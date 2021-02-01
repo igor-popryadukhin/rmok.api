@@ -12,7 +12,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 class ContactScheme implements ConstraintInterface
 {
-		public function build(ConstraintBuilder $builder, $variant = null)
+		public function build(ConstraintBuilder $builder, $options = null)
 		{
 				$builder->add("first_name", [
 					new Assert\NotBlank(),

@@ -151,7 +151,7 @@ class ContactController extends AbstractController
 		): Response
 		{
 				// Проверяю входящие данные
-				$propertyValidator->validate($request->request->all(), ContactScheme::class, null, true, "post");
+				$propertyValidator->validate($request->request->all(), ContactScheme::class);
 
 				$contact = new Contact();
 				$contact->setFirstName($request->get("first_name"));
@@ -232,7 +232,7 @@ class ContactController extends AbstractController
 			PropertyValidator $propertyValidator
 		): Response
 		{
-				$propertyValidator->validate($request->request->all(), ContactScheme::class, null, true);
+				$propertyValidator->validate($request->request->all(), ContactScheme::class);
 
 				$contact = $contactRepository->find($contact_id);
 

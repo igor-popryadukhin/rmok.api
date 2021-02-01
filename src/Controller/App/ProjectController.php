@@ -312,7 +312,7 @@ class ProjectController extends AbstractController
 			EntityManagerInterface $entityManager
 		)
 		{
-				$propertyValidator->validate($request->request->all(), ProjectScheme::class, null, true);
+				$propertyValidator->validate($request->request->all(), ProjectScheme::class);
 
 				$project = new Project();
 				$project->setName($request->get("name"));
@@ -395,7 +395,7 @@ class ProjectController extends AbstractController
 			EntityManagerInterface $entityManager
 		): Response
 		{
-				$propertyValidator->validate($request->request->all(), ProjectScheme::class, null, true, "put");
+				$propertyValidator->validate($request->request->all(), ProjectScheme::class);
 
 				$project = $projectRepository->find($project_id);
 				$project->setName($request->get("name"));
