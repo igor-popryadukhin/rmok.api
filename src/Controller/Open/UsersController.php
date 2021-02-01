@@ -87,9 +87,7 @@ class UsersController extends AbstractController
         $violations = $requestValidator->validate(
             $request->query->all(),
             OpenApiGetUsersScheme::class,
-            null,
-            false,
-            $all
+            ['variant'=>$all]
         );
 
         if (count($violations) > 0) {
