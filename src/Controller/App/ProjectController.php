@@ -358,7 +358,7 @@ class ProjectController extends AbstractController
 				}
 				$project->setStatuses($statuses);
 
-				$propertyValidator->validateEntity($project, null, null, true);
+				$propertyValidator->validateEntity($project);
 
 				$entityManager->persist($project);
 				$entityManager->flush();

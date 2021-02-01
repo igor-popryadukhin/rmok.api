@@ -204,7 +204,9 @@ class UserController extends AbstractController
 						$propertyValidator->validateEntity($PBXConfig);
 				}
 
-				$propertyValidator->validateEntity($user, null, [], true, "An error occured while creating a new record");
+				$propertyValidator->validateEntity($user, null, [
+					"message" => "An error occured while creating a new record"
+				]);
 
 				$entityManager->persist($user);
 				$entityManager->flush();
@@ -300,12 +302,16 @@ class UserController extends AbstractController
 						$PBXConfig->setPort($config["port"]);
 						$PBXConfig->setUser($user);
 
-						$propertyValidator->validateEntity($PBXConfig, null, null, true, "An error occurred while filling in the PBX parameters!");
+						$propertyValidator->validateEntity($PBXConfig, null, [
+							"message" => "An error occurred while filling in the PBX parameters!"
+						]);
 
 						$user->setPbxConfig($PBXConfig);
 				}
 
-				$propertyValidator->validateEntity($user, null, null, true, "Произошла ошибка, во время обновления данных пользователя.");
+				$propertyValidator->validateEntity($user, null, [
+					"message" => "Произошла ошибка, во время обновления данных пользователя."
+				]);
 
 				$entityManager->flush();
 
