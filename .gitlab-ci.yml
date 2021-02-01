@@ -39,5 +39,6 @@ deploy:
     - docker-compose -f docker-compose-ci.yml exec -T app composer --version
     - docker-compose -f docker-compose-ci.yml exec -T app composer i --quiet --no-progress --no-scripts --no-interaction --prefer-dist
     - docker-compose -f docker-compose-ci.yml exec -T app chmod 0777 -R ./var
+    - docker-compose -f docker-compose-ci.yml exec -T app php bin/app doctrine:schema:update --dump-sql --force
   only:
     - develop
