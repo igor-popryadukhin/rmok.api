@@ -23,6 +23,7 @@ An error occurred while filling in the PBX parameters!: Произошла ош�
 An error occured while creating a new record: Произошла ошибка при создании новой записи
 User: Пользователь
 Contact: Контакт
+Report: Отчёты
 
 user:
   create: Разрешить создание нового пользователя.
@@ -38,3 +39,7 @@ contact:
   view_phone: Разрешить просматривать номер телефона
   edit: Разрешить изменять контакты.
   delete: Разрешить удалять контакты.
+
+report:
+  create: Разрешить создавать отчёты
+  view: Разрешить просматривать отчёты

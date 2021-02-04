@@ -9,6 +9,7 @@ parameters:
   app.voters:
     - Src\Security\Voter\UserVoter
     - Src\Security\Voter\ContactVoter
+    - Src\Security\Voter\ReportVoter
 
 services:
   # default configuration for services in *this* file
