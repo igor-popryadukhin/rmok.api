@@ -4,6 +4,15 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 и этот проект придерживается [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+
+## [Неизданный]
+
+### Добавлено
+- [Избирательный подход для проверки прав пользователей](https://gitlab.com/iprus74/rmok/-/issues/32)
+
+## Исправлено
+- Ошибки в валидаторе `PropertyValidator`
+
 ## [0.0.1] - 2021-01-26
 
 ### Добавлено
