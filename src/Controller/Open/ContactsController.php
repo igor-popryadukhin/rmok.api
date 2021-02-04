@@ -92,9 +92,7 @@ class ContactsController extends AbstractController
 
         $violations = $requestValidator->validate(
             $request->request->all(),
-            OpenApiPostContactScheme::class,
-            null,
-            false
+            OpenApiPostContactScheme::class
         );
 
         if (count($violations) > 0) {

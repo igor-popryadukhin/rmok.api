@@ -20,7 +20,7 @@ class OpenApiGetUsersScheme implements ConstraintInterface
 					new Assert\NotBlank()
 				]);
 
-				if ($options == false) {
+				if ($options['variant'] == false) {
 						$builder->add("project_id", [
 							new Assert\NotBlank()
 						]);
