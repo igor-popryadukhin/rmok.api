@@ -6,6 +6,7 @@ namespace Src\Controller\App;
 
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\PersistentCollection;
 use Jose\Component\Core\AlgorithmManager;
 use Jose\Component\Signature\Algorithm\HS256;
 use Jose\Component\Signature\Algorithm\HS512;
@@ -34,8 +35,6 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 class AccountController extends AbstractController
 {
 		private EntityManagerInterface $em;
-		private NormalizerInterface $normalizer;
-		private AlgorithmManager $algorithmManager;
 
 		/**
 		 * AuthorizationController constructor.
@@ -165,6 +164,7 @@ class AccountController extends AbstractController
 						"email",
 						"phone",
 						"status",
+						"permissions",
 						"organization" => [
 							"id",
 							"name",
@@ -192,6 +192,14 @@ class AccountController extends AbstractController
 										return $inner->getTimestamp();
 								}
 								return $inner;
+						},
+						"permissions" => function ($inner) {
+								if ($inner instanceof PersistentCollection) {
+										return $inner->map(function ($e) {
+												return $e->getName();
+										})->toArray();
+								}
+								return [];
 						}
 					],
 					AbstractNormalizer::IGNORED_ATTRIBUTES => [

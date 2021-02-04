@@ -78,10 +78,10 @@ class User implements UserInterface
 		private ?string $userpic;
 
 		/**
-		 * @var array|null
-		 * @ORM\Column(type="array")
+		 * @var ArrayCollection|PersistentCollection
+		 * @ORM\OneToMany(targetEntity="Permission", mappedBy="user",  orphanRemoval=true, fetch="EXTRA_LAZY")
 		 */
-		private ?array $attributes = [];
+		private $permissions;
 
 		/**
 		 * @var string|null
@@ -157,6 +157,7 @@ class User implements UserInterface
 		public function __construct()
 		{
 				$this->created_at = new DateTime();
+				$this->permissions = new ArrayCollection();
 		}
 
 		/**
@@ -312,19 +313,19 @@ class User implements UserInterface
 		}
 
 		/**
-		 * @return array|null
+		 * @return ArrayCollection|PersistentCollection
 		 */
-		public function getAttributes(): ?array
+		public function getPermissions()
 		{
-				return $this->attributes ?? [];
+				return $this->permissions;
 		}
 
 		/**
-		 * @param array $attributes
+		 * @param array $permissions
 		 */
-		public function setAttributes(array $attributes): void
+		public function setPermissions($permissions): void
 		{
-				$this->attributes = $attributes;
+				$this->permissions = $permissions;
 		}
 
 		/**

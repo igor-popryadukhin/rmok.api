@@ -22,7 +22,7 @@ class RoleFixtures extends Fixture
             "name" => "Администратор",
             "attributes" => [
                 UserVoter::CREATE,
-                UserVoter::UPDATE,
+                UserVoter::EDIT,
                 UserVoter::DELETE,
                 ContactVoter::CREATE,
                 ContactVoter::READ,
@@ -43,8 +43,8 @@ class RoleFixtures extends Fixture
             "name" => "Руководитель кц",
             "attributes" => [
                 UserVoter::CREATE,
-                UserVoter::READ,
-                UserVoter::UPDATE,
+                UserVoter::VIEW,
+                UserVoter::EDIT,
                 UserVoter::DELETE,
             ]
         ],

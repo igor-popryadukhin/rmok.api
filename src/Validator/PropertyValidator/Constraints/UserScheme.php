@@ -16,14 +16,28 @@ class UserScheme implements ConstraintInterface
 {
 		public function build(ConstraintBuilder $builder, $options = null)
 		{
-				$builder->add("login", []);
+				$builder->add("login", [
+					new Assert\Optional([
+						"constraints" => [
+							new Assert\NotBlank()
+						]
+					])
+				]);
 				$builder->add("first_name", [
-					new Assert\NotBlank(),
-					new Assert\Length(["min" => 1, "max" => 255])
+					new Assert\Optional([
+						"constraints" => [
+							new Assert\NotBlank(),
+							new Assert\Length(["min" => 1, "max" => 255])
+						]
+					])
 				]);
 				$builder->add("last_name", [
-					new Assert\NotBlank(),
-					new Assert\Length(["min" => 1, "max" => 255])
+					new Assert\Optional([
+						"constraints" => [
+							new Assert\NotBlank(),
+							new Assert\Length(["min" => 1, "max" => 255])
+						]
+					])
 				]);
 				$builder->add("middle_name", [
 					new Assert\Optional([
@@ -59,7 +73,12 @@ class UserScheme implements ConstraintInterface
 					]])
 				]);
 				$builder->add("email", [
-					new Assert\Email()
+					new Assert\Optional([
+						"constraints" => [
+							new Assert\NotBlank(),
+							new Assert\Email()
+						]
+					])
 				]);
 
 				$builder->add("organization_id", [
@@ -67,18 +86,30 @@ class UserScheme implements ConstraintInterface
 				]);
 
 				$builder->add("project_id", [
-					new Assert\Optional()
+					new Assert\Optional([
+						"constraints" => [
+							new Assert\PositiveOrZero()
+						]
+					])
 				]);
 
 				$builder->add("group_id", [
-					new Assert\Optional()
+					new Assert\Optional([
+						"constraints" => [
+							new Assert\PositiveOrZero()
+						]
+					])
 				]);
 
 				$builder->add("role", [
-					new Assert\Choice([
-						"choices" => RoleType::toArray(),
-						"min" => 1,
-						"max" => 1
+					new Assert\Optional([
+						"constraints" => [
+							new Assert\Choice([
+								"choices" => RoleType::toArray(),
+								"min" => 1,
+								"max" => 1
+							])
+						]
 					])
 				]);
 

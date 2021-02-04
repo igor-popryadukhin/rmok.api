@@ -22,6 +22,7 @@ use Src\Repository\ProjectRepository;
 use Src\Repository\UserGroupRepository;
 use Src\Repository\UserRepository;
 use Src\Repository\UserRoleRepository;
+use Src\Security\Voter\UserVoter;
 use Src\Validator\PropertyValidator\Constraints\UserScheme;
 use Src\Validator\PropertyValidator\Constraints\UserSearchScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
@@ -208,10 +209,14 @@ class UserController extends AbstractController
 					"message" => "An error occured while creating a new record"
 				]);
 
+				$this->denyAccessUnlessGranted(UserVoter::CREATE, $user);
+
 				$entityManager->persist($user);
 				$entityManager->flush();
 
-				return new Response("", Response::HTTP_CREATED);
+				return $this->json([
+					"id" => $user->getId()
+				]);
 		}
 
 
@@ -219,7 +224,7 @@ class UserController extends AbstractController
 		 * @Route(
 		 *     path="/{id}",
 		 *     requirements={"id": "\d+"},
-		 *     methods={"PUT"}
+		 *     methods={"PATCH"}
 		 *     )
 		 * @param int $id
 		 * @param Request $request
@@ -233,9 +238,8 @@ class UserController extends AbstractController
 		 * @return Response
 		 * @throws BadRequestException
 		 * @throws NotFoundException
-		 * @throws ForbiddenException
 		 */
-		public function userUpdate(
+		public function userEdit(
 			int $id,
 			Request $request,
 			UserRepository $userRepository,
@@ -246,13 +250,7 @@ class UserController extends AbstractController
 			PropertyValidator $propertyValidator
 		): Response
 		{
-				$currentUser = $this->getUser();
 				$propertyValidator->validate($request->request->all(), UserScheme::class);
-
-				// Задавать права администратора, может только администратор
-				if (!$currentUser->getRole()->isAdmin() && $request->get("role") == RoleType::R_ADMIN) {
-						throw new ForbiddenException("You are not authorized to perform this action.");
-				}
 
 				$user = $userRepository->find($id);
 
@@ -260,19 +258,22 @@ class UserController extends AbstractController
 						throw new NotFoundException($translator->trans("User not found."), "user_not_found");
 				}
 
-				$user->setLogin($request->get("login"));
+				$this->denyAccessUnlessGranted(UserVoter::EDIT, $user);
+
+				$user->setLogin($request->get("login", $user->getLogin()));
 
 				if ($request->request->has("password")) {
 						$user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
 				}
 
-				$user->setFirstName($request->get("first_name"));
-				$user->setLastName($request->get("last_name"));
-				$user->setMiddleName($request->get("middle_name"));
-				$user->setEmail($request->get("email"));
-				$user->setPhone($request->get("phone"));
+				$user->setFirstName($request->get("first_name", $user->getFirstName()));
+				$user->setLastName($request->get("last_name", $user->getLastName()));
+				$user->setMiddleName($request->get("middle_name", $user->getMiddleName()));
+				$user->setEmail($request->get("email", $user->getEmail()));
+				$user->setPhone($request->get("phone", $user->getPhone()));
 
 				if ($request->request->has("project_id")) {
+						$this->denyAccessUnlessGranted(UserVoter::SET_PROJECT, $user);
 						$user->setProject($entityManager->getRepository(Project::class)->find($request->get("project_id")));
 				}
 
@@ -280,18 +281,20 @@ class UserController extends AbstractController
 						$user->setOrganization($entityManager->getRepository(Organization::class)->find($request->get("organization_id")));
 				}
 
-
 				// Role
-				$role = $userRoleRepository->find($request->get("role", "operator") ?? "operator");
-				$user->setRole($role);
+				if ($request->request->has("role")) {
+						$role = $userRoleRepository->find($request->get("role"));
+						$user->setRole($role);
+				}
 
 				// Group
-				$group = $userGroupRepository->find($request->get("group_id", 0) ?? 0);
-				$user->setGroup($group);
+				if ($request->request->has("group_id")) {
+						$group = $userGroupRepository->find($request->get("group_id"));
+						$user->setGroup($group);
+				}
 
 				// PBX Config
 				if ($request->request->has("pbx_config")) {
-						// $requestValidator->validate($request->get("pbx_config"), PBXConfigScheme::class, true);
 						$config = $request->get("pbx_config");
 
 						$PBXConfig = $user->getPbxConfig() ?? new UserPBXConfig();
@@ -312,6 +315,9 @@ class UserController extends AbstractController
 				$propertyValidator->validateEntity($user, null, [
 					"message" => "Произошла ошибка, во время обновления данных пользователя."
 				]);
+
+				// Проверяем, а то вдруг изменили данные которые нельзя изменять ))
+				$this->denyAccessUnlessGranted(UserVoter::EDIT, $user);
 
 				$entityManager->flush();
 
@@ -344,6 +350,8 @@ class UserController extends AbstractController
 				if (!$user instanceof User) {
 						throw new NotFoundException("User not found.", "user_not_found");
 				}
+
+				$this->denyAccessUnlessGranted(UserVoter::VIEW, $user);
 
 				$userNormalized = $normalizer->normalize($user, "json", [
 					AbstractNormalizer::ATTRIBUTES => [
@@ -480,7 +488,7 @@ class UserController extends AbstractController
 				$project = $projectRepository->find($project_id);
 
 				if (!$project instanceof Project) {
-						throw new NotFoundException($translator->trans("The project was not found.", [], null, $request->getLocale()), "project_not_found");
+						throw new NotFoundException("The project was not found.");
 				}
 
 				$user = $userRepository->find($user_id);
@@ -488,6 +496,8 @@ class UserController extends AbstractController
 				if (!$user instanceof User) {
 						throw new NotFoundException($translator->trans("User not found.", [], null, $request->getLocale()), "user_not_found");
 				}
+
+				$this->denyAccessUnlessGranted(UserVoter::SET_PROJECT, $user);
 
 				$user->setProject($project);
 

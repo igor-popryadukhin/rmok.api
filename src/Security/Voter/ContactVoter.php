@@ -12,69 +12,91 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * Class ContactVoter
+ *
  * @package Src\Security\Voter
  */
 class ContactVoter extends Voter implements VoterInterface
 {
-    public const CREATE = 'contact_create';
-    public const READ = 'contact_read';
-    public const UPDATE = 'contact_update';
-    public const DELETE = 'contact_delete';
+		public const CREATE = 'contact.create';
+		public const READ = 'contact.view';
+		public const UPDATE = 'contact.edit';
+		public const DELETE = 'contact.delete';
+		public const VIEW_PHONE = 'contact.view_phone';
 
-    /**
-     * @param string $attribute
-     * @param mixed $subject
-     * @return bool
-     */
-    protected function supports(string $attribute, $subject)
-    {
-        if (!in_array($attribute, self::getAttributes())) {
-            return false;
-        }
+		/**
+		 * @param string $attribute
+		 * @param mixed $subject
+		 *
+		 * @return bool
+		 */
+		protected function supports(string $attribute, $subject): bool
+		{
+				if (!in_array($attribute, self::getAttributes())) {
+						return false;
+				}
 
-        if ($subject !== Contact::class) {
-            return false;
-        }
+				if ($subject !== Contact::class) {
+						return false;
+				}
 
-        return true;
-    }
+				return true;
+		}
 
+		/**
+		 * @param string $attribute
+		 * @param mixed $subject
+		 * @param TokenInterface $token
+		 *
+		 * @return bool
+		 */
+		protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
+		{
+				$user = $token->getUser();
 
-    /**
-     * @param string $attribute
-     * @param mixed $subject
-     * @param TokenInterface $token
-     * @return bool
-     */
-    protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token)
-    {
-        $user = $token->getUser();
+				if (!$user instanceof User) {
+						return false;
+				}
 
-        if (!$user instanceof User) {
-            return false;
-        }
+				$role = $user->getRole();
 
-        $role = $user->getRole();
+				if (!$role instanceof UserRole) {
+						return false;
+				}
 
-        if (!$role instanceof UserRole) {
-            return false;
-        }
+				$attributes = array_unique(array_merge($user->getPermissions(), $role->getAttributes()), SORT_REGULAR);
 
-        $attributes = array_unique(array_merge($user->getAttributes(), $role->getAttributes()), SORT_REGULAR);
+				return in_array($attribute, $attributes);
+		}
 
-        return in_array($attribute, $attributes);
-    }
+		/**
+		 * @param $object
+		 * @param string $attribute
+		 *
+		 * @return bool
+		 */
+		function isAttribute($object, string $attribute): bool
+		{
+				return $object->getPermissions()->exists(function ($i, $e) use ($attribute) {
+						return $attribute === $e->getName();
+				});
+		}
 
-    /**
-     * @return array
-     */
-    static public function getAttributes()
-    {
-        return [
-            self::CREATE,
-            self::READ,
-            self::UPDATE,
-            self::DELETE,
-        ];
-    }
+		static public function getName()
+		{
+				return 'Contact';
+		}
+
+		/**
+		 * @return array
+		 */
+		static public function getAttributes()
+		{
+				return [
+					self::CREATE,
+					self::READ,
+					self::UPDATE,
+					self::DELETE,
+					self::VIEW_PHONE,
+				];
+		}
 }
