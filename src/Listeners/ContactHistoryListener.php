@@ -4,10 +4,8 @@
 namespace Src\Listeners;
 
 use Src\Entity\ContactHistory;
-use Src\Service\WebHookService;
-use Doctrine\ORM\EntityManagerInterface;
 use Src\Entity\Status;
-use DateTime;
+use Src\Service\WebHookService;
 
 /**
  * Слушатель
@@ -20,16 +18,6 @@ class ContactHistoryListener
 {
 
     private ?Status $oldStatus = null;
-    private EntityManagerInterface $entityManager;
-
-    public function __construct(EntityManagerInterface $entityManager)
-    {
-        $this->entityManager = $entityManager;
-    }
-
-
-
-
 
 	/**
 	 * @param $entity
@@ -63,25 +51,28 @@ class ContactHistoryListener
             $contact = $entity->getContact();
             $url     = $contact->getProject()->getOrganization()->getWebHookFirst();
 
-            $data =
-                [
-                    'type' => $entity->getType(),
-                    'lead' =>[
-                        'external_id'        => $contact->getExternalId()
-                    ],
-                    'call' =>[
-                        'session_start_time' => $entity->getSessionStartTime(), //->getTimestamp(),
-                        'session_end_time'   => $entity->getSessionEndTime(),   //->getTimestamp(),
-                        'start_time'         => $entity->getCallStartTime(),    //->getTimestamp(),
-                        'end_time'           => $entity->getCallEndTime(),      //->getTimestamp(),
-                        'direction'          => $entity->getDirection(),
-                        'status'             => $entity->getStatus()->getName(),
-                        'comment'            => $entity->getComment()
-                    ]
-                ];
+            // На случай если конечная точка не установлена
+            if (!empty($url)) {
+				$data =
+				  [
+					'type' => $entity->getType(),
+					'lead' =>[
+					  'external_id'        => $contact->getExternalId()
+					],
+					'call' =>[
+					  'session_start_time' => $entity->getSessionStartTime(), //->getTimestamp(),
+					  'session_end_time'   => $entity->getSessionEndTime(),   //->getTimestamp(),
+					  'start_time'         => $entity->getCallStartTime(),    //->getTimestamp(),
+					  'end_time'           => $entity->getCallEndTime(),      //->getTimestamp(),
+					  'direction'          => $entity->getDirection(),
+					  'status'             => $entity->getStatus()->getName(),
+					  'comment'            => $entity->getComment()
+					]
+				  ];
 
-            $whService = new WebHookService();
-            $whService ->sendContactHistory($url,$data);
+				$whService = new WebHookService();
+				$whService ->sendContactHistory($url,$data);
+			}
         }
 	}
 
