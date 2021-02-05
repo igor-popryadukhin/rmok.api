@@ -4,25 +4,23 @@ namespace Src\Controller\Open;
 
 
 use DateTime;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Src\Repository\OrganizationRepository;
-use Src\Repository\UserRepository;
-use Src\Repository\ProjectRepository;
+use Monolog\Handler\RotatingFileHandler;
+use Monolog\Logger;
+use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
+use Src\Repository\OrganizationRepository;
+use Src\Repository\ProjectRepository;
+use Src\Repository\UserRepository;
 use Src\Validator\PropertyValidator\Constraints\OpenApiGetUsersScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
-use Monolog\Handler\RotatingFileHandler;
-use Monolog\Logger;
-use Psr\Log\LoggerInterface;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Src\Classes\ObjectResult;
 
 /**
  * Class UsersController
@@ -168,10 +166,10 @@ class UsersController extends AbstractController
                     return $inner;
                 },
                 "role" => function ($inner) {
-
                     if ($inner instanceof UserRole) {
                         return $inner->getName();
                     }
+										return '';
                 },
                 "lockedAt" => function ($inner) {
                     if ($inner instanceof DateTime) {

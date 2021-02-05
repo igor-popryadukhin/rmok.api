@@ -463,13 +463,13 @@ class OrganizationController extends AbstractController
 			User $currentUser,
 			UserRole $currentUserRole,
 			JWT $JWT
-		)
+		): Response
 		{
-				if (!$currentUserRole->isLeaderCC()) {
-						throw new ForbiddenException(
-							$translator->trans("You are not authorized to perform this action.", [], null, $request->getLocale())
-						);
-				}
+//				if (!$currentUserRole->isLeaderCC()) {
+//						throw new ForbiddenException(
+//							$translator->trans("You are not authorized to perform this action.", [], null, $request->getLocale())
+//						);
+//				}
 
 				$organization = $currentUser->getOrganization();
 

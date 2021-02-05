@@ -17,10 +17,6 @@ security:
       pattern: ^/operators/free
       security: false
 
-    operators_test:
-      pattern: ^/operators/test
-      security: false
-
     main:
       anonymous: true
       stateless: true

@@ -107,11 +107,16 @@ class ExceptionListener implements EventSubscriberInterface
     {
         $for_dev = [];
 
-        if ($_SERVER['APP_ENV'] == "dev") {
-            $for_dev = [
-                "debug_message" => $exception->getMessage()
-            ];
-        }
+//        if ($_SERVER['APP_ENV'] == "dev") {
+//            $for_dev = [
+//                "debug_message" => $exception->getMessage()
+//            ];
+//        }
+
+				$for_dev = [
+					"debug_message" => $exception->getMessage()
+				];
+
         $jr = new JsonResponse(array_merge([
             "error_code" => "unknown_error",
             "error_message" => "Неизвестная ошибка",
