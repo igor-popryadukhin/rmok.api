@@ -15,12 +15,8 @@ class ContactCallDirectionType extends Type
 {
 
     const TYPE_NAME   		= 'contact_call_direction_type';
-
     const INCOMING          = 'incoming';            // Входящий
-    const INCOMING_CANCELED = 'incoming_canceled';   // Входящий отменён
     const OUTGOING          = 'outgoing';            // Исходящий
-    const OUTGOING_CANCELED = 'outgoing_canceled';   // Исходящий отменён
-    const MISSED       			= 'missed';        		 	 // Пропущенный
 
 
 	/**
@@ -42,10 +38,7 @@ class ContactCallDirectionType extends Type
     {
         switch ($value) {
 			case 1: { return self::INCOMING; }
-			case 2: { return self::INCOMING_CANCELED; }
-			case 3: { return self::OUTGOING; }
-			case 4: { return self::OUTGOING_CANCELED; }
-			case 5: { return self::MISSED; }
+			case 2: { return self::OUTGOING; }
 			default: { return null; }
 		}
     }
@@ -59,10 +52,7 @@ class ContactCallDirectionType extends Type
     {
 		switch ($value) {
 			case self::INCOMING: { return 1; }
-			case self::INCOMING_CANCELED: { return 2; }
-			case self::OUTGOING: { return 3; }
-			case self::OUTGOING_CANCELED: { return 4; }
-			case self::MISSED: { return 5; }
+			case self::OUTGOING: { return 2; }
 			default: { return null; }
 		}
     }
@@ -90,10 +80,7 @@ class ContactCallDirectionType extends Type
     public static function toArray(): array {
         return [
             self::INCOMING,
-            self::INCOMING_CANCELED,
-            self::OUTGOING,
-            self::OUTGOING_CANCELED,
-            self::MISSED
+            self::OUTGOING
         ];
     }
 }

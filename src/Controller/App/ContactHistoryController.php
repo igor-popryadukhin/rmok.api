@@ -65,9 +65,8 @@ class ContactHistoryController extends AbstractController
 						$request->get("offset", 0),
 						$request->get("count", 100)
 					);
-				$contactHistoryCount = $contactHistoryRepository->getLastQueryCount();
 
-				$contactHistoryNormalized = $normalizer->normalize($contactHistory, "json", [
+				$contactHistoryNormalized = $normalizer->normalize($contactHistory->getData(), "json", [
 					AbstractNormalizer::ATTRIBUTES => [
 						"id",
 						"callStartTime",
@@ -82,6 +81,9 @@ class ContactHistoryController extends AbstractController
 						"statusResult",
 						"statusColor",
 						"comment",
+						"originator",
+						"cause",
+						"audioRecordingId",
 						"type",
 						"target",
 						"createdAt"
@@ -142,8 +144,11 @@ class ContactHistoryController extends AbstractController
 				}, $contactHistoryNormalized);
 
 				return $this->json([
-					"count" => $contactHistoryCount,
-					"items" => $contactHistoryNormalized
+					"meta" => [
+						"type" => "array",
+						"count" => $contactHistory->getCount()
+					],
+					"data" => $contactHistoryNormalized
 				]);
 		}
 

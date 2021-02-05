@@ -264,7 +264,7 @@ class ReportController extends AbstractController
 				}
 
 				if ($this->getUser()->getRole()->isAdmin() or $this->getUser()->getRole()->isLeaderCC()) {
-						// Если пользователь из является администратором или руководителем КЦ то позволим влиять на параметры:
+						// Если пользователь является администратором или руководителем КЦ то позволим влиять на параметры:
 						//  $groupId, $ownerId
 						$groupId = $request->get("group_id", 0);
 						$ownerId = $request->get("owner_id", 0);
@@ -310,12 +310,8 @@ class ReportController extends AbstractController
 						);
 				}
 
-
-				$contactHistoryCount = $contactHistoryResult["count"];
-				$contactHistoryItems = $contactHistoryResult["items"];
-
 				// Нормализую данные
-				$contactHistoryNormalized = $normalizer->normalize($contactHistoryItems, "json", [
+				$contactHistoryNormalized = $normalizer->normalize($contactHistoryResult->getData(), "json", [
 					AbstractNormalizer::ATTRIBUTES => [
 						"id",
 						"callStartTime",
@@ -403,8 +399,11 @@ class ReportController extends AbstractController
 				}
 
 				return $this->json([
-					"count" => $contactHistoryCount,        // Всего элементов в истории
-					"items" => $contactHistoryNormalized,    // Элементы истории
+					"meta" => [
+						"type" => "array",
+						"count" => $contactHistoryResult->getCount()
+					],
+					"data" => $contactHistoryNormalized
 				]);
 		}
 

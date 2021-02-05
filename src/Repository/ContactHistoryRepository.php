@@ -9,6 +9,7 @@ use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Src\Classes\DateRange;
+use Src\Classes\ObjectResult;
 use Src\DBAL\ContactHistoryType;
 use Src\Entity\ContactHistory;
 
@@ -35,9 +36,9 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		 * @param int $offset
 		 * @param int $count
 		 *
-		 * @return int|mixed|string
+		 * @return ObjectResult
 		 */
-		public function findByContactId(int $contact_id, $type = null, int $offset = 0, int $count = 100)
+		public function findByContactId(int $contact_id, $type = null, int $offset = 0, int $count = 100): ObjectResult
 		{
 				$qb = $this->createQueryBuilder("ch");
 				$qb = $qb->leftJoin("ch.contact", "contact")->addSelect("contact");
@@ -50,7 +51,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				}
 
 				try {
-						$this->lastQueryCount = $qb
+						$lastQueryCount = $qb
 							->select("count(ch)")
 							->getQuery()
 							->enableResultCache(3600)
@@ -58,16 +59,18 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				} catch (NoResultException $e) {
 						$this->lastQueryCount = 0;
 				} catch (NonUniqueResultException $e) {
-						$this->lastQueryCount = 0;
+						$lastQueryCount = 0;
 				}
 
 				$qb = $qb->addOrderBy("ch.created_at", "DESC");
 				$qb = $qb->setFirstResult($offset);
 				$qb = $qb->setMaxResults($count);
 
-				return $qb->select("ch")
+				return new ObjectResult(
+					$lastQueryCount,
+					$qb->select("ch")
 					->getQuery()
-					->getResult();
+					->getResult());
 		}
 
 		public function findByUserId(int $user_id, int $offset = 0, int $count = 100)
@@ -117,10 +120,10 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		 *                                            определенного подмножества.
 		 * @param int $count                          Количество возвращаемых элементов.
 		 *
-		 * @return array                            Результат массив из двух ключей count - количество записей, items -
+		 * @return ObjectResult                            Результат массив из двух ключей count - количество записей, items -
 		 *                                          результат выборки.
 		 */
-		public function findLastCallByDateRange(DateRange $dateRange, int $group_id, $owner_id = 0, array $orderBy = [], ?DateTime $contactCreated = null, int $offset = 0, int $count = 100): array
+		public function findLastCallByDateRange(DateRange $dateRange, int $group_id, $owner_id = 0, array $orderBy = [], ?DateTime $contactCreated = null, int $offset = 0, int $count = 100): ObjectResult
 		{
 				$qbMain = $this->createQueryBuilder("ch");
 				$qbMain = $qbMain->leftJoin("ch.contact", "contact");
@@ -200,12 +203,9 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				$qbMain = $qbMain->setFirstResult($offset);
 				$qbMain = $qbMain->setMaxResults($count);
 
-				return [
-					"count" => $lastQueryCount,
-					"items" => $qbMain->select("ch")
-						->getQuery()
-						->getResult()
-				];
+				return new ObjectResult($lastQueryCount, $qbMain->select("ch")
+					->getQuery()
+					->getResult());
 		}
 
 		/**
@@ -226,10 +226,10 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		 *                                            определенного подмножества.
 		 * @param int $count                          Количество возвращаемых элементов.
 		 *
-		 * @return array                            Результат массив из двух ключей count - количество записей, items -
+		 * @return ObjectResult                            Результат массив из двух ключей count - количество записей, items -
 		 *                                          результат выборки.
 		 */
-		public function findAllCallByDateRange(DateRange $dateRange, int $group_id = 0, $owner_id = 0, array $orderBy = [], ?DateTime $contactCreated = null, int $offset = 0, int $count = 100): array
+		public function findAllCallByDateRange(DateRange $dateRange, int $group_id = 0, $owner_id = 0, array $orderBy = [], ?DateTime $contactCreated = null, int $offset = 0, int $count = 100): ObjectResult
 		{
 				$qbMain = $this->createQueryBuilder("ch");
 				$qbMain = $qbMain->leftJoin("ch.contact", "contact");
@@ -292,12 +292,9 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				$qbMain = $qbMain->setFirstResult($offset);
 				$qbMain = $qbMain->setMaxResults($count);
 
-				return [
-					"count" => $lastQueryCount,
-					"items" => $qbMain->select("ch")
-						->getQuery()
-						->getResult()
-				];
+				return new ObjectResult($lastQueryCount, $qbMain->select("ch")
+					->getQuery()
+					->getResult());
 		}
 
 

@@ -43,17 +43,11 @@ class ContactCallOriginatorType extends Type
 		{
 				switch ($value) {
 						case 1:
-						{
 								return self::REMOTE;
-						}
 						case 2:
-						{
 								return self::LOCAL;
-						}
 						default:
-						{
 								return self::UNDEFINED;
-						}
 				}
 		}
 
@@ -67,17 +61,11 @@ class ContactCallOriginatorType extends Type
 		{
 				switch ($value) {
 						case self::REMOTE:
-						{
 								return 1;
-						}
 						case self::LOCAL:
-						{
 								return 2;
-						}
 						default:
-						{
 								return 0;
-						}
 				}
 		}
 

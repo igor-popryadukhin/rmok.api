@@ -152,8 +152,13 @@ class UserVoter extends Voter implements VoterInterface
 				if ($user->getRole()->isAdmin()) {
 						return true;
 				}
+
+				// Если это мой профиль
+				if ($subject->getId() == $user->getId()) {
+						return true;
+				}
 				// Могу установить проект пользователю если есть разрешение и это не мой профиль
-				return $this->isAttribute($user, self::SET_PROJECT) and $subject->getId() != $user->getId();
+				return $this->isAttribute($user, self::SET_PROJECT);
 		}
 
 		/**

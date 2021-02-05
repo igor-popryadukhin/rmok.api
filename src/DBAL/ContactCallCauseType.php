@@ -40,6 +40,7 @@ class ContactCallCauseType extends Type
 		const UNAVAILABLE = "Unavailable";
 		const USER_DENIED_MEDIA_ACCESS = "User Denied Media Access";
 		const WEBRTC_ERROR = "WebRTC Error";
+		const UNKNOWN = "Unknown";
 
 
 		/**
@@ -108,6 +109,7 @@ class ContactCallCauseType extends Type
 								return self::USER_DENIED_MEDIA_ACCESS;
 						case 23:
 								return self::WEBRTC_ERROR;
+						default: return self::UNKNOWN;
 				}
 		}
 
@@ -167,7 +169,7 @@ class ContactCallCauseType extends Type
 						case self::WEBRTC_ERROR:
 								return 23;
 						default:
-								return null;
+								return 0;
 				}
 		}
 
