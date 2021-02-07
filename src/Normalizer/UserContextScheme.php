@@ -33,6 +33,7 @@ class UserContextScheme implements ContextInterface
 				$this->set("attributes", ["project" => ["id", "name", "comment"]]);
 				$this->set("attributes", "userpic");
 				$this->set("attributes", "createdAt");
+				$this->set("attributes", "contactsCount");
 
 				// Обратный вызов
 				$this->set("callbacks", [

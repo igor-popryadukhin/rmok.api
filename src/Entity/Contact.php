@@ -23,15 +23,16 @@ class Contact
 
 		/**
 		 * @var ArrayCollection|PersistentCollection
-		 * @ORM\OneToMany(targetEntity="ContactPhone", mappedBy="contact", cascade={"ALL"}, fetch="EAGER")
+		 * @ORM\OneToMany(targetEntity="ContactPhone", mappedBy="contact", orphanRemoval=true, cascade={"ALL"}, fetch="EAGER")
 		 */
 		private $phones;
 
 		/**
 		 * @var ContactPhone|null
 		 * @ORM\OneToOne(targetEntity="ContactPhone", fetch="EXTRA_LAZY")
+		 * @ORM\JoinColumn (name="default_phone_id", referencedColumnName="id", onDelete="SET NULL")
 		 */
-		private $default_phone = null;
+		private ?ContactPhone $default_phone = null;
 
 		/**
 		 * @var ArrayCollection|PersistentCollection
@@ -83,13 +84,13 @@ class Contact
 
 		/**
 		 * @var ArrayCollection|PersistentCollection
-		 * @ORM\OneToMany(targetEntity="ContactHistory", mappedBy="contact", cascade={"remove"}, fetch="EXTRA_LAZY")
+		 * @ORM\OneToMany(targetEntity="ContactHistory", mappedBy="contact", fetch="EXTRA_LAZY")
 		 */
 		private $history;
 
 		/**
 		 * @var User|null
-		 * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
+		 * @ORM\ManyToOne(targetEntity="User", inversedBy="contacts", fetch="LAZY")
 		 */
 		private ?User $responsible;
 

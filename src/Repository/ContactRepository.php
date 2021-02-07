@@ -132,17 +132,25 @@ class ContactRepository extends ServiceEntityRepository
 		}
 
 
-		/*
-		public function findOneBySomeField($value): ?Contact
+		/**
+		 * Изменить ответственного
+		 *
+		 * @param int $fromUserId Идентификатор ответственного (пользователя системы) от которого будут переданы контакты.
+		 * @param int $toUserId Идентификатор ответственного (пользователя системы) которому будут переданы контакты.
+		 *
+		 * @return void
+		 */
+		public function moveContacts(int $fromUserId, int $toUserId)
 		{
-				return $this->createQueryBuilder('c')
-						->andWhere('c.exampleField = :val')
-						->setParameter('val', $value)
-						->getQuery()
-						->getOneOrNullResult()
-				;
+				$this->createQueryBuilder("c")
+					->update()
+					->set("c.responsible", $toUserId)
+					->where("c.responsible = :user_from_id")
+					->setParameter("user_from_id", $fromUserId)
+					->getQuery()
+					->execute();
 		}
-		*/
+
 		/**
 		 * @return int
 		 */

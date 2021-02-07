@@ -25,6 +25,7 @@ class ContactHistory
 		 *
 		 * @var Contact|null
 		 * @ORM\ManyToOne(targetEntity="Contact", inversedBy="history", cascade={"persist"})
+		 * @ORM\JoinColumn(name="contact_id", columnDefinition="id", nullable=true, onDelete="SET NULL")
 		 */
 		private ?Contact $contact;
 

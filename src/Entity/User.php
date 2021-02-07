@@ -152,12 +152,26 @@ class User implements UserInterface
 		private ?string $status = UserStatusType::COFFEE_BREAK;
 
 		/**
+		 * @var ArrayCollection|PersistentCollection
+		 * @ORM\OneToMany (targetEntity="Contact", mappedBy="responsible", cascade={"persist"}, orphanRemoval=true, fetch="EXTRA_LAZY")
+		 */
+		private $contacts;
+
+		/**
+		 * Количество контактов
+		 * Это значение статическое, нет магии, заполни его!!!
+		 * @ORM\Column(type="integer", nullable=true, options={"default": 0})
+		 */
+		private int $contacts_count = 0;
+
+		/**
 		 * User constructor.
 		 */
 		public function __construct()
 		{
 				$this->created_at = new DateTime();
 				$this->permissions = new ArrayCollection();
+				$this->contacts = new ArrayCollection();
 		}
 
 		/**
@@ -498,5 +512,37 @@ class User implements UserInterface
 		public function setStatus(?string $status): void
 		{
 				$this->status = $status;
+		}
+
+		/**
+		 * @return ArrayCollection|PersistentCollection
+		 */
+		public function getContacts()
+		{
+				return $this->contacts;
+		}
+
+		/**
+		 * @param ArrayCollection|PersistentCollection $contacts
+		 */
+		public function setContacts($contacts): void
+		{
+				$this->contacts = $contacts;
+		}
+
+		/**
+		 * @return int
+		 */
+		public function getContactsCount(): int
+		{
+				return $this->contacts_count;
+		}
+
+		/**
+		 * @param int $contacts_count
+		 */
+		public function setContactsCount(int $contacts_count): void
+		{
+				$this->contacts_count = $contacts_count;
 		}
 }

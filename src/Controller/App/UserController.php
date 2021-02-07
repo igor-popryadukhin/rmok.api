@@ -4,6 +4,7 @@ namespace Src\Controller\App;
 
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use Src\Classes\AbstractController;
 use Src\DBAL\RoleType;
 use Src\DBAL\UserStatusType;
@@ -17,6 +18,7 @@ use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
 use Src\Normalizer\UserContextScheme;
+use Src\Repository\ContactRepository;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\UserGroupRepository;
@@ -33,6 +35,7 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -326,6 +329,81 @@ class UserController extends AbstractController
 
 
 		/**
+		 * Удаление пользователя системы.
+		 *
+		 * @Route(
+		 *     path="/{user_id}",
+		 *     requirements={"user_id": "\d+"},
+		 *     methods={"DELETE"}
+		 *     )
+		 * @param int $user_id
+		 * @param Request $request
+		 * @param UserRepository $userRepository
+		 * @param ContactRepository $contactRepository
+		 * @param EntityManagerInterface $entityManager
+		 * @param PropertyValidator $validator
+		 *
+		 * @return Response
+		 * @throws BadRequestException
+		 * @throws NotFoundException
+		 * @throws Exception
+		 */
+		public function delete(
+			int $user_id,
+			Request $request,
+			UserRepository $userRepository,
+			ContactRepository $contactRepository,
+			EntityManagerInterface $entityManager,
+			PropertyValidator $validator
+		): Response
+		{
+				$validator->validate($request->request->all(), [
+					"receiver_user_id" => [
+						new Assert\Optional([
+							"constraints" => [
+								new Assert\Positive()
+							]
+						])
+					]
+				]);
+
+				$targetUser = $userRepository->find($user_id);
+
+				if (!$targetUser instanceof User) {
+						throw new NotFoundException("User not found.", "user_not_found");
+				}
+
+				$this->denyAccessUnlessGranted(UserVoter::DELETE, $targetUser);
+
+				try {
+						$entityManager->getConnection()->beginTransaction();
+
+						// Если есть кому передать контакты, передаём
+						if ($request->request->has("receiver_user_id")) {
+								$contactRepository->moveContacts($user_id, $request->get("receiver_user_id"));
+						} else {
+								// Физическое удаление контактов
+								$targetUser->getContacts()->clear();
+//								$entityManager->flush();
+						}
+
+						// Не удаляем!
+						$targetUser->setIsLocked(true);
+						$targetUser->setLockedAt(new DateTime());
+
+						$entityManager->flush();
+						$entityManager->commit();
+				} catch (Exception $exception) {
+						$entityManager->rollback();
+						throw $exception;
+				}
+
+				return new Response("", Response::HTTP_NO_CONTENT);
+		}
+
+
+
+		/**
 		 * @Route(
 		 *     path="/{id}",
 		 *     requirements={"id": "\d+"},
@@ -454,6 +532,7 @@ class UserController extends AbstractController
 				]);
 				return $this->json($userNormalized);
 		}
+
 
 		/**
 		 * Установить проект пользователю

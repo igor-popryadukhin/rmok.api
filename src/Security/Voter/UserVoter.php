@@ -122,8 +122,8 @@ class UserVoter extends Voter implements VoterInterface
 				if ($user->getRole()->isAdmin()) {
 						return true;
 				}
-				// Могу удалить пользователя если есть разрешение или это не мой профиль
-				return $this->isAttribute($user, self::DELETE) and $subject->getId() != $user->getId();
+				// Могу удалить пользователя если есть разрешение и это не мой профиль
+				return $this->isAttribute($user, self::DELETE) and $subject->getId() !== $user->getId();
 		}
 
 		/**
@@ -206,6 +206,6 @@ class UserVoter extends Voter implements VoterInterface
 
 		static public function getName()
 		{
-				return 'User';
+				return 'System users';
 		}
 }

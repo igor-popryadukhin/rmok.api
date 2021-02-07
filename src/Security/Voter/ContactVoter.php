@@ -83,7 +83,7 @@ class ContactVoter extends Voter implements VoterInterface
 
 		static public function getName()
 		{
-				return 'Contact';
+				return 'Contacts';
 		}
 
 		/**

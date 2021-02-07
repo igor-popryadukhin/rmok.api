@@ -80,6 +80,10 @@ class UserRepository extends ServiceEntityRepository
 						$qb->andWhere("u.role in (:roles)")->setParameter("roles", array_values($roles));
 				}
 
+				// Внимание!
+				// Выбираем только не заблокированных пользователей
+				$qb = $qb->andWhere("u.isLocked = :is_locked")->setParameter("is_locked", false);
+
 				try {
 						$lastQueryCount = $qb
 							->select("count(u)")
