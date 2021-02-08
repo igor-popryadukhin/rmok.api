@@ -33,7 +33,6 @@ class ContactEmail
 		/**
 		 * @var Contact|null
 		 * @ORM\ManyToOne(targetEntity="Contact", cascade={"persist"}, inversedBy="emails")
-		 * @ORM\JoinColumn(name="contact_id", columnDefinition="id", onDelete="CASCADE")
 		 */
 		private ?Contact $contact;
 
