@@ -70,7 +70,6 @@ class Task
 		/**
 		 * @var Contact|null
 		 * @ORM\ManyToOne(targetEntity="Contact", fetch="EXTRA_LAZY")
-		 * @ORM\JoinColumn(name="contact_id", columnDefinition="id", nullable=true, onDelete="SET NULL")
 		 */
 		private ?Contact $contact = null;
 
