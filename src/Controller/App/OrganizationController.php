@@ -234,7 +234,7 @@ class OrganizationController extends AbstractController
 		 * @throws BadRequestException
 		 * @throws ConflictException
 		 */
-		public function post(
+		public function create(
 			Request $request,
 			UserRepository $userRepository,
 			OrganizationTagRepository $organizationTagRepository,
@@ -296,7 +296,10 @@ class OrganizationController extends AbstractController
 				$manager->persist($organization);
 				$manager->flush();
 
-				return new Response("", Response::HTTP_CREATED);
+				return $this->json([
+					"id" => $organization->getId()
+				], Response::HTTP_CREATED
+				);
 		}
 
 
