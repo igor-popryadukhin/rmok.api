@@ -4,6 +4,7 @@ namespace Src\Controller\App;
 
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use Src\Classes\AbstractController;
 use Src\DBAL\TaskType;
 use Src\Entity\Contact;
 use Src\Entity\Task;
@@ -16,7 +17,9 @@ use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ContactRepository;
 use Src\Repository\TaskRepository;
 use Src\Repository\UserRepository;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Src\Security\Voter\TaskVoter;
+use Src\Validator\PropertyValidator\Constraints\TaskScheme;
+use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -54,7 +57,7 @@ class TaskController extends AbstractController
 			NormalizerInterface $normalizer,
 			User $currentUser,
 			UserRole $currentUserRole
-		)
+		): JsonResponse
 		{
 				if ($currentUserRole->isOperator()) {
 						if ($request->query->has("contact_id")) {
@@ -79,48 +82,131 @@ class TaskController extends AbstractController
 						);
 				}
 
-				$tasksCount = $taskRepository->getLastQueryCount();
-
-				$contactsNormalized = $normalizer->normalize($tasks, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"type",
-						"plannedFor",
-						"description",
-						"done",
-						"contact" => [
-							"id",
-							"firstName",
-							"lastName",
-							"middleName",
-							"city",
-							"defaultPhone" => ["id", "value", "label", "countryCode", "countryCallingCode"],
-							"createdAt",
-						],
-						"user" => ["id", "firstName", "lastName", "middleName"],
-						"author" => ["id", "firstName", "lastName", "middleName"],
-						"createdAt"
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-						"plannedFor" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
-				]);
+				$tasksNormalized = $normalizer->normalize($tasks->getData());
 
 				return $this->json([
-					"count" => $tasksCount,
-					"items" => $contactsNormalized
+					"meta" => [
+						"type" => "array",
+						"count" => $tasks->getCount(),
+						"overdue_tasks" => 0 // todo: просроченные задачи
+					],
+					"data" => $tasksNormalized
 				]);
+		}
+
+		/**
+		 * @Route(
+		 *     path="/{task_id}",
+		 *     methods={"GET"}
+		 * )
+		 * @param int $task_id
+		 * @param Request $request
+		 * @param TaskRepository $taskRepository
+		 * @param NormalizerInterface $normalizer
+		 *
+		 * @return JsonResponse
+		 * @throws ExceptionInterface
+		 */
+		public function getTaskById(
+			int $task_id,
+			Request $request,
+			TaskRepository $taskRepository,
+			NormalizerInterface $normalizer
+		): JsonResponse
+		{
+				$task = $taskRepository->find($task_id);
+
+				$tasksNormalized = $normalizer->normalize($task);
+
+				return $this->json($tasksNormalized);
+		}
+
+		/**
+		 * @Route(
+		 *     path="/{tasks_ids}",
+		 *     methods={"DELETE"}
+		 * )
+		 * @param string $tasks_ids
+		 * @param TaskRepository $taskRepository
+		 * @param EntityManagerInterface $entityManager
+		 *
+		 * @return Response
+		 */
+		public function delete(
+			string $tasks_ids,
+			TaskRepository $taskRepository,
+			EntityManagerInterface $entityManager
+		): Response
+		{
+				$ids = explode(",", $tasks_ids);
+
+				foreach ($ids as $id) {
+						$task = $taskRepository->find(trim($id));
+
+						if ($task instanceof Task) {
+								$entityManager->remove($task);
+						}
+
+				}
+
+				$entityManager->flush();
+
+				return new Response("", Response::HTTP_NO_CONTENT);
+		}
+
+		/**
+		 * @Route(
+		 *     path="/{tasks_id}",
+		 *     methods={"PATCH"}
+		 * )
+		 * @param string $tasks_id
+		 * @param TaskRepository $taskRepository
+		 * @param EntityManagerInterface $entityManager
+		 *
+		 * @return Response
+		 */
+		public function edit(
+			int $tasks_id,
+			Request $request,
+			TaskRepository $taskRepository,
+			UserRepository $userRepository,
+			EntityManagerInterface $entityManager,
+			PropertyValidator $propertyValidator
+		): Response
+		{
+				$propertyValidator->validate($request->request->all(), TaskScheme::class);
+
+				$task = $taskRepository->find($tasks_id);
+
+				if (!$task instanceof Task) {
+						throw new NotFoundException("Task not found");
+				}
+
+				$plannedFor = new DateTime();
+				$plannedFor->setTimestamp($request->get("planned_for"));
+
+				$task->setPlannedFor($plannedFor);
+				$task->setDescription($request->get("description", $task->getDescription()));
+				$task->setType($request->get("type", $task->getType()));
+				$task->setUpdatedAt(new DateTime());
+
+				if ($request->request->has("performer_id")) {
+						$performer = $userRepository->find($request->get("performer_id"));
+
+						if (!$performer instanceof User) {
+								throw new NotFoundException("Performer not found", "performer_not_found");
+						}
+
+						if ($performer->getIsLocked()) {
+								throw new UnprocessableEntity("Performer not found", "performer_is_locked");
+						}
+
+						$task->setPerformer($performer);
+				}
+
+				$entityManager->flush();
+
+				return new Response("", Response::HTTP_NO_CONTENT);
 		}
 
 		/**
@@ -140,17 +226,17 @@ class TaskController extends AbstractController
 		 * @throws BadRequestException
 		 * @throws UnprocessableEntity
 		 */
-		public function postTasks(
+		public function create(
 			Request $request,
 			User $currentUser,
-			UserRole $currentUserRole,
 			UserRepository $userRepository,
 			ContactRepository $contactRepository,
 			EntityManagerInterface $entityManager,
-			ValidatorInterface $validator,
+			PropertyValidator $validator,
 			TranslatorInterface $translator
-		)
+		): Response
 		{
+				$validator->validate($request->request->all(), TaskScheme::class);
 				$dateTime = new DateTime();
 				$dateTime->setTimestamp($request->get("planned_for"));
 
@@ -159,11 +245,25 @@ class TaskController extends AbstractController
 				$task->setDescription($request->get("description"));
 				$task->setType($request->get("type", "other"));
 
-				if ($currentUserRole->isOperator()) {
-						$task->setUser($currentUser);
+				// Если не передать performer_id то задача будет создана для текущего пользователя
+				if ($request->request->has("performer_id")) {
+						$performer = $userRepository->find($request->get("performer_id"));
+
+						if (!$performer instanceof User) {
+								throw new NotFoundException("Performer not found", "performer_not_found");
+						}
+
+						if ($performer->getIsLocked()) {
+								throw new UnprocessableEntity("Performer is locked", "performer_is_locked");
+						}
+
+						$task->setPerformer($performer);
 				} else {
-						$task->setUser($userRepository->find($request->get("user_id", 0)));
+						$task->setPerformer($this->getUser());
 				}
+
+				// Проверяю, могу я устанавливать исполнителя.
+				// $this->denyAccessUnlessGranted(TaskVoter::SET_RESPONSIBLE, $task, "Вам запрещено устанавливать исполнителя!");
 
 				if ($task->getType() === TaskType::CALL) {
 						if (!$request->request->has("contact_id")) {
@@ -179,7 +279,7 @@ class TaskController extends AbstractController
 				$task->setAuthor($currentUser);
 				$task->setOrganization($currentUser->getOrganization());
 
-				$errors = $validator->validate($task);
+				$errors = $validator->validateEntity($task);
 
 				if (count($errors) > 0) {
 						$errorsString = (string)$errors;
@@ -189,7 +289,9 @@ class TaskController extends AbstractController
 				$entityManager->persist($task);
 				$entityManager->flush();
 
-				return new Response("", Response::HTTP_CREATED);
+				return $this->json([
+					"id" => $task->getId()
+				], Response::HTTP_CREATED);
 		}
 
 		/**
@@ -209,7 +311,7 @@ class TaskController extends AbstractController
 		 * @throws ForbiddenException
 		 * @throws NotFoundException
 		 */
-		public function doneTasks(
+		public function done(
 			int $task_id,
 			Request $request,
 			User $currentUser,
@@ -226,7 +328,7 @@ class TaskController extends AbstractController
 				}
 
 				if ($currentUserRole->isOperator()) {
-						if ($task->getUser()->getId() !== $currentUser->getId()) {
+						if ($task->getPerformer()->getId() !== $currentUser->getId()) {
 								throw new ForbiddenException($translator->trans("Access denied!", [], null, $request->getLocale()));
 						}
 						$task->setDone(true);
@@ -256,7 +358,7 @@ class TaskController extends AbstractController
 		 * @throws ForbiddenException
 		 * @throws NotFoundException
 		 */
-		public function notDoneTasks(
+		public function notDone(
 			int $task_id,
 			Request $request,
 			User $currentUser,
@@ -273,7 +375,7 @@ class TaskController extends AbstractController
 				}
 
 				if ($currentUserRole->isOperator()) {
-						if ($task->getUser()->getId() !== $currentUser->getId()) {
+						if ($task->getPerformer()->getId() !== $currentUser->getId()) {
 								throw new ForbiddenException($translator->trans("Access denied!", [], null, $request->getLocale()));
 						}
 						$task->setDone(false);

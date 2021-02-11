@@ -158,6 +158,12 @@ class User implements UserInterface
 		private $contacts;
 
 		/**
+		 * @var ArrayCollection|PersistentCollection
+		 * @ORM\OneToMany  (targetEntity="Task", mappedBy="performer", cascade={"persist"}, orphanRemoval=true, fetch="EXTRA_LAZY")
+		 */
+		private $tasks;
+
+		/**
 		 * Количество контактов
 		 * Это значение статическое, нет магии, заполни его!!!
 		 * @ORM\Column(type="integer", nullable=true, options={"default": 0})
@@ -172,6 +178,7 @@ class User implements UserInterface
 				$this->created_at = new DateTime();
 				$this->permissions = new ArrayCollection();
 				$this->contacts = new ArrayCollection();
+				$this->tasks = new ArrayCollection();
 		}
 
 		/**
@@ -544,5 +551,21 @@ class User implements UserInterface
 		public function setContactsCount(int $contacts_count): void
 		{
 				$this->contacts_count = $contacts_count;
+		}
+
+		/**
+		 * @return ArrayCollection|PersistentCollection
+		 */
+		public function getTasks()
+		{
+				return $this->tasks;
+		}
+
+		/**
+		 * @param ArrayCollection|PersistentCollection $tasks
+		 */
+		public function setTasks($tasks): void
+		{
+				$this->tasks = $tasks;
 		}
 }

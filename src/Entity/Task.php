@@ -50,10 +50,17 @@ class Task
 		private ?DateTime $created_at;
 
 		/**
-		 * @var User|null
-		 * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
+		 * @var DateTime|null
+		 * @ORM\Column(type="datetime", nullable=true)
 		 */
-		private ?User $user;
+		private ?DateTime $updated_at = null;
+
+		/**
+		 * Владелец задачи
+		 * @var User|null
+		 * @ORM\ManyToOne(targetEntity="User", inversedBy="tasks", fetch="LAZY")
+		 */
+		private ?User $performer;
 
 		/**
 		 * @var User|null
@@ -92,17 +99,17 @@ class Task
 		/**
 		 * @return User|null
 		 */
-		public function getUser(): ?User
+		public function getPerformer(): ?User
 		{
-				return $this->user;
+				return $this->performer;
 		}
 
 		/**
-		 * @param User|null $user
+		 * @param User|null $performer
 		 */
-		public function setUser(?User $user): void
+		public function setPerformer(?User $performer): void
 		{
-				$this->user = $user;
+				$this->performer = $performer;
 		}
 
 		/**
@@ -223,5 +230,21 @@ class Task
 		public function setContact(?Contact $contact): void
 		{
 				$this->contact = $contact;
+		}
+
+		/**
+		 * @return DateTime|null
+		 */
+		public function getUpdatedAt(): ?DateTime
+		{
+				return $this->updated_at;
+		}
+
+		/**
+		 * @param DateTime|null $updated_at
+		 */
+		public function setUpdatedAt(?DateTime $updated_at): void
+		{
+				$this->updated_at = $updated_at;
 		}
 }

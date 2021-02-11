@@ -164,6 +164,7 @@ class UserController extends AbstractController
 				$user->setEmail($request->get("email"));
 				$user->setPhone($request->get("phone"));
 				$user->setStatus(UserStatusType::DO_NOT_DISTURB);
+				$user->setStatus(UserStatusType::DO_NOT_DISTURB);
 
 				// Роли с расширенными правами, могут задавать только "администратор" и "руководитель колл-центра"
 				if ($currentUser->getRole()->isAdmin() or $currentUser->getRole()->isLeaderCC()) {
@@ -182,14 +183,11 @@ class UserController extends AbstractController
 						$user->setGroup($userGroupRepository->find($request->get("group_id", 0)));
 				}
 
-				// Организация
-				if ($currentUser->getRole()->isAdmin()) {
-						$user->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
-				} else {
-						if (!$currentUser->getOrganization() instanceof Organization) {
-								throw new UnprocessableEntity("The current user does not belong to any organization", "organization_not_assigned");
+				if ($request->request->has("organization_id")) {
+						$organization = $organizationRepository->find($request->get("organization_id"));
+						if ($organization instanceof Organization) {
+								$user->setOrganization($organization);
 						}
-						$user->setOrganization($currentUser->getOrganization());
 				}
 
 				// PBX Config
@@ -429,7 +427,7 @@ class UserController extends AbstractController
 						throw new NotFoundException("User not found.", "user_not_found");
 				}
 
-				$this->denyAccessUnlessGranted(UserVoter::VIEW, $user);
+				// $this->denyAccessUnlessGranted(UserVoter::VIEW, $user);
 
 				$userNormalized = $normalizer->normalize($user, "json", [
 					AbstractNormalizer::ATTRIBUTES => [
