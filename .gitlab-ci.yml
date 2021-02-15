@@ -28,7 +28,7 @@ deploy:
   stage: deploy
   image: docker/compose:1.27.4
   variables:
-    DOCKER_HOST: tcp://84.201.160.194:2376
+    DOCKER_HOST: tcp://84.201.160.194:2375
   before_script:
     - docker login -u $GITLAB_USER_LOGIN -p $REGISTRY_TOKEN $CI_REGISTRY
   script:
