@@ -114,7 +114,9 @@ class ExceptionListener implements EventSubscriberInterface
 //        }
 
 				$for_dev = [
-					"debug_message" => $exception->getMessage()
+					"debug_message" => $exception->getMessage(),
+					"debug_file" => $exception->getFile(),
+					"debug_stack_trace" => $exception->getTrace(),
 				];
 
         $jr = new JsonResponse(array_merge([

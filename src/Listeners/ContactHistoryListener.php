@@ -77,30 +77,34 @@ class ContactHistoryListener
 				}
 
 				if ($contactHistory->getStatus() != null) {
-						$contact = $contactHistory->getContact();
-						$url = $contact->getProject()->getOrganization()->getWebHookFirst();
+						try {
+								$contact = $contactHistory->getContact();
+								$url = $contact->getProject()->getOrganization()->getWebHookFirst();
 
-						// На случай если конечная точка не установлена
-						if (!empty($url)) {
-								$data =
-									[
-										'type' => $contactHistory->getType(),
-										'lead' => [
-											'external_id' => $contact->getExternalId()
-										],
-										'call' => [
-											'session_start_time' => $contactHistory->getSessionStartTime(), //->getTimestamp(),
-											'session_end_time' => $contactHistory->getSessionEndTime(),   //->getTimestamp(),
-											'start_time' => $contactHistory->getCallStartTime(),    //->getTimestamp(),
-											'end_time' => $contactHistory->getCallEndTime(),      //->getTimestamp(),
-											'direction' => $contactHistory->getDirection(),
-											'status' => $contactHistory->getStatus()->getName(),
-											'comment' => $contactHistory->getComment()
-										]
-									];
+								// На случай если конечная точка не установлена
+								if (!empty($url)) {
+										$data =
+											[
+												'type' => $contactHistory->getType(),
+												'lead' => [
+													'external_id' => $contact->getExternalId()
+												],
+												'call' => [
+													'session_start_time' => $contactHistory->getSessionStartTime(), //->getTimestamp(),
+													'session_end_time' => $contactHistory->getSessionEndTime(),   //->getTimestamp(),
+													'start_time' => $contactHistory->getCallStartTime(),    //->getTimestamp(),
+													'end_time' => $contactHistory->getCallEndTime(),      //->getTimestamp(),
+													'direction' => $contactHistory->getDirection(),
+													'status' => $contactHistory->getStatus()->getName(),
+													'comment' => $contactHistory->getComment()
+												]
+											];
 
-								$whService = new WebHookService();
-								$whService->sendContactHistory($url, $data);
+										$whService = new WebHookService();
+										$whService->sendContactHistory($url, $data);
+								}
+						} catch (\Exception $exception) {
+								$this->logger->critical($exception->getMessage());
 						}
 				}
 		}
