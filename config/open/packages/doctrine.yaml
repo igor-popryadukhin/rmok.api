@@ -9,7 +9,6 @@ doctrine:
       contact_call_originator_type:  Src\DBAL\ContactCallOriginatorType
       contact_call_cause_type:  Src\DBAL\ContactCallCauseType
       task_type:  Src\DBAL\TaskType
-      status_action:  Src\DBAL\StatusActionType
     mapping_types:
       enum: string
 

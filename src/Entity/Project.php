@@ -67,7 +67,7 @@ class Project
 
 		/**
 		 * @var ArrayCollection|PersistentCollection
-		 * @ORM\OneToMany (targetEntity="StatusGroup", mappedBy="project", cascade="ALL", fetch="LAZY")
+		 * @ORM\OneToMany (targetEntity="StatusGroup", mappedBy="project", cascade="ALL", fetch="EXTRA_LAZY")
 		 */
 		private $statuses;
 

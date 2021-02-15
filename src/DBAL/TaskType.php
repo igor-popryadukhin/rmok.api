@@ -17,9 +17,9 @@ class TaskType extends Type
     const TYPE_NAME = 'task_type';
 
     const CALL      = 'call';           // Вызов
-    const TASK 		= 'task';   		// Задача
+    const TASK 			= 'task';   				// Задача
     const MEETING   = 'meeting';        // Встреча
-    const LETTER 	= 'letter';   		// Письмо
+    const LETTER 		= 'letter';   			// Письмо
     const OTHER     = 'other';        	// Другое
 
 

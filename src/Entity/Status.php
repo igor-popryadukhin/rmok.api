@@ -26,9 +26,9 @@ class Status
 		private ?string $name;
 
 		/**
-		 * @ORM\Column(type="status_action", nullable=true)
+		 * @ORM\Column(type="json", nullable=true)
 		 */
-		private ?string $action = null;
+		private array $actions = [];
 
 		/**
 		 * @var StatusGroup|null
@@ -85,20 +85,17 @@ class Status
 		/**
 		 * @return string|null
 		 */
-		public function getAction(): ?string
+		public function getActions()
 		{
-				return $this->action;
+				return $this->actions;
 		}
 
 		/**
-		 * @param string|null $action
+		 * @param string|null $actions
 		 */
-		public function setAction(?string $action): void
+		public function setActions($actions): void
 		{
-				if (!in_array($action, StatusActionType::toArray())) {
-						throw new InvalidArgumentException("Неверное значение аргумента, допустимы следующие значения: " . join(" | ", StatusActionType::toArray()));
-				}
-				$this->action = $action;
+				$this->actions = $actions;
 		}
 
 		/**

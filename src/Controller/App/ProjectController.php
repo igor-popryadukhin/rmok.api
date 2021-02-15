@@ -51,75 +51,13 @@ class ProjectController extends AbstractController
 				$currentUser = $this->getUser();
 				$currentUserRole = $currentUser->getRole();
 
-				if ($currentUserRole->isAdmin()) {
-						$projects = $projectRepository->findProjects(
-							$request->get("q", ""),
-							$request->get("organization_id", 0),
-							$request->get("offset", 0),
-							$request->get("count", 100),
-						);
-						$attributes = [
-							"id",
-							"name",
-							"owner" => ["id", "firstName", "lastName", "middleName"],
-							"organization" => ["id", "name"],
-							"comment",
-							"createdAt"
-						];
-				} else if ($currentUserRole->isLeaderCC()) {
-						$projects = $projectRepository->findProjects(
-							$request->get("q", ""),
-							$currentUser->getOrganization()->getId(),
-							$request->get("offset", 0),
-							$request->get("count", 100),
-						);
-						$attributes = [
-							"id",
-							"name",
-							"owner" => ["id", "firstName", "lastName", "middleName"],
-							"comment",
-							"createdAt"
-						];
-				} else if ($currentUserRole->isTeamLeader()) {
-						$projects = $projectRepository->findProjects(
-							$request->get("q", ""),
-							$currentUser->getOrganization()->getId(),
-							$request->get("offset", 0),
-							$request->get("count", 100),
-						);
-						$attributes = [
-							"id",
-							"name",
-							"owner" => ["id", "firstName", "lastName", "middleName"],
-							"comment",
-							"createdAt"
-						];
-				} else {
-						$projects = $projectRepository->findByUserId(
-							$currentUser->getId(),
-							$request->get("offset", 0),
-							$request->get("count", 100),
-						);
-						$attributes = [
-							"id",
-							"name",
-							"comment",
-							"createdAt"
-						];
-				}
-
-				$projectsNormalized = $normalizer->normalize($projects->getData(), "json", [
-						// Each role has its own set of attributes
-					AbstractNormalizer::ATTRIBUTES => $attributes,
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
-				]);
+				$projects = $projectRepository->findProjects(
+					$request->get("q", ""),
+					$request->get("organization_id", 0),
+					$request->get("offset", 0),
+					$request->get("count", 100),
+				);
+				$projectsNormalized = $normalizer->normalize($projects->getData(), "json");
 
 				return $this->json([
 					"meta" => [
@@ -161,58 +99,7 @@ class ProjectController extends AbstractController
 						throw new NotFoundException($translator->trans("The project was not found.", [], null, $request->getLocale()));
 				}
 
-				// Базовый набор атрибутов
-				$attributes = [
-					"id",
-					"name",
-					"comment",
-					"members" => [
-						"id",
-						"firstName",
-						"lastName",
-						"middleName"
-					],
-					"statuses" => [
-						"id",
-						"name",
-						"action"
-					],
-					"createdAt"
-				];
-
-				$role = $this->getUser()->getRole();
-				if ($role->isAdmin()) {
-						$attributes["organization"] = [
-							"id",
-							"name"
-						];
-				}
-
-				$projectNormalized = $normalizer->normalize($project, "json", [
-						// Each role has its own set of attributes
-					AbstractNormalizer::ATTRIBUTES => $attributes,
-					AbstractNormalizer::CALLBACKS => [
-						"statuses" => function ($group) {
-								/** @var ArrayCollection $group */
-								return $group->map(function ($group) {
-										/** @var StatusGroup $group */
-										return [
-											"id" => $group->getId(),
-											"name" => $group->getName(),
-											"color" => $group->getColor(),
-											"children" => $group->getStatuses(),
-										];
-								});
-						},
-
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
-				]);
+				$projectNormalized = $normalizer->normalize($project, "json");
 
 				return $this->json($projectNormalized);
 		}
@@ -453,6 +340,7 @@ class ProjectController extends AbstractController
 
 								// Вношу изменения или задаю новые данные
 								$status->setName($child["name"]);
+								$status->setActions($child["actions"]);
 								$status->setGroup($statusGroup);
 
 								if ($isNew) {
