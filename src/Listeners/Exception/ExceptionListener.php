@@ -107,17 +107,14 @@ class ExceptionListener implements EventSubscriberInterface
     {
         $for_dev = [];
 
-//        if ($_SERVER['APP_ENV'] == "dev") {
-//            $for_dev = [
-//                "debug_message" => $exception->getMessage()
-//            ];
-//        }
-
-				$for_dev = [
-					"debug_message" => $exception->getMessage(),
-					"debug_file" => $exception->getFile(),
-					"debug_stack_trace" => $exception->getTrace(),
-				];
+        if ($_SERVER['APP_ENV'] == "dev") {
+						$for_dev = [
+							"debug_message" => $exception->getMessage(),
+							"debug_file" => $exception->getFile(),
+							"debug_line" => $exception->getLine(),
+							"debug_stack_trace" => $exception->getTrace(),
+						];
+        }
 
         $jr = new JsonResponse(array_merge([
             "error_code" => "unknown_error",
@@ -134,10 +131,19 @@ class ExceptionListener implements EventSubscriberInterface
      */
     private function handleHttpNotFound(ExceptionEvent $event, Throwable $exception): void
     {
-        $jr = new JsonResponse([
+				if ($_SERVER['APP_ENV'] == "dev") {
+						$for_dev = [
+							"debug_message" => $exception->getMessage(),
+							"debug_file" => $exception->getFile(),
+							"debug_line" => $exception->getLine(),
+							"debug_stack_trace" => $exception->getTrace(),
+						];
+				}
+
+        $jr = new JsonResponse(array_merge([
             "error_code" => "http_not_found",
             "error_message" => "Передан неизвестный метод",
-        ], Response::HTTP_NOT_FOUND, $this->headers);
+        ], $for_dev), Response::HTTP_NOT_FOUND, $this->headers);
 
         $jr->send();
     }
