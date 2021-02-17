@@ -10,6 +10,6 @@ namespace Src\Security\Voter;
  */
 interface VoterInterface
 {
-    static public function getAttributes();
-    static public function getName();
+    static public function getPermissions(): array;
+    static public function getName(): string;
 }

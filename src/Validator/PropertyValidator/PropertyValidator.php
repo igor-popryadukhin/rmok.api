@@ -53,7 +53,17 @@ class PropertyValidator
 				if (is_array($constraints)) {
 						$violations = $this->validator->validate($object, new Assert\Collection($constraints));
 				} else {
+
+						if (!class_exists($constraints)) {
+								throw new \InvalidArgumentException("Параметр \$constraints не является классом.");
+						}
+
 						$class = new $constraints();
+
+						if (!$class instanceof ConstraintInterface) {
+								throw new \InvalidArgumentException("Класс $constraints не реализует интерфейс ConstraintInterface");
+						}
+
 						$cb = new ConstraintBuilder();
 
 						$class->build($cb, $options);

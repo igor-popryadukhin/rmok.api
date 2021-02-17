@@ -24,24 +24,20 @@ class Permission
 		/**
 		 * @Assert\NotBlank
 		 * @ORM\Id
-		 * @ORM\ManyToOne (targetEntity="User", inversedBy="permissions", fetch="LAZY")
+		 * @ORM\ManyToOne (targetEntity="UserRole", inversedBy="permissions", fetch="LAZY")
 		 */
-		private ?User $user;
+		private ?UserRole $role;
 
 		/**
-		 * @return User|null
+		 * Permission constructor.
+		 *
+		 * @param string|null $name
+		 * @param UserRole|null $role
 		 */
-		public function getUser(): ?User
+		public function __construct(?string $name = null, ?UserRole $role = null)
 		{
-				return $this->user;
-		}
-
-		/**
-		 * @param User|null $user
-		 */
-		public function setUser(?User $user): void
-		{
-				$this->user = $user;
+				$this->role = $role;
+				$this->name = $name;
 		}
 
 		/**
@@ -58,5 +54,21 @@ class Permission
 		public function setName(?string $name): void
 		{
 				$this->name = $name;
+		}
+
+		/**
+		 * @return UserRole|null
+		 */
+		public function getRole(): ?UserRole
+		{
+				return $this->role;
+		}
+
+		/**
+		 * @param UserRole|null $role
+		 */
+		public function setRole(?UserRole $role): void
+		{
+				$this->role = $role;
 		}
 }

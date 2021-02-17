@@ -78,12 +78,6 @@ class User implements UserInterface
 		private ?string $userpic;
 
 		/**
-		 * @var ArrayCollection|PersistentCollection
-		 * @ORM\OneToMany(targetEntity="Permission", mappedBy="user",  orphanRemoval=true, fetch="EXTRA_LAZY")
-		 */
-		private $permissions;
-
-		/**
 		 * @var string|null
 		 * @ORM\Column(type="string", nullable=true)
 		 */
@@ -108,9 +102,9 @@ class User implements UserInterface
 		private ?UserPBXConfig $pbx_config;
 
 		/**
-		 * @ORM\ManyToOne(targetEntity="UserRole", fetch="EXTRA_LAZY")
+		 * @ORM\ManyToOne(targetEntity="UserRole", inversedBy="users", fetch="EAGER")
 		 */
-		private $role;
+		private ?UserRole $role;
 
 		/**
 		 * @var Organization|null
@@ -171,12 +165,16 @@ class User implements UserInterface
 		private int $contacts_count = 0;
 
 		/**
+		 * @ORM\Column(type="boolean")
+		 */
+		private ?bool $super_admin = false;
+
+		/**
 		 * User constructor.
 		 */
 		public function __construct()
 		{
 				$this->created_at = new DateTime();
-				$this->permissions = new ArrayCollection();
 				$this->contacts = new ArrayCollection();
 				$this->tasks = new ArrayCollection();
 		}
@@ -334,22 +332,6 @@ class User implements UserInterface
 		}
 
 		/**
-		 * @return ArrayCollection|PersistentCollection
-		 */
-		public function getPermissions()
-		{
-				return $this->permissions;
-		}
-
-		/**
-		 * @param array $permissions
-		 */
-		public function setPermissions($permissions): void
-		{
-				$this->permissions = $permissions;
-		}
-
-		/**
 		 * @return string|null
 		 */
 		public function getRefreshToken(): ?string
@@ -444,7 +426,7 @@ class User implements UserInterface
 		/**
 		 * @return mixed
 		 */
-		public function getRole(): ?UserRole
+		public function getRole()
 		{
 				return $this->role;
 		}
@@ -567,5 +549,21 @@ class User implements UserInterface
 		public function setTasks($tasks): void
 		{
 				$this->tasks = $tasks;
+		}
+
+		/**
+		 * @return bool|null
+		 */
+		public function getSuperAdmin(): ?bool
+		{
+				return $this->super_admin;
+		}
+
+		/**
+		 * @param bool|null $super_admin
+		 */
+		public function setSuperAdmin(bool $super_admin): void
+		{
+				$this->super_admin = $super_admin;
 		}
 }

@@ -2,7 +2,9 @@
 
 namespace Src\Entity;
 
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
+use Doctrine\ORM\PersistentCollection;
 use Src\DBAL\RoleType;
 use Src\Repository\UserRoleRepository;
 
@@ -14,9 +16,10 @@ class UserRole
 {
 		/**
 		 * @ORM\Id
-		 * @ORM\Column(type="role")
+		 * @ORM\GeneratedValue
+		 * @ORM\Column(type="integer")
 		 */
-		private string $id;
+		private ?int $id;
 
 		/**
 		 * @var string|null
@@ -25,25 +28,32 @@ class UserRole
 		private ?string $name;
 
 		/**
-		 * @var array|null
-		 * @ORM\Column(type="array")
+		 * @var ArrayCollection|PersistentCollection
+		 * @ORM\OneToMany(targetEntity="Permission", mappedBy="role", cascade="ALL", fetch="EXTRA_LAZY")
 		 */
-		private ?array $attributes = [];
+		private $permissions;
+
+		/**
+		 * @var ArrayCollection|PersistentCollection
+		 * @ORM\OneToMany(targetEntity="User", mappedBy="role", cascade="ALL", fetch="EXTRA_LAZY")
+		 */
+		private $users;
+
+		/**
+		 * UserRole constructor.
+		 */
+		public function __construct()
+		{
+				$this->users = new ArrayCollection();
+				$this->permissions = new ArrayCollection();
+		}
 
 		/**
 		 * @return string|null
 		 */
-		public function getId(): ?string
+		public function getId(): ?int
 		{
 				return $this->id;
-		}
-
-		/**
-		 * @param string $id
-		 */
-		public function setId(string $id): void
-		{
-				$this->id = $id;
 		}
 
 		/**
@@ -65,17 +75,17 @@ class UserRole
 		/**
 		 * @return array|null
 		 */
-		public function getAttributes(): ?array
+		public function getPermissions()
 		{
-				return $this->attributes;
+				return $this->permissions;
 		}
 
 		/**
-		 * @param array|null $attributes
+		 * @param array|null $permissions
 		 */
-		public function setAttributes(?array $attributes): void
+		public function setPermissions(ArrayCollection $permissions): void
 		{
-				$this->attributes = $attributes;
+				$this->permissions = $permissions;
 		}
 
 		/**
@@ -124,6 +134,22 @@ class UserRole
 		public function isAdmin(): bool
 		{
 				return $this->id == RoleType::R_ADMIN;
+		}
+
+		/**
+		 * @return ArrayCollection|PersistentCollection
+		 */
+		public function getUsers()
+		{
+				return $this->users;
+		}
+
+		/**
+		 * @param ArrayCollection|PersistentCollection $users
+		 */
+		public function setUsers($users): void
+		{
+				$this->users = $users;
 		}
 
 }

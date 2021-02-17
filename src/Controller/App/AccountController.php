@@ -154,57 +154,7 @@ class AccountController extends AbstractController
 				$user = $this->getUser();
 
 				$userNormalized = $normalizer->normalize($user, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"login",
-						"firstName",
-						"lastName",
-						"middleName",
-						"userpic",
-						"email",
-						"phone",
-						"status",
-						"permissions",
-						"organization" => [
-							"id",
-							"name",
-							"city",
-							"region",
-							"region",
-							"description",
-							"address"
-						],
-						"project" => [
-							"id",
-							"name",
-							"comment"
-						],
-						"role" => [
-							"id",
-							"name",
-							"attributes",
-						],
-						"createdAt"
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-						"permissions" => function ($inner) {
-								if ($inner instanceof PersistentCollection) {
-										return $inner->map(function ($e) {
-												return $e->getName();
-										})->toArray();
-								}
-								return [];
-						}
-					],
-					AbstractNormalizer::IGNORED_ATTRIBUTES => [
-						"password"
-					]
+					"role_permissions"
 				]);
 				return $this->json($userNormalized);
 		}
@@ -238,60 +188,6 @@ class AccountController extends AbstractController
 				$entityManager->flush();
 
 				return new Response("", Response::HTTP_NO_CONTENT);
-		}
-
-
-		/**
-		 * @Route(
-		 *     path="/roles",
-		 *     methods={"GET"}
-		 * )
-		 * @param UserRoleRepository $userRoleRepository
-		 * @param NormalizerInterface $normalizer
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 */
-		public function getRoles(UserRoleRepository $userRoleRepository, NormalizerInterface $normalizer)
-		{
-				/** @var User $user */
-				$roles = $userRoleRepository->findAll();
-
-				$usersNormalized = $normalizer->normalize($roles, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"name",
-						"attributes"
-					]
-				]);
-				return $this->json($usersNormalized);
-		}
-
-		/**
-		 * @Route(
-		 *     path="/roles/is/{role_id}",
-		 *     requirements={"role_id": "^\w+"},
-		 *     methods={"GET"}
-		 * )
-		 * @param string $role_id
-		 *
-		 * @return Response
-		 * @throws NotFoundException
-		 */
-		public function isRole(string $role_id)
-		{
-				/** @var User $user */
-				$user = $this->getUser();
-
-				$role = $user->getRole();
-
-				if (!$role instanceof UserRole) {
-						throw new NotFoundException('Role is not found.', 'role_not_found');
-				}
-
-				return $this->json([
-					"result" => $role_id === $role->getId()
-				]);
 		}
 
 		/**

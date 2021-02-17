@@ -31,7 +31,7 @@ class ContactVoter extends Voter implements VoterInterface
 		 */
 		protected function supports(string $attribute, $subject): bool
 		{
-				if (!in_array($attribute, self::getAttributes())) {
+				if (!in_array($attribute, self::getPermissions())) {
 						return false;
 				}
 
@@ -63,7 +63,7 @@ class ContactVoter extends Voter implements VoterInterface
 						return false;
 				}
 
-				$attributes = array_unique(array_merge($user->getPermissions(), $role->getAttributes()), SORT_REGULAR);
+				$attributes = array_unique(array_merge($user->getPermissions(), $role->getPermissions()), SORT_REGULAR);
 
 				return in_array($attribute, $attributes);
 		}
@@ -81,7 +81,7 @@ class ContactVoter extends Voter implements VoterInterface
 				});
 		}
 
-		static public function getName()
+		static public function getName(): string
 		{
 				return 'Contacts';
 		}
@@ -89,7 +89,7 @@ class ContactVoter extends Voter implements VoterInterface
 		/**
 		 * @return array
 		 */
-		static public function getAttributes()
+		static public function getPermissions(): array
 		{
 				return [
 					self::CREATE,

@@ -2,11 +2,19 @@
 
 namespace Src\Controller\App;
 
+use Doctrine\DBAL\ConnectionException;
+use Doctrine\ORM\EntityManagerInterface;
+use Src\Entity\Permission;
 use Src\Entity\UserRole;
+use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\UserRoleRepository;
+use Src\Validator\PropertyValidator\Constraints\RoleScheme;
+use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
@@ -28,16 +36,10 @@ class RoleController extends AbstractController
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
 		 */
-		public function findRoles(UserRoleRepository $userRoleRepository, NormalizerInterface $normalizer)
+		public function findRoles(UserRoleRepository $userRoleRepository, NormalizerInterface $normalizer): JsonResponse
 		{
 				$roles = $userRoleRepository->findAll();
-				$rolesNormalized = $normalizer->normalize($roles, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"name",
-						"attributes"
-					]
-				]);
+				$rolesNormalized = $normalizer->normalize($roles);
 				return $this->json($rolesNormalized);
 		}
 
@@ -55,7 +57,7 @@ class RoleController extends AbstractController
 		 * @throws ExceptionInterface
 		 * @throws NotFoundException
 		 */
-		public function getRoleById(string $role_id, UserRoleRepository $userRoleRepository, NormalizerInterface $normalizer)
+		public function getById(string $role_id, UserRoleRepository $userRoleRepository, NormalizerInterface $normalizer): JsonResponse
 		{
 				$role = $userRoleRepository->find($role_id);
 
@@ -65,12 +67,136 @@ class RoleController extends AbstractController
 
 				$roleNormalized = $normalizer->normalize($role, "json", [
 					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"name",
-						"attributes"
+						"permissions"
 					]
 				]);
 
 				return $this->json($roleNormalized);
+		}
+
+		/**
+		 * @Route(
+		 *     requirements={"role_id": "\w+"},
+		 *     methods={"POST"}
+		 * )
+		 * @param Request $request
+		 * @param UserRoleRepository $userRoleRepository
+		 * @param EntityManagerInterface $entityManager
+		 * @param PropertyValidator $validator
+		 *
+		 * @return Response
+		 * @throws BadRequestException
+		 * @throws ConnectionException
+		 * @throws NotFoundException
+		 */
+		public function create(
+			Request $request,
+			EntityManagerInterface $entityManager,
+			PropertyValidator $validator
+		): Response
+		{
+				$validator->validate($request->request->all(), RoleScheme::class, [
+					"create"
+				]);
+
+				$role = new UserRole();
+				$role->setName($request->get("name"));
+
+				// Устанавливаю разрешения
+				foreach ($request->get("permissions", []) as $permission) {
+						$role->getPermissions()->add(new Permission($permission, $role));
+				}
+
+				$entityManager->persist($role);
+				$entityManager->flush();
+
+				return $this->json([
+					"id" => $role->getId()
+				], Response::HTTP_CREATED);
+		}
+
+		/**
+		 * @Route(
+		 *     path="/{role_id}",
+		 *     requirements={"role_id": "\w+"},
+		 *     methods={"PUT"}
+		 * )
+		 * @param string $role_id
+		 * @param Request $request
+		 * @param UserRoleRepository $userRoleRepository
+		 * @param EntityManagerInterface $entityManager
+		 * @param PropertyValidator $validator
+		 *
+		 * @return Response
+		 * @throws ConnectionException
+		 * @throws NotFoundException
+		 * @throws BadRequestException
+		 */
+		public function edit(
+			string $role_id,
+			Request $request,
+			UserRoleRepository $userRoleRepository,
+			EntityManagerInterface $entityManager,
+			PropertyValidator $validator
+		): Response
+		{
+				$validator->validate($request->request->all(), RoleScheme::class);
+
+				$role = $userRoleRepository->find($role_id);
+
+				if (!$role instanceof UserRole) {
+						throw new NotFoundException("Role not found.", "role_not_found");
+				}
+
+				$entityManager->getConnection()->beginTransaction();
+
+				$role->setName($request->get("name", $role->getName()));
+
+				// Аннулировать все предыдущие разрешения, далее установим новые
+				$role->getPermissions()->map(function ($e) use ($entityManager) {
+						$entityManager->remove($e);
+				});
+				$entityManager->flush();
+
+				// Устанавливаю новые разрешения
+				foreach ($request->get("permissions", []) as $permission) {
+						$role->getPermissions()->add(new Permission($permission, $role));
+				}
+
+				$entityManager->flush();
+				$entityManager->getConnection()->commit();
+
+				return new Response("", Response::HTTP_NO_CONTENT);
+		}
+
+		/**
+		 * @Route(
+		 *     path="/{role_id}",
+		 *     requirements={"role_id": "\w+"},
+		 *     methods={"DELETE"}
+		 * )
+		 * @param string $role_id
+		 * @param UserRoleRepository $userRoleRepository
+		 * @param EntityManagerInterface $entityManager
+		 *
+		 * @return Response
+		 * @throws NotFoundException
+		 */
+		public function delete (
+			string $role_id,
+			UserRoleRepository $userRoleRepository,
+			EntityManagerInterface $entityManager
+		): Response
+		{
+				$role = $userRoleRepository->find($role_id);
+
+				if (!$role instanceof UserRole) {
+						throw new NotFoundException("Role not found.", "role_not_found");
+				}
+
+				$entityManager->remove($role);
+				$entityManager->flush();
+
+				return new Response("", Response::HTTP_NO_CONTENT);
 		}
 }

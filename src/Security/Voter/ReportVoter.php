@@ -28,7 +28,7 @@ class ReportVoter extends Voter implements VoterInterface
 		 */
 		protected function supports(string $attribute, $subject)
 		{
-				if (!in_array($attribute, self::getAttributes())) {
+				if (!in_array($attribute, self::getPermissions())) {
 						return false;
 				}
 
@@ -109,7 +109,7 @@ class ReportVoter extends Voter implements VoterInterface
 		/**
 		 * @return array
 		 */
-		static public function getAttributes()
+		static public function getPermissions(): array
 		{
 				return [
 					self::CREATE,
@@ -117,7 +117,7 @@ class ReportVoter extends Voter implements VoterInterface
 				];
 		}
 
-		static public function getName()
+		static public function getName(): string
 		{
 				return 'Report';
 		}
