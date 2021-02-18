@@ -66,9 +66,7 @@ class RoleController extends AbstractController
 				}
 
 				$roleNormalized = $normalizer->normalize($role, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"permissions"
-					]
+					"permissions"
 				]);
 
 				return $this->json($roleNormalized);

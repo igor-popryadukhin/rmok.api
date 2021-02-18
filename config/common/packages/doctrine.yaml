@@ -10,5 +10,6 @@ doctrine:
       contact_call_cause_type: Src\DBAL\ContactCallCauseType
       task_type: Src\DBAL\TaskType
       user_status:  Src\DBAL\UserStatusType
+      role_use:  Src\DBAL\RoleUseType
     mapping_types:
       enum: string

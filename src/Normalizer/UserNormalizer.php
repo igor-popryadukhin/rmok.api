@@ -90,7 +90,8 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
 						if ($object->getRole() instanceof UserRole) {
 								$normalized["role"] = [
 									"id" => $object->getRole()->getId(),
-									"name" => $object->getRole()->getName()
+									"name" => $object->getRole()->getName(),
+									"use" => $object->getRole()->getUse()
 								];
 
 								if (in_array("role.permissions", $context)) {

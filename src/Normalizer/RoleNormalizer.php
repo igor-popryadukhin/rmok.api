@@ -4,13 +4,10 @@
 namespace Src\Normalizer;
 
 
-use Doctrine\ORM\PersistentCollection;
-use Src\Entity\Permission;
 use Src\Entity\UserRole;
 use Src\Security\Voter\VoterInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
-use Symfony\Component\HttpKernel\KernelInterface;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -20,10 +17,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * @package Src\Normalizer
  */
-class RoleNormalizer implements ContextAwareNormalizerInterface
+class RoleNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
 {
-
-		private ObjectNormalizer $normalizer;
 		private ParameterBagInterface $params;
 		private TranslatorInterface $translator;
 
@@ -34,43 +29,33 @@ class RoleNormalizer implements ContextAwareNormalizerInterface
 		 * @param ParameterBagInterface $params
 		 * @param TranslatorInterface $translator
 		 */
-		public function __construct(ObjectNormalizer $normalizer, ParameterBagInterface $params, TranslatorInterface $translator)
+		public function __construct(ParameterBagInterface $params, TranslatorInterface $translator)
 		{
-				$this->normalizer = $normalizer;
 				$this->params = $params;
 				$this->translator = $translator;
 		}
 
-		public function normalize($object, string $format = null, array $context = [])
+		/**
+		 * @param UserRole $object
+		 * @param string|null $format
+		 * @param array $context
+		 *
+		 * @return array
+		 */
+		public function normalize($object, string $format = null, array $context = []): array
 		{
-
-				// Базовые аттрибуты, они всегда будут.
-				$attributes = [
-					"id",
-					"name"
+				$normalized = [
+					"id" => $object->getId(),
+					"name" => $object->getName(),
+					"use" => $object->getUse(),
 				];
 
-				// Добавляю дполнительные аттрибуты если таковые имеются.
-				if (array_key_exists(AbstractNormalizer::ATTRIBUTES, $context)) {
-						$attributes = array_merge($attributes, $context[AbstractNormalizer::ATTRIBUTES]);
-				}
+				if (in_array("permissions", $context)) {
+						$normalized["permissions"] = $object->getPermissions()->map(function ($permission) {
+								return $permission->getName();
+						});
 
-				$normalized =  $this->normalizer->normalize($object, $format, [
-					AbstractNormalizer::ATTRIBUTES => $attributes,
-					AbstractNormalizer::CALLBACKS => [
-						"permissions" => function ($inner) {
-								if ($inner instanceof PersistentCollection) {
-										return $inner->map(function ($inner) {
-												return $inner->getName();
-										});
-								}
-								return $inner;
-						},
-					]
-				]);
-
-				if (isset($normalized['permissions'])) {
-						$stack = [];
+						$permissions = [];
 						foreach ($this->params->get("app.voters") as $item) {
 
 								$attributes = [];
@@ -78,25 +63,30 @@ class RoleNormalizer implements ContextAwareNormalizerInterface
 										$attributes[] = [
 											"title" => $this->translator->trans($permission),
 											"name" => $permission,
-											"granted" => in_array($permission, $normalized['permissions'])
+											"granted" => $normalized['permissions']->contains($permission)
 										];
 								}
 
 								/** @var $item VoterInterface */
-								$stack[] = [
+								$permissions[] = [
 									"title" => $this->translator->trans($item::getName()),
 									"permissions" => $attributes
 								];
 						}
 
-						$normalized['permissions'] = $stack;
+						$normalized['permissions'] = $permissions;
 				}
 
 				return $normalized;
 		}
 
-		public function supportsNormalization($data, string $format = null, array $context = [])
+		public function supportsNormalization($data, string $format = null, array $context = []): bool
 		{
 				return $data instanceof UserRole;
+		}
+
+		public function hasCacheableSupportsMethod(): bool
+		{
+				return true;
 		}
 }

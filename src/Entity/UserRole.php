@@ -40,6 +40,12 @@ class UserRole
 		private $users;
 
 		/**
+		 * @var string|null
+		 * @ORM\Column(type="role_use")
+		 */
+		private ?string $use;
+
+		/**
 		 * UserRole constructor.
 		 */
 		public function __construct()
@@ -49,7 +55,7 @@ class UserRole
 		}
 
 		/**
-		 * @return string|null
+		 * @return int|null
 		 */
 		public function getId(): ?int
 		{
@@ -150,6 +156,22 @@ class UserRole
 		public function setUsers($users): void
 		{
 				$this->users = $users;
+		}
+
+		/**
+		 * @return string|null
+		 */
+		public function getUse(): ?string
+		{
+				return $this->use;
+		}
+
+		/**
+		 * @param string|null $use
+		 */
+		public function setUse(?string $use): void
+		{
+				$this->use = $use;
 		}
 
 }
