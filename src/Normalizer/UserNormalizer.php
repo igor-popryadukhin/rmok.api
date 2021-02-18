@@ -5,9 +5,11 @@ namespace Src\Normalizer;
 
 
 use DateTime;
+use Src\Entity\Organization;
+use Src\Entity\Project;
 use Src\Entity\User;
+use Src\Entity\UserPBXConfig;
 use Src\Entity\UserRole;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
@@ -32,91 +34,91 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
 				$this->normalizer = $normalizer;
 		}
 
-		public function normalize($object, string $format = null, array $context = [])
+		/**
+		 * @param User $object
+		 * @param string|null $format
+		 * @param array $context
+		 *
+		 * @return array|null
+		 */
+		public function normalize($object, string $format = null, array $context = []): ?array
 		{
 
-				$attributes = [
-					"id",
-					"firstName",
-					"lastName",
-					"middleName",
-					"userpic",
-					"login",
-					"email",
-					"phone",
-					"project" => [
-						"id",
-						"name",
-						"createdAt"
-					],
-					"role",
-					"superAdmin",
-					"status",
-					"contactsCount",
-					"createdAt",
+				$normalized = [
+					"id" => $object->getId(),
+					"first_name" => $object->getFirstName(),
+					"last_name" => $object->getLastName(),
+					"middle_name" => $object->getMiddleName(),
+					"userpic" => $object->getUserpic(),
+					"login" => $object->getLogin(),
+					"email" => $object->getEmail(),
+					"phone" => $object->getPhone(),
+					"is_super_admin" => $object->getSuperAdmin(),
+					"status" => $object->getStatus(),
+					"contacts_count" => $object->getContactsCount()
 				];
 
-				$role_permissions = false;
-				if (in_array("role_permissions", $context)) {
-						$role_permissions = true;
+				$normalized["created_at"] = null;
+				if ($object->getCreatedAt() instanceof DateTime) {
+						$normalized["created_at"] = $object->getCreatedAt()->getTimestamp();
 				}
 
-				$normalized = $this->normalizer->normalize($object, $format, [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"firstName",
-						"lastName",
-						"middleName",
-						"userpic",
-						"login",
-						"email",
-						"phone",
-						"project" => [
-							"id",
-							"name",
-							"createdAt"
-						],
-						"role",
-						"superAdmin",
-						"status",
-						"contactsCount",
-						"createdAt",
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
+				// Проект
+				if (in_array("project", $context)) {
+						$normalized["project"] = null;
+						if ($object->getProject() instanceof Project) {
+								$normalized["project"] = [
+									"id" => $object->getProject()->getId(),
+									"name" => $object->getProject()->getName()
+								];
+						}
+				}
 
-						"role" => function ($inner) use ($role_permissions) {
-								if ($inner instanceof UserRole) {
-										if ($role_permissions) {
-												return [
-													"id" => $inner->getId(),
-													"name" => $inner->getName(),
-													"permissions" => $inner->getPermissions()->map(function ($inner) {
-															return $inner->getName();
-													}),
-												];
-										} else {
-												return [
-													"id" => $inner->getId(),
-													"name" => $inner->getName(),
-												];
-										}
-								}
-								return $inner;
-						},
+				// Организация
+				if (in_array("organization", $context)) {
+						$normalized["organization"] = null;
+						if ($object->getOrganization() instanceof Organization) {
+								$normalized["organization"] = [
+									"id" => $object->getOrganization()->getId(),
+									"name" => $object->getOrganization()->getName()
+								];
+						}
+				}
 
-					]
-				]);
+				// Роль
+				if (in_array("role", $context)) {
+						if ($object->getRole() instanceof UserRole) {
+								$normalized["role"] = [
+									"id" => $object->getRole()->getId(),
+									"name" => $object->getRole()->getName()
+								];
+
+								if (in_array("role.permissions", $context)) {
+										$normalized["role"]["permissions"] = $object->getRole()->getPermissions()->map(function ($inner) {
+												return $inner->getName();
+										});
+								}
+						}
+				}
+
+				// Роль
+				if (in_array("pbx_config", $context)) {
+						$normalized["pbx_config"] = null;
+						if ($object->getPbxConfig() instanceof UserPBXConfig) {
+								$normalized["pbx_config"] = [
+									"server" => $object->getPbxConfig()->getServer(),
+									"port" => $object->getPbxConfig()->getPort(),
+									"display_name" => $object->getPbxConfig()->getDisplayName(),
+									"login" => $object->getPbxConfig()->getLogin(),
+									"password" => $object->getPbxConfig()->getPassword()
+								];
+						}
+				}
 
 				return $normalized;
 		}
 
-		public function supportsNormalization($data, string $format = null, array $context = [])
+		public function supportsNormalization($data, string $format = null, array $context = []): bool
 		{
 				return $data instanceof User;
 		}

@@ -23,7 +23,7 @@ class Contact
 
 		/**
 		 * @var ArrayCollection|PersistentCollection
-		 * @ORM\OneToMany(targetEntity="ContactPhone", mappedBy="contact", orphanRemoval=true, cascade={"ALL"}, fetch="EAGER")
+		 * @ORM\OneToMany(targetEntity="ContactPhone", mappedBy="contact", orphanRemoval=true, cascade={"ALL"}, fetch="EXTRA_LAZY")
 		 */
 		private $phones;
 
@@ -36,7 +36,7 @@ class Contact
 
 		/**
 		 * @var ArrayCollection|PersistentCollection
-		 * @ORM\OneToMany(targetEntity="ContactEmail", mappedBy="contact", cascade={"ALL"}, fetch="EAGER")
+		 * @ORM\OneToMany(targetEntity="ContactEmail", mappedBy="contact", cascade={"ALL"}, fetch="EXTRA_LAZY")
 		 */
 		private $emails;
 

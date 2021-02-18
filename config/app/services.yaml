@@ -13,6 +13,7 @@ parameters:
     - Src\Security\Voter\DevToolVoter
     - Src\Security\Voter\TaskVoter
     - Src\Security\Voter\SectionsVoter
+    - Src\Securoty\Voter\ProjectVoter
 
 services:
   # default configuration for services in *this* file

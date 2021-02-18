@@ -11,6 +11,8 @@ use Src\Classes\AbstractController;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
+use Src\Entity\Organization;
+use Src\Entity\Project;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
@@ -57,70 +59,29 @@ class ContactController extends AbstractController
 		{
 
 				$dateRange = [];
+				$defaultOrganizationId = 0;
+				$defaultProjectId = 0;
 
-				if ($this->getUser()->getRole()->isAdmin()) {
-						$contacts = $contactRepository->findContacts(
-							$request->get("responsible_id", 0),
-							$request->get("organization_id", 0),
-							$request->get("project_id", 0),
-							$request->get("q", ""),
-							$dateRange,
-							[],
-							$request->get("offset", 0),
-							$request->get("count", 100)
-						);
-				} elseif ($this->getUser()->getRole()->isLeaderCC()) {
-						$contacts = $contactRepository->findContacts(
-							$request->get("responsible_id", 0),
-							$this->getUser()->getOrganization()->getId(),
-							$request->get("project_id", 0),
-							$request->get("q", ""),
-							$dateRange,
-							[],
-							$request->get("offset", 0),
-							$request->get("count", 100)
-						);
-				} else {
-						$contacts = $contactRepository->findContacts(
-							$this->getUser()->getId(),
-							$this->getUser()->getOrganization()->getId(),
-							0,
-							$request->get("q", ""),
-							$dateRange,
-							[],
-							$request->get("offset", 0),
-							$request->get("count", 100)
-						);
+				if ($this->getUser()->getOrganization() instanceof Organization) {
+						$defaultOrganizationId = $this->getUser()->getOrganization()->getId();
 				}
 
-				$contactsNormalized = $normalizer->normalize($contacts->getData(), "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"firstName",
-						"lastName",
-						"middleName",
-						"city",
-						"region",
-						"address",
-						"defaultPhone" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
-						"phones" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
-						"responsible" => [
-							"id", "firstName", "lastName", "middleName"
-						],
-						"project" => [
-							"id", "name"
-						],
-						"createdAt",
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
-				]);
+				if ($this->getUser()->getProject() instanceof Project) {
+						$defaultProjectId = $this->getUser()->getProject()->getId();
+				}
+
+				$contacts = $contactRepository->findContacts(
+					$request->get("responsible_id", $this->getUser()->getId()),
+					$request->get("organization_id", $defaultOrganizationId),
+					$request->get("project_id", $defaultProjectId),
+					$request->get("q", ""),
+					$dateRange,
+					[],
+					$request->get("offset", 0),
+					$request->get("count", 100)
+				);
+
+				$contactsNormalized = $normalizer->normalize($contacts->getData());
 
 				return $this->json([
 					"meta" => [
@@ -162,17 +123,9 @@ class ContactController extends AbstractController
 				$contact->setRegion($request->get("region"));
 				$contact->setAddress($request->get("address"));
 
-				if ($this->getUser()->getRole()->isOperator()) {
-						$contact->setResponsible($this->getUser());
-						$contact->setOrganization($this->getUser()->getOrganization());
-						$contact->setProject($this->getUser()->getProject());
-				}
-
-				if ($this->getUser()->getRole()->isLeaderCC()) {
-						$contact->setResponsible($this->getUser());
-						$contact->setOrganization($this->getUser()->getOrganization());
-						$contact->setProject($this->getUser()->getProject());
-				}
+				$contact->setResponsible($this->getUser());
+				$contact->setOrganization($this->getUser()->getOrganization());
+				$contact->setProject($this->getUser()->getProject());
 
 				// Emails
 				$emails = $request->get("emails", []);
@@ -204,7 +157,10 @@ class ContactController extends AbstractController
 				}
 				$manager->persist($contact);
 				$manager->flush();
-				return new Response("", Response::HTTP_CREATED);
+
+				return $this->json([
+					"id" => $contact->getId()
+				], Response::HTTP_CREATED);
 		}
 
 
@@ -370,20 +326,7 @@ class ContactController extends AbstractController
 				}
 
 				$contactsNormalized = $normalizer->normalize($contact, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"firstName",
-						"lastName",
-						"middleName",
-						"city",
-						"region",
-						"address",
-						"notes",
-						"defaultPhone" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
-						"phones" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
-						"emails" => ["id", "value", "label"],
-						"owner" => ["id", "firstName", "lastName", "middleName"]
-					]
+					"phones", "emails"
 				]);
 
 				return $this->json($contactsNormalized);

@@ -25,7 +25,7 @@ class UserVoter extends Voter implements VoterInterface
 		public const SET_PROJECT = 'user.set_project';
 
 		/**
-		 * @param string $attribute
+		 * @param string $permission
 		 * @param mixed $subject
 		 *
 		 * @return bool
@@ -84,7 +84,7 @@ class UserVoter extends Voter implements VoterInterface
 		 */
 		private function canCreate(User $subject, User $user): bool
 		{
-				if ($user->getRole()->isAdmin()) {
+				if ($user->getSuperAdmin()) {
 						return true;
 				}
 				return $this->isAttribute($user, self::CREATE);
@@ -98,7 +98,7 @@ class UserVoter extends Voter implements VoterInterface
 		 */
 		private function canEdit(User $subject, User $user): bool
 		{
-				if ($user->getRole()->isAdmin()) {
+				if ($user->getSuperAdmin()) {
 						return true;
 				}
 
@@ -177,14 +177,14 @@ class UserVoter extends Voter implements VoterInterface
 		}
 
 		/**
-		 * @param $object
+		 * @param $user
 		 * @param string $attribute
 		 *
 		 * @return bool
 		 */
-		function isAttribute($object, string $attribute): bool
+		function isAttribute(User $user, string $attribute): bool
 		{
-				return $object->getPermissions()->exists(function ($i, $e) use ($attribute) {
+				return $user->getRole()->exists(function ($i, $e) use ($attribute) {
 						return $attribute === $e->getName();
 				});
 		}

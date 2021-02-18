@@ -104,8 +104,9 @@ class UserController extends AbstractController
 						);
 				}
 
-				$context = new UserContextScheme($this->getUser()->getRole());
-				$usersNormalized = $normalizer->normalize($users->getData(), "json", $context->getContext());
+				$usersNormalized = $normalizer->normalize($users->getData(), "json", [
+					"role"
+				]);
 
 				return $this->json([
 					"meta" => [
@@ -401,7 +402,6 @@ class UserController extends AbstractController
 		}
 
 
-
 		/**
 		 * @Route(
 		 *     path="/{id}",
@@ -409,6 +409,7 @@ class UserController extends AbstractController
 		 *     methods={"GET"}
 		 *     )
 		 * @param int $id
+		 * @param Request $request
 		 * @param UserRepository $userRepository
 		 * @param NormalizerInterface $normalizer
 		 *
@@ -418,6 +419,7 @@ class UserController extends AbstractController
 		 */
 		public function getById(
 			int $id,
+			Request $request,
 			UserRepository $userRepository,
 			NormalizerInterface $normalizer
 		): JsonResponse
@@ -430,105 +432,12 @@ class UserController extends AbstractController
 
 				// $this->denyAccessUnlessGranted(UserVoter::VIEW, $user);
 
-				$userNormalized = $normalizer->normalize($user, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"login",
-						"email",
-						"phone",
-						"firstName",
-						"lastName",
-						"middleName",
-						"organization" => [
-							"id",
-							"name",
-							"site",
-							"sphereActivity",
-							"inn",
-							"cpp",
-							"tags" => [
-								"id",
-								"name"
-							],
-							"phones" => [
-								"id",
-								"countryCallingCode",
-								"countryCode",
-								"label",
-								"value",
-							],
-							"emails" => [
-								"id",
-								"label",
-								"value",
-							],
-							"responsible" => []
-						],
-						"project" => ["id", "name", "comment"],
-						"role" => ["id", "name", "attributes",],
-						"group" => [
-							"id",
-							"name",
-							"teamLeader" => [
-								"id",
-								"firstName",
-								"lastName",
-								"middleName"
-							],
-						],
-						"pbxConfig" => [
-							"server",
-							"port",
-							"displayName",
-							"login",
-							"password"
-						],
-						"userpic",
-						"status",
-						"createdAt"
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
+				$fields = array_map(function ($e) {
+						return trim($e);
+				}, explode(",", $request->get("fields", "role,organization,project")));
 
-						"teamLeader" => function ($inner, $outer) {
-								if ($outer instanceof UserGroup) {
-										if ($inner instanceof User) {
-												return [
-													"id" => $inner->getId(),
-													"firstName" => $inner->getFirstName(),
-													"lastName" => $inner->getLastName(),
-													"middleName" => $inner->getMiddleName()
-												];
-										}
-								}
-								return $inner;
-						},
+				$userNormalized = $normalizer->normalize($user, "json", $fields);
 
-						"responsible" => function ($inner, $outer) {
-								if ($outer instanceof Organization) {
-										if ($inner instanceof User) {
-												return [
-													"id" => $inner->getId(),
-													"login" => $inner->getLogin(),
-													"email" => $inner->getEmail(),
-													"phone" => $inner->getPhone(),
-													"firstName" => $inner->getFirstName(),
-													"lastName" => $inner->getLastName(),
-													"middleName" => $inner->getMiddleName(),
-													"userpic" => $inner->getUserpic(),
-													"createdAt" => $inner->getCreatedAt()->getTimestamp(),
-												];
-										}
-								}
-								return $inner;
-						}
-					]
-				]);
 				return $this->json($userNormalized);
 		}
 
