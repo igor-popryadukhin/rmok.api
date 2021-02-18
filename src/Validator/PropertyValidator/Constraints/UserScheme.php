@@ -4,7 +4,6 @@ namespace Src\Validator\PropertyValidator\Constraints;
 
 use Exception;
 use libphonenumber\PhoneNumberUtil;
-use Src\DBAL\RoleType;
 use Src\DBAL\UserStatusType;
 use Src\Validator\PropertyValidator\ConstraintBuilder;
 use Src\Validator\PropertyValidator\ConstraintInterface;
@@ -104,11 +103,7 @@ class UserScheme implements ConstraintInterface
 				$builder->add("role", [
 					new Assert\Optional([
 						"constraints" => [
-							new Assert\Choice([
-								"choices" => RoleType::toArray(),
-								"min" => 1,
-								"max" => 1
-							])
+							new Assert\Positive()
 						]
 					])
 				]);

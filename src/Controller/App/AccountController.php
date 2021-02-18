@@ -154,7 +154,7 @@ class AccountController extends AbstractController
 				$user = $this->getUser();
 
 				$userNormalized = $normalizer->normalize($user, "json", [
-					"role_permissions"
+					"project", "organization", "role", "role.permissions"
 				]);
 				return $this->json($userNormalized);
 		}

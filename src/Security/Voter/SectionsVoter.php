@@ -54,14 +54,14 @@ class SectionsVoter extends Voter implements VoterInterface
 		}
 
 		/**
-		 * @param $object
+		 * @param $user
 		 * @param string $attribute
 		 *
 		 * @return bool
 		 */
-		function isAttribute($object, string $attribute): bool
+		function isAttribute(User $user, string $attribute): bool
 		{
-				return $object->getPermissions()->exists(function ($i, $e) use ($attribute) {
+				return $user->getRole()->exists(function ($i, $e) use ($attribute) {
 						return $attribute === $e->getName();
 				});
 		}

@@ -5,6 +5,7 @@ namespace Src\Controller\App;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
 use Src\DBAL\RoleType;
+use Src\Entity\Organization;
 use Src\Entity\User;
 use Src\Entity\UserGroup;
 use Src\Entity\UserRole;
@@ -15,6 +16,7 @@ use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\UserGroupRepository;
 use Src\Repository\UserRepository;
+use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,7 +40,6 @@ class GroupController extends AbstractController
 		 * @param Request $request
 		 * @param UserGroupRepository $userGroupRepository
 		 * @param NormalizerInterface $normalizer
-		 * @param UserRole $role
 		 *
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
@@ -46,45 +47,20 @@ class GroupController extends AbstractController
 		public function findGroups(
 			Request $request,
 			UserGroupRepository $userGroupRepository,
-			NormalizerInterface $normalizer,
-			UserRole $role
+			NormalizerInterface $normalizer
 		): JsonResponse
 		{
-				/** @var User $user */
-				$user = $this->getUser();
-				$organization = $user->getOrganization();
+				$organization = $this->getUser()->getOrganization();
 
-				if ($role->isAdmin()) {
-						$groups = $userGroupRepository->findGroups(
-							$request->get("q", ""),
-							$request->get("organization_id", 0),
-							$request->get("offset", 0),
-							$request->get("count", 100)
-						);
-				} else {
-						$groups = $userGroupRepository->findGroups(
-							$request->get("q", ""),
-							$organization->getId(),
-							$request->get("offset", 0),
-							$request->get("count", 100)
-						);
-				}
+				$groups = $userGroupRepository->findGroups(
+					$request->get("q", ""),
+					$request->get("organization_id", $organization->getId()),
+					$request->get("offset", 0),
+					$request->get("count", 100)
+				);
 
 				$groupsNormalized = $normalizer->normalize($groups->getData(), "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"name",
-						"teamLeader" => [
-							"id",
-							"firstName",
-							"lastName",
-							"middleName"
-						],
-						"organization" => [
-							"id",
-							"name"
-						]
-					]
+					"organization", "responsible"
 				]);
 
 				return $this->json([
@@ -102,47 +78,60 @@ class GroupController extends AbstractController
 		 * @param UserRepository $userRepository
 		 * @param OrganizationRepository $organizationRepository
 		 * @param EntityManagerInterface $manager
-		 * @param ValidatorInterface $validator
-		 * @param TranslatorInterface $translator
+		 * @param PropertyValidator $validator
 		 *
 		 * @return Response
 		 * @throws BadRequestException
-		 * @throws ForbiddenException
+		 * @throws UnprocessableEntity
 		 */
-		public function post(
+		public function create(
 			Request $request,
 			UserRepository $userRepository,
 			OrganizationRepository $organizationRepository,
 			EntityManagerInterface $manager,
-			ValidatorInterface $validator,
-			TranslatorInterface $translator
+			PropertyValidator $validator
 		): Response
 		{
-				/** @var User $user */
-				$user = $this->getUser();
-
-				if ($user->getRole()->isOperator() or $user->getRole()->isTeamLeader()) {
-						throw new ForbiddenException($translator->trans("You are prohibited from performing this operation.", [], null, $request->getLocale()));
-				}
-
-				$organization = $organizationRepository->find($request->get("organization_id", 0));
 
 				$group = new UserGroup();
 				$group->setName($request->get("name"));
-				$group->setTeamLeader($userRepository->find($request->get("team_leader_id", 0)));
-				$group->setOrganization($organization);
 
-				$errors = $validator->validate($group);
+				if ($request->request->has("organization_id")) {
+						$organization = $organizationRepository->find($request->get("organization_id", 0));
 
-				if (count($errors) > 0) {
-						$errorsString = (string)$errors;
-						throw new BadRequestException($errorsString);
+						if (!$organization instanceof Organization) {
+								throw new UnprocessableEntity("Organization does not exist", "organization_does_not_exist");
+						}
+
+						$group->setOrganization($organization);
+				} else {
+						$group->setOrganization($this->getUser()->getOrganization());
 				}
+
+
+				if ($request->request->has("responsible_id")) {
+						$userTarget = $userRepository->find($request->get("responsible_id", 0));
+
+						if (!$userTarget instanceof User) {
+								throw new UnprocessableEntity("User not found.", "user_not_found");
+						}
+
+						if ($userTarget->getIsLocked()) {
+								throw new UnprocessableEntity("the user is blocked", "user_is_locked");
+						}
+
+						$group->setTeamLeader($userTarget);
+						$userTarget->setGroup($group);
+				}
+
+				$validator->validateEntity($group);
 
 				$manager->persist($group);
 				$manager->flush();
 
-				return new Response("", Response::HTTP_CREATED);
+				return $this->json([
+					"id" => $group->getId()
+				], Response::HTTP_CREATED);
 		}
 
 		/**
@@ -155,48 +144,42 @@ class GroupController extends AbstractController
 		 * @param Request $request
 		 * @param UserRepository $userRepository
 		 * @param UserGroupRepository $userGroupRepository
-		 * @param ValidatorInterface $validator
 		 * @param EntityManagerInterface $manager
-		 * @param TranslatorInterface $translator
 		 *
 		 * @return Response
-		 * @throws ForbiddenException
 		 * @throws NotFoundException
 		 * @throws UnprocessableEntity
 		 */
-		public function put(
+		public function edit(
 			int $id,
 			Request $request,
 			UserRepository $userRepository,
 			UserGroupRepository $userGroupRepository,
-			ValidatorInterface $validator,
 			EntityManagerInterface $manager
 		): Response
 		{
-				/** @var User $user */
-				$user = $this->getUser();
-
 				$group = $userGroupRepository->find($id);
 
 				if (!$group instanceof UserGroup) {
 						throw new NotFoundException("Group not found.", "group_not_found");
 				}
 
+				if ($request->request->has("responsible_id")) {
+						$userTarget = $userRepository->find($request->get("responsible_id", 0));
 
-				if (!in_array($user->getRole()->getId(), [RoleType::R_ADMIN, RoleType::R_LEADER_CC])) {
-						throw new ForbiddenException("You are prohibited from performing this operation.");
-				}
+						if (!$userTarget instanceof User) {
+								throw new UnprocessableEntity("User not found.", "user_not_found");
+						}
 
-				$userTarget = $userRepository->find($request->get("team_leader_id", 0));
+						if ($userTarget->getIsLocked()) {
+								throw new UnprocessableEntity("the user is blocked", "user_is_locked");
+						}
 
-				if (!$userTarget instanceof User) {
-						throw new UnprocessableEntity("User not found.", "user_not_found");
+						$group->setTeamLeader($userTarget);
+						$userTarget->setGroup($group);
 				}
 
 				$group->setName($request->get("name"));
-				$group->setTeamLeader($userTarget);
-
-				$userTarget->setGroup($group);
 
 				$manager->flush();
 
@@ -214,16 +197,11 @@ class GroupController extends AbstractController
 		 * @param EntityManagerInterface $entityManager
 		 *
 		 * @return Response
-		 * @throws ForbiddenException
 		 * @throws NotFoundException
 		 */
 		public function delete(string $id, UserGroupRepository $groupRepository, EntityManagerInterface $entityManager): Response
 		{
 				$group = $groupRepository->find($id);
-
-				if (!$this->getUser()->getRole()->isAdmin()) {
-						throw new ForbiddenException("You are not authorized to perform this action.");
-				}
 
 				if (!$group instanceof UserGroup) {
 						throw new NotFoundException("Group not found", "group_not_found");
@@ -250,7 +228,7 @@ class GroupController extends AbstractController
 		 * @throws ExceptionInterface
 		 * @throws NotFoundException
 		 */
-		public function getById(int $id, UserGroupRepository $userGroupRepository, NormalizerInterface $normalizer)
+		public function getById(int $id, UserGroupRepository $userGroupRepository, NormalizerInterface $normalizer): JsonResponse
 		{
 				$group = $userGroupRepository->find($id);
 
@@ -259,21 +237,9 @@ class GroupController extends AbstractController
 				}
 
 				$groupNormalized = $normalizer->normalize($group, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"name",
-						"teamLeader" => [
-							"id",
-							"firstName",
-							"lastName",
-							"middleName"
-						],
-						"organization" => [
-							"id",
-							"name"
-						]
-					]
+					"organization", "responsible"
 				]);
+
 				return $this->json($groupNormalized);
 		}
 }

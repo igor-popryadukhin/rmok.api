@@ -6,6 +6,7 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
+use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\StatusGroup;
@@ -18,6 +19,7 @@ use Src\Repository\ProjectRepository;
 use Src\Repository\StatusGroupRepository;
 use Src\Repository\StatusRepository;
 use Src\Repository\UserRepository;
+use Src\Security\Voter\ProjectVoter;
 use Src\Validator\PropertyValidator\Constraints\ProjectScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -49,7 +51,6 @@ class ProjectController extends AbstractController
 		public function findProjects(Request $request, ProjectRepository $projectRepository, NormalizerInterface $normalizer): JsonResponse
 		{
 				$currentUser = $this->getUser();
-				$currentUserRole = $currentUser->getRole();
 
 				$projects = $projectRepository->findProjects(
 					$request->get("q", ""),
@@ -205,8 +206,14 @@ class ProjectController extends AbstractController
 				$project->setName($request->get("name"));
 
 				// Только администратор может проекту, установить произвольную организацию.
-				if ($this->getUser()->getRole()->isAdmin()) {
-						$project->setOrganization($organizationRepository->find($request->get("organization_id", 0)));
+				if ($this->isGranted(ProjectVoter::SET_ORGANIZATION, $project)) { // only regular user with 'project.set_organization' permission can set project's organization or 'super-admin' user (see ProjectVoter::canSetOrganization method)
+						$organization = $organizationRepository->find($request->get("organization_id", 0));
+
+						if (!$organization instanceof Organization) {
+								throw new UnprocessableEntity("Organization unavailable", "organization_unavailable");
+						}
+						
+						$project->setOrganization($organization);
 				} else {
 						$project->setOrganization($this->getUser()->getOrganization());
 				}
@@ -230,7 +237,8 @@ class ProjectController extends AbstractController
 
 						foreach ($item["children"] as $child) {
 								$status = new Status();
-								$status->setName($child);
+								$status->setName($child['name']);
+								$status->setActions($child['actions']);
 								$status->setGroup($statusGroup);
 								$status->setOrganization($project->getOrganization());
 
@@ -342,6 +350,7 @@ class ProjectController extends AbstractController
 								$status->setName($child["name"]);
 								$status->setActions($child["actions"]);
 								$status->setGroup($statusGroup);
+								$status->setOrganization($project->getOrganization());
 
 								if ($isNew) {
 										$entityManager->persist($status);
