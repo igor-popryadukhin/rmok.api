@@ -16,7 +16,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use Symfony\Component\Serializer\Exception\ExtraAttributesException;
 
 /**
- * Class UserVoter
+ * Class ProjectVoter
  *
  * @package Src\Security\Voter
  */
