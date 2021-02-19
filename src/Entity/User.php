@@ -115,15 +115,13 @@ class User implements UserInterface
 		/**
 		 * @var ArrayCollection|PersistentCollection
 		 * @ORM\ManyToMany(targetEntity="Project", mappedBy="members", fetch="EXTRA_LAZY")
-		 * @ORM\JoinTable(name="projects_to_users",
-		 *     joinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id")},
-		 *     inverseJoinColumns={@ORM\JoinColumn(name="project_id", referencedColumnName="id")}
-		 *  )
 		 */
 		private $projects;
 
 		/**
-		 * @ORM\ManyToOne (targetEntity="Project", inversedBy="users", fetch="EXTRA_LAZY")
+		 * Текущий проект пользователя
+		 *
+		 * @ORM\ManyToOne (targetEntity="Project", inversedBy="users", fetch="LAZY")
 		 * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
 		 */
 		private ?Project $project;

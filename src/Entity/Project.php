@@ -20,7 +20,7 @@ class Project
 		 * @ORM\GeneratedValue
 		 * @ORM\Column(type="bigint")
 		 */
-		private int $id;
+		private ?int $id;
 
 		/**
 		 * @var string|null
@@ -32,7 +32,7 @@ class Project
 		 * @var string|null
 		 * @ORM\Column(type="text", nullable=true)
 		 */
-		private ?string $comment;
+		private ?string $description;
 
 		/**
 		 * @var DateTime|null
@@ -41,12 +41,11 @@ class Project
 		private ?DateTime $created_at;
 
 		/**
+		 * Участники проекта
+		 *
 		 * @var ArrayCollection|PersistentCollection
 		 * @ORM\ManyToMany(targetEntity="User", inversedBy="projects", fetch="EXTRA_LAZY")
-		 * @ORM\JoinTable(name="projects_to_users",
-		 *     joinColumns={@ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="CASCADE")},
-		 *     inverseJoinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id", onDelete="CASCADE")}
-		 *  )
+		 * @ORM\JoinTable(name="projects_users")
 		 */
 		private $members;
 
@@ -66,6 +65,8 @@ class Project
 		private ?Organization $organization = null;
 
 		/**
+		 * Статусы проекта
+		 *
 		 * @var ArrayCollection|PersistentCollection
 		 * @ORM\OneToMany (targetEntity="StatusGroup", mappedBy="project", cascade="ALL", fetch="EXTRA_LAZY")
 		 */
@@ -91,10 +92,13 @@ class Project
 		}
 
 		/**
-		 * @return DateTime|null
+		 * @return DateTime|integer
 		 */
-		public function getCreatedAt(): ?DateTime
+		public function getCreatedAt($timestamp = false)
 		{
+				if ($timestamp and $this->created_at instanceof DateTime) {
+						return $this->created_at->getTimestamp();
+				}
 				return $this->created_at;
 		}
 
@@ -125,17 +129,17 @@ class Project
 		/**
 		 * @return string|null
 		 */
-		public function getComment(): ?string
+		public function getDescription(): ?string
 		{
-				return $this->comment;
+				return $this->description;
 		}
 
 		/**
-		 * @param string|null $comment
+		 * @param string|null $description
 		 */
-		public function setComment(?string $comment): void
+		public function setDescription(?string $description): void
 		{
-				$this->comment = $comment;
+				$this->description = $description;
 		}
 
 		/**

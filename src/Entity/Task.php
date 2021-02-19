@@ -70,15 +70,21 @@ class Task
 
 		/**
 		 * @var Organization|null
-		 * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
+		 * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
 		 */
 		private ?Organization $organization = null;
 
 		/**
 		 * @var Contact|null
-		 * @ORM\ManyToOne(targetEntity="Contact", fetch="EXTRA_LAZY")
+		 * @ORM\ManyToOne(targetEntity="Contact", fetch="LAZY")
 		 */
 		private ?Contact $contact = null;
+
+		/**
+		 * @var Project|null
+		 * @ORM\ManyToOne(targetEntity="Project", fetch="LAZY")
+		 */
+		private ?Project $project = null;
 
 		/**
 		 * Task constructor.
@@ -161,10 +167,13 @@ class Task
 		}
 
 		/**
-		 * @return DateTime|null
+		 * @return DateTime|integer
 		 */
-		public function getPlannedFor(): ?DateTime
+		public function getPlannedFor($timestamp = false)
 		{
+				if ($timestamp and $this->planned_for instanceof DateTime) {
+						return $this->planned_for->getTimestamp();
+				}
 				return $this->planned_for;
 		}
 
@@ -209,10 +218,13 @@ class Task
 		}
 
 		/**
-		 * @return DateTime|null
+		 * @return DateTime|integer
 		 */
-		public function getCreatedAt(): ?DateTime
+		public function getCreatedAt($timestamp = false)
 		{
+				if ($timestamp and $this->created_at instanceof DateTime) {
+						return $this->created_at->getTimestamp();
+				}
 				return $this->created_at;
 		}
 
@@ -233,10 +245,13 @@ class Task
 		}
 
 		/**
-		 * @return DateTime|null
+		 * @return DateTime|integer
 		 */
-		public function getUpdatedAt(): ?DateTime
+		public function getUpdatedAt(bool $timestamp = false)
 		{
+				if ($timestamp and $this->updated_at instanceof DateTime) {
+						return $this->updated_at->getTimestamp();
+				}
 				return $this->updated_at;
 		}
 
@@ -246,5 +261,21 @@ class Task
 		public function setUpdatedAt(?DateTime $updated_at): void
 		{
 				$this->updated_at = $updated_at;
+		}
+
+		/**
+		 * @return Project|null
+		 */
+		public function getProject(): ?Project
+		{
+				return $this->project;
+		}
+
+		/**
+		 * @param Project|null $project
+		 */
+		public function setProject(?Project $project): void
+		{
+				$this->project = $project;
 		}
 }

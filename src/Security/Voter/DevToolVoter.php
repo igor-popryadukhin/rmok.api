@@ -89,7 +89,7 @@ class DevToolVoter extends Voter implements VoterInterface
 		 */
 		function isAttribute(User $user, string $attribute): bool
 		{
-				return $user->getRole()->exists(function ($i, $e) use ($attribute) {
+				return $user->getRole()->getPermissions()->exists(function ($i, $e) use ($attribute) {
 						return $attribute === $e->getName();
 				});
 		}

@@ -5,6 +5,7 @@ namespace Src\Normalizer;
 
 
 use DateTime;
+use Doctrine\ORM\PersistentCollection;
 use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\User;
@@ -71,6 +72,21 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
 									"id" => $object->getProject()->getId(),
 									"name" => $object->getProject()->getName()
 								];
+						}
+				}
+
+				// Проекты
+				if (in_array("projects", $context)) {
+						$normalized["projects"] = null;
+						if ($object->getProjects() instanceof PersistentCollection) {
+								$normalized["projects"] = $object->getProjects()->map(function (Project $project) {
+										return [
+											"id" => $project->getId(),
+											"name" => $project->getName(),
+											"description" => $project->getDescription(),
+											"created_at" => $project->getCreatedAt(true)
+										];
+								});
 						}
 				}
 

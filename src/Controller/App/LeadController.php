@@ -21,7 +21,6 @@ use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
-use function Doctrine\ORM\QueryBuilder;
 
 /**
  * Class LeadController
@@ -108,28 +107,8 @@ class LeadController extends AbstractController
 					$mainQB->getQuery()->getResult()
 				);
 
-				$contactsNormalized = $normalizer->normalize($contacts->getData(), "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"firstName",
-						"lastName",
-						"middleName",
-						"city",
-						"defaultPhone" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
-						"phones" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
-						"responsible" => [
-							"id", "firstName", "lastName", "middleName"
-						],
-						"createdAt",
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
+				$contactsNormalized = $normalizer->normalize($contacts->getData(), "", [
+					"phones", "emails"
 				]);
 
 				return $this->json([

@@ -5,11 +5,10 @@ namespace Src\Normalizer;
 
 
 use DateTime;
+use Src\Entity\Contact;
 use Src\Entity\Task;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Src\Entity\User;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
-use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 
 /**
  * Class TaskNormalizer
@@ -19,58 +18,61 @@ use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 class TaskNormalizer implements ContextAwareNormalizerInterface
 {
 
-		private UrlGeneratorInterface $router;
-		private ObjectNormalizer $normalizer;
-
-		public function __construct(UrlGeneratorInterface $router, ObjectNormalizer $normalizer)
+		/**
+		 * @param Task $object
+		 * @param string|null $format
+		 * @param array $context
+		 *
+		 * @return array
+		 */
+		public function normalize($object, string $format = null, array $context = []): array
 		{
-				$this->router = $router;
-				$this->normalizer = $normalizer;
-		}
+				$normalized = [
+					"id" => $object->getId(),
+					"type" => $object->getType(),
+					"planned_for" => $object->getPlannedFor(true),
+					"description" => $object->getDescription(),
+					"done" => $object->isDone(),
+					"performer" => ["id", "firstName", "lastName", "middleName"],
+					"author" => ["id", "firstName", "lastName", "middleName"],
+					"created_at" => $object->getCreatedAt(true),
+					"updated_at" => $object->getUpdatedAt(true)
+				];
 
-		public function normalize($object, string $format = null, array $context = [])
-		{
-				$normalized =  $this->normalizer->normalize($object, $format, [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"type",
-						"plannedFor",
-						"description",
-						"done",
-						"contact" => [
-							"id",
-							"firstName",
-							"lastName",
-							"middleName",
-							"city",
-							"createdAt",
-						],
-						"performer" => ["id", "firstName", "lastName", "middleName"],
-						"author" => ["id", "firstName", "lastName", "middleName"],
-						"createdAt",
-						"updatedAt"
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-						"updatedAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-						"plannedFor" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
+				if (in_array("contact", $context)) {
+						if ($object->getContact() instanceof Contact) {
+								$normalized["contact"] = [
+									"id" => $object->getContact()->getId(),
+									"first_name" => $object->getContact()->getFirstName(),
+									"last_name" => $object->getContact()->getLastName(),
+									"middle_name" => $object->getContact()->getMiddleName(),
+									"city" => $object->getContact()->getCity(),
+									"created_at" => $object->getContact()->getCreatedAt(true),
+								];
 						}
-					]
-				]);
+				}
+
+				if (in_array("performer", $context)) {
+						if ($object->getPerformer() instanceof User) {
+								$normalized["performer"] = [
+									"id" => $object->getPerformer()->getId(),
+									"first_name" => $object->getPerformer()->getFirstName(),
+									"last_name" => $object->getPerformer()->getLastName(),
+									"middle_name" => $object->getPerformer()->getMiddleName()
+								];
+						}
+				}
+
+				if (in_array("author", $context)) {
+						if ($object->getAuthor() instanceof User) {
+								$normalized["author"] = [
+									"id" => $object->getAuthor()->getId(),
+									"first_name" => $object->getAuthor()->getFirstName(),
+									"last_name" => $object->getAuthor()->getLastName(),
+									"middle_name" => $object->getAuthor()->getMiddleName()
+								];
+						}
+				}
 
 				$dateTime = new DateTime();
 

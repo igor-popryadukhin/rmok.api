@@ -3,7 +3,6 @@
 namespace Src\Controller\App;
 
 use DateTime;
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Classes\AbstractController;
@@ -14,11 +13,11 @@ use Src\Entity\Project;
 use Src\Entity\User;
 use Src\Entity\UserGroup;
 use Src\Entity\UserPBXConfig;
+use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
-use Src\Normalizer\UserContextScheme;
 use Src\Repository\ContactRepository;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\ProjectRepository;
@@ -34,7 +33,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -146,15 +144,6 @@ class UserController extends AbstractController
 				/** @var User $currentUser */
 				$currentUser = $this->getUser();
 
-				if ($currentUser->getRole()->isOperator()) {
-						throw new ForbiddenException("You are not authorized to perform this action.");
-				}
-
-				// Создавать администраторов может только администратор
-				if (!$currentUser->getRole()->isAdmin() && $request->get("role") == RoleType::R_ADMIN) {
-						throw new ForbiddenException("You are not authorized to perform this action.");
-				}
-
 				$propertyValidator->validate($request->request->all(), UserScheme::class);
 
 				$user = new User();
@@ -169,20 +158,11 @@ class UserController extends AbstractController
 				$user->setStatus(UserStatusType::DO_NOT_DISTURB);
 
 				// Роли с расширенными правами, могут задавать только "администратор" и "руководитель колл-центра"
-				if ($currentUser->getRole()->isAdmin() or $currentUser->getRole()->isLeaderCC()) {
-						$user->setRole($userRoleRepository->find($request->get("role")));
+				$role = $userRoleRepository->find($request->get("role_id", 0));
+				if ($role instanceof UserRole) {
+						$user->setRole($role);
 				} else {
-						$user->setRole($userRoleRepository->find(RoleType::R_OPERATOR));
-				}
-
-				if ($currentUser->getRole()->isTeamLeader()) {
-						// Если руководитель группы
-						if (!$currentUser->getGroup() instanceof UserGroup) {
-								throw new UnprocessableEntity("The current user is not a member of any group");
-						}
-						$user->setGroup($userGroupRepository->find($currentUser->getGroup()->getId()));
-				} else {
-						$user->setGroup($userGroupRepository->find($request->get("group_id", 0)));
+						throw new UnprocessableEntity("Невозможно продолжить запрос, так как выбранная вами роль недоступна", "role_unavailable");
 				}
 
 				if ($request->request->has("organization_id")) {
@@ -234,6 +214,7 @@ class UserController extends AbstractController
 		 * @param UserRepository $userRepository
 		 * @param UserRoleRepository $userRoleRepository
 		 * @param UserGroupRepository $userGroupRepository
+		 * @param ProjectRepository $projectRepository
 		 * @param EntityManagerInterface $entityManager
 		 * @param TranslatorInterface $translator
 		 * @param PropertyValidator $propertyValidator
@@ -248,6 +229,7 @@ class UserController extends AbstractController
 			UserRepository $userRepository,
 			UserRoleRepository $userRoleRepository,
 			UserGroupRepository $userGroupRepository,
+			ProjectRepository $projectRepository,
 			EntityManagerInterface $entityManager,
 			TranslatorInterface $translator,
 			PropertyValidator $propertyValidator
@@ -255,72 +237,90 @@ class UserController extends AbstractController
 		{
 				$propertyValidator->validate($request->request->all(), UserScheme::class);
 
-				$user = $userRepository->find($id);
+				$targetUser = $userRepository->find($id);
 
-				if (!$user instanceof User) {
+				if (!$targetUser instanceof User) {
 						throw new NotFoundException($translator->trans("User not found."), "user_not_found");
 				}
 
-				$this->denyAccessUnlessGranted(UserVoter::EDIT, $user);
+				$this->denyAccessUnlessGranted(UserVoter::EDIT, $targetUser);
 
-				$user->setLogin($request->get("login", $user->getLogin()));
+				$targetUser->setLogin($request->get("login", $targetUser->getLogin()));
 
 				if ($request->request->has("password")) {
-						$user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
+						$targetUser->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
 				}
 
-				$user->setFirstName($request->get("first_name", $user->getFirstName()));
-				$user->setLastName($request->get("last_name", $user->getLastName()));
-				$user->setMiddleName($request->get("middle_name", $user->getMiddleName()));
-				$user->setEmail($request->get("email", $user->getEmail()));
-				$user->setPhone($request->get("phone", $user->getPhone()));
+				$targetUser->setFirstName($request->get("first_name", $targetUser->getFirstName()));
+				$targetUser->setLastName($request->get("last_name", $targetUser->getLastName()));
+				$targetUser->setMiddleName($request->get("middle_name", $targetUser->getMiddleName()));
+				$targetUser->setEmail($request->get("email", $targetUser->getEmail()));
+				$targetUser->setPhone($request->get("phone", $targetUser->getPhone()));
 
 				if ($request->request->has("project_id")) {
-						$this->denyAccessUnlessGranted(UserVoter::SET_PROJECT, $user);
-						$user->setProject($entityManager->getRepository(Project::class)->find($request->get("project_id")));
+						$this->denyAccessUnlessGranted(UserVoter::SET_PROJECT, $targetUser);
+						$targetUser->setProject($entityManager->getRepository(Project::class)->find($request->get("project_id")));
 				}
 
 				if ($request->request->has("organization_id")) {
-						$user->setOrganization($entityManager->getRepository(Organization::class)->find($request->get("organization_id")));
+						$targetUser->setOrganization($entityManager->getRepository(Organization::class)->find($request->get("organization_id")));
 				}
 
 				// Role
-				if ($request->request->has("role")) {
-						$role = $userRoleRepository->find($request->get("role"));
-						$user->setRole($role);
+				if ($request->request->has("role_id")) {
+						$role = $userRoleRepository->find($request->get("role_id"));
+						$targetUser->setRole($role);
 				}
 
 				// Group
 				if ($request->request->has("group_id")) {
 						$group = $userGroupRepository->find($request->get("group_id"));
-						$user->setGroup($group);
+						$targetUser->setGroup($group);
 				}
 
 				// PBX Config
 				if ($request->request->has("pbx_config")) {
 						$config = $request->get("pbx_config");
 
-						$PBXConfig = $user->getPbxConfig() ?? new UserPBXConfig();
+						$PBXConfig = $targetUser->getPbxConfig() ?? new UserPBXConfig();
 						$PBXConfig->setDisplayName($config["display_name"]);
 						$PBXConfig->setLogin($config["login"]);
 						$PBXConfig->setPassword($config["password"]);
 						$PBXConfig->setServer($config["server"]);
 						$PBXConfig->setPort($config["port"]);
-						$PBXConfig->setUser($user);
+						$PBXConfig->setUser($targetUser);
 
 						$propertyValidator->validateEntity($PBXConfig, null, [
 							"message" => "An error occurred while filling in the PBX parameters!"
 						]);
 
-						$user->setPbxConfig($PBXConfig);
+						$targetUser->setPbxConfig($PBXConfig);
 				}
 
-				$propertyValidator->validateEntity($user, null, [
+				if ($request->request->has("projects")) {
+
+						/** @var Project $project */
+						foreach ($targetUser->getProjects() as $project) {
+								$targetUser->getProjects()->removeElement($project);
+								$project->getMembers()->removeElement($targetUser);
+						}
+						$entityManager->flush();
+
+						foreach ($request->get("projects", []) as $projectId) {
+								$project = $projectRepository->find($projectId);
+								if (!$targetUser->getProjects()->contains($project)) {
+										$targetUser->getProjects()->add($project);
+										$project->getMembers()->add($targetUser);
+								}
+						}
+				}
+
+				$propertyValidator->validateEntity($targetUser, null, [
 					"message" => "Произошла ошибка, во время обновления данных пользователя."
 				]);
 
 				// Проверяем, а то вдруг изменили данные которые нельзя изменять ))
-				$this->denyAccessUnlessGranted(UserVoter::EDIT, $user);
+				$this->denyAccessUnlessGranted(UserVoter::EDIT, $targetUser);
 
 				$entityManager->flush();
 

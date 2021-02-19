@@ -5,8 +5,10 @@ namespace Src\Controller\App;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
+use Src\DBAL\RoleUseType;
 use Src\DBAL\TaskType;
 use Src\Entity\Contact;
+use Src\Entity\Project;
 use Src\Entity\Task;
 use Src\Entity\User;
 use Src\Entity\UserRole;
@@ -54,35 +56,30 @@ class TaskController extends AbstractController
 		public function getTasks(
 			Request $request,
 			TaskRepository $taskRepository,
-			NormalizerInterface $normalizer,
-			User $currentUser,
-			UserRole $currentUserRole
+			NormalizerInterface $normalizer
 		): JsonResponse
 		{
-				if ($currentUserRole->isOperator()) {
-						if ($request->query->has("contact_id")) {
-								$tasks = $taskRepository->findByUserIdAndContactId(
-									$currentUser->getId(),
-									$request->get("contact_id"),
-									$request->get("offset", 0),
-									$request->get("count", 100)
-								);
-						} else {
-								$tasks = $taskRepository->findByUserId(
-									$currentUser->getId(),
-									$request->get("offset", 0),
-									$request->get("count", 100)
-								);
+				$performer_id = 0;
+				$project_id = 0;
+				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+						$performer_id = $this->getUser()->getId();
+
+						if ($this->getUser()->getProject() instanceof Project) {
+								$project_id = $this->getUser()->getProject()->getId();
 						}
-				} else {
-						$tasks = $taskRepository->findByUserId(
-							$request->get("user_id", 0),
-							$request->get("offset", 0),
-							$request->get("count", 100)
-						);
 				}
 
-				$tasksNormalized = $normalizer->normalize($tasks->getData());
+				$tasks = $taskRepository->findTasks(
+					$request->get("performer_id", $performer_id),
+					$request->get("contact_id", 0),
+					$request->get("project_id", $project_id),
+					$request->get("offset", 0),
+					$request->get("count", 100)
+				);
+
+				$tasksNormalized = $normalizer->normalize($tasks->getData(), null, [
+					"contact", "author", "performer"
+				]);
 
 				return $this->json([
 					"meta" => [
@@ -159,11 +156,17 @@ class TaskController extends AbstractController
 		 *     path="/{tasks_id}",
 		 *     methods={"PATCH"}
 		 * )
-		 * @param string $tasks_id
+		 * @param int $tasks_id
+		 * @param Request $request
 		 * @param TaskRepository $taskRepository
+		 * @param UserRepository $userRepository
 		 * @param EntityManagerInterface $entityManager
+		 * @param PropertyValidator $propertyValidator
 		 *
 		 * @return Response
+		 * @throws BadRequestException
+		 * @throws NotFoundException
+		 * @throws UnprocessableEntity
 		 */
 		public function edit(
 			int $tasks_id,
@@ -215,15 +218,15 @@ class TaskController extends AbstractController
 		 * )
 		 * @param Request $request
 		 * @param User $currentUser
-		 * @param UserRole $currentUserRole
 		 * @param UserRepository $userRepository
 		 * @param ContactRepository $contactRepository
 		 * @param EntityManagerInterface $entityManager
-		 * @param ValidatorInterface $validator
+		 * @param PropertyValidator $validator
 		 * @param TranslatorInterface $translator
 		 *
 		 * @return Response
 		 * @throws BadRequestException
+		 * @throws NotFoundException
 		 * @throws UnprocessableEntity
 		 */
 		public function create(
@@ -273,9 +276,10 @@ class TaskController extends AbstractController
 						if (!$contact instanceof Contact) {
 								throw new UnprocessableEntity($translator->trans("The current user does not belong to any organization", [], null, $request->getLocale()), "organization_not_assigned");
 						}
-						$task->setContact($contactRepository->find($request->get("contact_id", 0)));
+						$task->setContact($contact);
 				}
 
+				$task->setProject($currentUser->getProject());
 				$task->setAuthor($currentUser);
 				$task->setOrganization($currentUser->getOrganization());
 

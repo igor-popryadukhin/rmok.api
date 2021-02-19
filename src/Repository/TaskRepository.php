@@ -61,20 +61,30 @@ class TaskRepository extends ServiceEntityRepository
 			->getResult());
     }
 
-	/**
-	 * @param int $performer_id Идентификатор пользователя в системе
-	 * @param int $contact_id
-	 * @param int $offset
-	 * @param int $count
-	 *
-	 * @return ObjectResult
-	 */
-	public function findByUserIdAndContactId(int $performer_id, int $contact_id, int $offset = 0, int $count = 100): ObjectResult
+		/**
+		 * @param int $performer_id Идентификатор пользователя в системе
+		 * @param int $contact_id
+		 * @param int $project_id
+		 * @param int $offset
+		 * @param int $count
+		 *
+		 * @return ObjectResult
+		 */
+	public function findTasks(int $performer_id = 0, int $contact_id = 0, int $project_id = 0, int $offset = 0, int $count = 100): ObjectResult
 	{
 		$qb = $this->createQueryBuilder("t");
 
-		$qb = $qb->andWhere("t.performer = :performer_id")->setParameter("performer_id", $performer_id);
-		$qb = $qb->andWhere("t.contact = :contact_id")->setParameter("contact_id", $contact_id);
+		if ($performer_id > 0) {
+				$qb = $qb->andWhere("t.performer = :performer_id")->setParameter("performer_id", $performer_id);
+		}
+
+		if ($contact_id > 0) {
+				$qb = $qb->andWhere("t.contact = :contact_id")->setParameter("contact_id", $contact_id);
+		}
+
+		if ($project_id > 0) {
+				$qb = $qb->andWhere("t.project = :project_id")->setParameter("project_id", $project_id);
+		}
 
 		try {
 			$lastQueryCount = $qb

@@ -2,6 +2,7 @@
 
 namespace Src\Entity;
 
+use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
@@ -115,6 +116,11 @@ class Organization
 		 */
 		private ?string $webHookFirst = null;
 
+		/**
+		 * @ORM\Column(type="datetime", nullable=true)
+		 */
+		private ?DateTime $created_at;
+
 
 		/**
 		 * Organization constructor.
@@ -123,6 +129,7 @@ class Organization
 		{
 				$this->tags = new ArrayCollection();
 				$this->projects = new ArrayCollection();
+				$this->created_at = new DateTime();
 		}
 
 		public function getId(): ?int
@@ -388,6 +395,25 @@ class Organization
 		public function setProjects($projects): void
 		{
 				$this->projects = $projects;
+		}
+
+		/**
+		 * @return DateTime|integer
+		 */
+		public function getCreatedAt($unixtime = false)
+		{
+				if ($unixtime and $this->created_at instanceof DateTime) {
+						return $this->created_at->getTimestamp();
+				}
+				return $this->created_at;
+		}
+
+		/**
+		 * @param DateTime|null $created_at
+		 */
+		public function setCreatedAt(?DateTime $created_at): void
+		{
+				$this->created_at = $created_at;
 		}
 
 
