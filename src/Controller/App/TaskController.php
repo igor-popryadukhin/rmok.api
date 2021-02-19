@@ -331,7 +331,7 @@ class TaskController extends AbstractController
 						throw new NotFoundException($translator->trans("Task not found.", [], null, $request->getLocale()), "task_not_found");
 				}
 
-				if ($currentUserRole->isOperator()) {
+				if ($currentUserRole->getUse() === RoleUseType::FOR_CALLS) {
 						if ($task->getPerformer()->getId() !== $currentUser->getId()) {
 								throw new ForbiddenException($translator->trans("Access denied!", [], null, $request->getLocale()));
 						}
@@ -378,7 +378,7 @@ class TaskController extends AbstractController
 						throw new NotFoundException($translator->trans("Task not found.", [], null, $request->getLocale()), "task_not_found");
 				}
 
-				if ($currentUserRole->isOperator()) {
+				if ($currentUserRole->getUse() === RoleUseType::FOR_CALLS) {
 						if ($task->getPerformer()->getId() !== $currentUser->getId()) {
 								throw new ForbiddenException($translator->trans("Access denied!", [], null, $request->getLocale()));
 						}

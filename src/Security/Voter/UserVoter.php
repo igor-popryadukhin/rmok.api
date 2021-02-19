@@ -58,7 +58,11 @@ class UserVoter extends Voter implements VoterInterface
 						return false;
 				}
 
-				switch ($attribute) {
+        if ($user->getSuperAdmin()) {
+            return true;
+        }
+
+        switch ($attribute) {
 						case self::CREATE:
 								return $this->canCreate($subject, $user);
 						case self::VIEW:
@@ -84,10 +88,7 @@ class UserVoter extends Voter implements VoterInterface
 		 */
 		private function canCreate(User $subject, User $user): bool
 		{
-				if ($user->getSuperAdmin()) {
-						return true;
-				}
-				return $this->isAttribute($user, self::CREATE);
+				return $this->hasAttribute($user, self::CREATE);
 		}
 
 		/**
@@ -98,17 +99,13 @@ class UserVoter extends Voter implements VoterInterface
 		 */
 		private function canEdit(User $subject, User $user): bool
 		{
-				if ($user->getSuperAdmin()) {
-						return true;
-				}
-
-				// Задавать права администратора, может только администратор
-				if (!$user->getRole()->isAdmin() && $subject->getRole()->getId() == RoleType::R_ADMIN) {
+				// Пользователь НЕ super-admin не может редакитровать пользователя который super admin даже при наличии пермишена users.edit !
+				if (!$user->getSuperAdmin() && $subject->getSuperAdmin()) {
 						return false;
 				}
 
 				// Могу редактировать если есть разрешение или это мой профиль
-				return $this->isAttribute($user, self::EDIT) or $subject->getId() == $user->getId();
+				return $this->hasAttribute($user, self::EDIT) or $subject->getId() == $user->getId();
 		}
 
 		/**
@@ -119,11 +116,8 @@ class UserVoter extends Voter implements VoterInterface
 		 */
 		private function canDelete(User $subject, User $user): bool
 		{
-				if ($user->getRole()->isAdmin()) {
-						return true;
-				}
 				// Могу удалить пользователя если есть разрешение и это не мой профиль
-				return $this->isAttribute($user, self::DELETE) and $subject->getId() !== $user->getId();
+				return $this->hasAttribute($user, self::DELETE) and $subject->getId() !== $user->getId();
 		}
 
 		/**
@@ -134,11 +128,8 @@ class UserVoter extends Voter implements VoterInterface
 		 */
 		private function canSetPermission(User $subject, User $user): bool
 		{
-				if ($user->getRole()->isAdmin()) {
-						return true;
-				}
 				// Могу установить разрешения для пользователя если есть разрешение и это не мой профиль
-				return $this->isAttribute($user, self::SET_PERMISSION) and $subject->getId() != $user->getId();
+				return $this->hasAttribute($user, self::SET_PERMISSION) and $subject->getId() != $user->getId();
 		}
 
 		/**
@@ -149,16 +140,12 @@ class UserVoter extends Voter implements VoterInterface
 		 */
 		private function canSetProject(User $subject, User $user): bool
 		{
-				if ($user->getRole()->isAdmin()) {
-						return true;
-				}
-
 				// Если это мой профиль
 				if ($subject->getId() == $user->getId()) {
 						return true;
 				}
 				// Могу установить проект пользователю если есть разрешение и это не мой профиль
-				return $this->isAttribute($user, self::SET_PROJECT);
+				return $this->hasAttribute($user, self::SET_PROJECT);
 		}
 
 		/**
@@ -169,11 +156,8 @@ class UserVoter extends Voter implements VoterInterface
 		 */
 		private function canView(User $subject, User $user): bool
 		{
-				if ($user->getRole()->isAdmin()) {
-						return true;
-				}
 				// Могу получить данные пользователя если есть разрешение или это мой профиль
-				return $this->isAttribute($user, self::VIEW) or $subject->getId() != $user->getId();
+				return $this->hasAttribute($user, self::VIEW) or $subject->getId() != $user->getId();
 		}
 
 		/**
@@ -182,7 +166,7 @@ class UserVoter extends Voter implements VoterInterface
 		 *
 		 * @return bool
 		 */
-		function isAttribute(User $user, string $attribute): bool
+		function hasAttribute(User $user, string $attribute): bool
 		{
 				return $user->getRole()->getPermissions()->exists(function ($i, $e) use ($attribute) {
 						return $attribute === $e->getName();

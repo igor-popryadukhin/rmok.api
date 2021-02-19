@@ -6,8 +6,6 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
-use Src\DBAL\RoleUseType;
-use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\StatusGroup;
@@ -20,7 +18,6 @@ use Src\Repository\ProjectRepository;
 use Src\Repository\StatusGroupRepository;
 use Src\Repository\StatusRepository;
 use Src\Repository\UserRepository;
-use Src\Security\Voter\ProjectVoter;
 use Src\Validator\PropertyValidator\Constraints\ProjectScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -190,7 +187,7 @@ class ProjectController extends AbstractController
 						if (!$organization instanceof Organization) {
 								throw new UnprocessableEntity("Organization unavailable", "organization_unavailable");
 						}
-						
+
 						$project->setOrganization($organization);
 				} else {
 						$project->setOrganization($this->getUser()->getOrganization());

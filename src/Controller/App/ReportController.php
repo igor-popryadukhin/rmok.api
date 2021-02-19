@@ -7,6 +7,7 @@ use DateTime;
 use Src\Classes\AbstractController;
 use Src\Classes\DateRange;
 use Src\Exception\Http\BadRequestException;
+use Src\Normalizer\UserContextScheme;
 use Src\Repository\ContactHistoryRepository;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -132,7 +133,7 @@ class ReportController extends AbstractController
 				$groupId = $request->get("group_id", 0);
 				$ownerId = $request->get("owner_id", 0);
 
-				// Всего сделано звонков
+        // Всего сделано звонков
 				$totalCalls = $contactHistoryRepository->totalCalls(
 					$dateRange,
 					$groupId,
@@ -255,7 +256,7 @@ class ReportController extends AbstractController
 				$groupId = $request->get("group_id", 0);
 				$ownerId = $request->get("owner_id", 0);
 
-				// В зависимости от передаваемого параметра type меняется результат ответа
+        // В зависимости от передаваемого параметра type меняется результат ответа
 				// type = 'last' - Результат по последним вызовам
 				// type = 'all'	 - Результат по всем вызовам
 				if ($request->get("type", "last") === "last") {

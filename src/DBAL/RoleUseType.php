@@ -62,7 +62,7 @@ class RoleUseType extends Type
 				if (!in_array($value, $this->toArray())) {
 						throw new InvalidArgumentException("Invalid role!");
 				}
-				return $value;
+				return self::convert($value);
 		}
 
 		/**

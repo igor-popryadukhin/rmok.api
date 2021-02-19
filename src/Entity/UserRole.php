@@ -41,7 +41,7 @@ class UserRole
 
 		/**
 		 * @var string|null
-		 * @ORM\Column(type="role_use")
+		 * @ORM\Column(name ="`use`", type="role_use")
 		 */
 		private ?string $use;
 
@@ -92,54 +92,6 @@ class UserRole
 		public function setPermissions(ArrayCollection $permissions): void
 		{
 				$this->permissions = $permissions;
-		}
-
-		/**
-		 * This is an assistant for determining belonging to certain minorities.
-		 *
-		 * Will return true if this is the operator
-		 *
-		 * @return bool
-		 */
-		public function isOperator(): bool
-		{
-				return $this->id == RoleType::R_OPERATOR;
-		}
-
-		/**
-		 * This is an assistant for determining belonging to certain minorities.
-		 *
-		 * Will return true if this is the head of the group
-		 *
-		 * @return bool
-		 */
-		public function isTeamLeader(): bool
-		{
-				return $this->id == RoleType::R_TEAM_LEADER;
-		}
-
-		/**
-		 * This is an assistant for determining belonging to certain minorities.
-		 *
-		 * Will return true if this is the head of the call center
-		 *
-		 * @return bool
-		 */
-		public function isLeaderCC(): bool
-		{
-				return $this->id == RoleType::R_LEADER_CC;
-		}
-
-		/**
-		 * This is an assistant for determining belonging to certain minorities.
-		 *
-		 * Will return true if this is the administrator
-		 *
-		 * @return bool
-		 */
-		public function isAdmin(): bool
-		{
-				return $this->id == RoleType::R_ADMIN;
 		}
 
 		/**

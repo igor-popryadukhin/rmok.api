@@ -11,6 +11,7 @@ use GuzzleHttp\Psr7\Stream;
 use Src\Classes\AbstractController;
 use Src\DBAL\ContactCallOriginatorType;
 use Src\DBAL\ContactHistoryType;
+use Src\DBAL\RoleUseType;
 use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
 use Src\Entity\Status;
@@ -304,7 +305,7 @@ class ContactHistoryController extends AbstractController
 				$contact->setUsed(true); // Помечаю, факт использования
 
 				// Если оператор, проверяем, принадлежность
-				if ($this->getUser()->getRole()->isOperator()) {
+				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
 						if ($contact->getResponsible()->getId() != $contact->getResponsible()->getId()) {
 								throw new ForbiddenException(
 									$translator->trans("You are prohibited from performing this operation.", null, null, $request->getLocale()),
@@ -396,7 +397,7 @@ class ContactHistoryController extends AbstractController
 				}
 
 				// If an operator tries to update the information of another operator, throw an exception!
-				if ($userRole->isOperator()) {
+				if ($userRole->getUse() === RoleUseType::FOR_CALLS) {
 						if ($contactHistory->getOwner()->getId() !== $currentUser->getId()) {
 								throw new ForbiddenException($translator->trans("Access denied!", [], null, $request->getLocale()));
 						}
