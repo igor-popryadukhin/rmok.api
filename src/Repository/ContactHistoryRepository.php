@@ -120,10 +120,10 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		 *                                            определенного подмножества.
 		 * @param int $count                          Количество возвращаемых элементов.
 		 *
-		 * @return ObjectResult                            Результат массив из двух ключей count - количество записей, items -
-		 *                                          результат выборки.
+		 * @return ObjectResult                       Результат массив из двух ключей count - количество записей, items -
+		 *                                          	результат выборки.
 		 */
-		public function findLastCallByDateRange(DateRange $dateRange, int $group_id, $owner_id = 0, array $orderBy = [], ?DateTime $contactCreated = null, int $offset = 0, int $count = 100): ObjectResult
+		public function findLastCallByDateRange(DateRange $dateRange, int $group_id, int $owner_id = 0, array $orderBy = [], ?DateTime $contactCreated = null, int $offset = 0, int $count = 100): ObjectResult
 		{
 				$qbMain = $this->createQueryBuilder("ch");
 				$qbMain = $qbMain->leftJoin("ch.contact", "contact");
@@ -137,12 +137,12 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				$qbSubSelect = $qbSubSelect->andWhere("ch2.type = :type");
 				$qbSubSelect = $qbSubSelect->andWhere($qbSubSelect->expr()->between("ch2.created_at", ":start_created_at", ":end_created_at"));
 
-				if ((int)$owner_id > 0) {
+				if ($owner_id > 0) {
+						$qbSubSelect = $qbSubSelect->leftJoin("ch2.owner", "owner");
 						$qbSubSelect = $qbSubSelect->andWhere("ch2.owner = :owner_id");
 				}
 
-				if ((int)$group_id > 0) {
-						$qbSubSelect = $qbSubSelect->leftJoin("ch2.owner", "owner");
+				if ($group_id > 0) {
 						$qbSubSelect = $qbSubSelect->andWhere("owner.group = :group_id");
 				}
 
@@ -175,11 +175,11 @@ class ContactHistoryRepository extends ServiceEntityRepository
 						$qbMain = $qbMain->setParameter("contact_end_created_at", $contactCreatedEnd);
 				}
 
-				if ((int)$owner_id > 0) {
+				if ($owner_id > 0) {
 						$qbMain = $qbMain->setParameter("owner_id", $owner_id);
 				}
 
-				if ((int)$group_id > 0) {
+				if ($group_id > 0) {
 						$qbMain = $qbMain->setParameter("group_id", $group_id);
 				}
 

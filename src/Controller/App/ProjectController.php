@@ -151,7 +151,7 @@ class ProjectController extends AbstractController
 				}
 
 				$projectNormalized = $normalizer->normalize($project, "json", [
-					"statuses"
+					"organization",	"members", "statuses" => [ "children" ]
 				]);
 
 				return $this->json($projectNormalized);

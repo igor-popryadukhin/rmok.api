@@ -4,11 +4,11 @@ namespace Src\Validator\PropertyValidator\Constraints;
 
 use Src\Security\{Voter\ContactVoter,
 	Voter\DevToolVoter,
+	Voter\ProjectVoter,
 	Voter\ReportVoter,
 	Voter\SectionsVoter,
 	Voter\TaskVoter,
-	Voter\UserVoter
-};
+	Voter\UserVoter};
 use Src\Validator\PropertyValidator\ConstraintBuilder;
 use Src\Validator\PropertyValidator\ConstraintInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -61,6 +61,7 @@ class RoleScheme implements ConstraintInterface
 					DevToolVoter::getPermissions(),
 					ReportVoter::getPermissions(),
 					SectionsVoter::getPermissions(),
+					ProjectVoter::getPermissions(),
 				);
 		}
 }

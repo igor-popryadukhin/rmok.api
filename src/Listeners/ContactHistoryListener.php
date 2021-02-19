@@ -39,6 +39,23 @@ class ContactHistoryListener
 				$this->logger = $logger;
 		}
 
+
+		/**
+		 * @param ContactHistory $contactHistory
+		 */
+		public function prePersist(ContactHistory $contactHistory)
+		{
+				if ($contactHistory->getStatus() instanceof Status) {
+						foreach ($contactHistory->getStatus()->getActions() as $action) {
+								try {
+										$this->executeAction($action, $contactHistory);
+								} catch (\Exception $exception) {
+										$this->logger->critical($exception->getMessage());
+								}
+						}
+				}
+		}
+
 		/**
 		 * @param $entity
 		 */
@@ -60,23 +77,17 @@ class ContactHistoryListener
 		 */
 		public function postUpdate(ContactHistory $contactHistory)
 		{
-				if (($this->oldStatus instanceof Status) and ($contactHistory->getStatus() instanceof Status)) {
-						if ($this->oldStatus->getId() != $contactHistory->getStatus()->getId()) {
-								// Если изменили статус
-
-								if ($contactHistory->getStatus() instanceof Status) {
-										foreach ($contactHistory->getStatus()->getActions() as $action) {
-												try {
-														$this->executeAction($action, $contactHistory);
-												} catch (\Exception $exception) {
-														$this->logger->critical($exception->getMessage());
-												}
-										}
+				if ($contactHistory->getStatus() instanceof Status) {
+						foreach ($contactHistory->getStatus()->getActions() as $action) {
+								try {
+										$this->executeAction($action, $contactHistory);
+								} catch (\Exception $exception) {
+										$this->logger->critical($exception->getMessage());
 								}
 						}
 				}
 
-				if ($contactHistory->getStatus() != null) {
+				if ($contactHistory->getStatus() instanceof Status) {
 						try {
 								$contact = $contactHistory->getContact();
 								$url = $contact->getProject()->getOrganization()->getWebHookFirst();
@@ -181,6 +192,7 @@ class ContactHistoryListener
 				$task->setPerformer($contactHistory->getOwner());
 				$task->setContact($contactHistory->getContact());
 				$task->setOrganization($contactHistory->getOwner()->getOrganization());
+				$task->setProject($contactHistory->getContact()->getProject());
 
 				$dts = "";
 				if ($data["unit"] === "day") {

@@ -129,20 +129,8 @@ class ReportController extends AbstractController
 						$pieColors[] = $item["status_color"];
 				}
 
-				if ($this->getUser()->getRole()->isAdmin() or $this->getUser()->getRole()->isLeaderCC()) {
-						// Если пользователь из является администратором или руководителем КЦ то позволим влиять на параметры:
-						//  $groupId, $ownerId
-						$groupId = $request->get("group_id", 0);
-						$ownerId = $request->get("owner_id", 0);
-				} elseif ($this->getUser()->getRole()->isTeamLeader()) {
-						// Если пользователь из является тим лидом то позволим влиять на параметры:
-						// $ownerId
-						$groupId = $this->getUser()->getGroup()->getId();
-						$ownerId = $request->get("owner_id", 0);
-				} else {
-						// Все остальные смотрят только свою статистику.
-						$ownerId = $this->getUser()->getId();
-				}
+				$groupId = $request->get("group_id", 0);
+				$ownerId = $request->get("owner_id", 0);
 
 				// Всего сделано звонков
 				$totalCalls = $contactHistoryRepository->totalCalls(
@@ -194,6 +182,7 @@ class ReportController extends AbstractController
 		): JsonResponse
 		{
 				$propertyValidator->validate($request->query->all(), $this->constraints());
+
 				// Преобразование TIMESTAMP в DateTime
 				$dateStart = new DateTime();
 				$dateEnd = new DateTime();
@@ -263,20 +252,8 @@ class ReportController extends AbstractController
 						$contactCreatedAt->setTimestamp($request->get("contact_created_at"));
 				}
 
-				if ($this->getUser()->getRole()->isAdmin() or $this->getUser()->getRole()->isLeaderCC()) {
-						// Если пользователь является администратором или руководителем КЦ то позволим влиять на параметры:
-						//  $groupId, $ownerId
-						$groupId = $request->get("group_id", 0);
-						$ownerId = $request->get("owner_id", 0);
-				} elseif ($this->getUser()->getRole()->isTeamLeader()) {
-						// Если пользователь из является тим лидом то позволим влиять на параметры:
-						// $ownerId
-						$groupId = $this->getUser()->getGroup()->getId();
-						$ownerId = $request->get("owner_id", 0);
-				} else {
-						// Все остальные смотрят только свою статистику.
-						$ownerId = $this->getUser()->getId();
-				}
+				$groupId = $request->get("group_id", 0);
+				$ownerId = $request->get("owner_id", 0);
 
 				// В зависимости от передаваемого параметра type меняется результат ответа
 				// type = 'last' - Результат по последним вызовам
@@ -411,7 +388,7 @@ class ReportController extends AbstractController
 		 * Схема для проверки параметров запроса
 		 * Опциональные параметры
 		 *
-		 * @return array
+		 * @return Assert\Optional[][]
 		 */
 		private function constraints(): array
 		{

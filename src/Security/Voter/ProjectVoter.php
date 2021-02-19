@@ -101,8 +101,7 @@ class ProjectVoter extends Voter implements VoterInterface
 		 */
     private function hasAttribute(User $user, string $attribute): bool
     {
-        $permissions = $user->getRole()->getPermissions();
-        return $permissions->exists(function ($i, $e) use ($attribute) {
+        return $user->getRole()->getPermissions()->exists(function ($i, $e) use ($attribute) {
             return $attribute === $e->getName();
         });
     }
