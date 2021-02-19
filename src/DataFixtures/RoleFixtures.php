@@ -4,6 +4,7 @@ namespace Src\DataFixtures;
 
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
+use Src\DBAL\RoleUseType;
 use Src\Entity\Permission;
 use Src\Entity\UserRole;
 use Src\Security\Voter\ContactVoter;
@@ -19,6 +20,7 @@ class RoleFixtures extends Fixture
 			[
 				"reference" => "role_administrator",
 				"name" => "Администратор",
+				"use" => RoleUseType::FOR_ADMINISTRATION,
 				"permissions" => [
 					UserVoter::CREATE,
 					UserVoter::EDIT,
@@ -32,12 +34,14 @@ class RoleFixtures extends Fixture
 			[
 				"reference" => "role_team_leader",
 				"name" => "Руководитель группы",
+				"use" => RoleUseType::FOR_ADMINISTRATION,
 				"permissions" => [
 				]
 			],
 			[
 				"reference" => "role_leader_cc",
 				"name" => "Руководитель кц",
+				"use" => RoleUseType::FOR_ADMINISTRATION,
 				"permissions" => [
 					UserVoter::CREATE,
 					UserVoter::VIEW,
@@ -48,6 +52,7 @@ class RoleFixtures extends Fixture
 			[
 				"reference" => "role_operator",
 				"name" => "Оператор",
+				"use" => RoleUseType::FOR_CALLS,
 				"permissions" => [
 					ContactVoter::READ
 				]
@@ -62,6 +67,7 @@ class RoleFixtures extends Fixture
         foreach (self::$roles as $role_item) {
 						$role = new UserRole();
 						$role->setName($role_item['name']);
+						$role->setUse($role_item['use']);
 
 						foreach ($role_item['permissions'] as $permissions_name) {
 								$role->getPermissions()->add(new Permission($permissions_name, $role));

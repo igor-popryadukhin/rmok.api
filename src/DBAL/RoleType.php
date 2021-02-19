@@ -11,12 +11,17 @@ use InvalidArgumentException;
 /**
  * Class RoleType
  * @package Src\DBAL
+ *
+ * TODO: этот класс-тип с большой вероятностью устарел (deprecated)
+ *       с переходом от статических ролей на реализацию динамических ролей
  */
 class RoleType extends Type
 {
 
     const ENUM_VISIBILITY   = 'role';
 
+    // TODO: больше нигде не используются (deprecated),
+    //       удалить/исключить вместе с классом
     const R_ADMIN           = 'r_admin';            // This is the administrator
     const R_LEADER_CC       = 'r_leader_cc';        // This is the head of the call center
     const R_TEAM_LEADER   	= 'r_team_leader';      // This is the team leader

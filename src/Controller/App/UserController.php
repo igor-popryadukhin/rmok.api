@@ -65,42 +65,15 @@ class UserController extends AbstractController
 		{
 				$propertyValidator->validate($request->query->all(), UserSearchScheme::class);
 
-				$currentUser = $this->getUser();
-
-				$userGroupId = 0;
-				if ($currentUser->getGroup() instanceof UserGroup) {
-						$userGroupId = $currentUser->getGroup()->getId();
-				}
-
-				if ($currentUser->getRole()->isLeaderCC()) {
-						$users = $userRepository->findUsers(
-							$request->get("q", ""),
-							RoleType::strToArray($request->get("roles", "")),
-							$request->get("group_id", 0),
-							$currentUser->getOrganization()->getId(),
-							$request->get("project_id", 0),
-							$request->get("offset", 0),
-							$request->get("count", 100)
-						);
-				} else if ($currentUser->getRole()->isTeamLeader()) {
-						$users = $userRepository->findUsersByGroupId(
-							$userGroupId,
-							$request->get("q", ""),
-							$request->get("project_id", 0),
-							$request->get("offset", 0),
-							$request->get("count", 100)
-						);
-				} else {
-						$users = $userRepository->findUsers(
-							$request->get("q", ""),
-							RoleType::strToArray($request->get("roles", "")),
-							$request->get("group_id", 0),
-							$request->get("organization_id", 0),
-							$request->get("project_id", 0),
-							$request->get("offset", 0),
-							$request->get("count", 100)
-						);
-				}
+        $users = $userRepository->findUsers(
+          $request->get("q", ""),
+          RoleType::strToArray($request->get("roles", "")), // TODO: теперь ID-шники ролей не не строковые ('r_admin', 'r_operator', etc. )
+          $request->get("group_id", 0),                     //       как были при статических ролях а натуральные числа с переходом на динамические роли
+          $request->get("organization_id", 0),              //       и данная строка требует внимания и тестирования, но ,возможно, в рамках другой задачи
+          $request->get("project_id", 0),
+          $request->get("offset", 0),
+          $request->get("count", 100)
+        );
 
 				$usersNormalized = $normalizer->normalize($users->getData(), "json", [
 					"role"

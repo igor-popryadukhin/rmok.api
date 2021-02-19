@@ -49,7 +49,11 @@ class DevToolVoter extends Voter implements VoterInterface
 						return false;
 				}
 
-				switch ($attribute) {
+        if ($user->getSuperAdmin()) {
+            return true;
+        }
+
+        switch ($attribute) {
 						case self::VIEW:
 								return $this->canView($subject, $user);
 				}
@@ -65,20 +69,13 @@ class DevToolVoter extends Voter implements VoterInterface
 		 */
 		private function canView(User $subject, User $user): bool
 		{
-				if ($user->getRole()->isAdmin()) {
-						return true;
-				}
 				// Могу получить данные пользователя если есть разрешение или это мой профиль
-				return $this->isAttribute($user, self::VIEW) or $subject->getId() != $user->getId();
+				return $this->hasAttribute($user, self::VIEW) or $subject->getId() != $user->getId();
 		}
 
 		private function canTokenCreate(User $subject, User $user): bool
 		{
-				if ($user->getRole()->isAdmin()) {
-						return true;
-				}
-
-				return $this->isAttribute($user, self::TOKEN_CREATE);
+				return $this->hasAttribute($user, self::TOKEN_CREATE);
 		}
 
 		/**
@@ -87,7 +84,7 @@ class DevToolVoter extends Voter implements VoterInterface
 		 *
 		 * @return bool
 		 */
-		function isAttribute(User $user, string $attribute): bool
+		function hasAttribute(User $user, string $attribute): bool
 		{
 				return $user->getRole()->getPermissions()->exists(function ($i, $e) use ($attribute) {
 						return $attribute === $e->getName();
