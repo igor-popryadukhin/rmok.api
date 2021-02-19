@@ -100,7 +100,7 @@ class UserScheme implements ConstraintInterface
 					])
 				]);
 
-				$builder->add("role", [
+				$builder->add("role_id", [
 					new Assert\Optional([
 						"constraints" => [
 							new Assert\Positive()
@@ -145,6 +145,10 @@ class UserScheme implements ConstraintInterface
 							])
 						]
 					])
+				]);
+
+				$builder->add("projects", [
+					new Assert\Optional()
 				]);
 		}
 

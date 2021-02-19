@@ -6,6 +6,7 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
+use Src\DBAL\RoleUseType;
 use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\Status;
@@ -50,14 +51,25 @@ class ProjectController extends AbstractController
 		 */
 		public function findProjects(Request $request, ProjectRepository $projectRepository, NormalizerInterface $normalizer): JsonResponse
 		{
-				$currentUser = $this->getUser();
 
-				$projects = $projectRepository->findProjects(
-					$request->get("q", ""),
-					$request->get("organization_id", 0),
-					$request->get("offset", 0),
-					$request->get("count", 100),
-				);
+				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+						$projects = $projectRepository->findProjects(
+							$request->get("q", ""),
+							$request->get("organization_id", $this->getUser()->getOrganization()->getId()),
+							$request->get("member_id", $this->getUser()->getId()),
+							$request->get("offset", 0),
+							$request->get("count", 100),
+						);
+				} else {
+						$projects = $projectRepository->findProjects(
+							$request->get("q", ""),
+							$request->get("organization_id", 0),
+							$request->get("member_id", 0),
+							$request->get("offset", 0),
+							$request->get("count", 100),
+						);
+				}
+
 				$projectsNormalized = $normalizer->normalize($projects->getData(), "json");
 
 				return $this->json([
@@ -68,7 +80,6 @@ class ProjectController extends AbstractController
 					"data" => $projectsNormalized
 				]);
 		}
-
 
 		/**
 		 * @Route(
@@ -96,11 +107,15 @@ class ProjectController extends AbstractController
 		{
 				$project = $projectRepository->find($project_id);
 
+				$this->denyAccessUnlessGranted(ProjectVoter::VIEW, $project);
+
 				if (!$project instanceof Project) {
 						throw new NotFoundException($translator->trans("The project was not found.", [], null, $request->getLocale()));
 				}
 
-				$projectNormalized = $normalizer->normalize($project, "json");
+				$projectNormalized = $normalizer->normalize($project, "json", [
+					"organization",	"members", "statuses" => [ "children" ]
+				]);
 
 				return $this->json($projectNormalized);
 		}
@@ -136,44 +151,7 @@ class ProjectController extends AbstractController
 				}
 
 				$projectNormalized = $normalizer->normalize($project, "json", [
-						// Each role has its own set of attributes
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"name",
-						"comment",
-						"members" => [
-							"id",
-							"firstName",
-							"lastName",
-							"middleName"
-						],
-						"statuses" => [
-							"id",
-							"name"
-						],
-						"createdAt"
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"statuses" => function ($group) {
-								/** @var ArrayCollection $group */
-								return $group->map(function ($group) {
-										/** @var StatusGroup $group */
-										return [
-											"id" => $group->getId(),
-											"name" => $group->getName(),
-											"color" => $group->getColor(),
-											"items" => $group->getStatuses(),
-										];
-								});
-						},
-
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
+					"statuses"
 				]);
 
 				return $this->json($projectNormalized);

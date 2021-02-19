@@ -3,8 +3,6 @@
 namespace Src\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use InvalidArgumentException;
-use Src\DBAL\StatusActionType;
 use Src\Repository\StatusRepository;
 
 /**
@@ -83,7 +81,7 @@ class Status
 		}
 
 		/**
-		 * @return string|null
+		 * @return array
 		 */
 		public function getActions()
 		{

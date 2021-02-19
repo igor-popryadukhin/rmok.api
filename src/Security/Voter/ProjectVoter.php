@@ -22,6 +22,7 @@ use Symfony\Component\Serializer\Exception\ExtraAttributesException;
  */
 class ProjectVoter extends Voter implements VoterInterface
 {
+    public const VIEW = 'project.view';
     public const SET_ORGANIZATION = 'project.set_organization';
 
     /**
@@ -58,12 +59,28 @@ class ProjectVoter extends Voter implements VoterInterface
             return false;
         }
 
+				if ($user->getSuperAdmin()) {
+						return true; // comment this to test permission based filtering
+				}
+
         switch ($attribute) {
             case self::SET_ORGANIZATION:
                 return $this->canSetOrganization($subject, $user);
+            case self::VIEW:
+                return $this->canView($subject, $user);
         }
         throw new LogicException('This code should not be reached!');
     }
+
+		private function canView(Project $subject, User $user): bool
+		{
+				// Если участник проекта
+				if ($subject->getMembers()->contains($user)) {
+						return true;
+				}
+
+				return $this->hasAttribute($user, self::VIEW);
+		}
 
     /**
      * @param Project $subject
@@ -73,10 +90,6 @@ class ProjectVoter extends Voter implements VoterInterface
      */
     private function canSetOrganization(Project $subject, User $user): bool
     {
-        if ($user->getSuperAdmin()) {
-            return true; // comment this to test permission based filtering
-        }
-
         return $this->hasAttribute($user, self::SET_ORGANIZATION);
     }
 
@@ -101,6 +114,7 @@ class ProjectVoter extends Voter implements VoterInterface
     static public function getPermissions(): array
     {
         return [
+          self::VIEW,
           self::SET_ORGANIZATION
         ];
     }

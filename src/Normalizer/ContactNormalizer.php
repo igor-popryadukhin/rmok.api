@@ -53,11 +53,19 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 					"city" => $object->getCity(),
 					"address" => $object->getAddress(),
 					"notes" => $object->getNotes(),
+					"created_at" => $object->getCreatedAt(true),
 				];
 
-				$normalized["created_at"] = null;
-				if ($object->getCreatedAt() instanceof DateTime) {
-						$normalized["created_at"] = $object->getCreatedAt()->getTimestamp();
+				$normalized["default_phone"] = null;
+				if ($object->getDefaultPhone() instanceof ContactPhone) {
+						$normalized["default_phone"] = [
+							"id" => $object->getDefaultPhone()->getId(),
+							"raw" => $object->getDefaultPhone()->getRaw(), // todo: Супер администратор не должен видеть телефоны
+							"international" => $object->getDefaultPhone()->getInternational(), // todo: Супер администратор не должен видеть телефоны
+							"label" => $object->getDefaultPhone()->getLabel(),
+							"country_code" => $object->getDefaultPhone()->getCountryCode(),
+							"country_calling_code" => $object->getDefaultPhone()->getCountryCallingCode()
+						];
 				}
 
 				// Ответственный
