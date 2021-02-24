@@ -112,6 +112,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		 * @param DateRange $dateRange
 		 * @param int $group_id                       Идентификатор группы владельца.
 		 * @param int $owner_id                       Идентификатор владелец истории.
+		 * @param int $status_id
 		 * @param array $orderBy                      Сортировка результатов.
 		 *                                            Ключ это название поля по которому сортируем, значение, тип
 		 *                                            сортировки.
@@ -121,9 +122,17 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		 * @param int $count                          Количество возвращаемых элементов.
 		 *
 		 * @return ObjectResult                       Результат массив из двух ключей count - количество записей, items -
-		 *                                          	результат выборки.
+		 *                                            результат выборки.
 		 */
-		public function findLastCallByDateRange(DateRange $dateRange, int $group_id, int $owner_id = 0, array $orderBy = [], ?DateTime $contactCreated = null, int $offset = 0, int $count = 100): ObjectResult
+		public function findLastCallByDateRange(
+			DateRange $dateRange,
+			int $group_id,
+			int $owner_id = 0,
+			int $status_id = 0,
+			array $orderBy = [],
+			?DateTime $contactCreated = null,
+			int $offset = 0,
+			int $count = 100): ObjectResult
 		{
 				$qbMain = $this->createQueryBuilder("ch");
 				$qbMain = $qbMain->leftJoin("ch.contact", "contact");
@@ -144,6 +153,10 @@ class ContactHistoryRepository extends ServiceEntityRepository
 
 				if ($group_id > 0) {
 						$qbSubSelect = $qbSubSelect->andWhere("owner.group = :group_id");
+				}
+
+				if ($status_id > 0) {
+						$qbSubSelect = $qbSubSelect->andWhere("ch.status = :status_id");
 				}
 
 				if ($contactCreated instanceof DateTime) {
@@ -183,6 +196,10 @@ class ContactHistoryRepository extends ServiceEntityRepository
 						$qbMain = $qbMain->setParameter("group_id", $group_id);
 				}
 
+				if ($status_id > 0) {
+						$qbMain = $qbMain->setParameter("status_id", $status_id);
+				}
+
 				// Не берём во внимание записи с неопределённым статусом.
 				$qbMain = $qbMain->andWhere($qbMain->expr()->isNotNull("ch.status_result"));
 
@@ -218,6 +235,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		 * @param DateRange $dateRange
 		 * @param int $group_id                       Идентификатор группы владельца.
 		 * @param int $owner_id                       Идентификатор владелец истории.
+		 * @param int $status_id
 		 * @param array $orderBy                      Сортировка результатов.
 		 *                                            Ключ это название поля по которому сортируем, значение, тип
 		 *                                            сортировки.
@@ -229,9 +247,19 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		 * @return ObjectResult                            Результат массив из двух ключей count - количество записей, items -
 		 *                                          результат выборки.
 		 */
-		public function findAllCallByDateRange(DateRange $dateRange, int $group_id = 0, $owner_id = 0, array $orderBy = [], ?DateTime $contactCreated = null, int $offset = 0, int $count = 100): ObjectResult
+		public function findAllCallByDateRange(
+			DateRange $dateRange,
+			int $group_id = 0,
+			int $owner_id = 0,
+			int $status_id = 0,
+			array $orderBy = [],
+			?DateTime $contactCreated = null,
+			int $offset = 0,
+			int $count = 100
+		): ObjectResult
 		{
 				$qbMain = $this->createQueryBuilder("ch");
+				$qbMain = $qbMain->leftJoin("ch.status", "status");
 				$qbMain = $qbMain->leftJoin("ch.contact", "contact");
 				$qbMain = $qbMain->leftJoin("ch.owner", "owner")->addSelect("owner");
 
@@ -243,6 +271,11 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				if ($owner_id > 0) {
 						$qbMain = $qbMain->andWhere("owner.id = :owner_id");
 						$qbMain = $qbMain->setParameter("owner_id", $owner_id);
+				}
+
+				if ($status_id > 0) {
+						$qbMain = $qbMain->andWhere("status.id = :status_id");
+						$qbMain = $qbMain->setParameter("status_id", $status_id);
 				}
 
 
@@ -308,12 +341,19 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		 * @param int $owner_id                       Идентификатор владельца.
 		 *                                            0 - Параметр при составлении запроса учитываться не будет.
 		 *
+		 * @param int $status_id
 		 * @param DateTime|null $contactCreatedAt     Дата и время создания контакта
 		 *                                            NULL - Параметр при составлении запроса учитываться не будет.
 		 *
 		 * @return int                                Возвращает количество совершённых звонков
 		 */
-		public function totalCalls(DateRange $dateRange, int $group_id = 0, int $owner_id = 0, ?DateTime $contactCreatedAt = null): int
+		public function totalCalls(
+			DateRange $dateRange,
+			int $group_id = 0,
+			int $owner_id = 0,
+			int $status_id = 0,
+			?DateTime $contactCreatedAt = null
+		): int
 		{
 				$qb = $this->createQueryBuilder("ch")
 					->select("count(ch)");
@@ -359,6 +399,11 @@ class ContactHistoryRepository extends ServiceEntityRepository
 						$qb = $qb->setParameter("group_id", $group_id);
 				}
 
+				if ($status_id > 0) {
+						$qb = $qb->andWhere("ch.status = :status_id");
+						$qb = $qb->setParameter("status_id", $status_id);
+				}
+
 				$qb = $qb->andWhere($qb->expr()->isNotNull("ch.status_result"));
 
 				try {
@@ -388,12 +433,18 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		 * @param int $owner_id                       Идентификатор владельца.
 		 *                                            0 - Параметр при составлении запроса учитываться не будет.
 		 *
+		 * @param int $status_id
 		 * @param DateTime|null $contactCreatedAt     Дата и время создания контакта
 		 *                                            NULL - Параметр при составлении запроса учитываться не будет.
 		 *
 		 * @return int                                Возвращает количество совершённых звонков
 		 */
-		public function totalClients(DateRange $dateRange, int $group_id = 0, int $owner_id = 0, ?DateTime $contactCreatedAt = null): int
+		public function totalClients(
+			DateRange $dateRange,
+			int $group_id = 0,
+			int $owner_id = 0,
+			int $status_id = 0,
+			?DateTime $contactCreatedAt = null): int
 		{
 				$qbMain = $this->createQueryBuilder("ch")
 					->select("COUNT(DISTINCT ch.contact)");
@@ -414,6 +465,10 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				if ($group_id > 0) {
 						$qbSubSelect = $qbSubSelect->leftJoin("ch2.owner", "owner");
 						$qbSubSelect = $qbSubSelect->andWhere("owner.group = :group_id");
+				}
+
+				if ($status_id > 0) {
+						$qbSubSelect = $qbSubSelect->andWhere("ch2.status = :status_id");
 				}
 
 				if ($contactCreatedAt instanceof DateTime) {
@@ -447,12 +502,20 @@ class ContactHistoryRepository extends ServiceEntityRepository
 						$qbMain = $qbMain->setParameter("contact_end_created_at", $contactCreatedEnd);
 				}
 
+				/**
+				 * Устанавливаю параметры для основного и вложенного запроса.
+				 */
+
 				if ($owner_id > 0) {
 						$qbMain = $qbMain->setParameter("owner_id", $owner_id);
 				}
 
 				if ($group_id > 0) {
 						$qbMain = $qbMain->setParameter("group_id", $group_id);
+				}
+
+				if ($status_id > 0) {
+						$qbMain = $qbMain->setParameter("status_id", $status_id);
 				}
 
 				// Не берём во внимание записи с неопределённым статусом.
@@ -478,14 +541,16 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		/**
 		 * @param DateRange|null $dateRange
 		 * @param int $owner_id
+		 * @param int $status_id
 		 * @param DateTime|null $contactCreatedAt
 		 *
 		 * @return array|int|string
 		 */
-		public function pieCalls(?DateRange $dateRange = null, int $owner_id = 0, ?DateTime $contactCreatedAt = null)
+		public function pieCalls(?DateRange $dateRange = null, int $owner_id = 0, int $status_id = 0, ?DateTime $contactCreatedAt = null)
 		{
 				$qb = $this->createQueryBuilder("ch");
 				$qb = $qb->select("ch.status_result, ch.status_color, COUNT(ch.status_result) as count");
+				$qb = $qb->leftJoin("ch.status", "status")->addSelect("status.id as status_id");
 
 				if ($contactCreatedAt instanceof DateTime) {
 						$qb = $qb->leftJoin("ch.contact", "contact");
@@ -519,10 +584,16 @@ class ContactHistoryRepository extends ServiceEntityRepository
 						$qb = $qb->setParameter("owner_id", $owner_id);
 				}
 
+				if ($status_id > 0) {
+						$qb = $qb->andWhere("ch.status = :status_id");
+						$qb = $qb->setParameter("status_id", $status_id);
+				}
+
 				$qb = $qb->andWhere($qb->expr()->isNotNull("ch.status_result"));
 
 				$qb = $qb->addOrderBy("ch.status_color", "ASC");
 
+				$qb = $qb->addGroupBy("status.id");
 				$qb = $qb->addGroupBy("ch.status_result");
 				$qb = $qb->addGroupBy("ch.status_color");
 

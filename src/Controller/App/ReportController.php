@@ -4,17 +4,15 @@ namespace Src\Controller\App;
 
 use DateInterval;
 use DateTime;
-use FG\ASN1\Exception\NotImplementedException;
 use LogicException;
 use Src\Classes\AbstractController;
 use Src\Classes\DateRange;
 use Src\DBAL\RoleUseType;
 use Src\Entity\UserGroup;
-use Src\Exception\Http\AccessDeniedException;
 use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ForbiddenException;
 use Src\Normalizer\UserContextScheme;
 use Src\Repository\ContactHistoryRepository;
+use Src\Repository\StatusRepository;
 use Src\Security\Voter\ReportVoter;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -41,12 +39,11 @@ class ReportController extends AbstractController
 		 *     )
 		 * @param Request $request
 		 * @param ContactHistoryRepository $contactHistoryRepository
+		 * @param StatusRepository $statusRepository
 		 * @param PropertyValidator $propertyValidator
 		 *
 		 * @return JsonResponse
 		 * @throws BadRequestException
-		 * @throws AccessDeniedException
-		 * @throws ForbiddenException
 		 */
 		public function pie(
 			Request $request,
@@ -109,37 +106,8 @@ class ReportController extends AbstractController
 						}
 				}
 
-				// $dateRange диапазон времени
-				$dateRange = new DateRange($dateStart, $dateEnd);
-
-				$contactCreatedAt = null;
-
-				if ($request->query->has("contact_created_at")) {
-						$contactCreatedAt = new DateTime();
-						$contactCreatedAt->setTimestamp($request->get("contact_created_at"));
-				}
-
-				// Pie chart
-				if ($contactCreatedAt instanceof DateTime) {
-						$pie = $contactHistoryRepository->pieCalls(
-							null,
-							$request->get("owner_id", 0),
-							$contactCreatedAt
-						);
-				} else {
-						$pie = $contactHistoryRepository->pieCalls($dateRange, $request->get("owner_id", 0));
-				}
-
-				$pieLabels = [];
-				$pieSeries = [];
-				$pieColors = [];
-				foreach ($pie as $item) {
-						$pieLabels[] = sprintf("%s — %d", $item["status_result"], (int)$item["count"]);
-						$pieSeries[] = (int)$item["count"];
-						$pieColors[] = $item["status_color"];
-				}
-
 				$ownerId = $request->get("owner_id", 0);
+				$statusId = $request->get("status_id", 0);
 
 				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
 						if ($this->isGranted(ReportVoter::VIEW_ANY_GROUP, null)) {
@@ -158,12 +126,47 @@ class ReportController extends AbstractController
 						throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
 				}
 
+				// $dateRange диапазон времени
+				$dateRange = new DateRange($dateStart, $dateEnd);
+
+				$contactCreatedAt = null;
+
+				if ($request->query->has("contact_created_at")) {
+						$contactCreatedAt = new DateTime();
+						$contactCreatedAt->setTimestamp($request->get("contact_created_at"));
+				}
+
+				// Pie chart
+				if ($contactCreatedAt instanceof DateTime) {
+						$pie = $contactHistoryRepository->pieCalls(
+							null,
+							$ownerId,
+							$statusId,
+							$contactCreatedAt
+						);
+				} else {
+						$pie = $contactHistoryRepository->pieCalls(
+							$dateRange,
+							$ownerId,
+							$statusId
+						);
+				}
+
+				$pieLabels = [];
+				$pieSeries = [];
+				$pieColors = [];
+				foreach ($pie as $item) {
+						$pieLabels[] = sprintf("%s — %d", $item["status_result"], (int)$item["count"]);
+						$pieSeries[] = (int)$item["count"];
+						$pieColors[] = $item["status_color"];
+				}
 
         // Всего сделано звонков
 				$totalCalls = $contactHistoryRepository->totalCalls(
 					$dateRange,
 					$groupId,
 					$ownerId,
+					$statusId,
 					$contactCreatedAt
 				);
 				// Всего клиентов прозвонено
@@ -171,18 +174,20 @@ class ReportController extends AbstractController
 					$dateRange,
 					$groupId,
 					$ownerId,
+					$statusId,
 					$contactCreatedAt
 				);
 
 
 				return $this->json([
-					"total_calls" => $totalCalls,                    // Общее количество звонков
-					"total_clients" => $totalClients,                // Всего клиентов
+					"total_calls" => $totalCalls,               // Общее количество звонков
+					"total_clients" => $totalClients,           // Всего клиентов
 					"pie_chart" => [                            // Круговая диаграмма
 						"labels" => $pieLabels,
 						"series" => $pieSeries,
 						"colors" => $pieColors
 					],
+					"pie_data" => $pie,													// Полные данные пирога, могут понадобится для других нужд.
 				]);
 		}
 
@@ -281,6 +286,7 @@ class ReportController extends AbstractController
 
 				$groupId = $request->get("group_id", 0);
 				$ownerId = $request->get("owner_id", 0);
+				$statusId = $request->get("status_id", 0);
 
         // В зависимости от передаваемого параметра type меняется результат ответа
 				// type = 'last' - Результат по последним вызовам
@@ -293,6 +299,7 @@ class ReportController extends AbstractController
 							$dateRange,
 							$groupId,
 							$ownerId,
+							$statusId,
 							$orderBy,
 							$contactCreatedAt,
 							$request->get("offset", 0),
@@ -307,6 +314,7 @@ class ReportController extends AbstractController
 							$dateRange,
 							$groupId,
 							$ownerId,
+							$statusId,
 							$orderBy,
 							$contactCreatedAt,
 							$request->get("offset", 0),
@@ -451,6 +459,13 @@ class ReportController extends AbstractController
 						])
 					],
 					"contact_created_at" => [
+						new Assert\Optional([
+							"constraints" => [
+								new Assert\Positive()
+							]
+						])
+					],
+					"status_id" => [
 						new Assert\Optional([
 							"constraints" => [
 								new Assert\Positive()
