@@ -4,11 +4,18 @@ namespace Src\Controller\App;
 
 use DateInterval;
 use DateTime;
+use FG\ASN1\Exception\NotImplementedException;
+use LogicException;
 use Src\Classes\AbstractController;
 use Src\Classes\DateRange;
+use Src\DBAL\RoleUseType;
+use Src\Entity\UserGroup;
+use Src\Exception\Http\AccessDeniedException;
 use Src\Exception\Http\BadRequestException;
+use Src\Exception\Http\ForbiddenException;
 use Src\Normalizer\UserContextScheme;
 use Src\Repository\ContactHistoryRepository;
+use Src\Security\Voter\ReportVoter;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,6 +45,8 @@ class ReportController extends AbstractController
 		 *
 		 * @return JsonResponse
 		 * @throws BadRequestException
+		 * @throws AccessDeniedException
+		 * @throws ForbiddenException
 		 */
 		public function pie(
 			Request $request,
@@ -130,8 +139,25 @@ class ReportController extends AbstractController
 						$pieColors[] = $item["status_color"];
 				}
 
-				$groupId = $request->get("group_id", 0);
 				$ownerId = $request->get("owner_id", 0);
+
+				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
+						if ($this->isGranted(ReportVoter::VIEW_ANY_GROUP, null)) {
+								$groupId = $request->get("group_id", 0);
+						} else {
+								$groupId = 0;
+								if ($this->getUser()->getGroup() instanceof UserGroup) {
+										$groupId = $this->getUser()->getGroup()->getId();
+								}
+						}
+
+				} else if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+						$groupId = 0; // Оператор не имеет право влиять на параметр $groupId
+						$ownerId = $this->getUser()->getId(); // Оператор видит только свои отчёты
+				} else {
+						throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
+				}
+
 
         // Всего сделано звонков
 				$totalCalls = $contactHistoryRepository->totalCalls(

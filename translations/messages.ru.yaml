@@ -23,7 +23,7 @@ An error occurred while filling in the PBX parameters!: Произошла ош�
 An error occured while creating a new record: Произошла ошибка при создании новой записи
 System users: Пользователи системы
 Contacts: Контакты
-Report: Отчёты
+Reports: Отчёты
 Dev tools: Инструменты разработчика
 Tasks: Задачи
 Sections: Разделы
@@ -46,7 +46,7 @@ contact:
 
 report:
   create: Разрешить создавать отчёты
-  view: Разрешить просматривать отчёты
+  view_any_group: Разрешить просматривать отчёты любой группы
 
 dev_tool:
   view: Разрешить просматривать инструменты разработчика

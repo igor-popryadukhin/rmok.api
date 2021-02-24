@@ -17,7 +17,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 class ReportVoter extends Voter implements VoterInterface
 {
 		public const CREATE = 'report.create'; // todo: Для создания отчётов в файл
-		public const VIEW = 'report.view';
+		public const VIEW_ANY_GROUP = 'report.view_any_group';
 
 		/**
 		 * @param string $attribute
@@ -57,11 +57,11 @@ class ReportVoter extends Voter implements VoterInterface
             return true; // comment this to test voting logic
         }
 
-        switch ($attribute) {
+				switch ($attribute) {
 						case self::CREATE:
 								return $this->canCreate($subject, $user);
-						case self::VIEW:
-								return $this->canView($subject, $user);
+						case self::VIEW_ANY_GROUP:
+								return $this->canViewAnyGroup($subject, $user);
 				}
 
 				throw new LogicException('This code should not be reached!');
@@ -78,16 +78,16 @@ class ReportVoter extends Voter implements VoterInterface
 				return $this->hasAttribute($user, self::CREATE);
 		}
 
+
 		/**
-		 * @param User $subject
 		 * @param User $user
+		 * @param string $attribute
 		 *
 		 * @return bool
 		 */
-		private function canView(User $subject, User $user): bool
+		private function canViewAnyGroup(User $user, string $attribute)
 		{
-				// Могу получить данные пользователя если есть разрешение или это мой профиль
-				return $this->hasAttribute($user, self::VIEW) or $subject->getId() != $user->getId();
+				return $this->hasAttribute($user, $attribute);
 		}
 
 		/**
@@ -110,7 +110,7 @@ class ReportVoter extends Voter implements VoterInterface
 		{
 				return [
 					self::CREATE,
-					self::VIEW
+					self::VIEW_ANY_GROUP
 				];
 		}
 
