@@ -4,20 +4,20 @@
 namespace Src\Security\Voter;
 
 use LogicException;
+use Src\Security\Voter\AbstractVoter;
 use Src\Entity\ContactHistory;
 use Src\Entity\User;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * Class ReportVoter
  *
  * @package Src\Security\Voter
  */
-class ReportVoter extends Voter implements VoterInterface
+class ReportVoter extends AbstractVoter implements VoterInterface
 {
 		public const CREATE = 'report.create'; // todo: Для создания отчётов в файл
-		public const VIEW_ANY_GROUP = 'report.view_any_group';
+		public const VIEW_ANY_GROUP = 'report.view_any_group'; // пермишен, который разрешает запрашивать отчёт по любой группе пользователей
 
 		/**
 		 * @param string $attribute
@@ -25,7 +25,7 @@ class ReportVoter extends Voter implements VoterInterface
 		 *
 		 * @return bool
 		 */
-		protected function supports(string $attribute, $subject)
+		protected function supports(string $attribute, $subject):bool
 		{
 				if (!in_array($attribute, self::getPermissions())) {
 						return false;
@@ -59,21 +59,20 @@ class ReportVoter extends Voter implements VoterInterface
 
 				switch ($attribute) {
 						case self::CREATE:
-								return $this->canCreate($subject, $user);
+								return $this->canCreate($user);
 						case self::VIEW_ANY_GROUP:
-								return $this->canViewAnyGroup($subject, $user);
+								return $this->canViewAnyGroup($user);
 				}
 
 				throw new LogicException('This code should not be reached!');
 		}
 
 		/**
-		 * @param User $subject
 		 * @param User $user
 		 *
 		 * @return bool
 		 */
-		private function canCreate(User $subject, User $user): bool
+		private function canCreate(User $user): bool
 		{
 				return $this->hasAttribute($user, self::CREATE);
 		}
@@ -81,26 +80,12 @@ class ReportVoter extends Voter implements VoterInterface
 
 		/**
 		 * @param User $user
-		 * @param string $attribute
 		 *
 		 * @return bool
 		 */
-		private function canViewAnyGroup(User $user, string $attribute)
+		private function canViewAnyGroup(User $user) : bool
 		{
-				return $this->hasAttribute($user, $attribute);
-		}
-
-		/**
-		 * @param User $user
-		 * @param string $attribute
-		 *
-		 * @return bool
-		 */
-		function hasAttribute(User $user, string $attribute): bool
-		{
-				return $user->getRole()->getPermissions()->exists(function ($i, $e) use ($attribute) {
-						return $attribute === $e->getName();
-				});
+				return $this->hasAttribute($user, self::VIEW_ANY_GROUP);
 		}
 
 		/**

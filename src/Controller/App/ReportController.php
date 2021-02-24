@@ -10,7 +10,7 @@ use Src\Classes\DateRange;
 use Src\DBAL\RoleUseType;
 use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
-use Src\Normalizer\UserContextScheme;
+use Src\Exception\Http\ForbiddenException;
 use Src\Repository\ContactHistoryRepository;
 use Src\Repository\StatusRepository;
 use Src\Security\Voter\ReportVoter;
@@ -106,26 +106,6 @@ class ReportController extends AbstractController
 						}
 				}
 
-				$ownerId = $request->get("owner_id", 0);
-				$statusId = $request->get("status_id", 0);
-
-				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
-						if ($this->isGranted(ReportVoter::VIEW_ANY_GROUP, null)) {
-								$groupId = $request->get("group_id", 0);
-						} else {
-								$groupId = 0;
-								if ($this->getUser()->getGroup() instanceof UserGroup) {
-										$groupId = $this->getUser()->getGroup()->getId();
-								}
-						}
-
-				} else if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-						$groupId = 0; // Оператор не имеет право влиять на параметр $groupId
-						$ownerId = $this->getUser()->getId(); // Оператор видит только свои отчёты
-				} else {
-						throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
-				}
-
 				// $dateRange диапазон времени
 				$dateRange = new DateRange($dateStart, $dateEnd);
 
@@ -160,6 +140,11 @@ class ReportController extends AbstractController
 						$pieSeries[] = (int)$item["count"];
 						$pieColors[] = $item["status_color"];
 				}
+
+				// валидация и модификация входящих group_id и owner_id в зависимости от разрешений пользователя
+				$validated = $this->accessValidateOwnerAndGroupIds($request->get("owner_id", 0), $request->get("group_id", 0));
+        $ownerId = $validated["owner_id"];
+        $groupId = $validated["group_id"];
 
         // Всего сделано звонков
 				$totalCalls = $contactHistoryRepository->totalCalls(
@@ -284,9 +269,10 @@ class ReportController extends AbstractController
 						$contactCreatedAt->setTimestamp($request->get("contact_created_at"));
 				}
 
-				$groupId = $request->get("group_id", 0);
-				$ownerId = $request->get("owner_id", 0);
-				$statusId = $request->get("status_id", 0);
+        // валидация и модификация входящих group_id и owner_id в зависимости от разрешений пользователя
+        $validated = $this->accessValidateOwnerAndGroupIds($request->get("owner_id", 0), $request->get("group_id", 0));
+        $ownerId = $validated["owner_id"];
+        $groupId = $validated["group_id"];
 
         // В зависимости от передаваемого параметра type меняется результат ответа
 				// type = 'last' - Результат по последним вызовам
@@ -418,6 +404,40 @@ class ReportController extends AbstractController
 					"data" => $contactHistoryNormalized
 				]);
 		}
+
+		/**
+     * Данный метод валидирует и модифицирует входящие group_id и owner_id в зависимости от разрешений пользователя
+     *
+		 * @param  int $requestOwnerId
+     * @param  int $requestGroupId
+     *
+     * @return array
+		 */
+    private function accessValidateOwnerAndGroupIds(int $requestOwnerId, int $requestGroupId) : array {
+        $ownerId = $requestOwnerId; // предполагаем что пользователь обладает всеми правами и может получить отчёт по произвольному owner_id, если это не так ниже ограничиваем это значение
+
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
+            if ($this->isGranted(ReportVoter::VIEW_ANY_GROUP, new ContactHistory())) { // NOTE: a fake empty ContactHistory entity just to pass the call of ReportVoter::supports() method
+                $groupId = $requestGroupId; // позволяем запросить по любому значению group_id
+            } else {
+                $groupId = 0;
+                if ($this->getUser()->getGroup() instanceof UserGroup) {
+                    $groupId = $this->getUser()->getGroup()->getId(); // если нет пермишена на запрос отчёта по произваольной group_id то разрешаем запрашивать любые отчёты только В СВОЕЙ группе
+                }
+            }
+
+        } else if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            $groupId = 0; // Оператор не имеет право влиять на параметр $groupId
+            $ownerId = $this->getUser()->getId(); // Оператор видит только свои отчёты
+        } else {
+            throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
+        }
+
+        return [
+          "owner_id" => $ownerId,
+          "group_id" => $groupId
+        ];
+    }
 
 		/**
 		 * Схема для проверки параметров запроса

@@ -12,10 +12,12 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * Class SectionsVoter
+ * Не принимает участие в голосовании
+ * Используется по большей части как контейнер констант першименов
  *
  * @package Src\Security\Voter
  */
-class SectionsVoter extends Voter implements VoterInterface
+class SectionsVoter extends AbstractVoter implements VoterInterface
 {
 		public const ORGANIZATION = 'section.organization';
 		public const USERS = 'section.users';
@@ -51,19 +53,6 @@ class SectionsVoter extends Voter implements VoterInterface
 				}
 
 				return false;
-		}
-
-		/**
-		 * @param $user
-		 * @param string $attribute
-		 *
-		 * @return bool
-		 */
-		function isAttribute(User $user, string $attribute): bool
-		{
-				return $user->getRole()->getPermissions()->exists(function ($i, $e) use ($attribute) {
-						return $attribute === $e->getName();
-				});
 		}
 
 		static public function getName(): string

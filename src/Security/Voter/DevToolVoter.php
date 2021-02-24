@@ -14,7 +14,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  *
  * @package Src\Security\Voter
  */
-class DevToolVoter extends Voter implements VoterInterface
+class DevToolVoter extends AbstractVoter implements VoterInterface
 {
 		public const VIEW = 'dev_tool.view';
 		public const TOKEN_CREATE = 'dev_tool.token_create';
@@ -25,7 +25,7 @@ class DevToolVoter extends Voter implements VoterInterface
 		 *
 		 * @return bool
 		 */
-		protected function supports(string $attribute, $subject)
+		protected function supports(string $attribute, $subject) : bool
 		{
 				if (!in_array($attribute, self::getPermissions())) {
 						return false;
@@ -73,22 +73,10 @@ class DevToolVoter extends Voter implements VoterInterface
 				return $this->hasAttribute($user, self::VIEW) or $subject->getId() != $user->getId();
 		}
 
+		// TODO: нигде не используется
 		private function canTokenCreate(User $subject, User $user): bool
 		{
 				return $this->hasAttribute($user, self::TOKEN_CREATE);
-		}
-
-		/**
-		 * @param $user
-		 * @param string $attribute
-		 *
-		 * @return bool
-		 */
-		function hasAttribute(User $user, string $attribute): bool
-		{
-				return $user->getRole()->getPermissions()->exists(function ($i, $e) use ($attribute) {
-						return $attribute === $e->getName();
-				});
 		}
 
 		/**
