@@ -15,7 +15,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  *
  * @package Src\Security\Voter
  */
-class UserVoter extends Voter implements VoterInterface
+class UserVoter extends AbstractVoter implements VoterInterface
 {
 		public const CREATE = 'user.create';
 		public const VIEW = 'user.view';
@@ -25,12 +25,12 @@ class UserVoter extends Voter implements VoterInterface
 		public const SET_PROJECT = 'user.set_project';
 
 		/**
-		 * @param string $permission
+		 * @param string $attribute
 		 * @param mixed $subject
 		 *
 		 * @return bool
 		 */
-		protected function supports(string $attribute, $subject)
+		protected function supports(string $attribute, $subject) : bool
 		{
 				if (!in_array($attribute, self::getPermissions())) {
 						return false;
@@ -64,7 +64,7 @@ class UserVoter extends Voter implements VoterInterface
 
         switch ($attribute) {
 						case self::CREATE:
-								return $this->canCreate($subject, $user);
+								return $this->canCreate($user);
 						case self::VIEW:
 								return $this->canView($subject, $user);
 						case self::EDIT:
@@ -81,12 +81,11 @@ class UserVoter extends Voter implements VoterInterface
 		}
 
 		/**
-		 * @param User $subject
 		 * @param User $user
 		 *
 		 * @return bool
 		 */
-		private function canCreate(User $subject, User $user): bool
+		private function canCreate(User $user): bool
 		{
 				return $this->hasAttribute($user, self::CREATE);
 		}
@@ -158,19 +157,6 @@ class UserVoter extends Voter implements VoterInterface
 		{
 				// Могу получить данные пользователя если есть разрешение или это мой профиль
 				return $this->hasAttribute($user, self::VIEW) or $subject->getId() != $user->getId();
-		}
-
-		/**
-		 * @param $user
-		 * @param string $attribute
-		 *
-		 * @return bool
-		 */
-		function hasAttribute(User $user, string $attribute): bool
-		{
-				return $user->getRole()->getPermissions()->exists(function ($i, $e) use ($attribute) {
-						return $attribute === $e->getName();
-				});
 		}
 
 		/**

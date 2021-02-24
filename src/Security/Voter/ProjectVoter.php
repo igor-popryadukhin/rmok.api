@@ -20,7 +20,7 @@ use Symfony\Component\Serializer\Exception\ExtraAttributesException;
  *
  * @package Src\Security\Voter
  */
-class ProjectVoter extends Voter implements VoterInterface
+class ProjectVoter extends AbstractVoter implements VoterInterface
 {
     public const VIEW = 'project.view';
     public const SET_ORGANIZATION = 'project.set_organization';
@@ -31,7 +31,7 @@ class ProjectVoter extends Voter implements VoterInterface
      *
      * @return bool
      */
-    protected function supports(string $attribute, $subject)
+    protected function supports(string $attribute, $subject) : bool
     {
         if (!in_array($attribute, self::getPermissions())) {
             return false;
@@ -64,14 +64,20 @@ class ProjectVoter extends Voter implements VoterInterface
 				}
 
         switch ($attribute) {
-            case self::SET_ORGANIZATION:
-                return $this->canSetOrganization($subject, $user);
             case self::VIEW:
                 return $this->canView($subject, $user);
+            case self::SET_ORGANIZATION:
+                return $this->canSetOrganization($user);
         }
         throw new LogicException('This code should not be reached!');
     }
 
+    /**
+     * @param Project $subject
+     * @param User $user
+     *
+     * @return bool
+     */
 		private function canView(Project $subject, User $user): bool
 		{
 				// Если участник проекта
@@ -83,29 +89,14 @@ class ProjectVoter extends Voter implements VoterInterface
 		}
 
     /**
-     * @param Project $subject
      * @param User $user
      *
      * @return bool
      */
-    private function canSetOrganization(Project $subject, User $user): bool
+    private function canSetOrganization(User $user): bool
     {
         return $this->hasAttribute($user, self::SET_ORGANIZATION);
     }
-
-		/**
-		 * @param User $user
-		 * @param string $attribute
-		 *
-		 * @return bool
-		 */
-    private function hasAttribute(User $user, string $attribute): bool
-    {
-        return $user->getRole()->getPermissions()->exists(function ($i, $e) use ($attribute) {
-            return $attribute === $e->getName();
-        });
-    }
-
 
     /**
      * @return array

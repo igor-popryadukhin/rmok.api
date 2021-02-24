@@ -16,7 +16,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  *
  * @package Src\Security\Voter
  */
-class TaskVoter extends Voter implements VoterInterface
+class TaskVoter extends AbstractVoter implements VoterInterface
 {
 		public const SET_RESPONSIBLE = 'task.set_responsible';
 
@@ -26,7 +26,7 @@ class TaskVoter extends Voter implements VoterInterface
 		 *
 		 * @return bool
 		 */
-		protected function supports(string $attribute, $subject)
+		protected function supports(string $attribute, $subject) : bool
 		{
 				if (!in_array($attribute, self::getPermissions())) {
 						return false;
@@ -76,20 +76,7 @@ class TaskVoter extends Voter implements VoterInterface
 						}
 				}
 
-				return $this->isAttribute($user, self::SET_RESPONSIBLE);
-		}
-
-		/**
-		 * @param $user
-		 * @param string $attribute
-		 *
-		 * @return bool
-		 */
-		function isAttribute(User $user, string $attribute): bool
-		{
-				return $user->getRole()->getPermissions()->exists(function ($i, $e) use ($attribute) {
-						return $attribute === $e->getName();
-				});
+				return $this->hasAttribute($user, self::SET_RESPONSIBLE);
 		}
 
 		/**

@@ -8,6 +8,7 @@ use Src\DBAL\RoleUseType;
 use Src\Entity\Permission;
 use Src\Entity\UserRole;
 use Src\Security\Voter\ContactVoter;
+use Src\Security\Voter\ReportVoter;
 use Src\Security\Voter\UserVoter;
 
 /**
@@ -29,6 +30,8 @@ class RoleFixtures extends Fixture
 					ContactVoter::READ,
 					ContactVoter::UPDATE,
 					ContactVoter::DELETE,
+          ReportVoter::CREATE,
+          ReportVoter::VIEW_ANY_GROUP
 				]
 			],
 			[
@@ -36,6 +39,8 @@ class RoleFixtures extends Fixture
 				"name" => "Руководитель группы",
 				"use" => RoleUseType::FOR_ADMINISTRATION,
 				"permissions" => [
+          ReportVoter::CREATE,
+          ReportVoter::VIEW_ANY_GROUP
 				]
 			],
 			[
