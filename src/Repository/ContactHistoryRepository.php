@@ -597,7 +597,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				$qb = $qb->addGroupBy("ch.status_result");
 				$qb = $qb->addGroupBy("ch.status_color");
 
-				$query = $qb->getQuery();
+				$query = $qb->getQuery()->setLifetime(3600);
 
 				return $query->getArrayResult();
 		}
