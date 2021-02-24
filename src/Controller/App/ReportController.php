@@ -118,7 +118,7 @@ class ReportController extends AbstractController
 				$validated = $this->accessValidateOwnerAndGroupIds($request->get("owner_id", 0), $request->get("group_id", 0));
 				$ownerId = $validated["owner_id"];
 				$groupId = $validated["group_id"];
-				$statusId = $request->get("status_id");
+				$statusId = $request->get("status_id", 0);
 
 				// Pie chart
 				if ($contactCreatedAt instanceof DateTime) {
