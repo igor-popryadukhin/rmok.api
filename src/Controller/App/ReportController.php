@@ -8,11 +8,10 @@ use LogicException;
 use Src\Classes\AbstractController;
 use Src\Classes\DateRange;
 use Src\DBAL\RoleUseType;
+use Src\Entity\ContactHistory;
 use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ForbiddenException;
 use Src\Repository\ContactHistoryRepository;
-use Src\Repository\StatusRepository;
 use Src\Security\Voter\ReportVoter;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -39,7 +38,6 @@ class ReportController extends AbstractController
 		 *     )
 		 * @param Request $request
 		 * @param ContactHistoryRepository $contactHistoryRepository
-		 * @param StatusRepository $statusRepository
 		 * @param PropertyValidator $propertyValidator
 		 *
 		 * @return JsonResponse
@@ -116,6 +114,12 @@ class ReportController extends AbstractController
 						$contactCreatedAt->setTimestamp($request->get("contact_created_at"));
 				}
 
+				// валидация и модификация входящих group_id и owner_id в зависимости от разрешений пользователя
+				$validated = $this->accessValidateOwnerAndGroupIds($request->get("owner_id", 0), $request->get("group_id", 0));
+				$ownerId = $validated["owner_id"];
+				$groupId = $validated["group_id"];
+				$statusId = $request->get("status_id");
+
 				// Pie chart
 				if ($contactCreatedAt instanceof DateTime) {
 						$pie = $contactHistoryRepository->pieCalls(
@@ -140,11 +144,6 @@ class ReportController extends AbstractController
 						$pieSeries[] = (int)$item["count"];
 						$pieColors[] = $item["status_color"];
 				}
-
-				// валидация и модификация входящих group_id и owner_id в зависимости от разрешений пользователя
-				$validated = $this->accessValidateOwnerAndGroupIds($request->get("owner_id", 0), $request->get("group_id", 0));
-        $ownerId = $validated["owner_id"];
-        $groupId = $validated["group_id"];
 
         // Всего сделано звонков
 				$totalCalls = $contactHistoryRepository->totalCalls(
@@ -273,6 +272,7 @@ class ReportController extends AbstractController
         $validated = $this->accessValidateOwnerAndGroupIds($request->get("owner_id", 0), $request->get("group_id", 0));
         $ownerId = $validated["owner_id"];
         $groupId = $validated["group_id"];
+				$statusId = $request->get("status_id", 0);
 
         // В зависимости от передаваемого параметра type меняется результат ответа
 				// type = 'last' - Результат по последним вызовам
