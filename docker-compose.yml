@@ -4,10 +4,6 @@ networks:
   api:
 
 volumes:
-  # Внимание! Это сделано для того что бы докер не тупил.
-  # Мы не планируем пробрасывать папки vendor и var на хост.
-  symfony_vendor:
-  symfony_var:
   symfony_var_cache_audio:
 
 services:
@@ -19,8 +15,6 @@ services:
     build: ./docker/php
     volumes:
       - .:/www
-      - symfony_vendor:/www/vendor # Внимание! Это сделано для того что бы докер не тупил.
-      - symfony_var:/www/var # Внимание! Это сделано для того что бы докер не тупил.
       - symfony_var_cache_audio:/www/var/cache/app/audio
       - ./var/logs:/www/var/logs
       - ./media:/www/media

@@ -3,7 +3,11 @@
 
 namespace Src\Listeners;
 
+use DateInterval;
+use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use Exception;
+use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Src\DBAL\ContactHistoryType;
 use Src\Entity\ContactHistory;
@@ -49,7 +53,7 @@ class ContactHistoryListener
 						foreach ($contactHistory->getStatus()->getActions() as $action) {
 								try {
 										$this->executeAction($action, $contactHistory);
-								} catch (\Exception $exception) {
+								} catch (Exception $exception) {
 										$this->logger->critical($exception->getMessage());
 								}
 						}
@@ -77,11 +81,16 @@ class ContactHistoryListener
 		 */
 		public function postUpdate(ContactHistory $contactHistory)
 		{
+				/*
+				 * todo:
+				 * 	Имейте в виду, что если выполнить серию обновлений
+				 * 	То повторно будут выполнены все доступные действия.
+				 */
 				if ($contactHistory->getStatus() instanceof Status) {
 						foreach ($contactHistory->getStatus()->getActions() as $action) {
 								try {
 										$this->executeAction($action, $contactHistory);
-								} catch (\Exception $exception) {
+								} catch (Exception $exception) {
 										$this->logger->critical($exception->getMessage());
 								}
 						}
@@ -114,8 +123,8 @@ class ContactHistoryListener
 										$whService = new WebHookService();
 										$whService->sendContactHistory($url, $data);
 								}
-						} catch (\Exception $exception) {
-								$this->logger->critical($exception->getMessage());
+						} catch (Exception $exception) {
+								$this->logger->critical($exception->getMessage(), $data);
 						}
 				}
 		}
@@ -145,10 +154,10 @@ class ContactHistoryListener
 		private function executeAction($action, ContactHistory $contactHistory)
 		{
 				if (!key_exists("type", $action)) {
-						throw new \InvalidArgumentException("Не задан тип действия.");
+						throw new InvalidArgumentException("Не задан тип действия.");
 				}
 				if (!key_exists("data", $action)) {
-						throw new \InvalidArgumentException("Данные действия недействительны.");
+						throw new InvalidArgumentException("Данные действия недействительны.");
 				}
 
 				switch ($action["type"]) {
@@ -165,24 +174,24 @@ class ContactHistoryListener
 		 * @param $data
 		 * @param ContactHistory $contactHistory
 		 *
-		 * @throws \Exception
+		 * @throws Exception
 		 */
 		private function createTask($data, ContactHistory $contactHistory)
 		{
 				if (!key_exists("type", $data)) {
-						throw new \InvalidArgumentException("Не задан тип действия.");
+						throw new InvalidArgumentException("Не задан тип действия.");
 				}
 
 				if (!key_exists("unit", $data)) {
-						throw new \InvalidArgumentException("Не задана единица измерения.");
+						throw new InvalidArgumentException("Не задана единица измерения.");
 				}
 
 				if (!key_exists("value", $data)) {
-						throw new \InvalidArgumentException("Не задано значение.");
+						throw new InvalidArgumentException("Не задано значение.");
 				}
 
 				if (!key_exists("description", $data)) {
-						throw new \InvalidArgumentException("Не задано описание.");
+						throw new InvalidArgumentException("Не задано описание.");
 				}
 
 				$task = new Task();
@@ -207,8 +216,8 @@ class ContactHistoryListener
 						$dts = sprintf("P%sH", 1);
 				}
 
-				$plannedFor = new \DateTime();
-				$plannedFor->add(new \DateInterval($dts));
+				$plannedFor = new DateTime();
+				$plannedFor->add(new DateInterval($dts));
 				$task->setPlannedFor($plannedFor);
 
 				$this->entityManager->persist($task);
