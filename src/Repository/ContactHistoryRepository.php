@@ -156,7 +156,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				}
 
 				if ($status_id > 0) {
-						$qbSubSelect = $qbSubSelect->andWhere("ch.status = :status_id");
+						$qbSubSelect = $qbSubSelect->andWhere("ch2.status = :status_id");
 				}
 
 				if ($contactCreated instanceof DateTime) {

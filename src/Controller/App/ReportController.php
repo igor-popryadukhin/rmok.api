@@ -121,20 +121,12 @@ class ReportController extends AbstractController
 				$statusId = $request->get("status_id", 0);
 
 				// Pie chart
-				if ($contactCreatedAt instanceof DateTime) {
-						$pie = $contactHistoryRepository->pieCalls(
-							null,
-							$ownerId,
-							$statusId,
-							$contactCreatedAt
-						);
-				} else {
-						$pie = $contactHistoryRepository->pieCalls(
-							$dateRange,
-							$ownerId,
-							$statusId
-						);
-				}
+				$pie = $contactHistoryRepository->pieCalls(
+					$dateRange,
+					$ownerId,
+					$statusId,
+					$contactCreatedAt
+				);
 
 				$pieLabels = [];
 				$pieSeries = [];
@@ -289,7 +281,7 @@ class ReportController extends AbstractController
 							$orderBy,
 							$contactCreatedAt,
 							$request->get("offset", 0),
-							$request->get("count", 10)
+							$request->get("count", 100)
 						);
 				} elseif ($request->get("type", "all") === "all") {
 
@@ -304,7 +296,7 @@ class ReportController extends AbstractController
 							$orderBy,
 							$contactCreatedAt,
 							$request->get("offset", 0),
-							$request->get("count", 10)
+							$request->get("count", 100)
 						);
 				}
 
