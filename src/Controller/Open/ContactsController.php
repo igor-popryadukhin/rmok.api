@@ -3,32 +3,27 @@
 namespace Src\Controller\Open;
 
 
-use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Exception\Http\ConflictException;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Src\Repository\OrganizationRepository;
-use Src\Repository\UserRepository;
-use Src\Repository\ContactRepository;
-use Src\Repository\ProjectRepository;
+use Exception;
+use libphonenumber\PhoneNumberFormat;
+use Monolog\Handler\RotatingFileHandler;
+use Monolog\Logger;
+use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
 use Src\Exception\Http\BadRequestException;
+use Src\Exception\Http\ConflictException;
+use Src\Repository\ProjectRepository;
+use Src\Repository\UserRepository;
+use Src\Service\LibPhoneNumber;
 use Src\Validator\PropertyValidator\Constraints\OpenApiPostContactScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Routing\Annotation\Route;
-use Monolog\Handler\RotatingFileHandler;
-use Monolog\Logger;
-use Psr\Log\LoggerInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
-use libphonenumber\PhoneNumberFormat;
-use Src\Service\LibPhoneNumber;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class ContactsController
@@ -48,28 +43,27 @@ class ContactsController extends AbstractController
     private $logger;
 
 
-
-
-
-    /**
-     * @Route(methods={"POST"})
-     * @param Request $request
-     * @param PropertyValidator $requestValidator
-     * @param OrganizationRepository $organizationRepository,
-     * @param ProjectRepository $projectRepository,
-     * @param UserRepository $userRepository,
-     * @param LoggerInterface $logger,
-     * @param NormalizerInterface $normalizer
-     * @return Response
-     * @throws BadRequestException
-     */
+		/**
+		 * @Route(methods={"POST"})
+		 * @param Request $request
+		 * @param PropertyValidator $requestValidator
+		 * @param ProjectRepository $projectRepository ,
+		 * @param UserRepository $userRepository       ,
+		 * @param LoggerInterface $logger              ,
+		 * @param TranslatorInterface $translator
+		 * @param EntityManagerInterface $manager
+		 * @param LibPhoneNumber $libPhoneNumber
+		 *
+		 * @return Response
+		 * @throws BadRequestException
+		 * @throws ConflictException
+		 */
     public function postContact(
         Request $request,
         PropertyValidator $requestValidator,
         ProjectRepository $projectRepository,
         UserRepository $userRepository,
         LoggerInterface $logger,
-        NormalizerInterface $normalizer,
         TranslatorInterface $translator,
         EntityManagerInterface $manager,
         LibPhoneNumber $libPhoneNumber
@@ -163,6 +157,7 @@ class ContactsController extends AbstractController
         $contact->setOrganization($this->getCurrentOrganization());
         $contact->setProject($project);
         $contact->setExternalId($request->get("external_id"));
+				$contact->setUtcOffset((int)$request->get("utc_offset", 0));
 
         // Emails
         $emails = $request->get("emails", []);
@@ -193,7 +188,7 @@ class ContactsController extends AbstractController
         $defaultPhone = null;
         foreach ($phones as $item) {
 
-            $number = $libPhoneNumber->parsePhoneNumber($item["value"], $item["country_code"]);
+            $number = $libPhoneNumber->parsePhoneNumber($item["value"], $item["country_code"]); // NOTE: в APP используется 'raw' вместо 'value' TODO: уточнить/стандартизировать
 
             $contactPhone = new ContactPhone();
             $contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
@@ -210,21 +205,21 @@ class ContactsController extends AbstractController
 
         try {
             $manager->flush();
-        } catch (\Exception $exception) {
+        } catch (Exception $exception) {
             throw new ConflictException(
                 "Contact could not be flushed, OpenApi-ContactsController",
                 "conflict");
         }
 
-        $content = json_encode(["contact_id" => $contact->getId()]);
-
         $this->logger->info(
             'Response - ' .
-            'Status - '.'200'.
-            $content
+            'Status - '.'200',
+						[ "id" => $contact->getId() ]
         );
 
-        return new Response($content, Response::HTTP_CREATED);
+        return $this->json([
+        	"id" => $contact->getId()
+				], Response::HTTP_CREATED);
     }
 
 
