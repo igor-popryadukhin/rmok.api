@@ -5,6 +5,7 @@ namespace Src\Validator\PropertyValidator\Constraints;
 use Src\Validator\PropertyValidator\ConstraintBuilder;
 use Src\Validator\PropertyValidator\ConstraintInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * Class OpenApiPostContactScheme
@@ -46,6 +47,30 @@ class OpenApiPostContactScheme implements ConstraintInterface
 						new Assert\NotBlank(),
 						new Assert\Positive()
 					])
-					->add("emails", [new Assert\Optional()]);
+          ->add("emails", [
+            new Assert\Optional()
+          ])
+          ->add("utc_offset", [
+						new Assert\Optional([
+							"constraints" => [
+								new Assert\Callback([
+									"callback" => function ($object, ExecutionContextInterface $context)
+									{
+											if (!is_numeric($object)) {
+													$context
+														->buildViolation("Invalid number format")
+														->addViolation();
+											}
+									}
+								])
+							]
+						])
+          ])
+          ->add("notes", [
+            new Assert\Optional()
+          ])
+          ->add("address", [
+            new Assert\Optional()
+          ]);
 		}
 }

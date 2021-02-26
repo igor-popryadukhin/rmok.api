@@ -127,8 +127,18 @@ class Contact
 		 */
 		private ?string $externalId;
 
+    /**
+     * Смещение часового пояса UTC+/-{tz_offset}, в часах.
+     * Например при UTC+0300 $tz_offset = 3
+     *          при UTC-1200 $tz_offset = -12
+     *          и т.д.
+     *
+     * @ORM\Column(type="smallint", options={"default": 0})
+     */
+    private int $utc_offset = 0;
 
-		/**
+
+    /**
 		 * Contact constructor.
 		 */
 		public function __construct()
@@ -407,4 +417,21 @@ class Contact
 		{
 				$this->used = $used;
 		}
+
+    /**
+     * @return int
+     */
+    public function getUtcOffset(): int
+    {
+        return $this->utc_offset;
+    }
+
+    /**
+     * @param int $utc_offset
+     */
+    public function setUtcOffset(int $utc_offset): void
+    {
+        $this->utc_offset = $utc_offset;
+    }
+
 }

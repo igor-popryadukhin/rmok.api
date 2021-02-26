@@ -4,8 +4,11 @@
 namespace Src\Normalizer;
 
 
+use DateInterval;
 use DateTime;
+use DateTimeZone;
 use Doctrine\ORM\PersistentCollection;
+use Exception;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
@@ -42,17 +45,30 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 		 * @param array $context
 		 *
 		 * @return array|null
+		 * @throws Exception
 		 */
 		public function normalize($object, string $format = null, array $context = []): ?array
 		{
+				$contactDateTime = new DateTime();
+				$contactDateTime = $contactDateTime->setTimezone(new DateTimeZone("Europe/London"));
+
+				$utc_offset = $object->getUtcOffset();
+				if ($utc_offset > 0) {
+						$contactDateTime->add(new DateInterval(sprintf('PT%dH', $utc_offset)));
+				} elseif ($utc_offset < 0) {
+						$contactDateTime->sub(new DateInterval(sprintf('PT%dH', abs($utc_offset))));
+				}
+
 				$normalized = [
 					"id" => $object->getId(),
 					"first_name" => $object->getFirstName(),
 					"last_name" => $object->getLastName(),
 					"middle_name" => $object->getMiddleName(),
 					"city" => $object->getCity(),
+					"region" => $object->getRegion(),
 					"address" => $object->getAddress(),
 					"notes" => $object->getNotes(),
+					"current_date_time" => $contactDateTime->getTimestamp(),
 					"created_at" => $object->getCreatedAt(true),
 				];
 
