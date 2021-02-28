@@ -1,7 +1,7 @@
 version: "3.7"
 
 networks:
-  api:
+  api_ci:
 
 volumes:
   symfony_var_cache_audio:
@@ -9,13 +9,13 @@ volumes:
 services:
 
   app:
-    container_name: rmok.app
+    container_name: rmok-ci.app
     image: ${CI_REGISTRY}/${CI_PROJECT_NAMESPACE}/${CI_PROJECT_NAME}:app.${CI_PIPELINE_ID}
     restart: always
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
     networks:
-      - api
+      - api_ci
     expose:
       - 9000
     environment:
@@ -23,33 +23,33 @@ services:
       TZ: "Europe/Moscow"
 
   nginx_app:
-    container_name: rmok.nginx-app
+    container_name: rmok-ci.nginx-app
     image: ${CI_REGISTRY}/${CI_PROJECT_NAMESPACE}/${CI_PROJECT_NAME}:nginx_app.${CI_PIPELINE_ID}
     restart: always
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
     ports:
-      - 8901:80
+      - 8801:80
     depends_on:
       - app
     expose:
       - 80
     networks:
-      - api
+      - api_ci
     environment:
       TZ: "Europe/Moscow"
 
   nginx_open:
-    container_name: rmok.nginx-open
+    container_name: rmok-ci.nginx-open
     image: ${CI_REGISTRY}/${CI_PROJECT_NAMESPACE}/${CI_PROJECT_NAME}:nginx_open.${CI_PIPELINE_ID}
     restart: always
     ports:
-      - 8902:80
+      - 8802:80
     depends_on:
       - app
     expose:
       - 80
     networks:
-      - api
+      - api_ci
     environment:
       TZ: "Europe/Moscow"
