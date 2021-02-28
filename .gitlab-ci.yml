@@ -1,44 +1,58 @@
 stages:
   - build
-  - deploy
+  - deploy-review
+  - deploy-production
 
-variables:
-  DOCKER_HOST: tcp://docker:2375
-
-services:
-  - docker:dind
+cache:
+  policy: pull-push
+  paths:
+    - vendor/
 
 build:
-  image: docker:latest
   stage: build
-  before_script:
-    - docker login -u $GITLAB_USER_LOGIN -p $REGISTRY_TOKEN $CI_REGISTRY
   script:
-    - docker build -t $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_app.$CI_PIPELINE_ID ./docker/nginx/app/
-    - docker build -t $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_open.$CI_PIPELINE_ID ./docker/nginx/open/
-    - cat $SYMFONY_ENV > ./.env
-    - docker build -f ./docker/php/Dockerfile -t $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:app.$CI_PIPELINE_ID .
-    - docker push $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_app.$CI_PIPELINE_ID
-    - docker push $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:nginx_open.$CI_PIPELINE_ID
-    - docker push $CI_REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:app.$CI_PIPELINE_ID
+    - composer install --quiet --no-progress --no-scripts --no-interaction --prefer-dist
+    - rsync -rq --delete ./* ./dist
+  artifacts:
+    expire_in: 30 days
+    paths:
+      - dist
   only:
     - develop
+  tags:
+    - symfony_dev
 
-deploy:
-  stage: deploy
-  image: docker/compose:1.27.4
-  variables:
-    DOCKER_HOST: $DOCKER_HOST
-  before_script:
-    - docker login -u $GITLAB_USER_LOGIN -p $REGISTRY_TOKEN $CI_REGISTRY
+deploy_review:
+  stage: deploy-review
   script:
-    - ls -la
-    - docker-compose -f docker-compose-ci.yml ps
-    - docker-compose -f docker-compose-ci.yml down
-    - docker-compose -f docker-compose-ci.yml up -d --remove-orphans
-    - docker-compose -f docker-compose-ci.yml exec -T app composer --version
-    - docker-compose -f docker-compose-ci.yml exec -T app composer i --quiet --no-progress --no-scripts --no-interaction --prefer-dist
-    - docker-compose -f docker-compose-ci.yml exec -T app chmod 0777 -R ./var
-    - docker-compose -f docker-compose-ci.yml exec -T app php bin/app doctrine:schema:update --dump-sql --force
+    - rsync -rq --delete --exclude var ./* ./dist ~/rmok
+    - cat $SYMFONY_ENV_DEV > ~/rmok/.env.local
+    - cd ~/rmok
+    - php bin/app cache:clear  # Очищаю кэш для ядра app
+    - php bin/open cache:clear # Очищаю кэш для ядра open
+    - php bin/app doctrine:schema:update --dump-sql --force
+  artifacts:
+    expire_in: 30 days
+    paths:
+      - dist
   only:
     - develop
+  tags:
+    - symfony_dev
+
+deploy_production:
+  stage: deploy-production
+  script:
+    - rsync -rq --delete --exclude var ./* ./dist /var/www/app.rmok
+    - cat $SYMFONY_ENV_PROD > /var/www/app.rmok/.env.local
+    - php bin/app cache:clear  # Очищаю кэш для ядра app
+    - php bin/open cache:clear # Очищаю кэш для ядра open
+  artifacts:
+    expire_in: 30 days
+    paths:
+      - dist
+  when: manual
+  only:
+    - develop
+  tags:
+    - symfomy_prod

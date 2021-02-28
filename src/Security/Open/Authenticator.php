@@ -94,15 +94,18 @@ class Authenticator implements AuthenticatorInterface
 	 */
 	public function getCredentials(Request $request)
 	{
-		if (preg_match('/Bearer\s+(.*?)$/m', $request->headers->get("authorization"), $match)) {
-			$token = $match[1];
-		} elseif ($request->get("token", false)) {
-			$token = $request->get("token");
-		} else {
-			return false;
-		}
+			if ($request->headers->has("authorization")) {
+					if (!preg_match('/Bearer\s+(.*?)$/m', $request->headers->get("authorization"), $match)) {
+							return false;
+					}
+					$token = $match[1];
+			} elseif ($request->query->has("token") or $request->request->has("token")) {
+					$token = $request->get("token");
+			} else {
+					return false;
+			}
 
-		return ["token" => $token];
+			return ["token" => $token];
 	}
 
 	/**
@@ -123,15 +126,19 @@ class Authenticator implements AuthenticatorInterface
 	 */
 	public function checkCredentials($credentials, UserInterface $user)
 	{
-		if (array_key_exists("token", $credentials)) {
-			if ($this->verification($credentials["token"])) {
-				try {
-					return true;
-				} catch (Exception $e) {
-					throw new UnauthorizedException('Invalid access token', 'invalid_access_token');
-				}
+			if (!is_array($credentials)) {
+					return false;
 			}
-		}
+
+			if (array_key_exists("token", $credentials)) {
+					if ($this->verification($credentials["token"])) {
+							try {
+									return true;
+							} catch (Exception $e) {
+									throw new UnauthorizedException('Invalid access token', 'invalid_access_token');
+							}
+					}
+			}
 
 		return false;
 	}
