@@ -44,7 +44,7 @@ deploy_production:
   stage: deploy-production
   script:
     - rsync -rq --delete --exclude var ./* ./dist /var/www/app.rmok
-    - cat $SYMFONY_ENV_PROD > /var/www/app.rmok/.env.local
+    - cat "$SYMFONY_ENV_PROD" > /var/www/app.rmok/.env.local
     - php bin/app cache:clear  # Очищаю кэш для ядра app
     - php bin/open cache:clear # Очищаю кэш для ядра open
   artifacts:
