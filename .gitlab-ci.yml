@@ -25,7 +25,7 @@ build:
 deploy_review:
   stage: deploy-review
   script:
-    - rsync -rq --delete --exclude var ./dist/* ./dist ~/rmok
+    - rsync -rq --delete --exclude var ./* ./dist ~/rmok
     - cat $SYMFONY_ENV_DEV > ~/rmok/.env.local
     - cd ~/rmok
     - php bin/app cache:clear  # Очищаю кэш для ядра app
@@ -43,7 +43,7 @@ deploy_review:
 deploy_production:
   stage: deploy-production
   script:
-    - rsync -rq --delete --exclude var ./dist/* ./dist /var/www/app.rmok
+    - rsync -rq --delete --exclude var ./* ./dist /var/www/app.rmok
     - cat $SYMFONY_ENV_PROD > /var/www/app.rmok/.env.local
     - php bin/app cache:clear  # Очищаю кэш для ядра app
     - php bin/open cache:clear # Очищаю кэш для ядра open
