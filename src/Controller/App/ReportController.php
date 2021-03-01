@@ -114,10 +114,11 @@ class ReportController extends AbstractController
 						$contactCreatedAt->setTimestamp($request->get("contact_created_at"));
 				}
 
-				// валидация и модификация входящих group_id и owner_id в зависимости от разрешений пользователя
-				$validated = $this->accessValidateOwnerAndGroupIds($request->get("owner_id", 0), $request->get("group_id", 0));
-				$ownerId = $validated["owner_id"];
-				$groupId = $validated["group_id"];
+				// модификация параметров реквеста в зависимости от разных условий
+				$this->resolveRequest($request);
+
+				$ownerId = $request->get("owner_id");
+				$groupId = $request->get("group_id");
 				$statusId = $request->get("status_id", 0);
 
 				// Pie chart
@@ -260,10 +261,11 @@ class ReportController extends AbstractController
 						$contactCreatedAt->setTimestamp($request->get("contact_created_at"));
 				}
 
-        // валидация и модификация входящих group_id и owner_id в зависимости от разрешений пользователя
-        $validated = $this->accessValidateOwnerAndGroupIds($request->get("owner_id", 0), $request->get("group_id", 0));
-        $ownerId = $validated["owner_id"];
-        $groupId = $validated["group_id"];
+        // модификация параметров реквеста в зависимости от разных условий
+        $this->resolveRequest($request);
+
+        $ownerId = $request->get("owner_id");
+        $groupId = $request->get("group_id");
 				$statusId = $request->get("status_id", 0);
 
         // В зависимости от передаваемого параметра type меняется результат ответа
@@ -404,19 +406,23 @@ class ReportController extends AbstractController
 		}
 
 		/**
-     * Данный метод валидирует и модифицирует входящие group_id и owner_id в зависимости от разрешений пользователя
-     *
-		 * @param  int $requestOwnerId
-     * @param  int $requestGroupId
-     *
-     * @return array
+		 * Данный метод валидирует и модифицирует входящие group_id и owner_id в зависимости от разрешений пользователя
+		 *
+		 * @param Request $request
+		 *
 		 */
-    private function accessValidateOwnerAndGroupIds(int $requestOwnerId, int $requestGroupId) : array {
-        $ownerId = $requestOwnerId; // предполагаем что пользователь обладает всеми правами и может получить отчёт по произвольному owner_id, если это не так ниже ограничиваем это значение
+    private function resolveRequest(Request $request): void {
+				$params = $request->query->all(); // используем 'request' а не 'query' т.к. 'query' достаёт параметы из URL'a а не из тела запроса (в нашем случае JSON)
+
+				/* раздел модификации ownerId и groupId */
+
+        // NOTE: используем 'isset' вместо 'array_key_exists' т.к. если в теле JSON-запроса передать {"owner_id":null} то значение $ownerId будет = 0 а не NULL как в случае с использованием 'array_key_exists'
+        // Подробней: https://stackoverflow.com/questions/3210935/whats-the-difference-between-isset-and-array-key-exists/3210982
+        $ownerId = isset($params['owner_id']) ? $params['owner_id'] : 0; // предполагаем что пользователь обладает всеми правами и может получить отчёт по произвольному owner_id, если это не так ниже ограничиваем это значение
 
         if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
             if ($this->isGranted(ReportVoter::VIEW_ANY_GROUP, new ContactHistory())) { // NOTE: a fake empty ContactHistory entity just to pass the call of ReportVoter::supports() method
-                $groupId = $requestGroupId; // позволяем запросить по любому значению group_id
+                $groupId = isset($params['group_id']) ? $params['group_id'] : 0; // позволяем запросить по любому значению group_id (если задан, разумеется)
             } else {
                 $groupId = 0;
                 if ($this->getUser()->getGroup() instanceof UserGroup) {
@@ -430,11 +436,15 @@ class ReportController extends AbstractController
         } else {
             throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
         }
+        // устанавливаем значения
+        $params['owner_id'] = $ownerId;
+        $params['group_id'] = $groupId;
 
-        return [
-          "owner_id" => $ownerId,
-          "group_id" => $groupId
-        ];
+
+        /* раздел для модификации остальных параметров */
+        /* реализовать при необходимости */
+
+				$request->query->replace($params);
     }
 
 		/**
@@ -446,7 +456,7 @@ class ReportController extends AbstractController
 		private function constraints(): array
 		{
 				return [
-					"history_page" => [
+					"history_page" => [ // NOTE: нигде используется!
 						new Assert\Optional([
 							"constraints" => [
 								new Assert\Positive()
