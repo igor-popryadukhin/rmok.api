@@ -161,7 +161,6 @@ class UserRepository extends ServiceEntityRepository
 		}
 
 
-
 		/**
      * Возвращает список Пользователей, состоящих в проекте.
      * так же можно указать доп параметры фильрации по таблице пользователей
@@ -186,20 +185,45 @@ class UserRepository extends ServiceEntityRepository
             }
         }
         try {
-            $lastQueryCount = $qb
-                ->select("count(u)")
-                ->getQuery()
-                ->enableResultCache(3600)
-                ->getSingleScalarResult();
-        } catch (NoResultException | NonUniqueResultException $e) {
-            $lastQueryCount = 0;
-        }
+						$lastQueryCount = $qb
+							->select("count(u)")
+							->getQuery()
+							->enableResultCache(3600)
+							->getSingleScalarResult();
+				} catch (NoResultException | NonUniqueResultException $e) {
+						$lastQueryCount = 0;
+				}
 
 
+				return new ObjectResult($lastQueryCount, $qb->select("u")
+					->getQuery()
+					->getResult());
+		}
 
-        return new ObjectResult($lastQueryCount, $qb->select("u")
-            ->getQuery()
-            ->getResult());
-    }
+
+		/**
+		 * Возвращает true если пользователь является членом проекта.
+		 *
+		 * @param int $user_id    Действительный идентификатор пользователя.
+		 * @param int $project_id Действительный идентификатор проекта.
+		 *
+		 * @return bool
+		 */
+		public function inProject(int $user_id, int $project_id): bool
+		{
+				$qb = $this->createQueryBuilder("u");
+				$qb = $qb->leftJoin("u.projects", "projects");
+
+				$qb = $qb->andWhere("u.id = :user_id")->setParameter("user_id", $user_id);
+				$qb = $qb->andWhere("projects.id = :projects_id")->setParameter("projects_id", $project_id);
+
+				$count = $qb->getQuery()->getScalarResult();
+
+				if ($count > 0) {
+						return true;
+				}
+
+				return false;
+		}
 
 }

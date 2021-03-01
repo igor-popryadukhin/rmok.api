@@ -13,6 +13,8 @@ use Src\Classes\AbstractController;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
+use Src\Entity\Project;
+use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
 use Src\Repository\ProjectRepository;
@@ -98,41 +100,21 @@ class ContactsController extends AbstractController
             }
         }
 
-        $projectId      = $request->get("project_id");
-        if($projectId){
-            $project = $projectRepository->findOneBy(
-                [
-                    'id'          =>$projectId,
-                    'organization'=>$organization
-                ]
-            );
-            if (empty($project)){
-                $this->errors[] = ["error" => 'selected Project does not exist'];
-            }
-        }
+				$user = $userRepository->find($request->get("user_id", 0));
+				if (!$user instanceof User){
+						$this->errors[] = ["error" => 'selected User does not exist'];
+				}
 
-        $userId      = $request->get("user_id");
-        if($userId){
-            $user = $userRepository->findOneBy(
-                [
-                    'id'          =>$userId,
-                ]
-            );
-            if (empty($user)){
-                $this->errors[] = ["error" => 'selected User does not exist'];
-            }elseif(!empty($project)){
-                $userInProject = $userRepository->findOneBy(
-                    [
-                        'id'          =>$userId,
-                        'project'     =>$project
-                    ]
-                );
-                if (empty($userInProject)){
-                    $this->errors[] = ["error" => 'selected User is busy in other Project'];
-                }
+				$project = $projectRepository->find($request->get("project_id", 0));
+				if (!$project instanceof Project) {
+						$this->errors[] = ["error" => 'Project not found'];
+				}
 
-            }
-        }
+				if ($user instanceof User and $project instanceof Project) {
+						if(!$userRepository->inProject($user->getId(), $project->getId())){
+								$this->errors[] = ["error" => 'selected User is busy in other Project'];
+						}
+				}
 
         if (count($this->errors) > 0) {
             $this->logger->error(
@@ -153,7 +135,7 @@ class ContactsController extends AbstractController
         $contact->setMiddleName($request->get("middle_name", null));
         $contact->setCity($request->get("city", null));
         $contact->setRegion($request->get("region", null));
-        $contact->setResponsible($userInProject);
+        $contact->setResponsible($user);
         $contact->setOrganization($this->getCurrentOrganization());
         $contact->setProject($project);
         $contact->setExternalId($request->get("external_id"));
