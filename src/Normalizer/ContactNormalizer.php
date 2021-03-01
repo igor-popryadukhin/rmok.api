@@ -69,6 +69,7 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 					"address" => $object->getAddress(),
 					"notes" => $object->getNotes(),
 					"current_date_time" => $contactDateTime->getTimestamp(),
+					"timezone_offset" => $utc_offset,
 					"created_at" => $object->getCreatedAt(true),
 				];
 
