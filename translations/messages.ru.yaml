@@ -21,6 +21,7 @@ Bad request.: Неверный запрос.
 'Audio file not found in cloud, cause: cause_param': 'Аудио файл не найден в облаке, причина: cause_param'
 An error occurred while filling in the PBX parameters!: Произошла ошибка при заполнении параметров АТС!
 An error occured while creating a new record: Произошла ошибка при создании новой записи
+You are not allowed to change the parameters of the group.: Вам не разрешено изменять параметры группы.
 System users: Пользователи системы
 Contacts: Контакты
 Reports: Отчёты
@@ -28,6 +29,10 @@ Dev tools: Инструменты разработчика
 Tasks: Задачи
 Sections: Разделы
 Projects: Проекты
+Groups: Группы пользователей
+
+group:
+  set_organization: Назначать организацию.
 
 restrictions:
   only_users_from_my_group: Видит пользователей только из своей группы.

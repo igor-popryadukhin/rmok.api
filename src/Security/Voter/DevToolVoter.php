@@ -48,7 +48,7 @@ class DevToolVoter extends AbstractVoter implements VoterInterface
 						return false;
 				}
 
-        if ($user->getSuperAdmin()) {
+        if ($user->isSuperAdmin()) {
             return true;
         }
 

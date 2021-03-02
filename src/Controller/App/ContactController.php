@@ -66,7 +66,7 @@ class ContactController extends AbstractController
 						$organization_id = $currentUser->getOrganization()->getId(); // По умолчанию текущая организация
 
 						// Только супер администратор может влиять на параметр organization_id
-						if ($currentUser->getSuperAdmin()) {
+						if ($currentUser->isSuperAdmin()) {
 								$organization_id = $request->get("organization_id", 0);
 						}
 

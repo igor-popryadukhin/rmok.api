@@ -16,7 +16,6 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
  */
 class SectionsVoter extends AbstractVoter implements VoterInterface
 {
-		public const ORGANIZATION = 'section.organization';
 		public const USERS = 'section.users';
 		public const GROUPS = 'section.groups';
 		public const PROJECTS = 'section.projects';
@@ -63,7 +62,6 @@ class SectionsVoter extends AbstractVoter implements VoterInterface
 		static public function getPermissions(): array
 		{
 				return [
-					self::ORGANIZATION,
 					self::CONTACTS,
 					self::PROJECTS,
 					self::STATISTICS,

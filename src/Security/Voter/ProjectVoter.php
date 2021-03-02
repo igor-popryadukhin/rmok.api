@@ -17,7 +17,6 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 class ProjectVoter extends AbstractVoter implements VoterInterface
 {
     public const VIEW = 'project.view';
-    public const SET_ORGANIZATION = 'project.set_organization';
 
     /**
      * @param string $attribute
@@ -47,24 +46,22 @@ class ProjectVoter extends AbstractVoter implements VoterInterface
      */
     protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
     {
-        $user = $token->getUser();
+				$user = $token->getUser();
 
-        if (!$user instanceof User) {
-            return false;
-        }
+				if (!$user instanceof User) {
+						return false;
+				}
 
-				if ($user->getSuperAdmin()) {
+				if ($user->isSuperAdmin()) {
 						return true; // comment this to test permission based filtering
 				}
 
-        switch ($attribute) {
-            case self::VIEW:
-                return $this->canView($subject, $user);
-            case self::SET_ORGANIZATION:
-                return $this->canSetOrganization($user);
-        }
-        throw new LogicException('This code should not be reached!');
-    }
+				switch ($attribute) {
+						case self::VIEW:
+								return $this->canView($subject, $user);
+				}
+				throw new LogicException('This code should not be reached!');
+		}
 
     /**
      * @param Project $subject
@@ -83,23 +80,12 @@ class ProjectVoter extends AbstractVoter implements VoterInterface
 		}
 
     /**
-     * @param User $user
-     *
-     * @return bool
-     */
-    private function canSetOrganization(User $user): bool
-    {
-        return $this->hasAttribute($user, self::SET_ORGANIZATION);
-    }
-
-    /**
      * @return array
      */
     static public function getPermissions(): array
     {
         return [
-          self::VIEW,
-          self::SET_ORGANIZATION
+					self::VIEW
         ];
     }
 

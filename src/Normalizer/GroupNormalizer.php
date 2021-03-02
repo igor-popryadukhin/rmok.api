@@ -54,7 +54,7 @@ class GroupNormalizer implements ContextAwareNormalizerInterface, CacheableSuppo
 				];
 
 				// Организация
-				if (in_array("organization", $context) and $user->getSuperAdmin()) {
+				if (in_array("organization", $context) and $user->isSuperAdmin()) {
 						$normalized["organization"] = null;
 						if ($object->getOrganization() instanceof Organization) {
 								$normalized["organization"] = [

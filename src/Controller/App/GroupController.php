@@ -13,6 +13,7 @@ use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\UserGroupRepository;
 use Src\Repository\UserRepository;
+use Src\Security\Voter\GroupVoter;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,17 +39,30 @@ class GroupController extends AbstractController
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
 		 */
-		public function findGroups(
+		public function find(
 			Request $request,
 			UserGroupRepository $userGroupRepository,
 			NormalizerInterface $normalizer
 		): JsonResponse
 		{
-				$organization = $this->getUser()->getOrganization();
+		    /* Бизнес логика по влиянию/модификации $organizationId в зависимости от пользователя который выполняет запрос:
+		       ---------------------------------------------------------------------------------------------------------
+		                                |               SuperAdmin              |             НЕ SuperAdmin
+		       ---------------------------------------------------------------------------------------------------------
+		       organization_id задан    |    используем заданный параметр       |    поиск групп по своей организации
+		       organization_id не задан | $organization_id = 0 (поиск по всем)  |    поиск групп по своей организации
+		       ---------------------------------------------------------------------------------------------------------
+		     */
+
+        if ($this->getUser()->isSuperAdmin()) {
+						$organizationId = $request->query->get("organization_id", 0);
+        }else{
+            $organizationId = $this->getUser()->getOrganization()->getId(); // поиск только по своей организации
+        }
 
 				$groups = $userGroupRepository->findGroups(
 					$request->get("q", ""),
-					$request->get("organization_id", $organization->getId()),
+					$organizationId,
 					$request->get("offset", 0),
 					$request->get("count", 100)
 				);
@@ -90,7 +104,11 @@ class GroupController extends AbstractController
 				$group = new UserGroup();
 				$group->setName($request->get("name"));
 
-				if ($request->request->has("organization_id")) {
+				/* Здесь нет проверки разрешения создания группы и проверке Id организации, тут назначаем произвольно
+				   (только SuperAdmin имеет право создать любую группу в любую организацию)
+				   она (проверка) выполняется ниже перед сохранением группы в БД
+				*/
+        if ($request->request->has("organization_id")) {
 						$organization = $organizationRepository->find($request->get("organization_id", 0));
 
 						if (!$organization instanceof Organization) {
@@ -102,7 +120,7 @@ class GroupController extends AbstractController
 						$group->setOrganization($this->getUser()->getOrganization());
 				}
 
-
+        // Этот блок-условие пока не трогаем в рамках задачи #48
 				if ($request->request->has("responsible_id")) {
 						$userTarget = $userRepository->find($request->get("responsible_id", 0));
 
@@ -120,6 +138,8 @@ class GroupController extends AbstractController
 
 				$validator->validateEntity($group);
 
+				$this->denyAccessUnlessGranted(GroupVoter::CREATE, $group);
+
 				$manager->persist($group);
 				$manager->flush();
 
@@ -132,7 +152,7 @@ class GroupController extends AbstractController
 		 * @Route(
 		 *     path="/{id}",
 		 *     requirements={"id": "\d+"},
-		 *     methods={"PUT"}
+		 *     methods={"PATCH"}
 		 * )
 		 * @param int $id
 		 * @param Request $request
@@ -158,6 +178,7 @@ class GroupController extends AbstractController
 						throw new NotFoundException("Group not found.", "group_not_found");
 				}
 
+        // Этот блок-условие пока не трогаем в рамках задачи #48
 				if ($request->request->has("responsible_id")) {
 						$userTarget = $userRepository->find($request->get("responsible_id", 0));
 
@@ -174,6 +195,8 @@ class GroupController extends AbstractController
 				}
 
 				$group->setName($request->get("name"));
+
+        $this->denyAccessUnlessGranted(GroupVoter::EDIT, $group, "You are not allowed to change the parameters of the group.");
 
 				$manager->flush();
 
@@ -201,7 +224,9 @@ class GroupController extends AbstractController
 						throw new NotFoundException("Group not found", "group_not_found");
 				}
 
-				$entityManager->remove($group);
+        $this->denyAccessUnlessGranted(GroupVoter::DELETE, $group); // Пропускаем через механизм разрешений
+
+        $entityManager->remove($group);
 				$entityManager->flush();
 
 				return new Response("", Response::HTTP_NO_CONTENT);
