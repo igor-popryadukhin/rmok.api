@@ -20,6 +20,14 @@ class Permission
 		 * @ORM\Column(type="string", length=100)
 		 */
 		private ?string $name;
+//
+//		/**
+//		 * todo: На будущее, зависимость разрешений
+//		 * @var string|null
+//		 * @ORM\ManyToOne(targetEntity="Permission")
+//		 * @ORM\JoinColumn(name="depends", referencedColumnName="name", onDelete="CASCADE", nullable=true)
+//		 */
+//		private ?string $depends;
 
 		/**
 		 * @Assert\NotBlank

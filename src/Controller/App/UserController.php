@@ -67,12 +67,13 @@ class UserController extends AbstractController
 
 				$currentUser = $this->getUser();
 
+				$group_id = -1; // -1 не позволит выбрать ни одного пользователя.
 				$organization_id = $currentUser->getOrganization()->getId();
 				if ($currentUser->getSuperAdmin()) {
 						$organization_id = $request->get("organization_id", 0);
+						$group_id = $request->get("group_id", 0);
 				}
 
-				$group_id = 0;
 				if ($currentUser->getGroup() instanceof UserGroup) {
 						$group_id = $currentUser->getGroup()->getId();
 				}
@@ -256,6 +257,8 @@ class UserController extends AbstractController
 				if ($request->request->has("project_id")) {
 						$this->denyAccessUnlessGranted(UserVoter::SET_PROJECT, $targetUser);
 						$targetUser->setProject($entityManager->getRepository(Project::class)->find($request->get("project_id")));
+				} else {
+						$targetUser->setProject(null);
 				}
 
 				if ($request->request->has("organization_id")) {
@@ -272,6 +275,8 @@ class UserController extends AbstractController
 				if ($request->request->has("group_id")) {
 						$group = $userGroupRepository->find($request->get("group_id"));
 						$targetUser->setGroup($group);
+				} else {
+						$targetUser->setGroup(null);
 				}
 
 				// PBX Config
