@@ -75,7 +75,9 @@ class TaskController extends AbstractController
 				);
 
 				$tasksNormalized = $normalizer->normalize($tasks->getData(), null, [
-					"contact", "author", "performer"
+					"contact" => [
+						"last_status"
+					], "author", "performer"
 				]);
 
 				return $this->json([

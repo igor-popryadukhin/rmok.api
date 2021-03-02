@@ -6,6 +6,8 @@ namespace Src\Normalizer;
 
 use DateTime;
 use Src\Entity\Contact;
+use Src\Entity\ContactHistory;
+use Src\Entity\Status;
 use Src\Entity\Task;
 use Src\Entity\User;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
@@ -37,7 +39,7 @@ class TaskNormalizer implements ContextAwareNormalizerInterface
 					"updated_at" => $object->getUpdatedAt(true)
 				];
 
-				if (in_array("contact", $context)) {
+				if (in_array("contact", $context) or key_exists("contact", $context)) {
 						if ($object->getContact() instanceof Contact) {
 								$normalized["contact"] = [
 									"id" => $object->getContact()->getId(),
@@ -47,6 +49,23 @@ class TaskNormalizer implements ContextAwareNormalizerInterface
 									"city" => $object->getContact()->getCity(),
 									"created_at" => $object->getContact()->getCreatedAt(true),
 								];
+
+								if (is_array($context["contact"])) {
+										if (in_array("last_status", $context["contact"])) {
+												$contactHistory = $object->getContact()->getHistory()->last();
+												$normalized["contact"]["last_status"] = null;
+												if ($contactHistory instanceof ContactHistory) {
+														$status = $contactHistory->getStatus();
+														if ($status instanceof Status) {
+																$normalized["contact"]["last_status"] = [
+																	"id" => $status->getId(),
+																	"name" => $status->getName(),
+																	"color" => $status->getGroup()->getColor()
+																];
+														}
+												}
+										}
+								}
 						}
 				}
 
