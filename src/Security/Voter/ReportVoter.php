@@ -52,7 +52,7 @@ class ReportVoter extends AbstractVoter implements VoterInterface
 						return false;
 				}
 
-        if ($user->getSuperAdmin()){
+        if ($user->isSuperAdmin()){
             return true; // comment this to test voting logic
         }
 

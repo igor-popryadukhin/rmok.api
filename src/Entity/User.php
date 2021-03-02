@@ -552,7 +552,7 @@ class User implements UserInterface
 		/**
 		 * @return bool|null
 		 */
-		public function getSuperAdmin(): ?bool
+		public function isSuperAdmin(): ?bool
 		{
 				return $this->super_admin;
 		}

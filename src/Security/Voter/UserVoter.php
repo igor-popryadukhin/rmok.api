@@ -58,7 +58,7 @@ class UserVoter extends AbstractVoter implements VoterInterface
 						return false;
 				}
 
-        if ($user->getSuperAdmin()) {
+        if ($user->isSuperAdmin()) {
             return true;
         }
 
@@ -91,7 +91,7 @@ class UserVoter extends AbstractVoter implements VoterInterface
 		private function canCreate(User $subject, User $user): bool
 		{
 				// Нельзя создавать супер администраторов
-				if ($subject->getSuperAdmin()) {
+				if ($subject->isSuperAdmin()) {
 						return false;
 				}
 
@@ -107,7 +107,7 @@ class UserVoter extends AbstractVoter implements VoterInterface
 		private function canEdit(User $subject, User $user): bool
 		{
 				// Пользователь НЕ super-admin не может редакитровать пользователя который super admin даже при наличии пермишена users.edit !
-				if (!$user->getSuperAdmin() && $subject->getSuperAdmin()) {
+				if (!$user->isSuperAdmin() && $subject->isSuperAdmin()) {
 						return false;
 				}
 

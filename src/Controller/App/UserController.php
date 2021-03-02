@@ -69,7 +69,7 @@ class UserController extends AbstractController
 
 				$group_id = -1; // -1 не позволит выбрать ни одного пользователя.
 				$organization_id = $currentUser->getOrganization()->getId();
-				if ($currentUser->getSuperAdmin()) {
+				if ($currentUser->isSuperAdmin()) {
 						$organization_id = $request->get("organization_id", 0);
 						$group_id = $request->get("group_id", 0);
 				}

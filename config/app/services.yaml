@@ -14,6 +14,7 @@ parameters:
     - Src\Security\Voter\TaskVoter
     - Src\Security\Voter\SectionsVoter
     - Src\Security\Voter\ProjectVoter
+    - Src\Security\Voter\GroupVoter
 
 services:
   # default configuration for services in *this* file

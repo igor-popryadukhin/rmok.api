@@ -4,6 +4,7 @@ namespace Src\Validator\PropertyValidator\Constraints;
 
 use Src\Security\{Voter\ContactVoter,
 	Voter\DevToolVoter,
+	Voter\GroupVoter,
 	Voter\ProjectVoter,
 	Voter\ReportVoter,
 	Voter\RestrictionsVoter,
@@ -63,6 +64,7 @@ class RoleScheme implements ConstraintInterface
 					ReportVoter::getPermissions(),
 					SectionsVoter::getPermissions(),
 					ProjectVoter::getPermissions(),
+					GroupVoter::getPermissions(),
 				);
 		}
 }

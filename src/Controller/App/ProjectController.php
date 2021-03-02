@@ -51,7 +51,7 @@ class ProjectController extends AbstractController
 				$currentUser = $this->getUser();
 
 				$organization_id = $currentUser->getOrganization()->getId();
-				if ($currentUser->getSuperAdmin()) {
+				if ($currentUser->isSuperAdmin()) {
 						$organization_id = $request->get("organization_id", 0);
 				}
 
@@ -177,7 +177,7 @@ class ProjectController extends AbstractController
 				$project->setName($request->get("name"));
 
 				// Только администратор может проекту, установить произвольную организацию.
-				if ($this->isGranted(ProjectVoter::SET_ORGANIZATION, $project)) { // only regular user with 'project.set_organization' permission can set project's organization or 'super-admin' user (see ProjectVoter::canSetOrganization method)
+				if ($this->getUser()->isSuperAdmin()) { // only regular user with 'project.set_organization' permission can set project's organization or 'super-admin' user (see ProjectVoter::canSetOrganization method)
 						$organization = $organizationRepository->find($request->get("organization_id", 0));
 
 						if (!$organization instanceof Organization) {
