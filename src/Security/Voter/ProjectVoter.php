@@ -4,16 +4,10 @@
 namespace Src\Security\Voter;
 
 
-use Doctrine\DBAL\Driver\Mysqli\Exception\UnknownType;
 use LogicException;
-use Src\DBAL\RoleType;
 use Src\Entity\Project;
 use Src\Entity\User;
-use Src\Normalizer\RoleNormalizer;
-use Symfony\Component\Config\Definition\Exception\Exception;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Authorization\Voter\Voter;
-use Symfony\Component\Serializer\Exception\ExtraAttributesException;
 
 /**
  * Class ProjectVoter

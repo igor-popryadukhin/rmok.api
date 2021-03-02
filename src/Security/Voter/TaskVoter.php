@@ -5,11 +5,9 @@ namespace Src\Security\Voter;
 
 
 use LogicException;
-use Src\Entity\ContactHistory;
 use Src\Entity\Task;
 use Src\Entity\User;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * Class TaskVoter

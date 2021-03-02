@@ -4,26 +4,20 @@
 namespace Src\Controller\App;
 
 
-use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\PersistentCollection;
 use Jose\Component\Core\AlgorithmManager;
 use Jose\Component\Signature\Algorithm\HS256;
 use Jose\Component\Signature\Algorithm\HS512;
 use Src\Classes\AbstractController;
 use Src\Entity\User;
-use Src\Entity\UserRole;
-use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnauthorizedException;
 use Src\Repository\UserRepository;
-use Src\Repository\UserRoleRepository;
 use Src\Service\JWT;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**

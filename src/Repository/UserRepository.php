@@ -56,6 +56,9 @@ class UserRepository extends ServiceEntityRepository
 				if ($group_id > 0) {
 						$qb = $qb->andWhere("u.group = :group_id")
 							->setParameter("group_id", $group_id);
+				} elseif ($group_id < 0) {
+						$qb = $qb->andWhere("u.group = :group_id")
+							->setParameter("group_id", $group_id);
 				}
 
 				if ($organization_id > 0) {

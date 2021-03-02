@@ -4,11 +4,8 @@
 namespace Src\Security\Voter;
 
 
-use Src\Entity\Contact;
 use Src\Entity\User;
-use Src\Entity\UserRole;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * Class SectionsVoter

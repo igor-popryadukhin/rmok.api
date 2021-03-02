@@ -19,7 +19,6 @@ use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ContactRepository;
 use Src\Repository\TaskRepository;
 use Src\Repository\UserRepository;
-use Src\Security\Voter\TaskVoter;
 use Src\Validator\PropertyValidator\Constraints\TaskScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -27,9 +26,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

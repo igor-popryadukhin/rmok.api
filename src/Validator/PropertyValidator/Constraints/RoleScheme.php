@@ -6,6 +6,7 @@ use Src\Security\{Voter\ContactVoter,
 	Voter\DevToolVoter,
 	Voter\ProjectVoter,
 	Voter\ReportVoter,
+	Voter\RestrictionsVoter,
 	Voter\SectionsVoter,
 	Voter\TaskVoter,
 	Voter\UserVoter};

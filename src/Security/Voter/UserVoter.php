@@ -5,10 +5,8 @@ namespace Src\Security\Voter;
 
 
 use LogicException;
-use Src\DBAL\RoleType;
 use Src\Entity\User;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * Class UserVoter
@@ -19,6 +17,8 @@ class UserVoter extends AbstractVoter implements VoterInterface
 {
 		public const CREATE = 'user.create';
 		public const VIEW = 'user.view';
+		/** @var string Просматривать пользователей за пределами своей группы */
+		public const VIEW_OUTSIDE_YOUR_GROUP = 'user.view_outside_your_group';
 		public const EDIT = 'user.edit';
 		public const DELETE = 'user.delete';
 		public const SET_PERMISSION = 'user.set_permission';
@@ -26,7 +26,7 @@ class UserVoter extends AbstractVoter implements VoterInterface
 
 		/**
 		 * @param string $attribute
-		 * @param mixed $subject
+		 * @param mixed  $subject
 		 *
 		 * @return bool
 		 */
@@ -62,11 +62,13 @@ class UserVoter extends AbstractVoter implements VoterInterface
             return true;
         }
 
-        switch ($attribute) {
+				switch ($attribute) {
 						case self::CREATE:
-								return $this->canCreate($user);
+								return $this->canCreate($subject, $user);
 						case self::VIEW:
 								return $this->canView($subject, $user);
+						case self::VIEW_OUTSIDE_YOUR_GROUP:
+								return $this->canViewOutsideYourGroup($subject, $user);
 						case self::EDIT:
 								return $this->canEdit($subject, $user);
 						case self::DELETE:
@@ -81,12 +83,18 @@ class UserVoter extends AbstractVoter implements VoterInterface
 		}
 
 		/**
+		 * @param User $subject
 		 * @param User $user
 		 *
 		 * @return bool
 		 */
-		private function canCreate(User $user): bool
+		private function canCreate(User $subject, User $user): bool
 		{
+				// Нельзя создавать супер администраторов
+				if ($subject->getSuperAdmin()) {
+						return false;
+				}
+
 				return $this->hasAttribute($user, self::CREATE);
 		}
 
@@ -160,6 +168,17 @@ class UserVoter extends AbstractVoter implements VoterInterface
 		}
 
 		/**
+		 * @param User $subject
+		 * @param User $user
+		 *
+		 * @return bool
+		 */
+		private function canViewOutsideYourGroup(User $subject, User $user): bool
+		{
+				return $this->hasAttribute($user, self::VIEW_OUTSIDE_YOUR_GROUP);
+		}
+
+		/**
 		 * @return array
 		 */
 		static public function getPermissions(): array
@@ -167,6 +186,7 @@ class UserVoter extends AbstractVoter implements VoterInterface
 				return [
 					self::CREATE,
 					self::VIEW,
+					self::VIEW_OUTSIDE_YOUR_GROUP,
 					self::EDIT,
 					self::DELETE,
 					self::SET_PERMISSION,

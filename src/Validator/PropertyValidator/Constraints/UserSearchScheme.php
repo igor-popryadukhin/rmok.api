@@ -22,26 +22,41 @@ class UserSearchScheme implements ConstraintInterface
 							new Assert\Length(["max" => 255])
 						]
 					])
-				])->add("group_id", [
+				])
+					->add("group_id", [
 					new Assert\Optional()
-				])->add("project_id", [
+				])
+					->add("project_id", [
 					new Assert\Optional()
-				])->add("organization_id", [
+				])
+					->add("organization_id", [
 					new Assert\Optional()
-				])->add("roles", [
-					new Assert\Optional()
-				])->add("offset", [
-					new Assert\Optional([
-						"constraints" => [
-							new Assert\PositiveOrZero()
-						]
+				])
+					->add("roles", [
+						new Assert\Optional()
 					])
-				])->add("count", [
-					new Assert\Optional([
-						"constraints" => [
-							new Assert\PositiveOrZero()
-						]
+					->add("props", [
+						new Assert\Optional(
+							new Assert\Choice([
+								"choices" => ["organization", "role", "pbx_config", "projects", "project", "group"],
+								"multiple" => true,
+								"min" => 1,
+							])
+						)
 					])
-				]);
+					->add("offset", [
+						new Assert\Optional([
+							"constraints" => [
+								new Assert\PositiveOrZero()
+							]
+						])
+					])
+					->add("count", [
+						new Assert\Optional([
+							"constraints" => [
+								new Assert\PositiveOrZero()
+							]
+						])
+					]);
 		}
 }

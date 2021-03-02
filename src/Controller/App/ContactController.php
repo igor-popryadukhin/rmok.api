@@ -2,17 +2,16 @@
 
 namespace Src\Controller\App;
 
-use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
 use Exception;
 use libphonenumber\PhoneNumberFormat;
+use LogicException;
 use Src\Classes\AbstractController;
+use Src\DBAL\RoleUseType;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
-use Src\Entity\Organization;
-use Src\Entity\Project;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
@@ -57,23 +56,34 @@ class ContactController extends AbstractController
 			NormalizerInterface $normalizer
 		): JsonResponse
 		{
+				$currentUser = $this->getUser();
 
 				$dateRange = [];
-				$defaultOrganizationId = 0;
-				$defaultProjectId = 0;
 
-				if ($this->getUser()->getOrganization() instanceof Organization) {
-						$defaultOrganizationId = $this->getUser()->getOrganization()->getId();
-				}
+				// Модификация параметров
+				if ($currentUser->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
 
-				if ($this->getUser()->getProject() instanceof Project) {
-						$defaultProjectId = $this->getUser()->getProject()->getId();
+						$organization_id = $currentUser->getOrganization()->getId(); // По умолчанию текущая организация
+
+						// Только супер администратор может влиять на параметр organization_id
+						if ($currentUser->getSuperAdmin()) {
+								$organization_id = $request->get("organization_id", 0);
+						}
+
+						$responsible_id = $request->get("responsible_id", 0);
+						$project_id = $request->get("project_id", 0);
+				} else if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+						$responsible_id = $currentUser->getId(); // Только мои контакты
+						$organization_id = $currentUser->getOrganization()->getId(); // Только моей организации
+						$project_id = 0;
+				} else {
+						throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
 				}
 
 				$contacts = $contactRepository->findContacts(
-					$request->get("responsible_id", $this->getUser()->getId()),
-					$request->get("organization_id", $defaultOrganizationId),
-					$request->get("project_id", $defaultProjectId),
+					$responsible_id,
+					$organization_id,
+					$project_id,
 					$request->get("q", ""),
 					$dateRange,
 					[],

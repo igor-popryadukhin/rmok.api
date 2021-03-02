@@ -9,6 +9,7 @@ use Doctrine\ORM\PersistentCollection;
 use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\User;
+use Src\Entity\UserGroup;
 use Src\Entity\UserPBXConfig;
 use Src\Entity\UserRole;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
@@ -97,6 +98,17 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
 								$normalized["organization"] = [
 									"id" => $object->getOrganization()->getId(),
 									"name" => $object->getOrganization()->getName()
+								];
+						}
+				}
+
+				// Группа
+				if (in_array("group", $context)) {
+						$normalized["group"] = null;
+						if ($object->getGroup() instanceof UserGroup) {
+								$normalized["group"] = [
+									"id" => $object->getGroup()->getId(),
+									"name" => $object->getGroup()->getName()
 								];
 						}
 				}

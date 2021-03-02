@@ -65,18 +65,38 @@ class UserController extends AbstractController
 		{
 				$propertyValidator->validate($request->query->all(), UserSearchScheme::class);
 
-        $users = $userRepository->findUsers(
-          $request->get("q", ""),
-          RoleType::strToArray($request->get("roles", "")), // TODO: теперь ID-шники ролей не не строковые ('r_admin', 'r_operator', etc. )
-          $request->get("group_id", 0),                     //       как были при статических ролях а натуральные числа с переходом на динамические роли
-          $request->get("organization_id", 0),              //       и данная строка требует внимания и тестирования, но ,возможно, в рамках другой задачи
-          $request->get("project_id", 0),
-          $request->get("offset", 0),
-          $request->get("count", 100)
-        );
+				$currentUser = $this->getUser();
+
+				$organization_id = $currentUser->getOrganization()->getId();
+				if ($currentUser->getSuperAdmin()) {
+						$organization_id = $request->get("organization_id", 0);
+				}
+
+				$group_id = 0;
+				if ($currentUser->getGroup() instanceof UserGroup) {
+						$group_id = $currentUser->getGroup()->getId();
+				}
+
+				// Грант на возможность просматривать пользователей за пределами своей группы
+				if ($this->isGranted(UserVoter::VIEW_OUTSIDE_YOUR_GROUP, new User())) {
+						$group_id = $request->get("group_id", 0);
+				}
+
+				$users = $userRepository->findUsers(
+					$request->get("q", ""),
+					RoleType::strToArray($request->get("roles", "")), // TODO: теперь ID-шники ролей не не строковые ('r_admin', 'r_operator', etc. )
+					$group_id,                     //       как были при статических ролях а натуральные числа с переходом на динамические роли
+					$organization_id,              //       и данная строка требует внимания и тестирования, но ,возможно, в рамках другой задачи
+					$request->get("project_id", 0),
+					$request->get("offset", 0),
+					$request->get("count", 100)
+				);
+
+				$fields = $request->get("props", []);
+				$fields[] = "role";
 
 				$usersNormalized = $normalizer->normalize($users->getData(), "json", [
-					"role"
+					...$fields
 				]);
 
 				return $this->json([
@@ -108,7 +128,6 @@ class UserController extends AbstractController
 		public function userCreate(
 			Request $request,
 			UserRoleRepository $userRoleRepository,
-			UserGroupRepository $userGroupRepository,
 			OrganizationRepository $organizationRepository,
 			EntityManagerInterface $entityManager,
 			PropertyValidator $propertyValidator
@@ -119,30 +138,34 @@ class UserController extends AbstractController
 
 				$propertyValidator->validate($request->request->all(), UserScheme::class);
 
-				$user = new User();
-				$user->setLogin($request->get("login"));
-				$user->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
-				$user->setFirstName($request->get("first_name"));
-				$user->setLastName($request->get("last_name"));
-				$user->setMiddleName($request->get("middle_name"));
-				$user->setEmail($request->get("email"));
-				$user->setPhone($request->get("phone"));
-				$user->setStatus(UserStatusType::DO_NOT_DISTURB);
-				$user->setStatus(UserStatusType::DO_NOT_DISTURB);
+				$newUser = new User();
+				$newUser->setLogin($request->get("login"));
+				$newUser->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
+				$newUser->setFirstName($request->get("first_name"));
+				$newUser->setLastName($request->get("last_name"));
+				$newUser->setMiddleName($request->get("middle_name"));
+				$newUser->setEmail($request->get("email"));
+				$newUser->setPhone($request->get("phone"));
+				$newUser->setStatus(UserStatusType::DO_NOT_DISTURB);
 
 				// Роли с расширенными правами, могут задавать только "администратор" и "руководитель колл-центра"
 				$role = $userRoleRepository->find($request->get("role_id", 0));
 				if ($role instanceof UserRole) {
-						$user->setRole($role);
+						$newUser->setRole($role);
 				} else {
 						throw new UnprocessableEntity("Невозможно продолжить запрос, так как выбранная вами роль недоступна", "role_unavailable");
 				}
 
+				// Только супер администратор может устанавливать организацию.
 				if ($request->request->has("organization_id")) {
 						$organization = $organizationRepository->find($request->get("organization_id"));
 						if ($organization instanceof Organization) {
-								$user->setOrganization($organization);
+								$newUser->setOrganization($organization);
+						} else {
+								$newUser->setOrganization($currentUser->getOrganization());
 						}
+				} else {
+						$newUser->setOrganization($currentUser->getOrganization());
 				}
 
 				// PBX Config
@@ -155,23 +178,23 @@ class UserController extends AbstractController
 						$PBXConfig->setPassword($config["password"]);
 						$PBXConfig->setServer($config["server"]);
 						$PBXConfig->setPort($config["port"]);
-						$PBXConfig->setUser($user);
-						$user->setPbxConfig($PBXConfig);
+						$PBXConfig->setUser($newUser);
+						$newUser->setPbxConfig($PBXConfig);
 
 						$propertyValidator->validateEntity($PBXConfig);
 				}
 
-				$propertyValidator->validateEntity($user, null, [
+				$propertyValidator->validateEntity($newUser, null, [
 					"message" => "An error occured while creating a new record"
 				]);
 
-				$this->denyAccessUnlessGranted(UserVoter::CREATE, $user);
+				$this->denyAccessUnlessGranted(UserVoter::CREATE, $newUser);
 
-				$entityManager->persist($user);
+				$entityManager->persist($newUser);
 				$entityManager->flush();
 
 				return $this->json([
-					"id" => $user->getId()
+					"id" => $newUser->getId()
 				]);
 		}
 
