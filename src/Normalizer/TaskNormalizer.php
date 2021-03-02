@@ -33,8 +33,6 @@ class TaskNormalizer implements ContextAwareNormalizerInterface
 					"planned_for" => $object->getPlannedFor(true),
 					"description" => $object->getDescription(),
 					"done" => $object->isDone(),
-					"performer" => ["id", "firstName", "lastName", "middleName"],
-					"author" => ["id", "firstName", "lastName", "middleName"],
 					"created_at" => $object->getCreatedAt(true),
 					"updated_at" => $object->getUpdatedAt(true)
 				];

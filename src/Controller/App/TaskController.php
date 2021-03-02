@@ -103,14 +103,15 @@ class TaskController extends AbstractController
 		 */
 		public function getTaskById(
 			int $task_id,
-			Request $request,
 			TaskRepository $taskRepository,
 			NormalizerInterface $normalizer
 		): JsonResponse
 		{
 				$task = $taskRepository->find($task_id);
 
-				$tasksNormalized = $normalizer->normalize($task);
+				$tasksNormalized = $normalizer->normalize($task, null, [
+					"performer", "author", "contact"
+				]);
 
 				return $this->json($tasksNormalized);
 		}
