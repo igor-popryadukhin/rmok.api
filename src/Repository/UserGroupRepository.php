@@ -29,7 +29,6 @@ class UserGroupRepository extends ServiceEntityRepository
 
 	/**
 	 * @param string $q
-	 * @param int $organization_id
 	 * @param int $offset
 	 * @param int $count
 	 *
@@ -71,6 +70,10 @@ class UserGroupRepository extends ServiceEntityRepository
      * @param int $count
      * @return int|mixed|string
      */
+    /*
+     * [AlexZ] TODO: Метод нигде не используется. Закомментировал его
+     */
+    /*
     public function findGroupsByTeamLeader(int $team_leader_id, int $offset = 0, int $count = 100)
     {
         $qb = $this->createQueryBuilder('ug');
@@ -96,6 +99,7 @@ class UserGroupRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+    */
 
     /**
      * @return int|mixed|string

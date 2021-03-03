@@ -32,7 +32,7 @@ class GroupController extends AbstractController
 {
 		/**
 		 * @Route(methods={"GET"})
-		 * @param Request $request
+		 * @param Request             $request
 		 * @param UserGroupRepository $userGroupRepository
 		 * @param NormalizerInterface $normalizer
 		 *
@@ -66,13 +66,13 @@ class GroupController extends AbstractController
 
 		/**
 		 * @Route(methods={"POST"})
-		 * @param Request $request
-		 * @param UserRepository $userRepository
+		 * @param Request                $request
+		 * @param UserRepository         $userRepository
 		 * @param OrganizationRepository $organizationRepository
 		 * @param EntityManagerInterface $manager
-		 * @param PropertyValidator $validator
+		 * @param PropertyValidator      $validator
 		 *
-		 * @return Response
+		 * @return JsonResponse
 		 * @throws BadRequestException
 		 * @throws UnprocessableEntity
 		 */
@@ -82,7 +82,7 @@ class GroupController extends AbstractController
 			OrganizationRepository $organizationRepository,
 			EntityManagerInterface $manager,
 			PropertyValidator $validator
-		): Response
+		)
 		{
 
 				$group = new UserGroup();
@@ -92,7 +92,7 @@ class GroupController extends AbstractController
 				   (только SuperAdmin имеет право создать любую группу в любую организацию)
 				   она (проверка) выполняется ниже перед сохранением группы в БД
 				*/
-        if ($request->request->has("organization_id")) {
+				if ($request->request->has("organization_id")) {
 						$organization = $organizationRepository->find($request->get("organization_id", 0));
 
 						if (!$organization instanceof Organization) {

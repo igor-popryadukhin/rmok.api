@@ -17,10 +17,6 @@ use Src\Entity\Project;
  */
 class ProjectRepository extends ServiceEntityRepository
 {
-		/**
-		 * @var int|mixed|string
-		 */
-		private $lastQueryCount;
 
 		public function __construct(ManagerRegistry $registry)
 		{
@@ -29,28 +25,20 @@ class ProjectRepository extends ServiceEntityRepository
 
 		/**
 		 * @param string $q
-		 * @param int $organization_id
-		 * @param int $user_id
-		 * @param int $offset
-		 * @param int $count
+		 * @param int    $user_id
+		 * @param int    $offset
+		 * @param int    $count
 		 *
 		 * @return ObjectResult
 		 */
-		public function findProjects(string $q = "", int $organization_id = 0, int $user_id = 0, $offset = 0, int $count = 100)
+		public function findProjects(string $q = "", int $user_id = 0, $offset = 0, int $count = 100)
 		{
 				$qb = $this->createQueryBuilder("p");
-				$qb = $qb->leftJoin("p.organization", "organization");
-				$qb = $qb->leftJoin("p.members", "members");
 
 				if (!empty($q)) {
 						$qb = $qb
 							->orWhere("p.name like :name")->setParameter("name", "%$q%")
 							->orWhere("p.comment like :comment")->setParameter("comment", "%$q%");
-				}
-
-				if ($organization_id > 0) {
-						$qb = $qb->andWhere("p.organization = :organization_id")
-							->setParameter("organization_id", $organization_id);
 				}
 
 				if ($user_id > 0) {
@@ -68,6 +56,7 @@ class ProjectRepository extends ServiceEntityRepository
 						$lastQueryCount = 0;
 				}
 
+				$qb = $qb->leftJoin("p.members", "members");
 				$qb = $qb->setFirstResult($offset);
 				$qb = $qb->setMaxResults($count);
 
@@ -113,24 +102,5 @@ class ProjectRepository extends ServiceEntityRepository
 						->getQuery()
 						->getResult()
 				);
-		}
-
-		/*
-		public function findOneBySomeField($value): ?Project
-		{
-				return $this->createQueryBuilder("p")
-						->andWhere("p.exampleField = :val")
-						->setParameter("val", $value)
-						->getQuery()
-						->getOneOrNullResult()
-				;
-		}
-		*/
-		/**
-		 * @return int|mixed|string
-		 */
-		public function getLastQueryCount()
-		{
-				return $this->lastQueryCount;
 		}
 }
