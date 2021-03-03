@@ -28,6 +28,8 @@ class UserRoleRepository extends ServiceEntityRepository
 		 *
 		 * @return int|mixed|string
 		 */
+		/*
+		 * [AlexZ] TODO: закомментировал т.к. никогде не используется
 		public function findByOrganizationId(int $organization_id, $offset = 0, $count = 1000)
 		{
 				return $this->createQueryBuilder("r")
@@ -39,6 +41,7 @@ class UserRoleRepository extends ServiceEntityRepository
 					->getQuery()
 					->getResult();
 		}
+		*/
 
 
 }

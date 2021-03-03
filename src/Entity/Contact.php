@@ -109,9 +109,9 @@ class Contact implements OrganizationInterface
 
 		/**
 		 * @var Organization|null
-		 * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
+		 * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
 		 */
-		private ?Organization $organization = null;
+		private ?Organization $organization;
 
 		/**
 		 * True = означает, что контакт уже был использован

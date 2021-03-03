@@ -83,7 +83,7 @@ class UserController extends AbstractController
 
 				$users = $userRepository->findUsers(
 					$request->get("q", ""),
-					$group_id,                     //       как были при статических ролях а натуральные числа с переходом на динамические роли
+					$group_id,
 					$request->get("project_id", 0),
 					$request->get("offset", 0),
 					$request->get("count", 100)

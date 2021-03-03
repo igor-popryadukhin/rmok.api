@@ -17,7 +17,6 @@ use Src\Entity\Task;
  */
 class TaskRepository extends ServiceEntityRepository
 {
-	private int $lastQueryCount;
 
 	public function __construct(ManagerRegistry $registry)
     {
@@ -143,14 +142,5 @@ class TaskRepository extends ServiceEntityRepository
 		return $qb->select("t")
 			->getQuery()
 			->getResult();
-	}
-
-
-	/**
-	 * @return int
-	 */
-	public function getLastQueryCount(): int
-	{
-		return $this->lastQueryCount;
 	}
 }

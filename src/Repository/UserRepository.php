@@ -32,9 +32,7 @@ class UserRepository extends ServiceEntityRepository
 
 		/**
 		 * @param string $q
-		 * @param array $roles
 		 * @param int $group_id
-		 * @param int $organization_id
 		 * @param int $project_id
 		 * @param int $offset
 		 * @param int $count
@@ -151,14 +149,14 @@ class UserRepository extends ServiceEntityRepository
 
 		/**
      * Возвращает список Пользователей, состоящих в проекте.
-     * так же можно указать доп параметры фильрации по таблице пользователей
+     * так же можно указать доп параметры фильтрации по таблице пользователей
      * @param int $projectId
      * @param array $params
 
      *
      * @return ObjectResult { count, items }
      */
-    public function findUsersByProject($projectId,$params): ObjectResult
+    public function findUsersByProject($projectId, $params): ObjectResult
     {
 
         $qb = $this->createQueryBuilder('u');

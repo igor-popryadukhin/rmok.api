@@ -30,20 +30,18 @@ class ContactRepository extends ServiceEntityRepository
 		/**
 		 * Search for contacts by owner ID
 		 *
-		 * @param int $user_id
-		 * @param int $organization_id
-		 * @param int $project_id
+		 * @param int    $user_id
+		 * @param int    $project_id
 		 * @param string $q
-		 * @param array $dateRange
-		 * @param array $orderBy Example $orderBy[] = ["sort" => "created_at", "order" => "DESC"];
-		 * @param int $offset
-		 * @param int $count
+		 * @param array  $dateRange
+		 * @param array  $orderBy Example $orderBy[] = ["sort" => "created_at", "order" => "DESC"];
+		 * @param int    $offset
+		 * @param int    $count
 		 *
 		 * @return ObjectResult
 		 */
 		public function findContacts(
 			int $user_id = 0,
-			int $organization_id = 0,
 			int $project_id = 0,
 			string $q = "",
 			array $dateRange = [],
@@ -64,11 +62,6 @@ class ContactRepository extends ServiceEntityRepository
 				if ($user_id > 0) {
 						$qb = $qb->andWhere("c.responsible = :user_id")
 							->setParameter("user_id", $user_id);
-				}
-
-				if ($organization_id > 0) {
-						$qb = $qb->andWhere("c.organization = :organization_id")
-							->setParameter("organization_id", $organization_id);
 				}
 
 				if ($project_id > 0) {

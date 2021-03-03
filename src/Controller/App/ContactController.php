@@ -12,7 +12,6 @@ use Src\DBAL\RoleUseType;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
-use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\NotFoundException;
@@ -60,21 +59,14 @@ class ContactController extends AbstractController
 
 				$dateRange = [];
 
-				// Модификация параметров
-				if ($currentUser->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
+				/* Модификация параметров */
 
-						$organization_id = $currentUser->getOrganization()->getId(); // По умолчанию текущая организация
-
-						// Только супер администратор может влиять на параметр organization_id
-						if ($currentUser->isSuperAdmin()) {
-								$organization_id = $request->get("organization_id", 0);
-						}
-
+        // Влияем на responsible_id и project_id
+        if ($currentUser->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
 						$responsible_id = $request->get("responsible_id", 0);
 						$project_id = $request->get("project_id", 0);
 				} else if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
 						$responsible_id = $currentUser->getId(); // Только мои контакты
-						$organization_id = $currentUser->getOrganization()->getId(); // Только моей организации
 						$project_id = 0;
 				} else {
 						throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
@@ -82,7 +74,6 @@ class ContactController extends AbstractController
 
 				$contacts = $contactRepository->findContacts(
 					$responsible_id,
-					$organization_id,
 					$project_id,
 					$request->get("q", ""),
 					$dateRange,
@@ -313,11 +304,9 @@ class ContactController extends AbstractController
 		 *     requirements={"id": "\d+"},
 		 *     methods={"GET"}
 		 * )
-		 * @param int $id
-		 * @param ContactRepository $contactRepository
+		 * @param int                 $id
+		 * @param ContactRepository   $contactRepository
 		 * @param NormalizerInterface $normalizer
-		 * @param LibPhoneNumber $libPhoneNumber
-		 * @param UserRole $role
 		 *
 		 * @return JsonResponse
 		 * @throws ExceptionInterface

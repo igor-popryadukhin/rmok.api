@@ -48,16 +48,8 @@ class ProjectController extends AbstractController
 		 */
 		public function findProjects(Request $request, ProjectRepository $projectRepository, NormalizerInterface $normalizer): JsonResponse
 		{
-				$currentUser = $this->getUser();
-
-				$organization_id = $currentUser->getOrganization()->getId();
-				if ($currentUser->isSuperAdmin()) {
-						$organization_id = $request->get("organization_id", 0);
-				}
-
 				$projects = $projectRepository->findProjects(
 					$request->get("q", ""),
-					$organization_id,
 					$request->get("member_id", 0),
 					$request->get("offset", 0),
 					$request->get("count", 100),
