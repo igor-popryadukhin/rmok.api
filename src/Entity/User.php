@@ -19,7 +19,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * @UniqueEntity(fields={"email"}, errorPath="email", message="The user with the specified email is already registered.")
  * @UniqueEntity(fields={"phone"}, errorPath="phone", message="The user with the specified number is already registered.")
  */
-class User implements UserInterface
+class User implements UserInterface, OrganizationInterface, UserIsLockedInterface
 {
 		/**
 		 * @ORM\Id
@@ -108,9 +108,10 @@ class User implements UserInterface
 
 		/**
 		 * @var Organization|null
-		 * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
+		 * @ORM\Cache("READ_ONLY")
+		 * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
 		 */
-		private ?Organization $organization = null;
+		private ?Organization $organization;
 
 		/**
 		 * @var ArrayCollection|PersistentCollection

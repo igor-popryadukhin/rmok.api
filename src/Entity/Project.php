@@ -13,7 +13,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * @ORM\Entity(repositoryClass=ProjectRepository::class)
  * @ORM\Table(name="projects")
  */
-class Project
+class Project implements OrganizationInterface
 {
 		/**
 		 * @ORM\Id
@@ -62,7 +62,7 @@ class Project
 		 * @Assert\NotBlank()
 		 * @ORM\ManyToOne(targetEntity="Organization", inversedBy="projects", fetch="LAZY")
 		 */
-		private ?Organization $organization = null;
+		private ?Organization $organization;
 
 		/**
 		 * Статусы проекта

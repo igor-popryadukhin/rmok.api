@@ -4,14 +4,15 @@ namespace Src\Controller\App;
 
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
+use Src\Classes\AbstractController;
 use Src\Entity\Permission;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\UserRoleRepository;
+use Src\Security\Voter\RoleVoter;
 use Src\Validator\PropertyValidator\Constraints\RoleScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -60,6 +61,8 @@ class RoleController extends AbstractController
 		{
 				$role = $userRoleRepository->find($role_id);
 
+				$this->denyAccessUnlessGranted(RoleVoter::VIEW, $role, "У вас не достаточно привилегий для просмотра роли");
+
 				if (!$role instanceof UserRole) {
 						throw new NotFoundException("Role not found.", "role_not_found");
 				}
@@ -71,20 +74,18 @@ class RoleController extends AbstractController
 				return $this->json($roleNormalized);
 		}
 
+
 		/**
 		 * @Route(
 		 *     requirements={"role_id": "\w+"},
 		 *     methods={"POST"}
 		 * )
-		 * @param Request $request
-		 * @param UserRoleRepository $userRoleRepository
+		 * @param Request                $request
 		 * @param EntityManagerInterface $entityManager
-		 * @param PropertyValidator $validator
+		 * @param PropertyValidator      $validator
 		 *
 		 * @return Response
 		 * @throws BadRequestException
-		 * @throws ConnectionException
-		 * @throws NotFoundException
 		 */
 		public function create(
 			Request $request,
@@ -104,6 +105,8 @@ class RoleController extends AbstractController
 						$role->getPermissions()->add(new Permission($permission, $role));
 				}
 
+				$this->denyAccessUnlessGranted(RoleVoter::CREATE, $role, "You do not have sufficient rights to perform this action");
+
 				$entityManager->persist($role);
 				$entityManager->flush();
 
@@ -112,25 +115,26 @@ class RoleController extends AbstractController
 				], Response::HTTP_CREATED);
 		}
 
+
 		/**
 		 * @Route(
 		 *     path="/{role_id}",
 		 *     requirements={"role_id": "\w+"},
-		 *     methods={"PUT"}
+		 *     methods={"PATCH"}
 		 * )
-		 * @param string $role_id
-		 * @param Request $request
-		 * @param UserRoleRepository $userRoleRepository
+		 * @param int                    $role_id
+		 * @param Request                $request
+		 * @param UserRoleRepository     $userRoleRepository
 		 * @param EntityManagerInterface $entityManager
-		 * @param PropertyValidator $validator
+		 * @param PropertyValidator      $validator
 		 *
 		 * @return Response
+		 * @throws BadRequestException
 		 * @throws ConnectionException
 		 * @throws NotFoundException
-		 * @throws BadRequestException
 		 */
 		public function edit(
-			string $role_id,
+			int $role_id,
 			Request $request,
 			UserRoleRepository $userRoleRepository,
 			EntityManagerInterface $entityManager,
@@ -139,11 +143,16 @@ class RoleController extends AbstractController
 		{
 				$validator->validate($request->request->all(), RoleScheme::class);
 
-				$role = $userRoleRepository->find($role_id);
+				$role = $userRoleRepository->findOneBy([
+					"id" => $role_id,
+					"organization" => $this->getUser()->getOrganization()->getId()
+				]);
 
 				if (!$role instanceof UserRole) {
 						throw new NotFoundException("Role not found.", "role_not_found");
 				}
+
+				$this->denyAccessUnlessGranted(RoleVoter::EDIT, $role, "You do not have sufficient rights to perform this action");
 
 				$entityManager->getConnection()->beginTransaction();
 
@@ -166,6 +175,7 @@ class RoleController extends AbstractController
 				return new Response("", Response::HTTP_NO_CONTENT);
 		}
 
+
 		/**
 		 * @Route(
 		 *     path="/{role_id}",
@@ -185,7 +195,10 @@ class RoleController extends AbstractController
 			EntityManagerInterface $entityManager
 		): Response
 		{
-				$role = $userRoleRepository->find($role_id);
+				$role = $userRoleRepository->findOneBy([
+					"id" => $role_id,
+					"organization" => $this->getUser()->getOrganization()->getId()
+				]);
 
 				if (!$role instanceof UserRole) {
 						throw new NotFoundException("Role not found.", "role_not_found");

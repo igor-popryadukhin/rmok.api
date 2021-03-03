@@ -70,6 +70,7 @@ class AccountController extends AbstractController
 
 						$access_token = $JWT->makeAccessToken([
 							"user_id" => $user->getId(),
+							"organization_id" => $user->getOrganization()->getId(),
 							"login" => $user->getLogin()
 						]);
 

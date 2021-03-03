@@ -8,6 +8,7 @@ use Src\Security\{Voter\ContactVoter,
 	Voter\ProjectVoter,
 	Voter\ReportVoter,
 	Voter\RestrictionsVoter,
+	Voter\RoleVoter,
 	Voter\SectionsVoter,
 	Voter\TaskVoter,
 	Voter\UserVoter};
@@ -65,6 +66,7 @@ class RoleScheme implements ConstraintInterface
 					SectionsVoter::getPermissions(),
 					ProjectVoter::getPermissions(),
 					GroupVoter::getPermissions(),
+					RoleVoter::getPermissions(),
 				);
 		}
 }

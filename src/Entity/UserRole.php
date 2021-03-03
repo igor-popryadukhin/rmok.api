@@ -11,7 +11,7 @@ use Src\Repository\UserRoleRepository;
  * @ORM\Entity(repositoryClass=UserRoleRepository::class)
  * @ORM\Table(name="users_roles")
  */
-class UserRole
+class UserRole implements OrganizationInterface
 {
 		/**
 		 * @ORM\Id
@@ -25,6 +25,12 @@ class UserRole
 		 * @ORM\Column(type="string")
 		 */
 		private ?string $name;
+
+		/**
+		 * @var Organization|null
+		 * @ORM\ManyToOne(targetEntity="Organization", inversedBy="roles", fetch="LAZY")
+		 */
+		private ?Organization $organization;
 
 		/**
 		 * @var ArrayCollection|PersistentCollection
@@ -123,6 +129,22 @@ class UserRole
 		public function setUse(?string $use): void
 		{
 				$this->use = $use;
+		}
+
+		/**
+		 * @return Organization|null
+		 */
+		public function getOrganization(): ?Organization
+		{
+				return $this->organization;
+		}
+
+		/**
+		 * @param Organization|null $organization
+		 */
+		public function setOrganization(?Organization $organization): void
+		{
+				$this->organization = $organization;
 		}
 
 }

@@ -126,9 +126,7 @@ class UsersController extends AbstractController
         if($all){
             $usersObjectResult = $userRepository->findUsers(
                 '',
-                array(
-                    'r_operator'
-                ),
+                '',
                 0,
                 $organization->getId()
             );

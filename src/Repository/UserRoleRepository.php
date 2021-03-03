@@ -14,37 +14,31 @@ use Src\Entity\UserRole;
  */
 class UserRoleRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
-    {
-        parent::__construct($registry, UserRole::class);
-    }
+		public function __construct(ManagerRegistry $registry)
+		{
+				parent::__construct($registry, UserRole::class);
+		}
 
-    // /**
-    //  * @return UserRole[] Returns an array of UserRole objects
-    //  */
-    /*
-    public function findByExampleField($value)
-    {
-        return $this->createQueryBuilder('u')
-            ->andWhere('u.exampleField = :val')
-            ->setParameter('val', $value)
-            ->orderBy('u.id', 'ASC')
-            ->setMaxResults(10)
-            ->getQuery()
-            ->getResult()
-        ;
-    }
-    */
 
-    /*
-    public function findOneBySomeField($value): ?UserRole
-    {
-        return $this->createQueryBuilder('u')
-            ->andWhere('u.exampleField = :val')
-            ->setParameter('val', $value)
-            ->getQuery()
-            ->getOneOrNullResult()
-        ;
-    }
-    */
+		/**
+		 * @param int $organization_id
+		 *
+		 * @param int $offset
+		 * @param int $count
+		 *
+		 * @return int|mixed|string
+		 */
+		public function findByOrganizationId(int $organization_id, $offset = 0, $count = 1000)
+		{
+				return $this->createQueryBuilder("r")
+					->andWhere("r.organization = :organization_id")
+					->setParameter("organization_id", $organization_id)
+					->setFirstResult($offset)
+					->setMaxResults($count)
+					->setLifetime(3600)
+					->getQuery()
+					->getResult();
+		}
+
+
 }

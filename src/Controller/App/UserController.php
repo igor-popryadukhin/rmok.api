@@ -68,9 +68,7 @@ class UserController extends AbstractController
 				$currentUser = $this->getUser();
 
 				$group_id = -1; // -1 не позволит выбрать ни одного пользователя.
-				$organization_id = $currentUser->getOrganization()->getId();
 				if ($currentUser->isSuperAdmin()) {
-						$organization_id = $request->get("organization_id", 0);
 						$group_id = $request->get("group_id", 0);
 				}
 
@@ -85,9 +83,7 @@ class UserController extends AbstractController
 
 				$users = $userRepository->findUsers(
 					$request->get("q", ""),
-					RoleType::strToArray($request->get("roles", "")), // TODO: теперь ID-шники ролей не не строковые ('r_admin', 'r_operator', etc. )
 					$group_id,                     //       как были при статических ролях а натуральные числа с переходом на динамические роли
-					$organization_id,              //       и данная строка требует внимания и тестирования, но ,возможно, в рамках другой задачи
 					$request->get("project_id", 0),
 					$request->get("offset", 0),
 					$request->get("count", 100)

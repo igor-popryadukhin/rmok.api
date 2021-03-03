@@ -45,24 +45,8 @@ class GroupController extends AbstractController
 			NormalizerInterface $normalizer
 		): JsonResponse
 		{
-		    /* Бизнес логика по влиянию/модификации $organizationId в зависимости от пользователя который выполняет запрос:
-		       ---------------------------------------------------------------------------------------------------------
-		                                |               SuperAdmin              |             НЕ SuperAdmin
-		       ---------------------------------------------------------------------------------------------------------
-		       organization_id задан    |    используем заданный параметр       |    поиск групп по своей организации
-		       organization_id не задан | $organization_id = 0 (поиск по всем)  |    поиск групп по своей организации
-		       ---------------------------------------------------------------------------------------------------------
-		     */
-
-        if ($this->getUser()->isSuperAdmin()) {
-						$organizationId = $request->query->get("organization_id", 0);
-        }else{
-            $organizationId = $this->getUser()->getOrganization()->getId(); // поиск только по своей организации
-        }
-
 				$groups = $userGroupRepository->findGroups(
 					$request->get("q", ""),
-					$organizationId,
 					$request->get("offset", 0),
 					$request->get("count", 100)
 				);
