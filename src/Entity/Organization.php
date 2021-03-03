@@ -121,6 +121,14 @@ class Organization
 		 */
 		private ?DateTime $created_at;
 
+		/**
+		 * Ответственный
+		 *
+		 * @var PersistentCollection|ArrayCollection
+		 * @ORM\OneToMany(targetEntity="UserRole", mappedBy="organization", fetch="EXTRA_LAZY")
+		 */
+		private $roles;
+
 
 		/**
 		 * Organization constructor.
@@ -129,6 +137,7 @@ class Organization
 		{
 				$this->tags = new ArrayCollection();
 				$this->projects = new ArrayCollection();
+				$this->roles = new ArrayCollection();
 				$this->created_at = new DateTime();
 		}
 
@@ -414,6 +423,22 @@ class Organization
 		public function setCreatedAt(?DateTime $created_at): void
 		{
 				$this->created_at = $created_at;
+		}
+
+		/**
+		 * @return ArrayCollection|PersistentCollection
+		 */
+		public function getRoles()
+		{
+				return $this->roles;
+		}
+
+		/**
+		 * @param ArrayCollection|PersistentCollection $roles
+		 */
+		public function setRoles($roles): void
+		{
+				$this->roles = $roles;
 		}
 
 

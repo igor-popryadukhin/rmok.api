@@ -10,7 +10,7 @@ use Src\Repository\TaskRepository;
  * @ORM\Entity(repositoryClass=TaskRepository::class)
  * @ORM\Table(name="tasks")
  */
-class Task
+class Task implements OrganizationInterface
 {
 		/**
 		 * @ORM\Id
@@ -72,7 +72,7 @@ class Task
 		 * @var Organization|null
 		 * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
 		 */
-		private ?Organization $organization = null;
+		private ?Organization $organization;
 
 		/**
 		 * @var Contact|null

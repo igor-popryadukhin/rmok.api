@@ -9,7 +9,7 @@ use Src\Repository\UserGroupRepository;
  * @ORM\Entity(repositoryClass=UserGroupRepository::class)
  * @ORM\Table(name="users_group")
  */
-class UserGroup
+class UserGroup implements OrganizationInterface
 {
 		/**
 		 * @ORM\Id
@@ -36,7 +36,7 @@ class UserGroup
 		 * @var Organization|null
 		 * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
 		 */
-		private ?Organization $organization = null;
+		private ?Organization $organization;
 
 		/**
 		 * @return int|null

@@ -9,7 +9,7 @@ use Src\Repository\StatusRepository;
  * @ORM\Entity(repositoryClass=StatusRepository::class)
  * @ORM\Table(name="statuses")
  */
-class Status
+class Status implements OrganizationInterface
 {
 		/**
 		 * @ORM\Id
@@ -38,7 +38,7 @@ class Status
 		 * @var Organization|null
 		 * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
 		 */
-		private ?Organization $organization = null;
+		private ?Organization $organization;
 
 		/**
 		 * @return int|null

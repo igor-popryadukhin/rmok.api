@@ -11,7 +11,7 @@ use Src\Repository\StatusGroupRepository;
  * @ORM\Entity(repositoryClass=StatusGroupRepository::class)
  * @ORM\Table(name="statuses_groups")
  */
-class StatusGroup
+class StatusGroup implements OrganizationInterface
 {
 		/**
 		 * @ORM\Id
@@ -40,7 +40,7 @@ class StatusGroup
 		 * @var Organization|null
 		 * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
 		 */
-		private ?Organization $organization = null;
+		private ?Organization $organization;
 
 		/**
 		 * @var Project|null

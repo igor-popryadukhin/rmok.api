@@ -4,9 +4,11 @@
 namespace Src\Classes;
 
 
+use Doctrine\ORM\EntityManagerInterface;
 use Src\Entity\Organization;
 use Src\Entity\User;
 use Src\Security\Open\JWTTokenStorage;
+use Symfony\Component\Security\Core\Security;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**

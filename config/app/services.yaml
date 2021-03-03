@@ -15,6 +15,7 @@ parameters:
     - Src\Security\Voter\SectionsVoter
     - Src\Security\Voter\ProjectVoter
     - Src\Security\Voter\GroupVoter
+    - Src\Security\Voter\RoleVoter
 
 services:
   # default configuration for services in *this* file
@@ -74,6 +75,7 @@ services:
         event: 'postUpdate'
         entity: Src\Entity\ContactHistory
         lazy: true
+
 
   src.service.request_validator:
     class: Src\Service\RequestValidator

@@ -3,6 +3,7 @@
 
 namespace Src\Security;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Exception\Http\UnauthorizedException;
 use Src\Service\JWT;
@@ -26,13 +27,17 @@ class Authenticator implements AuthenticatorInterface
     private string $code_error = "user_unauthorized";
     private string $message_error = "";
     private JWT $jwt;
+		private EntityManagerInterface $entityManager;
 
-    /**
-     * Authenticator constructor.
-     * @param JWT $JWT
-     */
-    public function __construct(JWT $JWT)
+		/**
+		 * Authenticator constructor.
+		 *
+		 * @param JWT                    $JWT
+		 * @param EntityManagerInterface $entityManager
+		 */
+    public function __construct(JWT $JWT, EntityManagerInterface $entityManager)
     {
+        $this->entityManager = $entityManager;
         $this->jwt = $JWT;
     }
 
@@ -47,6 +52,13 @@ class Authenticator implements AuthenticatorInterface
 
             if ($verifierResult) {
                 $payload = $this->jwt->extractPayload($token);
+
+                if (!key_exists('organization_id', $payload)) {
+										$this->code_error = "invalid_payload";
+										$this->message_error = "Invalid payload in access token";
+										return false;
+								}
+
                 if (time() < $payload["nbf"]) {
                     $this->code_error = "token_not_before";
                     $this->message_error = "Access denied: Token is relevant, but did not start its action";
@@ -58,6 +70,13 @@ class Authenticator implements AuthenticatorInterface
                     $this->message_error = "The access token expired";
                     return false;
                 }
+
+                // Включаю фильтр и устанавливаю параметры
+								// organization_id = идентификатор организация
+								$this->entityManager
+									->getFilters()
+									->enable("organization")
+									->setParameter("organization_id", (string)$payload['organization_id']);
 
                 return true;
             } else {

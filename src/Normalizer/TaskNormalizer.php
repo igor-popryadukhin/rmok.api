@@ -50,18 +50,20 @@ class TaskNormalizer implements ContextAwareNormalizerInterface
 									"created_at" => $object->getContact()->getCreatedAt(true),
 								];
 
-								if (is_array($context["contact"])) {
-										if (in_array("last_status", $context["contact"])) {
-												$contactHistory = $object->getContact()->getHistory()->last();
-												$normalized["contact"]["last_status"] = null;
-												if ($contactHistory instanceof ContactHistory) {
-														$status = $contactHistory->getStatus();
-														if ($status instanceof Status) {
-																$normalized["contact"]["last_status"] = [
-																	"id" => $status->getId(),
-																	"name" => $status->getName(),
-																	"color" => $status->getGroup()->getColor()
-																];
+								if (isset($context["contact"])) {
+										if (is_array($context["contact"])) {
+												if (in_array("last_status", $context["contact"])) {
+														$contactHistory = $object->getContact()->getHistory()->last();
+														$normalized["contact"]["last_status"] = null;
+														if ($contactHistory instanceof ContactHistory) {
+																$status = $contactHistory->getStatus();
+																if ($status instanceof Status) {
+																		$normalized["contact"]["last_status"] = [
+																			"id" => $status->getId(),
+																			"name" => $status->getName(),
+																			"color" => $status->getGroup()->getColor()
+																		];
+																}
 														}
 												}
 										}

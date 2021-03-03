@@ -17,6 +17,7 @@ The request could not be fulfilled due to the lack of configuration for connecti
 The current user is not a member of any group: Текущий пользователь не состоит ни в одной группе
 Access denied!: Доступ запрещён!
 You are not authorized to perform this action.: Нет прав для выполнения этого действия.
+You do not have sufficient rights to perform this action: У вас недостаточно прав для выполнения этого действия.
 Bad request.: Неверный запрос.
 'Audio file not found in cloud, cause: cause_param': 'Аудио файл не найден в облаке, причина: cause_param'
 An error occurred while filling in the PBX parameters!: Произошла ошибка при заполнении параметров АТС!
@@ -30,6 +31,13 @@ Tasks: Задачи
 Sections: Разделы
 Projects: Проекты
 Groups: Группы пользователей
+Roles: Роли пользователей в системе
+
+role:
+  create: Разрешить создавать новые роли
+  view: Разрешить просматривать роли
+  edit: Разрешить редактировать роли
+  delete: Разрешить удалять роли
 
 group:
   set_organization: Назначать организацию.

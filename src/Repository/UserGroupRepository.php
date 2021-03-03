@@ -35,7 +35,7 @@ class UserGroupRepository extends ServiceEntityRepository
 	 *
 	 * @return ObjectResult
 	 */
-    public function findGroups(string $q = '', int $organization_id = 0, int $offset = 0, int $count = 100): ObjectResult
+    public function findGroups(string $q = '', int $offset = 0, int $count = 100): ObjectResult
 	{
         $qb = $this->createQueryBuilder('ug');
 
@@ -43,11 +43,6 @@ class UserGroupRepository extends ServiceEntityRepository
 
         if (!empty($q)) {
             $qb = $qb->andWhere("ug.name like :name")->setParameter("name", "%$q%");
-        }
-
-        if ($organization_id > 0) {
-            $qb = $qb->andWhere("ug.organization = :organization_id")
-				->setParameter("organization_id", $organization_id);
         }
 
         try {

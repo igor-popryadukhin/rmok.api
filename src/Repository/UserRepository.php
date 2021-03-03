@@ -43,9 +43,7 @@ class UserRepository extends ServiceEntityRepository
 		 */
 		public function findUsers(
 			string $q = "",
-			array $roles = [],
 			int $group_id = 0,
-			int $organization_id = 0,
 			int $project_id = 0,
 			int $offset = 0,
 			int $count = 100
@@ -61,11 +59,6 @@ class UserRepository extends ServiceEntityRepository
 							->setParameter("group_id", $group_id);
 				}
 
-				if ($organization_id > 0) {
-						$qb = $qb->andWhere("u.organization = :organization_id")
-							->setParameter("organization_id", $organization_id);
-				}
-
 				if ($project_id > 0) {
 						$qb = $qb->andWhere("u.project = :project_id")
 							->setParameter("project_id", $project_id);
@@ -78,14 +71,6 @@ class UserRepository extends ServiceEntityRepository
 							->setParameter("last_name", "%$q%")
 							->setParameter("middle_name", "%$q%");
 				}
-
-				if (count($roles) > 0) {
-						$qb->andWhere("u.role in (:roles)")->setParameter("roles", array_values($roles));
-				}
-
-				// Внимание!
-				// Выбираем только не заблокированных пользователей
-				$qb = $qb->andWhere("u.isLocked = :is_locked")->setParameter("is_locked", false);
 
 				try {
 						$lastQueryCount = $qb
