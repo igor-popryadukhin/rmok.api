@@ -10,7 +10,7 @@ use Src\Repository\ContactHistoryRepository;
  * @ORM\Entity(repositoryClass=ContactHistoryRepository::class)
  * @ORM\Table(name="contacts_history")
  */
-class ContactHistory
+class ContactHistory implements OrganizationInterface
 {
 
 		/**
@@ -109,7 +109,13 @@ class ContactHistory
 		 */
 		private ?User $owner;
 
-		/**
+    /**
+     * @var Organization|null
+     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     */
+    private ?Organization $organization;
+
+    /**
 		 * Статус
 		 *
 		 * @ORM\ManyToOne (targetEntity="Status", fetch="EAGER")
@@ -277,7 +283,23 @@ class ContactHistory
 				$this->owner = $owner;
 		}
 
-		/**
+    /**
+     * @return Organization|null
+     */
+    public function getOrganization(): ?Organization
+    {
+        return $this->organization;
+    }
+
+    /**
+     * @param Organization|null $organization
+     */
+    public function setOrganization(?Organization $organization): void
+    {
+        $this->organization = $organization;
+    }
+
+    /**
 		 * @return string|null
 		 */
 		public function getComment(): ?string
