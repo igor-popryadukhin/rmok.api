@@ -6,12 +6,11 @@ namespace Src\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Jose\Component\Core\AlgorithmManager;
-use Jose\Component\Signature\Algorithm\HS256;
-use Jose\Component\Signature\Algorithm\HS512;
 use Src\Classes\AbstractController;
 use Src\Entity\User;
 use Src\Exception\Http\UnauthorizedException;
 use Src\Repository\UserRepository;
+use Src\Security\Open\JWTTokenStorage;
 use Src\Service\JWT;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,18 +28,22 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 class AccountController extends AbstractController
 {
 		private EntityManagerInterface $em;
+		/**
+		 * @var AlgorithmManager
+		 */
+		private AlgorithmManager $algorithmManager;
 
 		/**
 		 * AuthorizationController constructor.
 		 *
 		 * @param EntityManagerInterface $em
-		 * @param NormalizerInterface $normalizer
+		 * @param JWTTokenStorage        $JWTTokenStorage
 		 */
-		public function __construct(EntityManagerInterface $em, NormalizerInterface $normalizer)
+		public function __construct(EntityManagerInterface $em, JWTTokenStorage $JWTTokenStorage)
 		{
+				parent::__construct($JWTTokenStorage);
+
 				$this->em = $em;
-				$this->normalizer = $normalizer;
-				$this->algorithmManager = new AlgorithmManager([new HS512(), new HS256()]);
 		}
 
 		/**
@@ -115,6 +118,7 @@ class AccountController extends AbstractController
 
 				$access_token = $JWT->makeAccessToken([
 					"user_id" => $user->getId(),
+					"organization_id" => $user->getOrganization()->getId(),
 					"login" => $user->getLogin()
 				]);
 
