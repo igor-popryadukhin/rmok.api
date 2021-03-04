@@ -350,6 +350,7 @@ class ContactHistoryController extends AbstractController
 				$contactHistory->setComment($request->get("comment"));
 				$contactHistory->setOwner($this->getUser());
 				$contactHistory->setAudioRecordingId($request->get("audio_record_id"));
+				$contactHistory->setOrganization($this->getUser()->getOrganization());
 
 				$manager->persist($contactHistory);
 				$manager->flush();
