@@ -4,28 +4,29 @@
 namespace Src\Security\Voter;
 
 
+use LogicException;
 use Src\Entity\Contact;
 use Src\Entity\User;
-use Src\Entity\UserRole;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * Class ContactVoter
  *
  * @package Src\Security\Voter
  */
-class ContactVoter extends Voter implements VoterInterface
+class ContactVoter extends AbstractVoter implements VoterInterface
 {
 		public const CREATE = 'contact.create';
 		public const READ = 'contact.view';
 		public const UPDATE = 'contact.edit';
 		public const DELETE = 'contact.delete';
 		public const VIEW_PHONE = 'contact.view_phone';
+		public const TRANSFER = 'contact.transfer';
+		public const OWNER = 'contact.owner';
 
 		/**
 		 * @param string $attribute
-		 * @param mixed $subject
+		 * @param mixed  $subject
 		 *
 		 * @return bool
 		 */
@@ -35,7 +36,7 @@ class ContactVoter extends Voter implements VoterInterface
 						return false;
 				}
 
-				if ($subject !== Contact::class) {
+				if (!$subject instanceof Contact) {
 						return false;
 				}
 
@@ -43,8 +44,8 @@ class ContactVoter extends Voter implements VoterInterface
 		}
 
 		/**
-		 * @param string $attribute
-		 * @param mixed $subject
+		 * @param string         $attribute
+		 * @param mixed          $subject
 		 * @param TokenInterface $token
 		 *
 		 * @return bool
@@ -57,28 +58,44 @@ class ContactVoter extends Voter implements VoterInterface
 						return false;
 				}
 
-				$role = $user->getRole();
-
-				if (!$role instanceof UserRole) {
-						return false;
+				if ($user->isSuperAdmin()) {
+						return true;
 				}
 
-				$attributes = array_unique(array_merge($user->getPermissions(), $role->getPermissions()), SORT_REGULAR);
+				switch ($attribute) {
+						case self::TRANSFER:
+								return $this->canTransfer($subject, $user);
+						case self::OWNER:
+								return $this->canOwner($subject, $user);
+				}
 
-				return in_array($attribute, $attributes);
+				throw new LogicException('This code should not be reached!');
 		}
 
+
 		/**
-		 * @param $user
-		 * @param string $attribute
+		 * @param Contact $subject
+		 * @param User    $user
 		 *
 		 * @return bool
 		 */
-		function isAttribute(User $user, string $attribute): bool
+		private function canOwner(Contact $subject, User $user)
 		{
-				return $user->getRole()->getPermissions()->exists(function ($i, $e) use ($attribute) {
-						return $attribute === $e->getName();
-				});
+				if (!$subject->getResponsible() instanceof User) {
+						return false;
+				}
+				return $subject->getResponsible()->getId() === $user->getId();
+		}
+
+		/**
+		 * @param      $subject
+		 * @param User $user
+		 *
+		 * @return bool
+		 */
+		private function canTransfer($subject, User $user)
+		{
+				return $this->hasAttribute($user, self::TRANSFER);
 		}
 
 		static public function getName(): string
@@ -97,6 +114,8 @@ class ContactVoter extends Voter implements VoterInterface
 					self::UPDATE,
 					self::DELETE,
 					self::VIEW_PHONE,
+					self::TRANSFER,
+					self::OWNER,
 				];
 		}
 }
