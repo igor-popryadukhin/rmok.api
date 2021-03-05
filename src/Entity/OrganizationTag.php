@@ -9,7 +9,7 @@ use Src\Repository\OrganizationTagRepository;
  * @ORM\Entity(repositoryClass=OrganizationTagRepository::class)
  * @ORM\Table(name="organizations_tags")
  */
-class OrganizationTag implements OrganizationInterface
+class OrganizationTag implements OrganizationFilterableInterface
 {
 		/**
 		 * @ORM\Id

@@ -12,7 +12,7 @@ use Src\Repository\ContactRepository;
  * @ORM\Entity(repositoryClass=ContactRepository::class)
  * @ORM\Table(name="contacts")
  */
-class Contact implements OrganizationInterface
+class Contact implements OrganizationFilterableInterface
 {
 		/**
 		 * @ORM\Id

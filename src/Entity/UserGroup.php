@@ -9,7 +9,7 @@ use Src\Repository\UserGroupRepository;
  * @ORM\Entity(repositoryClass=UserGroupRepository::class)
  * @ORM\Table(name="users_group")
  */
-class UserGroup implements OrganizationInterface
+class UserGroup implements OrganizationFilterableInterface
 {
 		/**
 		 * @ORM\Id

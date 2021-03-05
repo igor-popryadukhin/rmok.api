@@ -10,7 +10,7 @@ use Src\Repository\TaskRepository;
  * @ORM\Entity(repositoryClass=TaskRepository::class)
  * @ORM\Table(name="tasks")
  */
-class Task implements OrganizationInterface
+class Task implements OrganizationFilterableInterface
 {
 		/**
 		 * @ORM\Id

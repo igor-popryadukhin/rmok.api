@@ -11,7 +11,7 @@ use Src\Repository\UserRoleRepository;
  * @ORM\Entity(repositoryClass=UserRoleRepository::class)
  * @ORM\Table(name="users_roles")
  */
-class UserRole implements OrganizationInterface
+class UserRole implements OrganizationFilterableInterface
 {
 		/**
 		 * @ORM\Id

@@ -13,7 +13,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * @ORM\Entity(repositoryClass=ProjectRepository::class)
  * @ORM\Table(name="projects")
  */
-class Project implements OrganizationInterface
+class Project implements OrganizationFilterableInterface
 {
 		/**
 		 * @ORM\Id

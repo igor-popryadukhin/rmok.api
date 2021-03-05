@@ -6,7 +6,7 @@ namespace Src\SQLFilter;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
 use LogicException;
-use Src\Entity\OrganizationInterface;
+use Src\Entity\OrganizationFilterableInterface;
 
 /**
  * Class OrganizationFilter
@@ -29,7 +29,7 @@ class OrganizationFilter extends SQLFilter
 		public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias)
 		{
 				// Check if the entity implements the LocalAware interface
-				if (!$targetEntity->reflClass->implementsInterface(OrganizationInterface::class)) {
+				if (!$targetEntity->reflClass->implementsInterface(OrganizationFilterableInterface::class)) {
 						return "";
 				}
 

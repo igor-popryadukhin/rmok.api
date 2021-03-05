@@ -10,7 +10,7 @@ use Src\Repository\ContactHistoryRepository;
  * @ORM\Entity(repositoryClass=ContactHistoryRepository::class)
  * @ORM\Table(name="contacts_history")
  */
-class ContactHistory implements OrganizationInterface
+class ContactHistory implements OrganizationFilterableInterface
 {
 
 		/**
