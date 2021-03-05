@@ -8,19 +8,18 @@ use Src\Entity\Contact;
 use Src\Entity\User;
 use Src\Entity\UserRole;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * Class ContactVoter
  *
  * @package Src\Security\Voter
  */
-class ContactVoter extends Voter implements VoterInterface
+class ContactVoter extends AbstractVoter implements VoterInterface
 {
-		public const CREATE = 'contact.create';
-		public const READ = 'contact.view';
-		public const UPDATE = 'contact.edit';
-		public const DELETE = 'contact.delete';
+		public const CREATE     = 'contact.create';
+		public const VIEW       = 'contact.view';
+		public const EDIT       = 'contact.edit';
+		public const DELETE     = 'contact.delete';
 		public const VIEW_PHONE = 'contact.view_phone';
 
 		/**
@@ -51,52 +50,101 @@ class ContactVoter extends Voter implements VoterInterface
 		 */
 		protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
 		{
-				$user = $token->getUser();
+        $user = $token->getUser();
 
-				if (!$user instanceof User) {
-						return false;
-				}
+        if (!$user instanceof User) {
+            return false;
+        }
 
-				$role = $user->getRole();
+        if ($user->isSuperAdmin()){
+            return true; // comment this to test voting logic
+        }
 
-				if (!$role instanceof UserRole) {
-						return false;
-				}
+        switch ($attribute) {
+            case self::CREATE:
+                return $this->canCreate($user);
+            case self::VIEW:
+                return $this->canView($user);
+            case self::EDIT:
+                return $this->canEdit($user);
+            case self::DELETE:
+                return $this->canDelete($user);
+            case self::VIEW_PHONE:
+                return $this->canViewPhone($user);
 
-				$attributes = array_unique(array_merge($user->getPermissions(), $role->getPermissions()), SORT_REGULAR);
+        }
 
-				return in_array($attribute, $attributes);
+        throw new LogicException('This code should not be reached!');
 		}
 
-		/**
-		 * @param $user
-		 * @param string $attribute
-		 *
-		 * @return bool
-		 */
-		function isAttribute(User $user, string $attribute): bool
-		{
-				return $user->getRole()->getPermissions()->exists(function ($i, $e) use ($attribute) {
-						return $attribute === $e->getName();
-				});
-		}
+    /**
+     * @param User $user
+     *
+     * @return bool
+     */
+    private function canCreate(User $user): bool
+    {
+        return $this->hasAttribute($user, self::CREATE);
+    }
 
-		static public function getName(): string
-		{
-				return 'Contacts';
-		}
+    /**
+     * @param User $user
+     *
+     * @return bool
+     */
+    private function canView(User $user): bool
+    {
+        return $this->hasAttribute($user, self::VIEW);
+    }
 
-		/**
+    /**
+     * @param User $user
+     *
+     * @return bool
+     */
+    private function canEdit(User $user): bool
+    {
+        return $this->hasAttribute($user, self::EDIT);
+    }
+
+    /**
+     * @param User $user
+     *
+     * @return bool
+     */
+    private function canDelete(User $user): bool
+    {
+        return $this->hasAttribute($user, self::DELETE);
+    }
+
+    /**
+     * @param User $user
+     *
+     * @return bool
+     */
+    private function canViewPhone(User $user): bool
+    {
+        return $this->hasAttribute($user, self::VIEW_PHONE);
+    }
+
+
+    /**
 		 * @return array
 		 */
 		static public function getPermissions(): array
 		{
 				return [
 					self::CREATE,
-					self::READ,
-					self::UPDATE,
+					self::VIEW,
+					self::EDIT,
 					self::DELETE,
 					self::VIEW_PHONE,
 				];
 		}
+
+    static public function getName(): string
+    {
+        return 'Contacts';
+    }
+
 }

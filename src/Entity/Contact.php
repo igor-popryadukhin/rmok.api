@@ -137,6 +137,15 @@ class Contact implements OrganizationInterface
      */
     private int $utc_offset = 0;
 
+    /**
+     * Время удаления контакта, одновременно и флаг - удалён контакт или нет
+     * Контакт не удаляется тз базы а выставляется время удаления
+     *
+     * @var DateTime|null
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private ?DateTime $deleted_at;
+
 
     /**
 		 * Contact constructor.
@@ -432,6 +441,35 @@ class Contact implements OrganizationInterface
     public function setUtcOffset(int $utc_offset): void
     {
         $this->utc_offset = $utc_offset;
+    }
+
+    /**
+     * @param DateTime|null $deleted_at
+     */
+    public function setDeletedAt(?DateTime $deleted_at): void
+    {
+        $this->deleted_at = $deleted_at;
+    }
+
+    /**
+     * @param bool $timestamp
+     *
+     * @return DateTime|integer
+     */
+    public function getDeletedAt(bool $timestamp = false)
+    {
+        if ($timestamp and $this->deleted_at instanceof DateTime) {
+            return $this->deleted_at->getTimestamp();
+        }
+        return $this->deleted_at;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isDeleted(): bool
+    {
+        return !is_null($this->deleted_at);
     }
 
 }

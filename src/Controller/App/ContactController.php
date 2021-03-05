@@ -4,7 +4,6 @@ namespace Src\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
-use Exception;
 use libphonenumber\PhoneNumberFormat;
 use LogicException;
 use Src\Classes\AbstractController;
@@ -13,7 +12,6 @@ use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
 use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
@@ -415,7 +413,6 @@ class ContactController extends AbstractController
 		 *
 		 * @return Response
 		 * @throws NotFoundException
-		 * @throws ConflictException
 		 */
 		public function delete(
 			int $id,
@@ -431,13 +428,12 @@ class ContactController extends AbstractController
 						throw new NotFoundException("Contact not found", "contact_not_found");
 				}
 
-				try {
-						$manager->remove($contact);
-						$manager->flush();
-				} catch (Exception $exception) {
-						throw new ConflictException("Contact could not be deleted", "conflict");
-				}
+				/* Контакт на самом деле не удаляем, просто ставим ему время удаления */
+				$contact->setDeletedAt(new \DateTime());
 
-				return new Response("", Response::HTTP_NO_CONTENT);
+        $manager->persist($contact);
+        $manager->flush();
+
+			return new Response("", Response::HTTP_NO_CONTENT);
 		}
 }
