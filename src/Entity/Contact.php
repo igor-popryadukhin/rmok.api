@@ -95,6 +95,12 @@ class Contact implements OrganizationInterface
 		private ?User $responsible;
 
 		/**
+		 * @var ArrayCollection|PersistentCollection
+		 * @ORM\OneToMany(targetEntity="Task", mappedBy="contact", fetch="EXTRA_LAZY")
+		 */
+		private $tasks;
+
+		/**
 		 * @var Project|null
 		 * @ORM\ManyToOne(targetEntity="Project", fetch="EXTRA_LAZY")
 		 * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
@@ -146,6 +152,7 @@ class Contact implements OrganizationInterface
 				$this->phones = new ArrayCollection();
 				$this->emails = new ArrayCollection();
 				$this->history = new ArrayCollection();
+				$this->tasks = new ArrayCollection();
 				$this->created_at = new DateTime();
 		}
 
@@ -433,5 +440,29 @@ class Contact implements OrganizationInterface
     {
         $this->utc_offset = $utc_offset;
     }
+
+		/**
+		 * @param DateTime $created_at
+		 */
+		public function setCreatedAt(DateTime $created_at): void
+		{
+				$this->created_at = $created_at;
+		}
+
+		/**
+		 * @return ArrayCollection|PersistentCollection
+		 */
+		public function getTasks()
+		{
+				return $this->tasks;
+		}
+
+		/**
+		 * @param ArrayCollection|PersistentCollection $tasks
+		 */
+		public function setTasks($tasks): void
+		{
+				$this->tasks = $tasks;
+		}
 
 }
