@@ -78,7 +78,7 @@ class CallController extends AbstractController
 										$phoneNumber = $libPhoneNumber->parsePhoneNumber($inner->getRaw());
 										$phone_number = $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL);
 
-										if (!$this->isGranted(ContactVoter::READ, Contact::class)) {
+										if (!$this->isGranted(ContactVoter::VIEW, Contact::class)) {
 												$inner->setRaw(preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $phone_number));
 										} else {
 												$inner->setRaw($phone_number);

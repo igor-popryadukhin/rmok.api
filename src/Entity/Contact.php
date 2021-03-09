@@ -89,10 +89,18 @@ class Contact implements OrganizationInterface
 		private $history;
 
 		/**
+		 * Владелец контакта
+		 *
 		 * @var User|null
 		 * @ORM\ManyToOne(targetEntity="User", inversedBy="contacts", fetch="LAZY")
 		 */
-		private ?User $responsible;
+		private ?User $owner;
+
+		/**
+		 * @var ArrayCollection|PersistentCollection
+		 * @ORM\OneToMany(targetEntity="Task", mappedBy="contact", fetch="EXTRA_LAZY")
+		 */
+		private $tasks;
 
 		/**
 		 * @var ArrayCollection|PersistentCollection
@@ -142,6 +150,14 @@ class Contact implements OrganizationInterface
      * @ORM\Column(type="smallint", options={"default": 0})
      */
     private int $utc_offset = 0;
+
+    /**
+		 * Дата и время последнего звонка
+		 * Не используется для EMail
+		 *
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private ?DateTime $last_call_at = null;
 
 
     /**
@@ -335,17 +351,17 @@ class Contact implements OrganizationInterface
 		/**
 		 * @return User|null
 		 */
-		public function getResponsible(): ?User
+		public function getOwner(): ?User
 		{
-				return $this->responsible;
+				return $this->owner;
 		}
 
 		/**
-		 * @param User|null $responsible
+		 * @param User|null $owner
 		 */
-		public function setResponsible(?User $responsible): void
+		public function setOwner(?User $owner): void
 		{
-				$this->responsible = $responsible;
+				$this->owner = $owner;
 		}
 
 		/**
@@ -357,7 +373,7 @@ class Contact implements OrganizationInterface
 		}
 
 		/**
-		 * @param ?Project $project
+		 * @param Project|null $project
 		 */
 		public function setProject(?Project $project): void
 		{
@@ -463,6 +479,25 @@ class Contact implements OrganizationInterface
 		public function setTasks($tasks): void
 		{
 				$this->tasks = $tasks;
+		}
+
+		/**
+		 * @return DateTime|integer|null
+		 */
+		public function getLastCallAt(bool $timestamp = false)
+		{
+				if ($timestamp and $this->last_call_at instanceof DateTime) {
+						return $this->last_call_at->getTimestamp();
+				}
+				return $this->last_call_at;
+		}
+
+		/**
+		 * @param DateTime|null $last_call_at
+		 */
+		public function setLastCallAt(?DateTime $last_call_at): void
+		{
+				$this->last_call_at = $last_call_at;
 		}
 
 }

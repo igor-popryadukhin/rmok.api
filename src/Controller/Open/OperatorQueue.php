@@ -78,7 +78,7 @@ class OperatorQueue extends AbstractController
 				}
 
 				// Получаю ответственного контакта
-				$responsible = $contact->getResponsible();
+				$responsible = $contact->getOwner();
 				if (!$responsible instanceof User) {
 						throw new UnprocessableEntity("The request could not be fulfilled due to the lack of a responsible person.");
 				}

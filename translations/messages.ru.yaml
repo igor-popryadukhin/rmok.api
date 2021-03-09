@@ -23,6 +23,8 @@ Bad request.: Неверный запрос.
 An error occurred while filling in the PBX parameters!: Произошла ошибка при заполнении параметров АТС!
 An error occured while creating a new record: Произошла ошибка при создании новой записи
 You are not allowed to change the parameters of the group.: Вам не разрешено изменять параметры группы.
+The target users are not available.: Целевые пользователи недоступны.
+The target contacts are not available.: Целевые контакты недоступны.
 System users: Пользователи системы
 Contacts: Контакты
 Reports: Отчёты

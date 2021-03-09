@@ -50,9 +50,20 @@ class KernelController implements EventSubscriberInterface
 		{
 				if ($this->security->getUser() instanceof User) {
 						if ($this->security->getUser()->isSuperAdmin()) {
-								$this->entityManager
-									->getFilters()
-									->disable("organization");
+								/*
+								 *
+								 */
+								if ($event->getRequest()->query->has("organization_id")) {
+										$this->entityManager
+											->getFilters()
+											->enable("organization")
+											->setParameter("organization_id", $event->getRequest()->get("organization_id"));
+								} else {
+										$this->entityManager
+											->getFilters()
+											->disable("organization");
+								}
+
 						}
 				}
 		}

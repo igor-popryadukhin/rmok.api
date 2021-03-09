@@ -303,10 +303,11 @@ class ContactHistoryController extends AbstractController
 				}
 
 				$contact->setUsed(true); // Помечаю, факт использования
+				$contact->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
 
 				// Если оператор, проверяем, принадлежность
 				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-						if ($contact->getResponsible()->getId() != $contact->getResponsible()->getId()) {
+						if ($contact->getOwner()->getId() != $contact->getOwner()->getId()) {
 								throw new ForbiddenException(
 									$translator->trans("You are prohibited from performing this operation.", null, null, $request->getLocale()),
 									"forbidden"
@@ -414,6 +415,7 @@ class ContactHistoryController extends AbstractController
 				}
 
 				$contactHistory->setComment($request->get("comment", $contactHistory->getComment()));
+				$contactHistory->getContact()->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
 
 				$manager->flush();
 

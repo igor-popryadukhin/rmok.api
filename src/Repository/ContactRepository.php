@@ -2,11 +2,13 @@
 
 namespace Src\Repository;
 
+use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
+use InvalidArgumentException;
 use Src\Classes\ObjectResult;
 use Src\Entity\Contact;
 
@@ -34,7 +36,13 @@ class ContactRepository extends ServiceEntityRepository
 		 * @param int    $project_id
 		 * @param string $q
 		 * @param array  $dateRange
-		 * @param array  $orderBy Example $orderBy[] = ["sort" => "created_at", "order" => "DESC"];
+		 * @param array  $orderBy Пример использования $orderBy[] = ["sort" => "created_at", "order" => "DESC"];
+		 * @param array  $options Дополнительные опции
+		 *                        "last_call_at" => new DateTime() Выбрать все контакты, по заданной дате.
+		 *                        "last_call_at" => true Выбрать все контакты, по которым были совершены звонки.
+		 *                        "last_call_at" => false Выбрать все контакты, по которым не были совершены звонки.
+		 *
+		 *                        contact_create_date => new DateTime() Дата создания контакта
 		 * @param int    $offset
 		 * @param int    $count
 		 *
@@ -46,11 +54,18 @@ class ContactRepository extends ServiceEntityRepository
 			string $q = "",
 			array $dateRange = [],
 			array $orderBy = [],
+			array $options = [],
 			int $offset = 0,
 			int $count = 100
 		): ObjectResult
 		{
 				$qb = $this->createQueryBuilder("c");
+
+				// Добавить в выборку для того, что бы повысить производительность
+				$qb = $qb->leftJoin("c.organization", "organization")->addSelect("organization");
+				$qb = $qb->leftJoin("c.project", "project")->addSelect("project");
+				$qb = $qb->leftJoin("c.owner", "owner")->addSelect("owner");
+				$qb = $qb->leftJoin("c.default_phone", "default_phone")->addSelect("default_phone");
 
 				if (!empty($q)) {
 						$qb = $qb->orWhere("c.first_name like :first_name")->setParameter("first_name", "%$q%");
@@ -60,12 +75,12 @@ class ContactRepository extends ServiceEntityRepository
 				}
 
 				if ($user_id > 0) {
-						$qb = $qb->andWhere("c.responsible = :user_id")
+						$qb = $qb->andWhere("owner.id = :user_id")
 							->setParameter("user_id", $user_id);
 				}
 
 				if ($project_id > 0) {
-						$qb = $qb->andWhere("c.project = :project_id")
+						$qb = $qb->andWhere("project.id = :project_id")
 							->setParameter("project_id", $project_id);
 				}
 
@@ -74,6 +89,47 @@ class ContactRepository extends ServiceEntityRepository
 							->setParameter("from_created_at", $dateRange[0], Types::DATE_MUTABLE)
 							->setParameter("to_created_at", $dateRange[1], Types::DATE_MUTABLE);
 				}
+
+				// Дополнительные опции
+				if (is_array($options)) {
+						if (array_key_exists("last_call_at", $options)) {
+								if ($options["last_call_at"] instanceof DateTime) {
+										throw new InvalidArgumentException("Implementation required!");
+								} elseif (boolval($options["last_call_at"])) {
+										// Опционально выбираем все, у которых нет NULL, принципиально отличается от предыдущего условия
+										$qb->andWhere($qb->expr()->isNotNull("c.last_call_at"));
+								} else {
+										// Если по контакту не было совершено ни одного звонка, в базе данных будет значение NULL
+										// Опционально выбираем все, у которых есть NULL
+										$qb->andWhere($qb->expr()->isNull("c.last_call_at"));
+								}
+						}
+
+						// Дата создания контакта
+						if (array_key_exists("contact_create_date", $options)) {
+								if (!$options["contact_create_date"] instanceof DateTime) {
+										throw new InvalidArgumentException("Параметр contact_create_date не является объектом класса DateTime");
+								}
+
+								// Создаю диапазон времени в разрезе одной даты с 00:00:00 по 23:59:59
+								$contactCreatedStart = clone $options["contact_create_date"];
+								$contactCreatedStart->setTimestamp($options["contact_create_date"]->getTimestamp());
+								$contactCreatedStart->setTime(0, 0, 0);
+
+								$contactCreatedEnd = clone $options["contact_create_date"];
+								$contactCreatedEnd->setTimestamp($options["contact_create_date"]->getTimestamp());
+								$contactCreatedEnd->setTime(23, 59, 59);
+
+								$qb = $qb
+									->andWhere($qb
+										->expr()
+										->between("c.created_at", ":contact_start_created_at", ":contact_end_created_at")
+									);
+								$qb = $qb->setParameter("contact_start_created_at", $contactCreatedStart);
+								$qb = $qb->setParameter("contact_end_created_at", $contactCreatedEnd);
+						}
+				}
+
 
 				try {
 						$lastQueryCount = $qb
@@ -137,8 +193,8 @@ class ContactRepository extends ServiceEntityRepository
 		{
 				$this->createQueryBuilder("c")
 					->update()
-					->set("c.responsible", $toUserId)
-					->where("c.responsible = :user_from_id")
+					->set("c.owner", $toUserId)
+					->where("c.owner = :user_from_id")
 					->setParameter("user_from_id", $fromUserId)
 					->getQuery()
 					->execute();

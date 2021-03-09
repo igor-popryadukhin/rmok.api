@@ -17,12 +17,11 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 class ContactVoter extends AbstractVoter implements VoterInterface
 {
 		public const CREATE = 'contact.create';
-		public const READ = 'contact.view';
+		public const VIEW = 'contact.view';
 		public const UPDATE = 'contact.edit';
 		public const DELETE = 'contact.delete';
 		public const VIEW_PHONE = 'contact.view_phone';
 		public const TRANSFER = 'contact.transfer';
-		public const OWNER = 'contact.owner';
 
 		/**
 		 * @param string $attribute
@@ -65,8 +64,8 @@ class ContactVoter extends AbstractVoter implements VoterInterface
 				switch ($attribute) {
 						case self::TRANSFER:
 								return $this->canTransfer($subject, $user);
-						case self::OWNER:
-								return $this->canOwner($subject, $user);
+						case self::VIEW:
+								return $this->canView($subject, $user);
 				}
 
 				throw new LogicException('This code should not be reached!');
@@ -79,12 +78,19 @@ class ContactVoter extends AbstractVoter implements VoterInterface
 		 *
 		 * @return bool
 		 */
-		private function canOwner(Contact $subject, User $user)
+		private function canView(Contact $subject, User $user)
 		{
-				if (!$subject->getResponsible() instanceof User) {
+
+				// Если есть грант на просмотр
+				if ($this->hasAttribute($user, self::VIEW)) {
+						return true;
+				}
+
+				if (!$subject->getOwner() instanceof User) {
 						return false;
 				}
-				return $subject->getResponsible()->getId() === $user->getId();
+				return $subject->getOwner()->getId() === $user->getId();
+
 		}
 
 		/**
@@ -110,12 +116,11 @@ class ContactVoter extends AbstractVoter implements VoterInterface
 		{
 				return [
 					self::CREATE,
-					self::READ,
+					self::VIEW,
 					self::UPDATE,
 					self::DELETE,
 					self::VIEW_PHONE,
-					self::TRANSFER,
-					self::OWNER,
+					self::TRANSFER
 				];
 		}
 }
