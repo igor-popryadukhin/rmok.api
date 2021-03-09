@@ -103,12 +103,6 @@ class Contact implements OrganizationInterface
 		private $tasks;
 
 		/**
-		 * @var ArrayCollection|PersistentCollection
-		 * @ORM\OneToMany(targetEntity="Task", mappedBy="contact", fetch="EXTRA_LAZY")
-		 */
-		private $tasks;
-
-		/**
 		 * @var Project|null
 		 * @ORM\ManyToOne(targetEntity="Project", fetch="EXTRA_LAZY")
 		 * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
