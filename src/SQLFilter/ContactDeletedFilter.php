@@ -7,8 +7,6 @@ use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
 use LogicException;
 use Src\Entity\ContactDeletedFilterableInterface;
-use Src\Entity\OrganizationFilterableInterface;
-use Src\Entity\UserIsLockedFilterableInterface;
 
 /**
  * Class ContactDeletedFilter
