@@ -95,6 +95,12 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
 		private ?User $responsible;
 
 		/**
+		 * @var ArrayCollection|PersistentCollection
+		 * @ORM\OneToMany(targetEntity="Task", mappedBy="contact", fetch="EXTRA_LAZY")
+		 */
+		private $tasks;
+
+		/**
 		 * @var Project|null
 		 * @ORM\ManyToOne(targetEntity="Project", fetch="EXTRA_LAZY")
 		 * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
@@ -155,6 +161,7 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
 				$this->phones = new ArrayCollection();
 				$this->emails = new ArrayCollection();
 				$this->history = new ArrayCollection();
+				$this->tasks = new ArrayCollection();
 				$this->created_at = new DateTime();
 		}
 
@@ -443,33 +450,28 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
         $this->utc_offset = $utc_offset;
     }
 
-    /**
-     * @param DateTime|null $deleted_at
-     */
-    public function setDeletedAt(?DateTime $deleted_at): void
-    {
-        $this->deleted_at = $deleted_at;
-    }
+		/**
+		 * @param DateTime $created_at
+		 */
+		public function setCreatedAt(DateTime $created_at): void
+		{
+				$this->created_at = $created_at;
+		}
 
-    /**
-     * @param bool $timestamp
-     *
-     * @return DateTime|integer
-     */
-    public function getDeletedAt(bool $timestamp = false)
-    {
-        if ($timestamp and $this->deleted_at instanceof DateTime) {
-            return $this->deleted_at->getTimestamp();
-        }
-        return $this->deleted_at;
-    }
+		/**
+		 * @return ArrayCollection|PersistentCollection
+		 */
+		public function getTasks()
+		{
+				return $this->tasks;
+		}
 
-    /**
-     * @return bool
-     */
-    public function isDeleted(): bool
-    {
-        return !is_null($this->deleted_at);
-    }
+		/**
+		 * @param ArrayCollection|PersistentCollection $tasks
+		 */
+		public function setTasks($tasks): void
+		{
+				$this->tasks = $tasks;
+		}
 
 }

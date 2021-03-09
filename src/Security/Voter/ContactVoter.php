@@ -4,9 +4,9 @@
 namespace Src\Security\Voter;
 
 
+use LogicException;
 use Src\Entity\Contact;
 use Src\Entity\User;
-use Src\Entity\UserRole;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 
 /**
@@ -21,10 +21,12 @@ class ContactVoter extends AbstractVoter implements VoterInterface
 		public const EDIT       = 'contact.edit';
 		public const DELETE     = 'contact.delete';
 		public const VIEW_PHONE = 'contact.view_phone';
+		public const TRANSFER = 'contact.transfer';
+		public const OWNER = 'contact.owner';
 
 		/**
 		 * @param string $attribute
-		 * @param mixed $subject
+		 * @param mixed  $subject
 		 *
 		 * @return bool
 		 */
@@ -34,7 +36,7 @@ class ContactVoter extends AbstractVoter implements VoterInterface
 						return false;
 				}
 
-				if ($subject !== Contact::class) {
+				if (!$subject instanceof Contact) {
 						return false;
 				}
 
@@ -42,93 +44,66 @@ class ContactVoter extends AbstractVoter implements VoterInterface
 		}
 
 		/**
-		 * @param string $attribute
-		 * @param mixed $subject
+		 * @param string         $attribute
+		 * @param mixed          $subject
 		 * @param TokenInterface $token
 		 *
 		 * @return bool
 		 */
 		protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
 		{
-        $user = $token->getUser();
+				$user = $token->getUser();
 
-        if (!$user instanceof User) {
-            return false;
-        }
+				if (!$user instanceof User) {
+						return false;
+				}
 
-        if ($user->isSuperAdmin()){
-            return true; // comment this to test voting logic
-        }
+				if ($user->isSuperAdmin()) {
+						return true;
+				}
 
-        switch ($attribute) {
-            case self::CREATE:
-                return $this->canCreate($user);
-            case self::VIEW:
-                return $this->canView($user);
-            case self::EDIT:
-                return $this->canEdit($user);
-            case self::DELETE:
-                return $this->canDelete($user);
-            case self::VIEW_PHONE:
-                return $this->canViewPhone($user);
+				switch ($attribute) {
+						case self::TRANSFER:
+								return $this->canTransfer($subject, $user);
+						case self::OWNER:
+								return $this->canOwner($subject, $user);
+				}
 
-        }
-
-        throw new LogicException('This code should not be reached!');
+				throw new LogicException('This code should not be reached!');
 		}
 
-    /**
-     * @param User $user
-     *
-     * @return bool
-     */
-    private function canCreate(User $user): bool
-    {
-        return $this->hasAttribute($user, self::CREATE);
-    }
 
-    /**
-     * @param User $user
-     *
-     * @return bool
-     */
-    private function canView(User $user): bool
-    {
-        return $this->hasAttribute($user, self::VIEW);
-    }
+		/**
+		 * @param Contact $subject
+		 * @param User    $user
+		 *
+		 * @return bool
+		 */
+		private function canOwner(Contact $subject, User $user)
+		{
+				if (!$subject->getResponsible() instanceof User) {
+						return false;
+				}
+				return $subject->getResponsible()->getId() === $user->getId();
+		}
 
-    /**
-     * @param User $user
-     *
-     * @return bool
-     */
-    private function canEdit(User $user): bool
-    {
-        return $this->hasAttribute($user, self::EDIT);
-    }
+		/**
+		 * @param      $subject
+		 * @param User $user
+		 *
+		 * @return bool
+		 */
+		private function canTransfer($subject, User $user)
+		{
+				return $this->hasAttribute($user, self::TRANSFER);
+		}
 
-    /**
-     * @param User $user
-     *
-     * @return bool
-     */
-    private function canDelete(User $user): bool
-    {
-        return $this->hasAttribute($user, self::DELETE);
-    }
+		static public function getName(): string
+		{
+				return 'Contacts';
+		}
 
-    /**
-     * @param User $user
-     *
-     * @return bool
-     */
-    private function canViewPhone(User $user): bool
-    {
-        return $this->hasAttribute($user, self::VIEW_PHONE);
-    }
-
-
-    /**
+		/**
 		 * @return array
 		 */
 		static public function getPermissions(): array
@@ -139,6 +114,8 @@ class ContactVoter extends AbstractVoter implements VoterInterface
 					self::EDIT,
 					self::DELETE,
 					self::VIEW_PHONE,
+					self::TRANSFER,
+					self::OWNER,
 				];
 		}
 

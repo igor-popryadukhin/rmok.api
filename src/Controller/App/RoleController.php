@@ -5,6 +5,7 @@ namespace Src\Controller\App;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
+use Src\DBAL\RoleUseType;
 use Src\Entity\Permission;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
@@ -99,6 +100,7 @@ class RoleController extends AbstractController
 
 				$role = new UserRole();
 				$role->setName($request->get("name"));
+				$role->setOrganization($this->getUser()->getOrganization());
 
 				// Устанавливаю разрешения
 				foreach ($request->get("permissions", []) as $permission) {

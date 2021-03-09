@@ -2,6 +2,8 @@
 
 namespace Src\Controller\App;
 
+use DateTime;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
 use libphonenumber\PhoneNumberFormat;
@@ -11,14 +13,20 @@ use Src\DBAL\RoleUseType;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
+use Src\Entity\Project;
+use Src\Entity\Task;
+use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ContactPhoneRepository;
-use Src\Repository\ContactRepository;
+use Src\Repository\ContactRepository as ContactRepositoryAlias;
+use Src\Repository\ProjectRepository;
+use Src\Repository\UserRepository;
 use Src\Security\Voter\ContactVoter;
 use Src\Service\LibPhoneNumber;
 use Src\Validator\PropertyValidator\Constraints\ContactScheme;
+use Src\Validator\PropertyValidator\Constraints\ContactTransferScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,16 +49,16 @@ class ContactController extends AbstractController
 		 * @Route(
 		 *     methods={"GET"}
 		 * )
-		 * @param Request $request
-		 * @param ContactRepository $contactRepository
-		 * @param NormalizerInterface $normalizer
+		 * @param Request                $request
+		 * @param ContactRepositoryAlias $contactRepository
+		 * @param NormalizerInterface    $normalizer
 		 *
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
 		 */
 		public function getContacts(
 			Request $request,
-			ContactRepository $contactRepository,
+			ContactRepositoryAlias $contactRepository,
 			NormalizerInterface $normalizer
 		): JsonResponse
 		{
@@ -169,12 +177,12 @@ class ContactController extends AbstractController
 		 *     path="/{contact_id}",
 		 *     methods={"PATCH"}
 		 * )
-		 * @param int $contact_id
-		 * @param Request $request
+		 * @param int                    $contact_id
+		 * @param Request                $request
 		 * @param EntityManagerInterface $manager
-		 * @param ContactRepository $contactRepository
-		 * @param LibPhoneNumber $libPhoneNumber
-		 * @param PropertyValidator $propertyValidator
+		 * @param ContactRepositoryAlias $contactRepository
+		 * @param LibPhoneNumber         $libPhoneNumber
+		 * @param PropertyValidator      $propertyValidator
 		 *
 		 * @return Response
 		 * @throws BadRequestException
@@ -183,7 +191,7 @@ class ContactController extends AbstractController
 			int $contact_id,
 			Request $request,
 			EntityManagerInterface $manager,
-			ContactRepository $contactRepository,
+			ContactRepositoryAlias $contactRepository,
 			LibPhoneNumber $libPhoneNumber,
 			PropertyValidator $propertyValidator
 		): Response
@@ -256,22 +264,22 @@ class ContactController extends AbstractController
 		 *     requirements={"contact_id": "\d+", "phone_number_id": "\d+"},
 		 *     methods={"PATCH"}
 		 * )
-		 * @param int $contact_id
-		 * @param int $phone_number_id
-		 * @param Request $request
-		 * @param ContactRepository $contactRepository
+		 * @param int                    $contact_id
+		 * @param int                    $phone_number_id
+		 * @param Request                $request
+		 * @param ContactRepositoryAlias $contactRepository
 		 * @param ContactPhoneRepository $contactPhoneRepository
 		 * @param EntityManagerInterface $manager
-		 * @param TranslatorInterface $translator
+		 * @param TranslatorInterface    $translator
 		 *
 		 * @return Response
-		 * @throws NotFoundException
+		 * @throws NotFoundExceptionAlias
 		 */
 		public function setDefaultPhoneNumber(
 			int $contact_id,
 			int $phone_number_id,
 			Request $request,
-			ContactRepository $contactRepository,
+			ContactRepositoryAlias $contactRepository,
 			ContactPhoneRepository $contactPhoneRepository,
 			EntityManagerInterface $manager,
 			TranslatorInterface $translator
@@ -280,13 +288,13 @@ class ContactController extends AbstractController
 				$contact = $contactRepository->find($contact_id);
 
 				if (!$contact instanceof Contact) {
-						throw new NotFoundException($translator->trans("Contact not found.", [], null, $request->getLocale()), "contact_not_found");
+						throw new NotFoundExceptionAlias($translator->trans("Contact not found.", [], null, $request->getLocale()), "contact_not_found");
 				}
 
 				$contactPhone = $contactPhoneRepository->find($phone_number_id);
 
 				if (!$contactPhone instanceof ContactPhone) {
-						throw new NotFoundException($translator->trans("The phone number was not found.", [], null, $request->getLocale()), "phone_number_not_found");
+						throw new NotFoundExceptionAlias($translator->trans("The phone number was not found.", [], null, $request->getLocale()), "phone_number_not_found");
 				}
 
 				$contact->setDefaultPhone($contactPhone);
@@ -303,25 +311,28 @@ class ContactController extends AbstractController
 		 *     requirements={"id": "\d+"},
 		 *     methods={"GET"}
 		 * )
-		 * @param int                 $id
-		 * @param ContactRepository   $contactRepository
-		 * @param NormalizerInterface $normalizer
+		 * @param int                    $id
+		 * @param ContactRepositoryAlias $contactRepository
+		 * @param NormalizerInterface    $normalizer
 		 *
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
-		 * @throws NotFoundException
+		 * @throws NotFoundExceptionAlias
+		 * @throws ForbiddenException
 		 */
 		public function getById(
 			int $id,
-			ContactRepository $contactRepository,
+			ContactRepositoryAlias $contactRepository,
 			NormalizerInterface $normalizer
 		): JsonResponse
 		{
 				$contact = $contactRepository->find($id);
 
 				if (!$contact instanceof Contact) {
-						throw new NotFoundException("Contact not found", "contact_not_found");
+						throw new NotFoundExceptionAlias("Contact not found", "contact_not_found");
 				}
+
+				$this->denyAccessUnlessGranted(ContactVoter::OWNER, $contact, "Этот контакт вам не принадлежит!");
 
 				$contactsNormalized = $normalizer->normalize($contact, "json", [
 					"phones", "emails"
@@ -338,20 +349,20 @@ class ContactController extends AbstractController
 		 *     "^(8|\+\d{1,3})(\d{10}|\s([0-9]{1,3})\s(\d{3}-\d{2}-\d{2})|(|\s+)\((\d+)\)(|\s)([0-9]{7}|\s(\d{3})\s(\d{4})))"},
 		 *     methods={"GET"}
 		 * )
-		 * @param string $number
-		 * @param ContactRepository $contactRepository
-		 * @param NormalizerInterface $normalizer
-		 * @param LibPhoneNumber $libPhoneNumber
+		 * @param string                 $number
+		 * @param ContactRepositoryAlias $contactRepository
+		 * @param NormalizerInterface    $normalizer
+		 * @param LibPhoneNumber         $libPhoneNumber
 		 *
 		 * @return JsonResponse
 		 * @throws BadRequestException
 		 * @throws ExceptionInterface
-		 * @throws NotFoundException
+		 * @throws NotFoundExceptionAlias
 		 * @throws NonUniqueResultException
 		 */
 		public function getByPhoneNumber(
 			string $number,
-			ContactRepository $contactRepository,
+			ContactRepositoryAlias $contactRepository,
 			NormalizerInterface $normalizer,
 			LibPhoneNumber $libPhoneNumber
 		): JsonResponse
@@ -367,7 +378,7 @@ class ContactController extends AbstractController
 				);
 
 				if (!$contact instanceof Contact) {
-						throw new NotFoundException("Contact not found", "contact_not_found");
+						throw new NotFoundExceptionAlias("Contact not found", "contact_not_found");
 				}
 
 				$contactsNormalized = $normalizer->normalize($contact, "json", [
@@ -408,8 +419,8 @@ class ContactController extends AbstractController
 		 *     requirements={"id": "\d+"},
 		 *     methods={"DELETE"}
 		 * )
-		 * @param int $id
-		 * @param ContactRepository $contactRepository
+		 * @param int                    $id
+		 * @param ContactRepositoryAlias $contactRepository
 		 * @param EntityManagerInterface $manager
 		 *
 		 * @return Response
@@ -418,7 +429,7 @@ class ContactController extends AbstractController
 		 */
 		public function delete(
 			int $id,
-			ContactRepository $contactRepository,
+			ContactRepositoryAlias $contactRepository,
 			EntityManagerInterface $manager
 		)
 		{
@@ -427,7 +438,7 @@ class ContactController extends AbstractController
 				$contact = $contactRepository->find($id);
 
 				if (!$contact instanceof Contact) {
-						throw new NotFoundException("Contact not found", "contact_not_found");
+						throw new NotFoundExceptionAlias("Contact not found", "contact_not_found");
 				}
 
         /* Контакт на самом деле не удаляем, просто ставим ему время удаления
@@ -441,5 +452,113 @@ class ContactController extends AbstractController
         $manager->flush();
 
 			return new Response("", Response::HTTP_NO_CONTENT);
+		}
+
+
+		/**
+		 * Выполнить передачу контактов по заданным параметрам
+		 *
+		 * @Route(
+		 *     path="/transfer",
+		 *     methods={"POST"}
+		 * )
+		 *
+		 * @param Request                $request
+		 * @param ProjectRepository      $projectRepository
+		 * @param UserRepository         $userRepository
+		 * @param ContactRepositoryAlias $contactRepository
+		 * @param PropertyValidator      $propertyValidator
+		 * @param EntityManagerInterface $manager
+		 *
+		 * @return Response
+		 * @throws BadRequestException
+		 * @throws ConflictException
+		 * @throws NotFoundExceptionAlias
+		 */
+		public function transfer(
+			Request $request,
+			ProjectRepository $projectRepository,
+			UserRepository $userRepository,
+			ContactRepositoryAlias $contactRepository,
+			PropertyValidator $propertyValidator,
+			EntityManagerInterface $manager
+		)
+		{
+				$propertyValidator->validate($request->request->all(), ContactTransferScheme::class);
+
+				$project = $projectRepository->find($request->get("target_project"));
+
+				if (!$project instanceof Project) {
+						throw new NotFoundExceptionAlias("Project not found", "project_not_found");
+				}
+
+				$target_users = new ArrayCollection($userRepository->findBy(["id" => $request->get("target_users")]));
+
+				if ($target_users->count() == 0) {
+						throw new NotFoundExceptionAlias("Users not found", "users_not_found");
+				}
+
+				$target_contacts = new ArrayCollection($contactRepository->findBy(["id" => $request->get("target_contacts")]));
+
+				if ($target_contacts->count() == 0) {
+						throw new NotFoundExceptionAlias("Contacts not found", "contacts_not_found");
+				}
+
+				$new_date_time = null;
+				if ($request->request->has("new_date")) {
+						$new_date_time = new DateTime();
+						$new_date_time->setTimestamp($request->get("new_date"));
+				}
+
+				// Итератор пользователей (получателей контактов)
+				$target_user_iterator = $target_users->getIterator();
+
+				/**
+				 * В цикле реализован механизм передачи контактов следующему пользователю.
+				 * @var Contact $target_contact
+				 */
+				foreach ($target_contacts as $target_contact) {
+
+						if (!$target_user_iterator->current() instanceof User) {
+								$target_user_iterator->rewind();
+						}
+
+						$target_contact->setResponsible($target_user_iterator->current());
+						$target_contact->setProject($project);
+						$target_contact->setUsed(false); // !!! Помечаю как неиспользованный контакт !!!
+
+						/*
+						 * TODO:
+						 * 	Вопрос передачи задач по прежнему открыт, следует уточнить у заказчика.
+						 * 	Мы будем передавать задачи в след за контактом или нет?
+						 * 	---------------------------------------------------------------------------
+						 * 	Ниже реализован механизм передачи задач другому пользователю.
+						 */
+						$target_contact->getTasks()->forAll(function ($key, $task) use ($project, $target_contact, $target_user_iterator) {
+
+								/** @var Task $task */
+								$task->setPerformer($target_user_iterator->current());
+								$task->setContact($target_contact);
+								$task->setProject($project);
+
+								return true;
+						});
+
+						// Если требуется установить новую дату создания контакта
+						if ($new_date_time instanceof DateTime) {
+								$target_contact->setCreatedAt($new_date_time);
+						}
+
+						$target_user_iterator->next();
+				}
+
+
+				try {
+						$manager->flush();
+				} catch (Exception $exception) {
+						throw new ConflictException("Something went wrong", "conflict");
+				}
+
+				return new Response("", Response::HTTP_NO_CONTENT);
 		}
 }

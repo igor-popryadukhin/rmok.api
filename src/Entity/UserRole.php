@@ -46,7 +46,7 @@ class UserRole implements OrganizationFilterableInterface
 
 		/**
 		 * @var string|null
-		 * @ORM\Column(name ="`use`", type="role_use")
+		 * @ORM\Column(name ="`use`", type="role_use", nullable=true)
 		 */
 		private ?string $use;
 
@@ -84,7 +84,7 @@ class UserRole implements OrganizationFilterableInterface
 		}
 
 		/**
-		 * @return array|null
+		 * @return ArrayCollection|PersistentCollection
 		 */
 		public function getPermissions()
 		{
@@ -92,9 +92,9 @@ class UserRole implements OrganizationFilterableInterface
 		}
 
 		/**
-		 * @param array|null $permissions
+		 * @param ArrayCollection $permissions
 		 */
-		public function setPermissions(ArrayCollection $permissions): void
+		public function setPermissions($permissions): void
 		{
 				$this->permissions = $permissions;
 		}

@@ -76,7 +76,7 @@ class Task implements OrganizationFilterableInterface
 
 		/**
 		 * @var Contact|null
-		 * @ORM\ManyToOne(targetEntity="Contact", fetch="LAZY")
+		 * @ORM\ManyToOne(targetEntity="Contact", inversedBy="tasks", fetch="LAZY")
 		 */
 		private ?Contact $contact = null;
 
