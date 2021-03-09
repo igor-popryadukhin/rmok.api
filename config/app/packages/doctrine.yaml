@@ -34,3 +34,10 @@ doctrine:
         enabled: true
         parameters:
           is_locked: 0  # 0 - Пользователь не заблокирован
+
+      # Фильтрация удалённых контактов
+      contact_deleted:
+        class:   Src\SQLFilter\ContactDeletedFilter
+        enabled: true
+        parameters:
+          deleted_at: NULL  # если NULL, то контакт не удалён

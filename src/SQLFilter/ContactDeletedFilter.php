@@ -27,7 +27,11 @@ class ContactDeletedFilter extends SQLFilter
             return "";
         }
 
-        // TODO: implement this
+        if (!$this->hasParameter("deleted_at")) {
+            throw new LogicException("Expected 'deleted_at' parameter");
+        }
+
+        return sprintf('%s.deleted_at IS NULL', $targetTableAlias);
     }
 
 }

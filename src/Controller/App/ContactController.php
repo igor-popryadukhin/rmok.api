@@ -414,6 +414,7 @@ class ContactController extends AbstractController
 		 *
 		 * @return Response
 		 * @throws NotFoundException
+     * @throws UnprocessableEntity
 		 */
 		public function delete(
 			int $id,
@@ -425,13 +426,12 @@ class ContactController extends AbstractController
 
 				$contact = $contactRepository->find($id);
 
-
 				if (!$contact instanceof Contact) {
 						throw new NotFoundException("Contact not found", "contact_not_found");
 				}
 
-				/* Контакт на самом деле не удаляем, просто ставим ему время удаления
-				   Если контакт уже удалён то кидаем исключение */
+        /* Контакт на самом деле не удаляем, просто ставим ему время удаления
+           Если контакт уже удалён то кидаем исключение */
         if ($contact->isDeleted()){
             throw new UnprocessableEntity("the contact is already marked as deleted", "contact_is_already_deleted");
         }
