@@ -66,7 +66,7 @@ class LeadController extends AbstractController
 
 				// И только текущего текущего пользователя
 				$mainQB = $mainQB
-					->andWhere("c.responsible = :user_id")
+					->andWhere("c.owner = :user_id")
 					->setParameter("user_id", $this->getUser()->getId());
 
 				// И только в организации текущего пользователя (почти бесполезен)
@@ -159,7 +159,7 @@ class LeadController extends AbstractController
 				$mainQB = $mainQB->andWhere("c.id > :contact_id")
 					->setParameter("contact_id", $request->get("contact_id"));
 
-				$mainQB = $mainQB->andWhere("c.responsible = :user_id")
+				$mainQB = $mainQB->andWhere("c.owner = :user_id")
 					->setParameter("user_id", $this->getUser()->getId());
 
 				$mainQB = $mainQB

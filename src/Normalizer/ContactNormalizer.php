@@ -11,6 +11,7 @@ use Doctrine\ORM\PersistentCollection;
 use Exception;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
+use Src\Entity\ContactHistory;
 use Src\Entity\ContactPhone;
 use Src\Entity\Organization;
 use Src\Entity\Project;
@@ -70,50 +71,70 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 					"notes" => $object->getNotes(),
 					"current_date_time" => $contactDateTime->getTimestamp(),
 					"timezone_offset" => $utc_offset,
+					"last_call_at" => $object->getLastCallAt(true), // Последний звонок (unixtime)
 					"created_at" => $object->getCreatedAt(true),
 				];
 
+				// Номер телефона по умолчанию.
 				$normalized["default_phone"] = null;
 				if ($object->getDefaultPhone() instanceof ContactPhone) {
 						$normalized["default_phone"] = [
-							"id" => $object->getDefaultPhone()->getId(),
 							"raw" => $object->getDefaultPhone()->getRaw(), // todo: Супер администратор не должен видеть телефоны
 							"international" => $object->getDefaultPhone()->getInternational(), // todo: Супер администратор не должен видеть телефоны
 							"label" => $object->getDefaultPhone()->getLabel(),
 							"country_code" => $object->getDefaultPhone()->getCountryCode(),
 							"country_calling_code" => $object->getDefaultPhone()->getCountryCallingCode()
 						];
-				}
-
-				// Ответственный
-				$normalized["responsible"] = null;
-				if ($object->getResponsible() instanceof User) {
-						$normalized["responsible"] = [
-							"id" => $object->getResponsible()->getId(),
-							"first_name" => $object->getResponsible()->getFirstName(),
-							"last_name" => $object->getResponsible()->getLastName()
-						];
-				}
-
-				// Только супер администратор видит организацию
-				if ($this->user->isSuperAdmin()) {
-						$normalized["organization"] = null;
-						if ($object->getOrganization() instanceof Organization) {
-								$normalized["organization"] = [
-									"id" => $object->getOrganization()->getId(),
-									"name" => $object->getOrganization()->getName()
+				} else {
+						// Если не выбран по умолчанию, то выбираем первый из списка
+						$phoneFirst = $object->getPhones()->first();
+						if ($phoneFirst instanceof ContactPhone) {
+								$normalized["default_phone"] = [
+									"raw" => $phoneFirst->getRaw(), // todo: Супер администратор не должен видеть телефоны
+									"international" => $phoneFirst->getInternational(), // todo: Супер администратор не должен видеть телефоны
+									"label" => $phoneFirst->getLabel(),
+									"country_code" => $phoneFirst->getCountryCode(),
+									"country_calling_code" => $phoneFirst->getCountryCallingCode()
 								];
 						}
 				}
 
-				// Проект
-				$normalized["project"] = null;
-				if ($object->getProject() instanceof Project) {
-						$normalized["project"] = [
-							"id" => $object->getProject()->getId(),
-							"name" => $object->getProject()->getName()
-						];
+				// Ответственный
+				if (in_array("responsible", $context) or key_exists("responsible", $context)) {
+						$normalized["responsible"] = null;
+						if ($object->getOwner() instanceof User) {
+								$normalized["responsible"] = [
+									"id" => $object->getOwner()->getId(),
+									"first_name" => $object->getOwner()->getFirstName(),
+									"last_name" => $object->getOwner()->getLastName()
+								];
+						}
 				}
+
+				// Только супер администратор видит организацию
+				if ($this->user->isSuperAdmin()) {
+						if (in_array("organization", $context) or key_exists("organization", $context)) {
+								$normalized["organization"] = null;
+								if ($object->getOrganization() instanceof Organization) {
+										$normalized["organization"] = [
+											"id" => $object->getOrganization()->getId(),
+											"name" => $object->getOrganization()->getName()
+										];
+								}
+						}
+				}
+
+				// Проект
+				if (in_array("project", $context) or key_exists("project", $context)) {
+						$normalized["project"] = null;
+						if ($object->getProject() instanceof Project) {
+								$normalized["project"] = [
+									"id" => $object->getProject()->getId(),
+									"name" => $object->getProject()->getName()
+								];
+						}
+				}
+
 
 				// Телефоны
 				if (in_array("phones", $context)) {
@@ -148,9 +169,29 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 						}
 				}
 
+				// Дата последнего звонка
+				if (in_array("last_used_at", $context)) {
+						$normalized[" last_used_at"] = null;
+						if ($object->getHistory() instanceof PersistentCollection) {
+								/** @var ContactHistory $lastHistory */
+								$lastHistory = $object->getHistory()->last();
+								if ($lastHistory instanceof ContactHistory) {
+										$normalized[" last_used_at"] = $lastHistory->getCreatedAt(true);
+								}
+						}
+				}
+
 				return $normalized;
 		}
 
+
+		/**
+		 * @param mixed       $data
+		 * @param string|null $format
+		 * @param array       $context
+		 *
+		 * @return bool
+		 */
 		public function supportsNormalization($data, string $format = null, array $context = []): bool
 		{
 				return $data instanceof Contact;

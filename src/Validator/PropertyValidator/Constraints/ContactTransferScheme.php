@@ -23,8 +23,12 @@ class ContactTransferScheme implements ConstraintInterface
 		{
 
 				$builder->add("target_project", [
-					new Assert\NotBlank(),
-					new Assert\Positive()
+					new Assert\Optional([
+						"constraints" => [
+							new Assert\NotBlank(),
+							new Assert\Positive()
+						]
+					])
 				]);
 
 				$builder->add("target_users", [

@@ -6,10 +6,12 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\PersistentCollection;
 use Exception;
 use libphonenumber\PhoneNumberFormat;
 use LogicException;
 use Src\Classes\AbstractController;
+use Src\Classes\Functions;
 use Src\DBAL\RoleUseType;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
@@ -19,8 +21,6 @@ use Src\Entity\Task;
 use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
-use Src\Exception\Http\ForbiddenException;
-use Src\Exception\Http\NotFoundException as NotFoundExceptionAlias;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository as ContactRepositoryAlias;
 use Src\Repository\ProjectRepository;
@@ -70,8 +70,8 @@ class ContactController extends AbstractController
 
 				/* Модификация параметров */
 
-        // Влияем на responsible_id и project_id
-        if ($currentUser->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
+				// Влияем на responsible_id и project_id
+				if ($currentUser->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
 						$responsible_id = $request->get("responsible_id", 0);
 						$project_id = $request->get("project_id", 0);
 				} else if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
@@ -81,17 +81,33 @@ class ContactController extends AbstractController
 						throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
 				}
 
+				$findContactOptions = [];
+
+				if ($request->query->has("last_call_at")) {
+						$findContactOptions["last_call_at"] = boolval($request->get("last_call_at")); // 1 или 0
+				}
+
+				if ($request->query->has("contact_create_date")) {
+						$findContactOptions["contact_create_date"] = new DateTime();
+						$findContactOptions["contact_create_date"]->setTimestamp($request->get("contact_create_date"));
+				}
+
 				$contacts = $contactRepository->findContacts(
 					$responsible_id,
 					$project_id,
 					$request->get("q", ""),
 					$dateRange,
 					[],
+					$findContactOptions,
 					$request->get("offset", 0),
 					$request->get("count", 100)
 				);
 
-				$contactsNormalized = $normalizer->normalize($contacts->getData());
+        // Дополнительные поля в Response
+				$fields = Functions::explode(",", $request->get("fields", ""), PHP_INT_MAX, 'trim');
+				$contactsNormalized = $normalizer->normalize($contacts->getData(), null, [
+					...$fields
+				]);
 
 				return $this->json([
 					"meta" => [
@@ -133,7 +149,7 @@ class ContactController extends AbstractController
 				$contact->setRegion($request->get("region"));
 				$contact->setAddress($request->get("address"));
 
-				$contact->setResponsible($this->getUser());
+				$contact->setOwner($this->getUser());
 				$contact->setOrganization($this->getUser()->getOrganization());
 				$contact->setProject($this->getUser()->getProject());
 
@@ -320,7 +336,6 @@ class ContactController extends AbstractController
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
 		 * @throws NotFoundExceptionAlias
-		 * @throws ForbiddenException
 		 */
 		public function getById(
 			int $id,
@@ -334,7 +349,7 @@ class ContactController extends AbstractController
 						throw new NotFoundExceptionAlias("Contact not found", "contact_not_found");
 				}
 
-				$this->denyAccessUnlessGranted(ContactVoter::OWNER, $contact, "Этот контакт вам не принадлежит!");
+				$this->denyAccessUnlessGranted(ContactVoter::VIEW, $contact, "Этот контакт вам не принадлежит!");
 
 				$contactsNormalized = $normalizer->normalize($contact, "json", [
 					"phones", "emails"
@@ -455,7 +470,7 @@ class ContactController extends AbstractController
 
 
 		/**
-		 * Выполнить передачу контактов по заданным параметрам
+		 * Выполнить передачу контактов по заданным параметрам.
 		 *
 		 * @Route(
 		 *     path="/transfer",
@@ -472,7 +487,6 @@ class ContactController extends AbstractController
 		 * @return Response
 		 * @throws BadRequestException
 		 * @throws ConflictException
-		 * @throws NotFoundExceptionAlias
 		 */
 		public function transfer(
 			Request $request,
@@ -485,22 +499,24 @@ class ContactController extends AbstractController
 		{
 				$propertyValidator->validate($request->request->all(), ContactTransferScheme::class);
 
-				$project = $projectRepository->find($request->get("target_project"));
-
-				if (!$project instanceof Project) {
-						throw new NotFoundExceptionAlias("Project not found", "project_not_found");
-				}
-
 				$target_users = new ArrayCollection($userRepository->findBy(["id" => $request->get("target_users")]));
 
 				if ($target_users->count() == 0) {
-						throw new NotFoundExceptionAlias("Users not found", "users_not_found");
+						throw new ConflictException("The target users are not available.", "users_unavailable");
 				}
 
+				/** @var ArrayCollection|PersistentCollection $target_contacts */
 				$target_contacts = new ArrayCollection($contactRepository->findBy(["id" => $request->get("target_contacts")]));
-
 				if ($target_contacts->count() == 0) {
-						throw new NotFoundExceptionAlias("Contacts not found", "contacts_not_found");
+						throw new ConflictException("The target contacts are not available.", "contacts_unavailable");
+				}
+
+				$project = null;
+				if ($request->request->has("target_project")) {
+						$project = $projectRepository->find($request->get("target_project", 0));
+						if (!$project instanceof Project) {
+								throw new ConflictException("Project unavailable", "project_unavailable");
+						}
 				}
 
 				$new_date_time = null;
@@ -509,7 +525,9 @@ class ContactController extends AbstractController
 						$new_date_time->setTimestamp($request->get("new_date"));
 				}
 
-				// Итератор пользователей (получателей контактов)
+				/**
+				 * Итератор пользователей (получателей контактов)
+				 */
 				$target_user_iterator = $target_users->getIterator();
 
 				/**
@@ -519,29 +537,31 @@ class ContactController extends AbstractController
 				foreach ($target_contacts as $target_contact) {
 
 						if (!$target_user_iterator->current() instanceof User) {
+								// Перехожу в начало массива
 								$target_user_iterator->rewind();
 						}
 
-						$target_contact->setResponsible($target_user_iterator->current());
-						$target_contact->setProject($project);
-						$target_contact->setUsed(false); // !!! Помечаю как неиспользованный контакт !!!
+						// Устанавливаю нового владельца контакта.
+						$target_contact->setOwner($target_user_iterator->current());
 
-						/*
-						 * TODO:
-						 * 	Вопрос передачи задач по прежнему открыт, следует уточнить у заказчика.
-						 * 	Мы будем передавать задачи в след за контактом или нет?
-						 * 	---------------------------------------------------------------------------
-						 * 	Ниже реализован механизм передачи задач другому пользователю.
-						 */
-						$target_contact->getTasks()->forAll(function ($key, $task) use ($project, $target_contact, $target_user_iterator) {
+						// Опционально меняем проект контакта.
+						if ($project instanceof Project) {
+								$target_contact->setProject($project);
+						} else {
+								// Механизм передачи задач закреплённых за контактом
+								$target_contact->getTasks()->forAll(function ($key, $task) use ($target_contact, $target_user_iterator) {
 
-								/** @var Task $task */
-								$task->setPerformer($target_user_iterator->current());
-								$task->setContact($target_contact);
-								$task->setProject($project);
+										/** @var Task $task */
+										$task->setPerformer($target_user_iterator->current()); // Устанавливаю нового исполнителя.
+										$task->setContact($target_contact);
+										$task->setProject($target_contact->getProject()); // Текущий проект контакта передаём задаче.
 
-								return true;
-						});
+										return true;
+								});
+						}
+
+						// !!! Помечаю как неиспользованный контакт !!!
+						$target_contact->setUsed(false);
 
 						// Если требуется установить новую дату создания контакта
 						if ($new_date_time instanceof DateTime) {

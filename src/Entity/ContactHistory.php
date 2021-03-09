@@ -380,10 +380,15 @@ class ContactHistory implements OrganizationInterface
 		}
 
 		/**
-		 * @return DateTime|null
+		 * @param bool $timestamp
+		 *
+		 * @return DateTime|integer
 		 */
-		public function getCreatedAt(): ?DateTime
+		public function getCreatedAt(bool $timestamp = false)
 		{
+				if ($timestamp and $this->created_at instanceof DateTime) {
+						return $this->created_at->getTimestamp();
+				}
 				return $this->created_at;
 		}
 

@@ -27,7 +27,7 @@ class RoleFixtures extends Fixture
 					UserVoter::EDIT,
 					UserVoter::DELETE,
 					ContactVoter::CREATE,
-					ContactVoter::READ,
+					ContactVoter::VIEW,
 					ContactVoter::UPDATE,
 					ContactVoter::DELETE,
           ReportVoter::CREATE,
@@ -59,7 +59,7 @@ class RoleFixtures extends Fixture
 				"name" => "Оператор",
 				"use" => RoleUseType::FOR_CALLS,
 				"permissions" => [
-					ContactVoter::READ
+					ContactVoter::VIEW
 				]
 			]
 		];
