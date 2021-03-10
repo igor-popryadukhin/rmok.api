@@ -474,4 +474,30 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
 				$this->tasks = $tasks;
 		}
 
+		/**
+		 * @return DateTime|integer|null
+		 */
+		public function getDeletedAt(bool $timestamp = false)
+		{
+				if ($timestamp and $this->deleted_at instanceof DateTime) {
+						return $this->deleted_at->getTimestamp();
+				}
+				return $this->deleted_at;
+		}
+
+		/**
+		 * @return bool
+		 */
+		public function isDeleted(): bool
+		{
+				return is_null($this->deleted_at);
+		}
+
+		/**
+		 * @param DateTime|null $deleted_at
+		 */
+		public function setDeletedAt(?DateTime $deleted_at): void
+		{
+				$this->deleted_at = $deleted_at;
+		}
 }
