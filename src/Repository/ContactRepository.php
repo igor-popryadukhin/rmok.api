@@ -11,6 +11,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use Src\Classes\ObjectResult;
 use Src\Entity\Contact;
+use function Doctrine\ORM\QueryBuilder;
 
 /**
  * @method Contact|null find($id, $lockMode = null, $lockVersion = null)
@@ -43,6 +44,12 @@ class ContactRepository extends ServiceEntityRepository
 		 *                        "last_call_at" => false Выбрать все контакты, по которым не были совершены звонки.
 		 *
 		 *                        contact_create_date => new DateTime() Дата создания контакта
+		 *
+		 *                        task => "available"      Вернёт контакты у которых есть задачи.
+		 *                        task => "unavailable"    Вернёт контакты у которых нет задач.
+		 *                        task => "overdue"        Вернёт контакты у которых есть просроченные задачи.
+		 *                        task => "not_overdue"    Вернёт контакты у которых нет просроченных задач.
+		 *
 		 * @param int    $offset
 		 * @param int    $count
 		 *
@@ -128,8 +135,39 @@ class ContactRepository extends ServiceEntityRepository
 								$qb = $qb->setParameter("contact_start_created_at", $contactCreatedStart);
 								$qb = $qb->setParameter("contact_end_created_at", $contactCreatedEnd);
 						}
-				}
 
+						// Фильтрация по задачам
+						if (array_key_exists("task", $options)) {
+
+								$available_task_arguments = ["available", "unavailable", "overdue", "not_overdue"];
+
+								if (!in_array($options["task"], $available_task_arguments)) {
+										throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available arguments [%s]", $options["task"], implode(", ", $available_task_arguments)));
+								}
+
+								$qb = $qb->leftJoin("c.tasks", "tasks");
+
+								if ($options["task"] == "available") {
+
+										// Выбрать контакты у которых есть задачи
+										$qb = $qb->andWhere($qb->expr()->isNotNull("tasks"));
+								} elseif ($options["task"] == "unavailable") {
+
+										// Выбрать контакты у которых нет задач
+										$qb = $qb->andWhere($qb->expr()->isNull("tasks"));
+								} elseif ($options["task"] == "overdue") {
+
+										// Выбрать контакты с просроченными задачами
+										$qb = $qb->andWhere("tasks.planned_for < :task_planned_for")
+											->setParameter("task_planned_for", new DateTime());
+								} elseif ($options["task"] == "not_overdue") {
+
+										// Выбрать контакты с не просроченными задачами
+										$qb = $qb->andWhere("tasks.planned_for > :task_planned_for")
+											->setParameter("task_planned_for", new DateTime());
+								}
+						}
+				}
 
 				try {
 						$lastQueryCount = $qb

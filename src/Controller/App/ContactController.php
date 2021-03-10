@@ -94,6 +94,11 @@ class ContactController extends AbstractController
 						$findContactOptions["contact_create_date"]->setTimestamp($request->get("contact_create_date"));
 				}
 
+				if ($request->query->has("task")) {
+						// Настроить фильтрацию по задачам
+						$findContactOptions["task"] = $request->get("task");
+				}
+
 				$contacts = $contactRepository->findContacts(
 					$responsible_id,
 					$project_id,
