@@ -38,11 +38,12 @@ class ProjectRepository extends ServiceEntityRepository
 				if (!empty($q)) {
 						$qb = $qb
 							->orWhere("p.name like :name")->setParameter("name", "%$q%")
-							->orWhere("p.comment like :comment")->setParameter("comment", "%$q%");
+							->orWhere("p.description like :description")->setParameter("description", "%$q%");
 				}
 
 				if ($user_id > 0) {
-						$qb = $qb->andWhere("members.id = :user_id")
+            $qb = $qb->leftJoin("p.members", "members");
+            $qb = $qb->andWhere("members.id = :user_id")
 							->setParameter("user_id", $user_id);
 				}
 
@@ -56,7 +57,6 @@ class ProjectRepository extends ServiceEntityRepository
 						$lastQueryCount = 0;
 				}
 
-				$qb = $qb->leftJoin("p.members", "members");
 				$qb = $qb->setFirstResult($offset);
 				$qb = $qb->setMaxResults($count);
 
