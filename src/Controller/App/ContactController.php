@@ -293,7 +293,7 @@ class ContactController extends AbstractController
 		 * @param TranslatorInterface    $translator
 		 *
 		 * @return Response
-		 * @throws NotFoundExceptionAlias
+		 * @throws NotFoundException
 		 */
 		public function setDefaultPhoneNumber(
 			int $contact_id,
@@ -308,13 +308,13 @@ class ContactController extends AbstractController
 				$contact = $contactRepository->find($contact_id);
 
 				if (!$contact instanceof Contact) {
-						throw new NotFoundExceptionAlias($translator->trans("Contact not found.", [], null, $request->getLocale()), "contact_not_found");
+						throw new NotFoundException($translator->trans("Contact not found.", [], null, $request->getLocale()), "contact_not_found");
 				}
 
 				$contactPhone = $contactPhoneRepository->find($phone_number_id);
 
 				if (!$contactPhone instanceof ContactPhone) {
-						throw new NotFoundExceptionAlias($translator->trans("The phone number was not found.", [], null, $request->getLocale()), "phone_number_not_found");
+						throw new NotFoundException($translator->trans("The phone number was not found.", [], null, $request->getLocale()), "phone_number_not_found");
 				}
 
 				$contact->setDefaultPhone($contactPhone);
@@ -337,7 +337,7 @@ class ContactController extends AbstractController
 		 *
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
-		 * @throws NotFoundExceptionAlias
+		 * @throws NotFoundException
 		 */
 		public function getById(
 			int $id,
@@ -348,7 +348,7 @@ class ContactController extends AbstractController
 				$contact = $contactRepository->find($id);
 
 				if (!$contact instanceof Contact) {
-						throw new NotFoundExceptionAlias("Contact not found", "contact_not_found");
+						throw new NotFoundException("Contact not found", "contact_not_found");
 				}
 
 				$this->denyAccessUnlessGranted(ContactVoter::VIEW, $contact, "Этот контакт вам не принадлежит!");
@@ -376,7 +376,7 @@ class ContactController extends AbstractController
 		 * @return JsonResponse
 		 * @throws BadRequestException
 		 * @throws ExceptionInterface
-		 * @throws NotFoundExceptionAlias
+		 * @throws NotFoundException
 		 * @throws NonUniqueResultException
 		 */
 		public function getByPhoneNumber(
@@ -397,7 +397,7 @@ class ContactController extends AbstractController
 				);
 
 				if (!$contact instanceof Contact) {
-						throw new NotFoundExceptionAlias("Contact not found", "contact_not_found");
+						throw new NotFoundException("Contact not found", "contact_not_found");
 				}
 
 				$contactsNormalized = $normalizer->normalize($contact, "json", [
@@ -457,15 +457,10 @@ class ContactController extends AbstractController
 				$contact = $contactRepository->find($id);
 
 				if (!$contact instanceof Contact) {
-						throw new NotFoundExceptionAlias("Contact not found", "contact_not_found");
+						throw new NotFoundException("Contact not found", "contact_not_found");
 				}
 
-        /* Контакт на самом деле не удаляем, просто ставим ему время удаления
-           Если контакт уже удалён то кидаем исключение */
-        if ($contact->isDeleted()){
-            throw new UnprocessableEntity("the contact is already marked as deleted", "contact_is_already_deleted");
-        }
-				$contact->setDeletedAt(new \DateTime());
+				$contact->setDeletedAt(new DateTime());
 
         $manager->persist($contact);
         $manager->flush();

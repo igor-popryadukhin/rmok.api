@@ -104,11 +104,6 @@ class ContactVoter extends AbstractVoter implements VoterInterface
 				return $this->hasAttribute($user, self::TRANSFER);
 		}
 
-		static public function getName(): string
-		{
-				return 'Contacts';
-		}
-
 		/**
 		 * @return array
 		 */
