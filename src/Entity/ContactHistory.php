@@ -115,6 +115,12 @@ class ContactHistory implements OrganizationFilterableInterface
      */
     private ?Organization $organization;
 
+		/**
+		 * @var Project|null
+		 * @ORM\ManyToOne(targetEntity="Project", fetch="LAZY")
+		 */
+		private ?Project $project;
+
     /**
 		 * Статус
 		 *
@@ -470,6 +476,22 @@ class ContactHistory implements OrganizationFilterableInterface
 		public function setCause(?string $cause): void
 		{
 				$this->cause = $cause;
+		}
+
+		/**
+		 * @return Project|null
+		 */
+		public function getProject(): ?Project
+		{
+				return $this->project;
+		}
+
+		/**
+		 * @param Project|null $project
+		 */
+		public function setProject(?Project $project): void
+		{
+				$this->project = $project;
 		}
 
 }
