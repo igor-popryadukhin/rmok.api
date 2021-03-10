@@ -21,6 +21,8 @@ use Src\Entity\Task;
 use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
+use Src\Exception\Http\NotFoundException;
+use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository as ContactRepositoryAlias;
 use Src\Repository\ProjectRepository;
@@ -441,8 +443,8 @@ class ContactController extends AbstractController
 		 * @param EntityManagerInterface $manager
 		 *
 		 * @return Response
-		 * @throws NotFoundExceptionAlias
-		 * @throws ConflictException
+		 * @throws NotFoundException
+     * @throws UnprocessableEntity
 		 */
 		public function delete(
 			int $id,
@@ -458,14 +460,17 @@ class ContactController extends AbstractController
 						throw new NotFoundExceptionAlias("Contact not found", "contact_not_found");
 				}
 
-				try {
-						$manager->remove($contact);
-						$manager->flush();
-				} catch (Exception $exception) {
-						throw new ConflictException("Contact could not be deleted", "conflict");
-				}
+        /* Контакт на самом деле не удаляем, просто ставим ему время удаления
+           Если контакт уже удалён то кидаем исключение */
+        if ($contact->isDeleted()){
+            throw new UnprocessableEntity("the contact is already marked as deleted", "contact_is_already_deleted");
+        }
+				$contact->setDeletedAt(new \DateTime());
 
-				return new Response("", Response::HTTP_NO_CONTENT);
+        $manager->persist($contact);
+        $manager->flush();
+
+			return new Response("", Response::HTTP_NO_CONTENT);
 		}
 
 

@@ -6,8 +6,8 @@ namespace Src\SQLFilter;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
 use LogicException;
-use Src\Entity\OrganizationInterface;
-use Src\Entity\UserIsLockedInterface;
+use Src\Entity\OrganizationFilterableInterface;
+use Src\Entity\UserIsLockedFilterableInterface;
 
 /**
  * Class UserIsLockedFilter
@@ -22,7 +22,7 @@ class UserIsLockedFilter extends SQLFilter
 		public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias)
 		{
 				// Check if the entity implements the LocalAware interface
-				if (!$targetEntity->reflClass->implementsInterface(UserIsLockedInterface::class)) {
+				if (!$targetEntity->reflClass->implementsInterface(UserIsLockedFilterableInterface::class)) {
 						return "";
 				}
 

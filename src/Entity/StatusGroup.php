@@ -11,7 +11,7 @@ use Src\Repository\StatusGroupRepository;
  * @ORM\Entity(repositoryClass=StatusGroupRepository::class)
  * @ORM\Table(name="statuses_groups")
  */
-class StatusGroup implements OrganizationInterface
+class StatusGroup implements OrganizationFilterableInterface
 {
 		/**
 		 * @ORM\Id

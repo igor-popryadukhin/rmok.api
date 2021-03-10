@@ -9,7 +9,7 @@ use Src\Repository\StatusRepository;
  * @ORM\Entity(repositoryClass=StatusRepository::class)
  * @ORM\Table(name="statuses")
  */
-class Status implements OrganizationInterface
+class Status implements OrganizationFilterableInterface
 {
 		/**
 		 * @ORM\Id

@@ -28,7 +28,7 @@ class RoleFixtures extends Fixture
 					UserVoter::DELETE,
 					ContactVoter::CREATE,
 					ContactVoter::VIEW,
-					ContactVoter::UPDATE,
+					ContactVoter::EDIT,
 					ContactVoter::DELETE,
           ReportVoter::CREATE,
           ReportVoter::VIEW_ANY_GROUP

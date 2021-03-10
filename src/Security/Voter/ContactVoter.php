@@ -16,10 +16,10 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
  */
 class ContactVoter extends AbstractVoter implements VoterInterface
 {
-		public const CREATE = 'contact.create';
-		public const VIEW = 'contact.view';
-		public const UPDATE = 'contact.edit';
-		public const DELETE = 'contact.delete';
+		public const CREATE     = 'contact.create';
+		public const VIEW       = 'contact.view';
+		public const EDIT       = 'contact.edit';
+		public const DELETE     = 'contact.delete';
 		public const VIEW_PHONE = 'contact.view_phone';
 		public const TRANSFER = 'contact.transfer';
 
@@ -117,10 +117,16 @@ class ContactVoter extends AbstractVoter implements VoterInterface
 				return [
 					self::CREATE,
 					self::VIEW,
-					self::UPDATE,
+					self::EDIT,
 					self::DELETE,
 					self::VIEW_PHONE,
 					self::TRANSFER
 				];
 		}
+
+    static public function getName(): string
+    {
+        return 'Contacts';
+    }
+
 }

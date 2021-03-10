@@ -12,7 +12,7 @@ use Src\Repository\ContactRepository;
  * @ORM\Entity(repositoryClass=ContactRepository::class)
  * @ORM\Table(name="contacts")
  */
-class Contact implements OrganizationInterface
+class Contact implements OrganizationFilterableInterface, ContactDeletedFilterableInterface
 {
 		/**
 		 * @ORM\Id
@@ -152,6 +152,15 @@ class Contact implements OrganizationInterface
      * @ORM\Column(type="datetime", nullable=true)
      */
     private ?DateTime $last_call_at = null;
+
+    /**
+     * Время удаления контакта, одновременно и флаг - удалён контакт или нет
+     * Контакт не удаляется тз базы а выставляется время удаления
+     *
+     * @var DateTime|null
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private ?DateTime $deleted_at;
 
 
     /**
@@ -494,4 +503,30 @@ class Contact implements OrganizationInterface
 				$this->last_call_at = $last_call_at;
 		}
 
+		/**
+		 * @return DateTime|integer|null
+		 */
+		public function getDeletedAt(bool $timestamp = false)
+		{
+				if ($timestamp and $this->deleted_at instanceof DateTime) {
+						return $this->deleted_at->getTimestamp();
+				}
+				return $this->deleted_at;
+		}
+
+		/**
+		 * @return bool
+		 */
+		public function isDeleted(): bool
+		{
+				return is_null($this->deleted_at);
+		}
+
+		/**
+		 * @param DateTime|null $deleted_at
+		 */
+		public function setDeletedAt(?DateTime $deleted_at): void
+		{
+				$this->deleted_at = $deleted_at;
+		}
 }

@@ -5,11 +5,11 @@ namespace Src\Entity;
 
 /**
  *
- * Interface OrganizationInterface
+ * Interface OrganizationFilterableInterface
  *
  * @package Src\Entity
  */
-interface OrganizationInterface
+interface OrganizationFilterableInterface
 {
 		/**
 		 *
