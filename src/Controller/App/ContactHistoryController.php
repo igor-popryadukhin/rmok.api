@@ -14,10 +14,12 @@ use Src\DBAL\ContactHistoryType;
 use Src\DBAL\RoleUseType;
 use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
+use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\User;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
+use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\ContactHistoryRepository;
@@ -272,17 +274,18 @@ class ContactHistoryController extends AbstractController
 		 *     requirements={"contact_id": "\d+"},
 		 *     methods={"POST"}
 		 * )
-		 * @param int $contact_id
-		 * @param Request $request
-		 * @param ContactRepository $contactRepository
+		 * @param int                    $contact_id
+		 * @param Request                $request
+		 * @param ContactRepository      $contactRepository
 		 * @param EntityManagerInterface $manager
-		 * @param TranslatorInterface $translator
-		 * @param PropertyValidator $propertyValidator
+		 * @param TranslatorInterface    $translator
+		 * @param PropertyValidator      $propertyValidator
 		 *
 		 * @return Response
 		 * @throws BadRequestException
 		 * @throws NotFoundException
 		 * @throws ForbiddenException
+		 * @throws ConflictException
 		 */
 		public function postHistory(
 			int $contact_id,
@@ -300,6 +303,15 @@ class ContactHistoryController extends AbstractController
 
 				if (!$contact instanceof Contact) {
 						throw new NotFoundException("Contact not found");
+				}
+
+				/*
+				 * Если контакт вне проекта, не разрешать выполнение запроса, конфликт интересов.
+				 * Такого в принципе не произойдёт, но мало ли.
+				 * Потому что, далее это проект будет записан в историю.
+				 */
+				if (!$contact->getProject() instanceof Project) {
+						throw new ConflictException("Project unavailable", "project_unavailable");
 				}
 
 				$contact->setUsed(true); // Помечаю, факт использования
@@ -349,9 +361,10 @@ class ContactHistoryController extends AbstractController
 				$contactHistory->setDirection($request->get("direction"));
 				$contactHistory->setTarget($request->get("target"));
 				$contactHistory->setComment($request->get("comment"));
-				$contactHistory->setOwner($this->getUser());
+				$contactHistory->setOwner($contact->getOwner());
 				$contactHistory->setAudioRecordingId($request->get("audio_record_id"));
-				$contactHistory->setOrganization($this->getUser()->getOrganization());
+				$contactHistory->setOrganization($contact->getOrganization());
+				$contactHistory->setProject($contact->getProject()); // Устанавливаю проект контакта
 
 				$manager->persist($contactHistory);
 				$manager->flush();
