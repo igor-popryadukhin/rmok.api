@@ -34,7 +34,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -61,77 +60,20 @@ class ContactHistoryController extends AbstractController
 		 */
 		public function getHistory(int $contact_id, Request $request, ContactHistoryRepository $contactHistoryRepository, NormalizerInterface $normalizer): JsonResponse
 		{
-				$contactHistory = $contactHistoryRepository
-					->findByContactId(
-						$contact_id,
-						ContactHistoryType::convert($request->get("filter", "")),
-						$request->get("offset", 0),
-						$request->get("count", 100)
-					);
+				$contactHistories = $contactHistoryRepository->findByContactId(
+					$contact_id,
+					ContactHistoryType::convert($request->get("filter", "")),
+					$request->get("offset", 0),
+					$request->get("count", 100)
+				);
 
-				$contactHistoryNormalized = $normalizer->normalize($contactHistory->getData(), "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"callStartTime",
-						"sessionStartTime",
-						"sessionEndTime",
-						"callEndTime",
-						"direction",
-						"status" => [
-							"id",
-							"name"
-						],
-						"statusResult",
-						"statusColor",
-						"comment",
-						"originator",
-						"cause",
-						"audioRecordingId",
-						"type",
-						"target",
-						"createdAt"
-					],
-
-					AbstractNormalizer::CALLBACKS => [
-						"sessionStartTime" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-
-						"sessionEndTime" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-
-						"callStartTime" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-
-						"callEndTime" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-					]
+        $contactHistoriesNormalized = $normalizer->normalize($contactHistories->getData(), null, [
+        	"status"
 				]);
 
 				// Transformation
-				$contactHistoryNormalized = array_map(function ($inner) {
+        /* [AlexZ] Принял решение не переносить код в нормализатор */
+				$contactHistoriesNormalized = array_map(function ($inner) {
 
 						// Call time
 						$inner["call_duration"] = (int)$inner["call_end_time"] - (int)$inner["call_start_time"];
@@ -144,14 +86,14 @@ class ContactHistoryController extends AbstractController
 						unset($inner["session_end_time"]);
 
 						return $inner;
-				}, $contactHistoryNormalized);
+				}, $contactHistoriesNormalized);
 
 				return $this->json([
 					"meta" => [
 						"type" => "array",
-						"count" => $contactHistory->getCount()
+						"count" => $contactHistories->getCount()
 					],
-					"data" => $contactHistoryNormalized
+					"data" => $contactHistoriesNormalized
 				]);
 		}
 
@@ -180,65 +122,11 @@ class ContactHistoryController extends AbstractController
 						throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
 				}
 
-				$contactHistoryNormalized = $normalizer->normalize($contactHistory, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"callStartTime",
-						"sessionStartTime",
-						"sessionEndTime",
-						"callEndTime",
-						"direction",
-						"status" => [
-							"id",
-							"name"
-						],
-						"statusResult",
-						"statusColor",
-						"comment",
-						"type",
-						"target",
-						"createdAt"
-					],
-
-					AbstractNormalizer::CALLBACKS => [
-						"sessionStartTime" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-
-						"sessionEndTime" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-
-						"callStartTime" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-
-						"callEndTime" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-					]
-				]);
+        $contactHistoryNormalized = $normalizer->normalize($contactHistory, null);
 
 				// Transformation
+        /* [AlexZ] Принял решение не переносить код в нормализатор */
+        // NOTE: ключи не "callStartTime","callEndTime","sessionStartTime","sessionEndTime" не unset'тятся как в методе getHistory() в блоке кода "трансформация"
 				// Call time
 				try {
 						$start = new DateTime();
@@ -247,9 +135,9 @@ class ContactHistoryController extends AbstractController
 						$start->setTimestamp($contactHistoryNormalized["start_time"]);
 						$end->setTimestamp($contactHistoryNormalized["end_time"]);
 
-						$contactHistoryNormalized["duration"] = $end->diff($start, true)->s;
+						$contactHistoryNormalized["call_duration"] = $end->diff($start, true)->s;
 				} catch (Exception $exception) {
-						$contactHistoryNormalized["duration"] = 0;
+						$contactHistoryNormalized["call_duration"] = 0;
 				}
 
 				// Session time
@@ -262,7 +150,6 @@ class ContactHistoryController extends AbstractController
 				} catch (Exception $exception) {
 						$contactHistoryNormalized["session_duration"] = 0;
 				}
-
 
 				return $this->json($contactHistoryNormalized);
 		}

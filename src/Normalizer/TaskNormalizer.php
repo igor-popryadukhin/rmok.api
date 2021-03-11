@@ -105,7 +105,7 @@ class TaskNormalizer implements ContextAwareNormalizerInterface
 				return $normalized;
 		}
 
-		public function supportsNormalization($data, string $format = null, array $context = [])
+		public function supportsNormalization($data, string $format = null, array $context = []) : bool
 		{
 				return $data instanceof Task;
 		}
