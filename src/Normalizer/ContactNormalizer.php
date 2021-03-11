@@ -79,6 +79,7 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 				$normalized["default_phone"] = null;
 				if ($object->getDefaultPhone() instanceof ContactPhone) {
 						$normalized["default_phone"] = [
+							"id" => $object->getDefaultPhone()->getId(),
 							"raw" => $object->getDefaultPhone()->getRaw(), // todo: Супер администратор не должен видеть телефоны
 							"international" => $object->getDefaultPhone()->getInternational(), // todo: Супер администратор не должен видеть телефоны
 							"label" => $object->getDefaultPhone()->getLabel(),
@@ -90,6 +91,7 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 						$phoneFirst = $object->getPhones()->first();
 						if ($phoneFirst instanceof ContactPhone) {
 								$normalized["default_phone"] = [
+									"id" => $phoneFirst->getId(),
 									"raw" => $phoneFirst->getRaw(), // todo: Супер администратор не должен видеть телефоны
 									"international" => $phoneFirst->getInternational(), // todo: Супер администратор не должен видеть телефоны
 									"label" => $phoneFirst->getLabel(),
