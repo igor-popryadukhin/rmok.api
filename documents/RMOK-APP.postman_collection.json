@@ -1,0 +1,1896 @@
+{
+	"info": {
+		"_postman_id": "789865ea-7a16-4ed4-8a4e-814c00aa007e",
+		"name": "RMOK-APP",
+		"description": "Дока",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Аккаунт",
+			"item": [
+				{
+					"name": "Получить маркер доступа",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Новое значение переменной окружения \\\"ACCESS_TOKEN\\\"\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.test(\"ACCESS_TOKEN: \" + pm.environment.get(\"ACCESS_TOKEN\"));\r",
+									"    pm.environment.set(\"ACCESS_TOKEN\", jsonData.access_token);\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"login\": \"prosto.admin\",\r\n    \"password\": \"warqGc4A3PhefJy\"\r\n}\r\n\r\n\r\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/account/authorization",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"account",
+								"authorization"
+							]
+						},
+						"description": "Получение токена доступа\n<br>\n<b>Пример:</b>\n<br>\n<code>POST https://127.0.0.1/account/authorization</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Получить маркер доступа (admin/admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Новое значение переменной окружения \\\"ACCESS_TOKEN\\\"\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.test(\"ACCESS_TOKEN: \" + pm.environment.get(\"ACCESS_TOKEN\"));\r",
+									"    pm.environment.set(\"ACCESS_TOKEN\", jsonData.access_token);\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"login\": \"admin\",\r\n    \"password\": \"admin\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/account/authorization",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"account",
+								"authorization"
+							]
+						},
+						"description": "Получение токена доступа\n<br>\n<b>Пример:</b>\n<br>\n<code>POST https://127.0.0.1/account/authorization</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Получить профайл",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/account/profile",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"account",
+								"profile"
+							]
+						},
+						"description": "Получение информации о профалйле\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/account/profile</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Изменить профайл",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"first_name\": \"Имя\",\r\n    \"last_name\": \"Фамилия\",\r\n    \"middle_name\": \"Отчество\",\r\n    \"email\": \"test@mail.com\",\r\n    \"phone\": \"ааа\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/account/profile",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"account",
+								"profile"
+							]
+						},
+						"description": "Изменение данных профайла \n<br>\n<b>Замечание:</b>\n<br>\nПри записывании в БД не валидируется номер телефона, т.е. можно задать \"123\", \"abc\" или \"\"\n<br>\n<b>Пример:</b>\n<br>\n<code>PATCH https://127.0.0.1/account/profile</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Поулчить роли пользователя",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/account/roles",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"account",
+								"roles"
+							]
+						},
+						"description": "Получение ролей пользователя\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/account/roles</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Обладает ли определённой ролью",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/account/roles/is/r_admin",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"account",
+								"roles",
+								"is",
+								"r_admin"
+							]
+						},
+						"description": "Проверка, обаладет ли данный пользователь определённой ролью?\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/account/roles/is/r_admin</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Установить статус",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/account/status/available",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"account",
+								"status",
+								"available"
+							]
+						},
+						"description": "Устанавливает статуспользователя<br>\n<b>Типы статусов на данный момент:</b>\n<ul>\n<li>available</li>\n<li>do_not_disturb</li>\n<li>coffee_break</li>\n</ul>\n\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/account/status/available</code>"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Звонки",
+			"item": [
+				{
+					"name": "Получить звонки данного пользователя",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/calls",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"calls"
+							]
+						},
+						"description": "Получиение списка всех звонков данаого пользователя\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/calls</code>"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "История контакта",
+			"item": [
+				{
+					"name": "Получить всю историю по контакту",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/contacts/15/history",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"contacts",
+								"15",
+								"history"
+							]
+						},
+						"description": "Получение всех записей в истории контакта по данному контакту\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/contacts/1/history</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Получить элемент истории контакта",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/contacts/history/1",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"contacts",
+								"history",
+								"1"
+							]
+						},
+						"description": "Получение конкретной записи истории контакта по Id записи<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/contacts/history/1</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Добавить историю контакта",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"type\":\"call\",\r\n    \"direction\":\"outgoing\",\r\n    \"start_timestamp\":\"{{$timestamp}}\",\r\n    \"end_timestamp\": \"{{$timestamp}}\",\r\n\r\n    \"session_start_time\": \"{{$timestamp}}\",\r\n    \"session_end_time\": \"{{$timestamp}}\",\r\n\r\n    \"comment\": \"{{$randomLoremText}}\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/contacts/40/history",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"contacts",
+								"40",
+								"history"
+							]
+						},
+						"description": "Добавление записи в историю контакта\n<br>\n<b>Пример:</b>\n<br>\n<code>POST https://127.0.0.1/contacts/1/history</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Изменить историю контакта",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"type\":\"call\",\r\n    \"direction\":\"outgoing\",\r\n    \"start_timestamp\":\"{{$timestamp}}\",\r\n    \"end_timestamp\": \"{{$timestamp}}\",\r\n\r\n    \"session_start_time\": \"{{$timestamp}}\",\r\n    \"session_end_time\": \"{{$timestamp}}\",\r\n\r\n    \"comment\": \"Hi! This is my new comment!\"\r\n\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/contacts/history/1",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"contacts",
+								"history",
+								"1"
+							]
+						},
+						"description": "Изменение записи истории контакта\n<br>\n<b>Пример:</b>\n<br>\n<code>PATCH https://127.0.0.1/contacts/history/1</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Получить аудиозапись из истории",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/contacts/history/1/audio",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"contacts",
+								"history",
+								"1",
+								"audio"
+							]
+						},
+						"description": "Получение звукозаписи из записи истории контакта<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/contacts/history/1/audio</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Получить аудиозапись по имени файла",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/contacts/history/audio/filename.mp3",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"contacts",
+								"history",
+								"audio",
+								"filename.mp3"
+							]
+						},
+						"description": "Получение звукозаписи по имени файла<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/contacts/history/audio/filename.mp3</code>"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Организация",
+			"item": [
+				{
+					"name": "Создать организацию",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"name\": \"{{$randomCompanyName}}\",\r\n    \"phone\": \"{{$randomPhoneNumber}}\",\r\n    \"email\": \"{{$randomEmail}}\",\r\n    \"site\": \"{{$randomDomainName}}\",\r\n    \"inn\": \"000000000\",\r\n    \"cpp\": \"000000000\",\r\n    \"sphere_activity\": \"{{$randomLoremText}}\",\r\n    \"tags\": [],\r\n    \"city\": \"{{$randomCity}}\",\r\n    \"region\": \"{{$randomCountry}}\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/organizations",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"organizations"
+							]
+						},
+						"description": "Создание организации\n<br>\n<b>Пример:</b>\n<br>\n<code>POST https://127.0.0.1/organizations</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Получить организации",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{ACCESS_TOKEN}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT}}/organizations",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"organizations"
+							]
+						},
+						"description": "Получение множества организаций\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/organizations</code>"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Контакты",
+			"item": [
+				{
+					"name": "Добавить контакт",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"//............................\r",
+									"// phone generation\r",
+									"function randomInt(min, max) {\r",
+									"  return Math.ceil(min + Math.random() * (max - min));\r",
+									"}\r",
+									"function generatePhoneDigits(arr){\r",
+									"    for(var i=0;i!=arr.length;i++){\r",
+									"        arr[i] = randomInt(0,9);\r",
+									"    }\r",
+									"}\r",
+									"\r",
+									"var array = new Array(7);\r",
+									"\r",
+									"generatePhoneDigits(array)\r",
+									"pm.globals.set(\"$phone\", '+7925' + array.join(''));\r",
+									"\r",
+									"console.log(pm.globals.get(\"$phone\"));\r",
+									"\r",
+									"\r",
+									"//............................\r",
+									"// first/last name generation\r",
+									"var firstName = pm.variables.replaceIn(\"{{$randomFirstName}}\");\r",
+									"const lastName = pm.variables.replaceIn(\"{{$randomLastName}}\");\r",
+									"const email = firstName.toLowerCase() + '.' + lastName.toLowerCase() + '@gmail.com';\r",
+									"\r",
+									"pm.globals.set(\"$firstName\", firstName);\r",
+									"pm.globals.set(\"$lastName\", lastName);\r",
+									"pm.globals.set(\"$email\", email);\r",
+									"\r",
+									"//console.log(firstName);\r",
+									"//console.log(lastName);\r",
+									"//console.log(email);\r",
+									"\r",
+									"\r",
+									"\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"first_name\": \"{{$firstName}}\",\r\n    \"last_name\": \"{{$lastName}}\",\r\n    \"middle_name\": \"{{$lastName}}\",\r\n    \"emails\": [\r\n        {\r\n            \"label\": \"Частный\",\r\n            \"value\": \"{{$email}}\"\r\n        }\r\n    ],\r\n    \"phones\": [\r\n        {\r\n            \"country_code\": \"RU\",\r\n            \"country_calling_code\": \"7\",\r\n            \"label\": \"Частный\",\r\n            \"raw\": \"{{$phone}}\"\r\n        }\r\n    ],\r\n    \"notes\": \"{{$randomLoremText}}\",\r\n    \"city\": \"{{$randomCity}}\",\r\n    \"address\": \"{{$randomStreetAddress}}\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/contacts",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"contacts"
+							]
+						},
+						"description": "Создание контакта\n<br>\n<b>Пример:</b>\n<br>\n<code>POST https://127.0.0.1/contacts</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Передать контакты в другой проект",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"target_project\": 10,\r\n    \"target_users\": [\r\n        16, 17, 18\r\n    ],\r\n    \"target_contacts\": [\r\n        40,\r\n        41,\r\n        42,\r\n        43,\r\n        44,\r\n        45,\r\n        46\r\n    ]\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/contacts/transfer",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"contacts",
+								"transfer"
+							]
+						},
+						"description": "Выполнить передачу контактов по заданным параметрам.\n<br>\n\n| Параметр | Обязательный | Тип | Описание |\n| --------------- | -------------- |:-------------:| ---------:|\n| target_users | Да | array | Массив идентификаторов пользователей. |\n| target_contacts | Да | array | Массив идентификаторов контактов. |\n| target_project | Нет | integer | Идентификатор проекта. |\n| new_date | Нет | integer | Новая дата создания контакта в формате **unixtime**. Если параметр отсутствует, то оставляем текущую дату. |"
+					},
+					"response": []
+				},
+				{
+					"name": "Список контактов",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/contacts",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"contacts"
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "",
+									"description": "Поиск по совпадению в Имени, Фамили, Отчестве или Заметках контактов.",
+									"disabled": true
+								},
+								{
+									"key": "responsible_id",
+									"value": "",
+									"description": "Идентификатор ответственного.",
+									"disabled": true
+								},
+								{
+									"key": "organization_id",
+									"value": "",
+									"description": "Идентификатор организации.",
+									"disabled": true
+								},
+								{
+									"key": "project_id",
+									"value": "",
+									"description": "Идентификатор проекта.",
+									"disabled": true
+								},
+								{
+									"key": "offset",
+									"value": "",
+									"description": "Cмещение относительно первого найденного контакта для выборки определенного подмножества.",
+									"disabled": true
+								},
+								{
+									"key": "count",
+									"value": "",
+									"description": "Количество возвращаемых контактов.",
+									"disabled": true
+								},
+								{
+									"key": "fields",
+									"value": "responsible,organization,project",
+									"description": "Cписок дополнительных полей, которые необходимо вернуть.\n<code>responsible,organization,project</code>",
+									"disabled": true
+								},
+								{
+									"key": "last_call_at",
+									"value": "1",
+									"description": "###### Принимает следующие значения\n- 0 — Вернёт все контакты по которым ещё не было совершено ни одного звонка.\n- 1 — Вернёт все контакты по которым были совершены звонки.\n\nОтсутствие параметра вернёт и те и другие контакты.",
+									"disabled": true
+								},
+								{
+									"key": "contact_create_date",
+									"value": "1612472400",
+									"description": "Дата создания контакта в формате **unixtime**",
+									"disabled": true
+								},
+								{
+									"key": "task",
+									"value": "overdue",
+									"description": "###### Принимает следующие значения\n- available — Вернёт контакты с наличием задач.\n- unavailable — Вернёт контакты без задач.\n- overdue — Вернёт контакты с просроченными задачами.\n- not_overdue — Вернёт контакты с не просроченными задачами.\n\nОтсутствие параметра вернёт и те и другие контакты.",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Получение списка контактов\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/contacts</code>\n<br>\n<br>\n<b>Заметка</b><ul><li>если запрос производится под администратором ищутся все контакты <i>(по всем пользователям, всем организациям и всем проектам)</i></li><li>если под руководителем, то все производится поиск контактов его организации <i>(по всем пользователям организации, и всем проектам)</i></li><li>если залогинены под оператором производится поиск только из контактов данного оператора в данной организации и всем проектам</li></ul>"
+					},
+					"response": []
+				},
+				{
+					"name": "Получение контакта",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/contacts/52",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"contacts",
+								"52"
+							]
+						},
+						"description": "Получение одгого контакта по его Id \n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/contacts/1</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Получение контакта по номеру телефона",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT}}/contacts/+79785596472",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"contacts",
+								"+79785596472"
+							]
+						},
+						"description": "Получение контакта по номеру телефона\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/contacts/+79780001122</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Удаление контакта",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/contacts/54",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"contacts",
+								"12"
+							]
+						},
+						"description": "Удаление контакта по Id \n<br>\n<b>Пример:</b>\n<br>\n<code>DELETE https://127.0.0.1/contacts/99</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Изменение контакта",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"//............................\r",
+									"// phone generation\r",
+									"function randomInt(min, max) {\r",
+									"  return Math.ceil(min + Math.random() * (max - min));\r",
+									"}\r",
+									"function generatePhoneDigits(arr){\r",
+									"    for(var i=0;i!=arr.length;i++){\r",
+									"        arr[i] = randomInt(0,9);\r",
+									"    }\r",
+									"}\r",
+									"\r",
+									"var array = new Array(7);\r",
+									"// phone 1\r",
+									"generatePhoneDigits(array)\r",
+									"pm.globals.set(\"$phone1\", '+7925' + array.join(''));\r",
+									"\r",
+									"// phone 2\r",
+									"generatePhoneDigits(array)\r",
+									"pm.globals.set(\"$phone2\", '+7978' + array.join(''));\r",
+									"\r",
+									"// phone 3\r",
+									"generatePhoneDigits(array)\r",
+									"pm.globals.set(\"$phone3\", '+7918' + array.join(''));\r",
+									"\r",
+									"console.log(pm.globals.get(\"$phone1\"));\r",
+									"console.log(pm.globals.get(\"$phone2\"));\r",
+									"console.log(pm.globals.get(\"$phone3\"));\r",
+									"\r",
+									"\r",
+									"//............................\r",
+									"// first/last name generation\r",
+									"var firstName = pm.variables.replaceIn(\"{{$randomFirstName}}\");\r",
+									"const lastName = pm.variables.replaceIn(\"{{$randomLastName}}\");\r",
+									"const email = firstName.toLowerCase() + '.' + lastName.toLowerCase() + '@gmail.com';\r",
+									"\r",
+									"pm.globals.set(\"$firstName\", firstName);\r",
+									"pm.globals.set(\"$lastName\", lastName);\r",
+									"pm.globals.set(\"$email\", email);\r",
+									"\r",
+									"\r",
+									"\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"first_name\": \"{{$firstName}}\",\r\n    \"last_name\": \"{{$lastName}}\",\r\n    \"middle_name\": \"\",\r\n    \"emails\": [\r\n        {\r\n            \"label\": \"Частный\",\r\n            \"value\": \"{{$email}}\"\r\n        }\r\n    ],\r\n    \"phones\": [\r\n        {\r\n            \"country_code\": \"RU\",\r\n            \"country_calling_code\": \"7\",\r\n            \"label\": \"Частный\",\r\n            \"raw\": \"{{$phone1}}\"\r\n        },\r\n        {\r\n            \"country_code\": \"RU\",\r\n            \"country_calling_code\": \"7\",\r\n            \"label\": \"Частный\",\r\n            \"raw\": \"{{$phone2}}\"\r\n        },\r\n        {\r\n            \"country_code\": \"RU\",\r\n            \"country_calling_code\": \"7\",\r\n            \"label\": \"Частный\",\r\n            \"raw\": \"{{$phone3}}\"\r\n        }\r\n\r\n    ],\r\n    \"notes\": \"{{$randomLoremText}}\",\r\n    \"city\": \"{{$randomCity}}\",\r\n    \"address\": \"{{$randomStreetAddress}}\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/contacts/1",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"contacts",
+								"1"
+							]
+						},
+						"description": "Изменение контакта по его Id \n<br>\n<b>Пример:</b>\n<br>\n<code>PATCH https://127.0.0.1/contacts/1</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Назначение телефона по умолчанию",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/contacts/1/phone/31/default",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"contacts",
+								"1",
+								"phone",
+								"31",
+								"default"
+							]
+						},
+						"description": "Назначение телефона по умолчанию (например у контакта несколько номеров и один из них будет по умолчанию)\n<br>\n<br>\n<b>Пример:</b>\n<br>\n<code>PATCH https://127.0.0.1/contacts/1/phone/31/default</code>"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Задачи",
+			"item": [
+				{
+					"name": "Список задач",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/tasks?user_id=3",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"tasks"
+							],
+							"query": [
+								{
+									"key": "user_id",
+									"value": "3",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Получить задачу по идентификатору",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT}}/tasks/6",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"tasks",
+								"6"
+							]
+						},
+						"description": "Возвращает расширенную информацию о задаче.\n"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Пользователи",
+			"item": [
+				{
+					"name": "Список пользователей",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/users?props[]=organization",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"users"
+							],
+							"query": [
+								{
+									"key": "props[]",
+									"value": "organization",
+									"description": "список дополнительных полей, которые необходимо вернуть.\n\"organization\", \"role\", \"pbx_config\", \"projects\", \"project\", \"group\""
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Создать пользователя",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/users",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"users"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Удалить пользователя",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT}}/users/2",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"users",
+								"2"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Возвращает расширенную информацию о пользователях.",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT}}/users/1?fields=role,organization,project,pbx_config,projects",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"users",
+								"1"
+							],
+							"query": [
+								{
+									"key": "fields",
+									"value": "role,organization,project,pbx_config,projects",
+									"description": "список дополнительных полей, которые необходимо вернуть. \nДоступные значения: role, organization, project, projects, pbx_config"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Роли",
+			"item": [
+				{
+					"name": "Возвращает список ролей",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{ACCESS_TOKEN}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/roles",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"roles"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Возвращает информацию о заданной роли",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/roles/5",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"roles",
+								"5"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Редактирует роли",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"name\": \"Руководитель группы\",\r\n    \"permissions\": [\r\n        \"user.edit\",\r\n        \"user.create\"\r\n    ]\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/roles/10",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"roles",
+								"10"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Удаляет роль",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{ACCESS_TOKEN}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT}}/roles/10",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"roles",
+								"10"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Группы пользователей",
+			"item": [
+				{
+					"name": "Возвращает список групп",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/groups",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"groups"
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "",
+									"description": "строка поискового запроса.",
+									"disabled": true
+								},
+								{
+									"key": "offset",
+									"value": "",
+									"description": "смещение относительно первого найденного элеента для выборки определенного подмножества.",
+									"disabled": true
+								},
+								{
+									"key": "count",
+									"value": "",
+									"description": "количество возвращаемых групп.",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Создаёт новую группу",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"name\": \"Group - {{$randomInt}}\",\r\n    \"organization_id\": 2\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/groups",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"groups"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Создаёт новую группу Copy",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"name\": \"Group - {{$randomInt}}\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/groups/3",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"groups",
+								"3"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Возвращает информацию о заданной группе",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/groups/3",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"groups",
+								"3"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Проекты",
+			"item": [
+				{
+					"name": "Список проектов",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/projects",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"projects"
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "",
+									"description": "строка поискового запроса. Например, Мой проект.",
+									"disabled": true
+								},
+								{
+									"key": "member_id",
+									"value": "",
+									"disabled": true
+								},
+								{
+									"key": "offset",
+									"value": "0",
+									"description": "cмещение относительно первого найденного проекта для выборки определенного подмножества.",
+									"disabled": true
+								},
+								{
+									"key": "count",
+									"value": "100",
+									"description": "количество возвращаемых проектов.",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Возвращает список проектов в соответствии с заданным критерием поиска.\n"
+					},
+					"response": []
+				},
+				{
+					"name": "Получить проекто по идентификатору",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT}}/projects/2",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"projects",
+								"2"
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "",
+									"description": "строка поискового запроса. Например, Мой проект.",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Возвращает список проектов в соответствии с заданным критерием поиска.\n"
+					},
+					"response": []
+				},
+				{
+					"name": "Создать проект",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"name\": \"{{$randomCompanyName}}\",\r\n    \"statuses\": [\r\n        {\r\n            \"name\": \"name\",\r\n            \"color\": \"color\",\r\n            \"children\": [\r\n                {\r\n                \"name\": 1\r\n                }\r\n            ]\r\n        }\r\n    ],\r\n    \"members\": [\r\n        {\r\n            \"id\":1\r\n        }\r\n    ]\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT}}/projects",
+							"host": [
+								"{{ENDPOINT}}"
+							],
+							"path": [
+								"projects"
+							]
+						},
+						"description": "Создание организации\n<br>\n<b>Пример:</b>\n<br>\n<code>POST https://127.0.0.1/organizations</code>"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Отчеты",
+			"item": [
+				{
+					"name": "Получить отчёт",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/reports/pie?date=month",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"reports",
+								"pie"
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "",
+									"description": "строка поискового запроса. Например, Мой проект.",
+									"disabled": true
+								},
+								{
+									"key": "date",
+									"value": "month"
+								},
+								{
+									"key": "status_id",
+									"value": "25",
+									"disabled": true
+								},
+								{
+									"key": "group_id",
+									"value": "2",
+									"disabled": true
+								},
+								{
+									"key": "owner_id",
+									"value": "13",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Возвращает список проектов в соответствии с заданным критерием поиска.\n"
+					},
+					"response": []
+				},
+				{
+					"name": "Получить отчёт Copy",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/reports/history?date=month",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"reports",
+								"history"
+							],
+							"query": [
+								{
+									"key": "date",
+									"value": "month"
+								},
+								{
+									"key": "owner_id",
+									"value": "13",
+									"disabled": true
+								},
+								{
+									"key": "q",
+									"value": "",
+									"description": "строка поискового запроса. Например, Мой проект.",
+									"disabled": true
+								},
+								{
+									"key": "status_id",
+									"value": "25",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Возвращает список проектов в соответствии с заданным критерием поиска.\n"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Список пользователей Copy",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{ACCESS_TOKEN}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{ENDPOINT}}/permissions/1",
+					"host": [
+						"{{ENDPOINT}}"
+					],
+					"path": [
+						"permissions",
+						"1"
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{ACCESS_TOKEN}}",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// TODO: remove it",
+					"/*",
+					" pm.sendRequest({",
+					"     url: pm.variables.get(\"ENDPOINT\") + \"/account/authorization\",",
+					"     method: \"POST\",",
+					"     headers: {",
+					"         \"Content-Type\": \"application/json\"",
+					"     },",
+					"     body: '{\"login\":\"admin\",\"password\":\"admin\"}'",
+					" }, function (err, response) {",
+					"     console.log(response.json());",
+					" });",
+					" */",
+					"",
+					"// New implementation",
+					"// const authRequest = {",
+					"//   url: pm.variables.get(\"ENDPOINT\") + \"/account/authorization\",",
+					"//   method: 'POST',",
+					"//   header: 'Content-Type:application/json',",
+					"//   body: {",
+					"//     mode: 'application/json',",
+					"//     raw: JSON.stringify(",
+					"//         {",
+					"//         \tlogin:'admin',",
+					"//         \tpassword:'admin',",
+					"//         }",
+					"//     )",
+					"//   }",
+					"// };",
+					"",
+					"// pm.sendRequest(authRequest,",
+					"//    function (err, response) {",
+					"//         console.log(response.json());",
+					"",
+					"//         pm.test(\"Новое значение переменной окружения \\\"ACCESS_TOKEN\\\"\",",
+					"//             function () {",
+					"//                 var jdata = response.json();",
+					"//                 pm.test(\"ACCESS_TOKEN: \" + pm.environment.get(\"ACCESS_TOKEN\"));",
+					"//                 pm.environment.set(\"ACCESS_TOKEN\", jdata.access_token);",
+					"//             }",
+					"//         );",
+					"//     }",
+					"// );",
+					"",
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	]
+}
