@@ -113,6 +113,11 @@ class RoleUseType extends Type
 				return $stack;
 		}
 
+		/**
+		 * @param $value
+		 *
+		 * @return int|null
+		 */
 		public static function convert($value)
 		{
 				switch ($value) {

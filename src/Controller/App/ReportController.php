@@ -97,7 +97,7 @@ class ReportController extends AbstractController
 						}
 						default:
 						{
-								list($timestampStart, $timestampEnd) = explode(",", $dateString, 2);
+								[$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
 								$dateStart->setTimestamp($timestampStart);
 								$dateEnd->setTimestamp($timestampEnd);
 								$dateEnd->setTime(23, 59, 59);
@@ -239,7 +239,7 @@ class ReportController extends AbstractController
 						}
 						default:
 						{
-								list($timestampStart, $timestampEnd) = explode(",", $dateString, 2);
+								[$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
 								$dateStart->setTimestamp($timestampStart);
 								$dateEnd->setTimestamp($timestampEnd);
 								$dateEnd->setTime(23, 59, 59);
@@ -402,6 +402,108 @@ class ReportController extends AbstractController
 						)
 					],
 					"data" => $contactHistoryNormalized
+				]);
+		}
+
+
+		/**
+		 * @Route(
+		 *     path="/call-count",
+		 *     methods={"GET"}
+		 *   )
+		 * @param Request                  $request
+		 * @param ContactHistoryRepository $contactHistoryRepository
+		 *
+		 * @return JsonResponse
+		 */
+		public function callCount(
+			Request $request,
+			ContactHistoryRepository $contactHistoryRepository
+		): JsonResponse
+		{
+				// $propertyValidator->validate($request->query->all(), $this->constraints());
+
+				// Преобразование TIMESTAMP в DateTime
+				$dateStart = new DateTime();
+				$dateEnd = new DateTime();
+				switch ($dateString = $request->get("date", "today")) {
+						case "today":
+						{
+								// Сегодня
+								$dateStart->setTime(0, 0);
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						case "yesterday":
+						{
+								// Вчера
+								$dateStart->sub(new DateInterval("P1D"));
+								$dateStart->setTime(0, 0);
+								$dateEnd->sub(new DateInterval("P1D"));
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						case "this_week":
+						{
+								// Эта неделя
+								$dateStart->sub(new DateInterval("P1W"));
+								$dateStart->setTime(0, 0);
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						case "last_week":
+						{
+								// На прошлой неделе
+								$dateStart->sub(new DateInterval("P2W"));
+								$dateStart->setTime(0, 0);
+								$dateEnd->sub(new DateInterval("P1W"));
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						case "month":
+						{
+								// Месяц
+								$dateStart->sub(new DateInterval("P1M"));
+								$dateStart->setTime(0, 0);
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						default:
+						{
+								[$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
+								$dateStart->setTimestamp($timestampStart);
+								$dateEnd->setTimestamp($timestampEnd);
+								$dateEnd->setTime(23, 59, 59);
+						}
+				}
+
+				// $dateRange диапазон времени
+				$dateRange = new DateRange($dateStart, $dateEnd);
+
+        // модификация параметров реквеста в зависимости от разных условий
+        // $this->resolveRequest($request);
+
+        $target_users = $request->get("target_users", []);
+        $target_groups = $request->get("target_groups", []);
+
+				$contactHistoryResult = $contactHistoryRepository->callCount(
+					(array)$target_users,
+					(array)$target_groups,
+					$dateRange
+				);
+
+				// Простенький нормализатор.
+				$contactHistoryResult = array_map(function ($item) {
+						// Преобразование строкового значение в тип integer
+						$item["total"] = (integer) $item["total"];
+						return $item;
+				}, $contactHistoryResult);
+
+				return $this->json([
+					"meta" => [
+						"type" => "array"
+					],
+					"data" => $contactHistoryResult
 				]);
 		}
 

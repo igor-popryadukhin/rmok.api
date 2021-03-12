@@ -6,7 +6,6 @@ use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Classes\AbstractController;
-use Src\DBAL\RoleType;
 use Src\DBAL\UserStatusType;
 use Src\Entity\Organization;
 use Src\Entity\Project;
@@ -67,6 +66,14 @@ class UserController extends AbstractController
 
 				$currentUser = $this->getUser();
 
+				$role_use = null; // Тип роли
+				if ($request->query->has("role_use")) {
+						$role_use = $request->get("role_use");
+				}
+
+				// Массив идентификаторов ролей.
+				$roles = []; // TODO: В будущем можно выполнять поиск только в определённых ролях.
+
 				$group_id = -1; // -1 не позволит выбрать ни одного пользователя.
 				if ($currentUser->isSuperAdmin()) {
 						$group_id = $request->get("group_id", 0);
@@ -81,13 +88,20 @@ class UserController extends AbstractController
 						$group_id = $request->get("group_id", 0);
 				}
 
-				$users = $userRepository->findUsers(
-					$request->get("q", ""),
-					$group_id,
-					$request->get("project_id", 0),
-					$request->get("offset", 0),
-					$request->get("count", 100)
-				);
+				if ($request->query->has("target_users")) {
+						// Если хотим загрузить только выбранных пользователей
+						$users = $userRepository->findUsersByIds($request->get("target_users"));
+				} else {
+						$users = $userRepository->findUsers(
+							$request->get("q", ""),
+							$group_id,
+							$request->get("project_id", 0),
+							$roles,
+							$role_use,
+							$request->get("offset", 0),
+							$request->get("count", 100)
+						);
+				}
 
 				$fields = $request->get("props", []);
 				$fields[] = "role";

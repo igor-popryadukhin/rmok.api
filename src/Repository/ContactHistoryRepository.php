@@ -4,9 +4,11 @@ namespace Src\Repository;
 
 use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
+use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Src\Classes\DateRange;
 use Src\Classes\ObjectResult;
@@ -630,6 +632,82 @@ class ContactHistoryRepository extends ServiceEntityRepository
 					->setMaxResults(1)
 					->getQuery()
 					->getOneOrNullResult();
+		}
+
+		/**
+		 * Отчет по количеству вызовов
+		 *
+		 * @param array     $target_users  Идентификаторы пользователей для выражения <code>IN (1,2,3,4,...)</code>
+		 * @param array     $target_groups Идентификаторы групп пользователей для выражения <code>IN (1,2,3,4,...)</code>
+		 * @param DateRange $dateRange
+		 *
+		 * @return array|int|string
+		 */
+		public function callCount(
+			array $target_users = [],
+			array $target_groups = [],
+			?DateRange $dateRange = null
+		)
+		{
+				// Искусственное ограничение
+				if (count($target_users) > 1000) {
+						throw new InvalidArgumentException("Maximum number of items in \"target_users\" = 1000");
+				}
+
+				// Искусственное ограничение
+				if (count($target_groups) > 10) {
+						throw new InvalidArgumentException("Maximum number of items in \"target_users\" = 1000");
+				}
+
+				$qbMain = $this->createQueryBuilder("ch")
+					->leftJoin("ch.owner", "owner")
+					// Группирую по пользователям
+					->addGroupBy("owner.id")
+					// select очистит предыдущий
+					->select("owner.id")
+					->addSelect("owner.first_name")
+					->addSelect("owner.last_name")
+					->addSelect("owner.middle_name")
+					->addSelect("owner.userpic")
+					->addSelect("count(ch) as total");
+
+
+				if (count($target_users) > 0) {
+						$qbMain = $qbMain
+							->andWhere($qbMain
+								->expr()
+								->in("ch.owner", ":target_users"))
+							->setParameter("target_users", $target_users);
+				}
+
+				// Группы
+				if (count($target_groups) > 0) {
+						$qbMain = $qbMain
+							->andWhere($qbMain
+								->expr()
+								->in("owner.group", ":target_groups"))
+							->setParameter("target_groups", $target_groups);
+				}
+
+				// Период времени, за который требуется выбрать данные
+				if ($dateRange instanceof DateRange) {
+						$qbMain = $qbMain
+							->andWhere($qbMain
+								->expr()
+								->between("ch.created_at", ":start_created_at", ":end_created_at"))
+							->setParameter("start_created_at", $dateRange->getStart())
+							->setParameter("end_created_at", $dateRange->getEnd());
+				}
+
+				if (count($target_users) === 0 and count($target_groups) === 0 and $dateRange === null) {
+						$qbMain = $qbMain->setMaxResults(10);
+				}
+
+				return $qbMain
+					->orderBy("total", "DESC") // Сортирую от большего к меньшему
+					->getQuery()
+					->enableResultCache(60)
+					->getResult(AbstractQuery::HYDRATE_ARRAY);
 		}
 
 		/**
