@@ -275,7 +275,7 @@ class ReportController extends AbstractController
 						// Поиск исторических данных о звонках в разрезе дат
 						// $dateRange обязательный параметр
 						// В результате получим массив с двумя ключами count и items
-						$contactHistoryResult = $contactHistoryRepository->findLastCallByDateRange(
+						$contactHistoriesResult = $contactHistoryRepository->findLastCallByDateRange(
 							$dateRange,
 							$groupId,
 							$ownerId,
@@ -290,7 +290,7 @@ class ReportController extends AbstractController
 						// Поиск исторических данных о звонках в разрезе дат
 						// $dateRange обязательный параметр
 						// В результате получим массив с двумя ключами count и items
-						$contactHistoryResult = $contactHistoryRepository->findAllCallByDateRange(
+						$contactHistoriesResult = $contactHistoryRepository->findAllCallByDateRange(
 							$dateRange,
 							$groupId,
 							$ownerId,
@@ -303,97 +303,14 @@ class ReportController extends AbstractController
 				}
 
 				// Нормализую данные
-				$contactHistoryNormalized = $normalizer->normalize($contactHistoryResult->getData(), "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"callStartTime",
-						"sessionStartTime",
-						"sessionEndTime",
-						"callEndTime",
-						"direction",
-						"statusResult",
-						"statusColor",
-						"comment",
-						"type",
-						"target",
-						"createdAt",
-						"audioRecordingId",
-						"owner" => [
-							"id",
-							"firstName",
-							"lastName",
-							"middleName"
-						],
-						"contact" => [
-							"id",
-							"firstName",
-							"lastName",
-							"middleName",
-							"city"
-						]
-					],
-
-					AbstractNormalizer::CALLBACKS => [
-						"sessionStartTime" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-
-						"sessionEndTime" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-
-						"callStartTime" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-
-						"callEndTime" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						},
-
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
+				$contactHistoriesNormalized = $normalizer->normalize($contactHistoriesResult->getData(), null, [
+					"contact", "status", "owner", "transform"
 				]);
-
-				// Простые математические операции
-				// Из большего вычитаем меньшее, получаем разницу.
-				// Это и есть время звонка/сессии в секундах
-				foreach ($contactHistoryNormalized as $key => $item) {
-						$contactHistoryNormalized[$key]["call_duration"] = $item["call_end_time"] - $item["call_start_time"];
-						// Удаляю ненужные данные из массива
-						unset(
-							$contactHistoryNormalized[$key]["call_end_time"],
-							$contactHistoryNormalized[$key]["call_start_time"]
-						);
-
-						$contactHistoryNormalized[$key]["session_duration"] = $item["session_end_time"] - $item["session_start_time"];
-						// Удаляю ненужные данные из массива
-						unset(
-							$contactHistoryNormalized[$key]["session_end_time"],
-							$contactHistoryNormalized[$key]["session_start_time"]
-						);
-				}
 
 				return $this->json([
 					"meta" => [
 						"type" => "array",
-						"count" => $contactHistoryResult->getCount(),
+						"count" => $contactHistoriesResult->getCount(),
 						"statuses" => $contactHistoryRepository->pieCalls(
 							$dateRange,
 							$ownerId,
@@ -401,7 +318,7 @@ class ReportController extends AbstractController
 							$contactCreatedAt
 						)
 					],
-					"data" => $contactHistoryNormalized
+					"data" => $contactHistoriesNormalized
 				]);
 		}
 

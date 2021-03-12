@@ -4,10 +4,13 @@
 namespace Src\Normalizer;
 
 use DateTime;
+use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
 use Src\Entity\Status;
+use Src\Entity\User;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class GroupNormalizer
@@ -18,7 +21,24 @@ use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
 {
 
-		/**
+    /**
+     *  Контекст
+     */
+    private array $context;
+
+    private TranslatorInterface $translator;
+
+    /**
+     * ContactHistoryNormalizer constructor.
+     *
+     * @param TranslatorInterface $translator
+     */
+    public function __construct(TranslatorInterface $translator)
+    {
+        $this->translator = $translator;
+    }
+
+    /**
 		 * @param ContactHistory $object
 		 * @param string|null    $format
 		 * @param array          $context
@@ -27,6 +47,8 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
 		 */
     public function normalize($object, string $format = null, array $context = []): ?array
     {
+        $this->context = $context;
+
         $normalized = [
           "id"              		=> $object->getId(),
 					"direction"       		=> $object->getDirection(),
@@ -46,18 +68,52 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
 					"created_at" 					=> $object->getCreatedAt()
         ];
 
-        $normalized["created_at"] = null;
-        if ($object->getCreatedAt() instanceof DateTime){
-            $normalized["created_at"] = $object->getCreatedAt()->getTimestamp();
-        }
-
-        if (in_array("status", $context) or key_exists("status", $context)) {
+        if ($this->hasContextOption("status")) {
 						$status = $object->getStatus();
 
 						$normalized["status"] = null;
 						if ($status instanceof Status){
 								$normalized["status"]["id"] = $status->getId();
 								$normalized["status"]["name"] = $status->getName();
+						}
+				}
+
+				if ($this->hasContextOption("contact")) {
+						$contact = $object->getContact();
+
+						$normalized["contact"] = null;
+						if ($contact instanceof Contact){
+                /* [AlexZ] Здесь случается такое что контакт может быть "удалён" (т.е. его deleted_at != NULL) и поэтому он глобально отфильтровывается SQL-фильтром.
+                           Фильтр отключать не хочется. Поэтому Doctrine  "спотыкается" при выдаче ФИО/города контакта, но с Id всё в порядке, Doctrine позволяет получить Id.
+                           Поскольку на фронте будут проблемы если мы не передадим в JSON ФИО и город, то мы, когда "споткнёмся" об Exception, заполним эти поля заглушкой "Удалён"
+                           (перевод есть в messages.ru.yaml). Думаю заглушки "удалён" вполне достаточно, ведь контакт удалён, нахрена нам знать детали - ФИО/город.
+                 */
+                $normalized["contact"]["id"] = $contact->getId();
+						    try {
+                    $normalized["contact"]["first_name"]    = $contact->getFirstName();
+                    $normalized["contact"]["last_name"]     = $contact->getLastName();
+                    $normalized["contact"]["middle_name"]   = $contact->getMiddleName();
+                    $normalized["contact"]["city"]          = $contact->getCity();
+                }catch (\Exception $e){
+						        $mockTxt = $this->translator->trans("Deleted");
+
+                    $normalized["contact"]["first_name"]    = $mockTxt;
+                    $normalized["contact"]["last_name"]     = $mockTxt;
+                    $normalized["contact"]["middle_name"]   = $mockTxt;
+                    $normalized["contact"]["city"]          = $mockTxt;
+                }
+						}
+				}
+
+				if ($this->hasContextOption("owner")) {
+						$owner = $object->getOwner();
+
+						$normalized["owner"] = null;
+						if ($owner instanceof User){
+								$normalized["owner"]["id"] 					= $owner->getId();
+								$normalized["owner"]["first_name"] 	= $owner->getFirstName();
+								$normalized["owner"]["last_name"] 	= $owner->getLastName();
+								$normalized["owner"]["middle_name"] = $owner->getMiddleName();
 						}
 				}
 
@@ -75,7 +131,17 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
                 $normalized[$key] = $normalized[$key]->getTimestamp();
             }
         }
+        // Transformation
+        if($this->hasContextOption("transform")){
+            // [AlexZ] ушёл от использования array_map т.к. можно напрямую модифицирвать массив, ведь у нас только 1 массив, а array_map хорош когда мы модифицируем несколько массивов
+            $normalized["call_duration"] = (int)$normalized["call_end_time"] - (int)$normalized["call_start_time"];
+            unset($normalized["call_start_time"]);
+            unset($normalized["call_end_time"]);
 
+            $normalized["session_duration"] = (int)$normalized["session_end_time"] - (int)$normalized["session_start_time"];
+            unset($normalized["session_start_time"]);
+            unset($normalized["session_end_time"]);
+        }
         return $normalized;
     }
 
@@ -98,4 +164,15 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
     {
         return true;
     }
+
+    /**
+     * Проверка опции/параметра в контексте
+     *
+     * @param string    $name
+     * @return bool
+     */
+    private function hasContextOption(string $name) : bool{
+        return in_array($name, $this->context) || array_key_exists( $name, $this->context);
+    }
+
 }
