@@ -68,25 +68,8 @@ class ContactHistoryController extends AbstractController
 				);
 
         $contactHistoriesNormalized = $normalizer->normalize($contactHistories->getData(), null, [
-        	"status"
+        	"status", "transform"
 				]);
-
-				// Transformation
-        /* [AlexZ] Принял решение не переносить код в нормализатор */
-				$contactHistoriesNormalized = array_map(function ($inner) {
-
-						// Call time
-						$inner["call_duration"] = (int)$inner["call_end_time"] - (int)$inner["call_start_time"];
-						unset($inner["call_start_time"]);
-						unset($inner["call_end_time"]);
-
-						// Session time
-						$inner["session_duration"] = (int)$inner["session_end_time"] - (int)$inner["session_start_time"];
-						unset($inner["session_start_time"]);
-						unset($inner["session_end_time"]);
-
-						return $inner;
-				}, $contactHistoriesNormalized);
 
 				return $this->json([
 					"meta" => [
@@ -122,34 +105,9 @@ class ContactHistoryController extends AbstractController
 						throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
 				}
 
-        $contactHistoryNormalized = $normalizer->normalize($contactHistory, null);
-
-				// Transformation
-        /* [AlexZ] Принял решение не переносить код в нормализатор */
-        // NOTE: ключи не "callStartTime","callEndTime","sessionStartTime","sessionEndTime" не unset'тятся как в методе getHistory() в блоке кода "трансформация"
-				// Call time
-				try {
-						$start = new DateTime();
-						$end = new DateTime();
-
-						$start->setTimestamp($contactHistoryNormalized["start_time"]);
-						$end->setTimestamp($contactHistoryNormalized["end_time"]);
-
-						$contactHistoryNormalized["call_duration"] = $end->diff($start, true)->s;
-				} catch (Exception $exception) {
-						$contactHistoryNormalized["call_duration"] = 0;
-				}
-
-				// Session time
-				try {
-						$sessionStart = new DateTime();
-						$sessionEnd = new DateTime();
-						$sessionStart->setTimestamp($contactHistoryNormalized["session_start_time"]);
-						$sessionEnd->setTimestamp($contactHistoryNormalized["session_end_time"]);
-						$contactHistoryNormalized["session_duration"] = $sessionEnd->diff($sessionStart, true)->s;
-				} catch (Exception $exception) {
-						$contactHistoryNormalized["session_duration"] = 0;
-				}
+        $contactHistoryNormalized = $normalizer->normalize($contactHistory, null, [
+          "status", "transform"
+        ]);
 
 				return $this->json($contactHistoryNormalized);
 		}
