@@ -4,11 +4,11 @@
 namespace Src\Entity;
 
 /**
- * Interface UserIsLockedFilterableInterface
+ * Interface UserIsDeletedFilterableInterface
  *
  * @package Src\Entity
  */
-interface UserIsLockedFilterableInterface
+interface UserIsDeletedFilterableInterface
 {
 		/**
 		 *

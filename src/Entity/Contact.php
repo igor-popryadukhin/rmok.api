@@ -529,4 +529,14 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
 		{
 				$this->deleted_at = $deleted_at;
 		}
+
+		/**
+		 * Типо удаляем контакт
+		 * После выполнения, этого метода обязательно выполни flush
+		 * Теперь для Doctrine этот контакт не существует!
+		 */
+		public function delete(): void
+		{
+				$this->setDeletedAt(new DateTime());
+		}
 }

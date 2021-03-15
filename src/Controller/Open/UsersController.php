@@ -45,14 +45,13 @@ class UsersController extends AbstractController
 
 		/**
 		 * @Route(methods={"GET"})
-		 * @param Request                $request
-		 * @param PropertyValidator      $requestValidator
-		 * @param OrganizationRepository $organizationRepository ,
-		 * @param ProjectRepository      $projectRepository      ,
-		 * @param UserRepository         $userRepository         ,
-		 * @param LoggerInterface        $logger                 ,
-		 * @param NormalizerInterface    $normalizer
-		 * @param TranslatorInterface    $translator
+		 * @param Request             $request
+		 * @param PropertyValidator   $requestValidator
+		 * @param ProjectRepository   $projectRepository
+		 * @param UserRepository      $userRepository
+		 * @param LoggerInterface     $logger
+		 * @param NormalizerInterface $normalizer
+		 * @param TranslatorInterface $translator
 		 *
 		 * @return JsonResponse
 		 * @throws BadRequestException
@@ -65,8 +64,7 @@ class UsersController extends AbstractController
         UserRepository $userRepository,
         LoggerInterface $logger,
         NormalizerInterface $normalizer,
-        TranslatorInterface $translator,
-				EntityManagerInterface $entityManager
+        TranslatorInterface $translator
 
     )
     {
@@ -136,22 +134,20 @@ class UsersController extends AbstractController
             );
 
         }else{
-
-
-            $usersObjectResult = $userRepository->findUsersByProject(
-                $projectId,
-                array(
-                    'role'=>'r_operator'
-                )
-            );
+						$usersObjectResult = $userRepository->findUsers(
+							'',
+							0,
+							$projectId,
+							[],
+							RoleUseType::FOR_CALLS
+						);
         }
 
 
         $usersNormalized = $normalizer->normalize($usersObjectResult->getData(), "json", [
         	"role"
 				]);
-
-
+        
         $response =  $this->json([
             "meta" => [
                 "type" => "array",

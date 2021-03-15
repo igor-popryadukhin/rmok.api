@@ -5,7 +5,6 @@ namespace Src\SQLFilter;
 
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
-use LogicException;
 use Src\Entity\ContactDeletedFilterableInterface;
 
 /**
@@ -25,10 +24,8 @@ class ContactDeletedFilter extends SQLFilter
             return "";
         }
 
-        if (!$this->hasParameter("deleted_at")) {
-            throw new LogicException("Expected 'deleted_at' parameter");
-        }
-
+				// Проверка на удаление
+				// TODO: Возможно не кроссплатформенно!
         return sprintf('%s.deleted_at IS NULL', $targetTableAlias);
     }
 

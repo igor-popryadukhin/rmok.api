@@ -19,7 +19,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * @UniqueEntity(fields={"email"}, errorPath="email", message="The user with the specified email is already registered.")
  * @UniqueEntity(fields={"phone"}, errorPath="phone", message="The user with the specified number is already registered.")
  */
-class User implements UserInterface, OrganizationFilterableInterface, UserIsLockedFilterableInterface
+class User implements UserInterface, OrganizationFilterableInterface, UserIsDeletedFilterableInterface
 {
 		/**
 		 * @ORM\Id
@@ -135,11 +135,6 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsLock
 		private ?DateTime $locked_at;
 
 		/**
-		 * @ORM\Column(type="boolean")
-		 */
-		private ?bool $isLocked = false;
-
-		/**
 		 * @ORM\Column(type="user_status")
 		 */
 		private ?string $status = UserStatusType::COFFEE_BREAK;
@@ -167,6 +162,15 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsLock
 		 * @ORM\Column(type="boolean")
 		 */
 		private ?bool $super_admin = false;
+
+		/**
+		 * Время удаления пользователя, одновременно и флаг - удалён или нет
+		 * Фактического удаления не должно происходить!
+		 *
+		 * @var DateTime|null
+		 * @ORM\Column(type="datetime", nullable=true)
+		 */
+		private ?DateTime $deleted_at;
 
 		/**
 		 * User constructor.
@@ -378,22 +382,6 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsLock
 				$this->locked_at = $lockedAt;
 		}
 
-		/**
-		 * @return bool|null
-		 */
-		public function getIsLocked(): ?bool
-		{
-				return $this->isLocked;
-		}
-
-		/**
-		 * @param bool|null $isNew
-		 */
-		public function setIsLocked(?bool $isLocked): void
-		{
-				$this->isLocked = $isLocked;
-		}
-
 		public function getRoles()
 		{
 				return [];
@@ -572,5 +560,31 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsLock
 		public function setSuperAdmin(bool $super_admin): void
 		{
 				$this->super_admin = $super_admin;
+		}
+
+		/**
+		 * @return DateTime|null
+		 */
+		public function isDeletedAt(): ?DateTime
+		{
+				return $this->deleted_at;
+		}
+
+		/**
+		 * @param DateTime|null $deleted_at
+		 */
+		public function setDeletedAt(?DateTime $deleted_at): void
+		{
+				$this->deleted_at = $deleted_at;
+		}
+
+		/**
+		 * Удаление пользователя.
+		 * Фактически будет выставлена дата удаления.
+		 * Не забудь выполнить flush.
+		 */
+		public function delete(): void
+		{
+				$this->setDeletedAt(new DateTime());
 		}
 }

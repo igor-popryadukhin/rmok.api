@@ -200,10 +200,6 @@ class TaskController extends AbstractController
 								throw new NotFoundException("Performer not found", "performer_not_found");
 						}
 
-						if ($performer->getIsLocked()) {
-								throw new UnprocessableEntity("Performer not found", "performer_is_locked");
-						}
-
 						$task->setPerformer($performer);
 				}
 
@@ -254,10 +250,6 @@ class TaskController extends AbstractController
 
 						if (!$performer instanceof User) {
 								throw new NotFoundException("Performer not found", "performer_not_found");
-						}
-
-						if ($performer->getIsLocked()) {
-								throw new UnprocessableEntity("Performer is locked", "performer_is_locked");
 						}
 
 						$task->setPerformer($performer);

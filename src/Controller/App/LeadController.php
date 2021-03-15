@@ -19,6 +19,7 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use function Doctrine\ORM\QueryBuilder;
 
 /**
  * Class LeadController
@@ -81,8 +82,7 @@ class LeadController extends AbstractController
 
 				// И не показываем использованные (то есть мы уже им позвонили)
 				$mainQB = $mainQB
-					->andWhere("c.used = :used")
-					->setParameter("used", false);
+					->andWhere($mainQB->expr()->isNull("c.last_call_at"));
 
 				try {
 						$lastQueryCount = $mainQB

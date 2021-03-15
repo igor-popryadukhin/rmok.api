@@ -14,7 +14,6 @@ doctrine:
     mapping_types:
       enum: string
 
-
   orm:
     filters:
       organization:
@@ -23,9 +22,12 @@ doctrine:
         parameters:
           organization_id: 0
 
-      # Фильтрация заблокированных пользователей
-      user_is_locked:
-        class:   Src\SQLFilter\UserIsLockedFilter
+      # Фильтрация удалённых пользователей.
+      user_is_deleted:
+        class:   Src\SQLFilter\UserIsDeletedFilter
         enabled: true
-        parameters:
-          is_locked: 0  # 0 - Пользователь не заблокирован
+
+      # Фильтрация удалённых контактов
+      contact_deleted:
+        class:   Src\SQLFilter\ContactDeletedFilter
+        enabled: true

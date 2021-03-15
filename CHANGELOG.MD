@@ -17,14 +17,19 @@
 - Метод удаления задач используя идентификатор `HTTP: DELETE /tasks/1,2,3,4,...` удалить сразу несколько или `HTTP: DELETE /tasks/1` только одну задачу.
 - Кастомный нормализатор `Src\Normalizer\TaskNormalizer` для сущности `Src\Entity\Task`.
 - Кастомный нормализатор `Src\Normalizer\OrganizationNormalizer` для сущности `Src\Entity\Organization`.
+- Добавил методы в `Src\Entity\User::delete`, `Src\Entity\Contact::delete`
+- Добавил свойство `Src\Entity\User::$deleted_at` для определения факта удаления пользователя
 
 ## Исправлено
 - Ошибки в валидаторе `PropertyValidator`.
 - Каскадное удаление контакта и его номеров (история контакта не удаляется).
 - Исключить удаленных (с флагом is_locked) пользователей из выборки.
+- Фильтр `src\SQLFilter\UserIsDeletedFilter.php:31` `return sprintf('%s.deleted_at IS NULL', $targetTableAlias);`
 
 ## Изменено
 - В сущности `Src\Entity\Task` переименовано свойство `с $task->user в $task->performer`.
+- Конфигурацию `orm.filters` с `config\app\packages\doctrine.yaml` перенёс в общую конфигурации в `config\common\packages\doctrine.yaml` теперь она доступна для всех ядер.
+- Переименовал `src\Entity\UserIsLockedFilterableInterface.php` в `src\Entity\UserIsDeletedFilterableInterface.php`
 
 ## [0.0.1] - 2021-01-26
 

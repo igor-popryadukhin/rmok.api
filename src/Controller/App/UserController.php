@@ -7,6 +7,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Classes\AbstractController;
 use Src\DBAL\UserStatusType;
+use Src\Entity\Contact;
 use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\User;
@@ -393,14 +394,16 @@ class UserController extends AbstractController
 						if ($request->request->has("receiver_user_id")) {
 								$contactRepository->moveContacts($user_id, $request->get("receiver_user_id"));
 						} else {
-								// Физическое удаление контактов
-								$targetUser->getContacts()->clear();
-//								$entityManager->flush();
+								// Удаление контактов
+								$targetUser->getContacts()
+									->forAll(function (Contact $contact) {
+											$contact->delete();
+											return true;
+									});
 						}
 
-						// Не удаляем!
-						$targetUser->setIsLocked(true);
-						$targetUser->setLockedAt(new DateTime());
+						// Устанавливаю дату удаления, она же будет означать, что пользователь удалён.
+						$targetUser->setDeletedAt(new DateTime());
 
 						$entityManager->flush();
 						$entityManager->commit();
@@ -409,6 +412,7 @@ class UserController extends AbstractController
 						throw $exception;
 				}
 
+				// Теперь это пользователь для Doctrine не существует!
 				return new Response("", Response::HTTP_NO_CONTENT);
 		}
 

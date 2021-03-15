@@ -118,10 +118,6 @@ class GroupController extends AbstractController
 								throw new UnprocessableEntity("User not found.", "user_not_found");
 						}
 
-						if ($userTarget->getIsLocked()) {
-								throw new UnprocessableEntity("the user is blocked", "user_is_locked");
-						}
-
 						$group->setTeamLeader($userTarget);
 						$userTarget->setGroup($group);
 				}
@@ -174,10 +170,6 @@ class GroupController extends AbstractController
 
 						if (!$userTarget instanceof User) {
 								throw new UnprocessableEntity("User not found.", "user_not_found");
-						}
-
-						if ($userTarget->getIsLocked()) {
-								throw new UnprocessableEntity("the user is blocked", "user_is_locked");
 						}
 
 						$group->setTeamLeader($userTarget);
