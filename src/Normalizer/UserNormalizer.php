@@ -57,7 +57,8 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
 					"phone" => $object->getPhone(),
 					"is_super_admin" => $object->isSuperAdmin(),
 					"status" => $object->getStatus(),
-					"contacts_count" => $object->getContactsCount()
+					"contacts_count" => $object->getContactsCount(),
+					"is_locked" => $object->getIsLocked() // TODO: Deprecated
 				];
 
 				$normalized["created_at"] = null;

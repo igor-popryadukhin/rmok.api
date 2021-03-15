@@ -13,3 +13,19 @@ doctrine:
       role_use:  Src\DBAL\RoleUseType
     mapping_types:
       enum: string
+
+
+  orm:
+    filters:
+      organization:
+        class:   Src\SQLFilter\OrganizationFilter
+        enabled: false
+        parameters:
+          organization_id: 0
+
+      # Фильтрация заблокированных пользователей
+      user_is_locked:
+        class:   Src\SQLFilter\UserIsLockedFilter
+        enabled: true
+        parameters:
+          is_locked: 0  # 0 - Пользователь не заблокирован
