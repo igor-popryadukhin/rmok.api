@@ -347,18 +347,26 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsLock
 		}
 
 		/**
-		 * @return DateTime
+		 * @param bool $unixtime
+		 *
+		 * @return DateTime|integer|null
 		 */
-		public function getCreatedAt(): DateTime
+		public function getCreatedAt(bool $unixtime = false)
 		{
+				if ($unixtime and $this->created_at instanceof DateTime) {
+						return $this->created_at->getTimestamp();
+				}
 				return $this->created_at;
 		}
 
 		/**
-		 * @return DateTime||null
+		 * @return DateTime|int|null
 		 */
-		public function getLockedAt()
+		public function getLockedAt(bool $unixtime = false)
 		{
+				if ($unixtime and $this->locked_at instanceof DateTime) {
+						return $this->locked_at->getTimestamp();
+				}
 				return $this->locked_at;
 		}
 

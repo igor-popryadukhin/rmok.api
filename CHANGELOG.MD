@@ -16,6 +16,7 @@
 - Метод получения задачи используя идентификатор `HTTP: GET /tasks/1`.
 - Метод удаления задач используя идентификатор `HTTP: DELETE /tasks/1,2,3,4,...` удалить сразу несколько или `HTTP: DELETE /tasks/1` только одну задачу.
 - Кастомный нормализатор `Src\Normalizer\TaskNormalizer` для сущности `Src\Entity\Task`.
+- Кастомный нормализатор `Src\Normalizer\OrganizationNormalizer` для сущности `Src\Entity\Organization`.
 
 ## Исправлено
 - Ошибки в валидаторе `PropertyValidator`.

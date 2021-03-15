@@ -62,34 +62,10 @@ class OrganizationController extends AbstractController
 					$request->get("count", 100)
 				);
 				$lastQueryCount = $organizationRepository->getLastQueryCount();
-				$organizationsNormalized = $normalizer->normalize($organizations, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"name",
-						"cpp",
-						"inn",
-						"sphereActivity",
-						"email",
-						"phone",
-						"city",
-						"region",
-						"address",
-						"description",
-						"responsible" => [
-							"id",
-							"firstName",
-							"lastName"
-						]
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
-				]);
+
+        // Нормализую данные
+        $organizationsNormalized = $normalizer->normalize($organizations, null, [ "responsible.full"]); // more option are "responsible.short", "tags", "site"
+
 				return $this->json([
 					"meta" => [
 						"type" => "array",
@@ -121,44 +97,10 @@ class OrganizationController extends AbstractController
 		): JsonResponse
 		{
 				$organization = $organizationRepository->find($id);
-
 				if (!$organization instanceof Organization) {
 						throw new NotFoundException("Organization not found", "organization_not_found");
 				}
-
-				$organizationNormalized = $normalizer->normalize($organization, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"name",
-						"cpp",
-						"inn",
-						"sphereActivity",
-						"site",
-						"email",
-						"phone",
-						"city",
-						"region",
-						"address",
-						"description",
-						"responsible" => [
-							"id",
-							"firstName",
-							"lastName"
-						],
-						"tags" => [
-							"id",
-							"name"
-						],
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
-				]);
+        $organizationNormalized = $normalizer->normalize($organization, null, [ "responsible.full", "tags", "site"]); // one more option is "responsible.short"
 				return $this->json($organizationNormalized);
 		}
 
@@ -181,40 +123,10 @@ class OrganizationController extends AbstractController
 		)
 		{
 				$organization = $currentUser->getOrganization();
-
 				if (!$organization instanceof Organization) {
 						throw new NotFoundException("Organization not found", "organization_not_found");
 				}
-
-				$organizationNormalized = $normalizer->normalize($organization, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"name",
-						"cpp",
-						"inn",
-						"sphereActivity",
-						"site",
-						"email",
-						"phone",
-						"responsible" => [
-							"id",
-							"firstName",
-							"lastName"
-						],
-						"tags" => [
-							"id",
-							"name"
-						]
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
-				]);
+        $organizationNormalized = $normalizer->normalize($organization, null, [ "responsible.full", "tags", "site"]); // one more option is "responsible.short"
 				return $this->json($organizationNormalized);
 		}
 
