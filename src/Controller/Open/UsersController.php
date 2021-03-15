@@ -4,10 +4,12 @@ namespace Src\Controller\Open;
 
 
 use DateTime;
+use Doctrine\ORM\EntityManagerInterface;
 use Monolog\Handler\RotatingFileHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
+use Src\DBAL\RoleUseType;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Repository\OrganizationRepository;
@@ -18,6 +20,7 @@ use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -40,30 +43,30 @@ class UsersController extends AbstractController
     private $logger;
 
 
-
-
-
-    /**
-     * @Route(methods={"GET"})
-     * @param Request $request
-     * @param PropertyValidator $requestValidator
-     * @param OrganizationRepository $organizationRepository,
-     * @param ProjectRepository $projectRepository,
-     * @param UserRepository $userRepository,
-     * @param LoggerInterface $logger,
-     * @param NormalizerInterface $normalizer
-     * @return JsonResponse
-     * @throws BadRequestException
-     */
+		/**
+		 * @Route(methods={"GET"})
+		 * @param Request                $request
+		 * @param PropertyValidator      $requestValidator
+		 * @param OrganizationRepository $organizationRepository ,
+		 * @param ProjectRepository      $projectRepository      ,
+		 * @param UserRepository         $userRepository         ,
+		 * @param LoggerInterface        $logger                 ,
+		 * @param NormalizerInterface    $normalizer
+		 * @param TranslatorInterface    $translator
+		 *
+		 * @return JsonResponse
+		 * @throws BadRequestException
+		 * @throws ExceptionInterface
+		 */
     public function getUsers(
         Request $request,
         PropertyValidator $requestValidator,
-        OrganizationRepository $organizationRepository,
         ProjectRepository $projectRepository,
         UserRepository $userRepository,
         LoggerInterface $logger,
         NormalizerInterface $normalizer,
-        TranslatorInterface $translator
+        TranslatorInterface $translator,
+				EntityManagerInterface $entityManager
 
     )
     {
@@ -126,11 +129,10 @@ class UsersController extends AbstractController
         if($all){
             $usersObjectResult = $userRepository->findUsers(
                 '',
-                '',
+                0,
                 0,
                 [],
-                null,
-                $organization->getId()
+                RoleUseType::FOR_CALLS
             );
 
         }else{
@@ -146,39 +148,8 @@ class UsersController extends AbstractController
 
 
         $usersNormalized = $normalizer->normalize($usersObjectResult->getData(), "json", [
-            AbstractNormalizer::ATTRIBUTES => [
-                "id",
-                "login",
-                "email",
-                "firstName",
-                "lastName",
-                "middleName",
-                "role",
-                "createdAt",
-                "lockedAt",
-                "isLocked"
-            ],
-            AbstractNormalizer::CALLBACKS => [
-                "createdAt" => function ($inner) {
-                    if ($inner instanceof DateTime) {
-                        return $inner->getTimestamp();
-                    }
-                    return $inner;
-                },
-                "role" => function ($inner) {
-                    if ($inner instanceof UserRole) {
-                        return $inner->getName();
-                    }
-										return '';
-                },
-                "lockedAt" => function ($inner) {
-                    if ($inner instanceof DateTime) {
-                        return $inner->getTimestamp();
-                    }
-                    return $inner;
-                }
-            ]
-        ]);
+        	"role"
+				]);
 
 
         $response =  $this->json([

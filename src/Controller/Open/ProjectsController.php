@@ -7,6 +7,7 @@ use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 
 use Src\Validator\PropertyValidator\Constraints\OpenApiGetProjectsScheme;
+use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Src\Repository\OrganizationRepository;
@@ -41,24 +42,22 @@ class ProjectsController extends AbstractController
     private $logger;
 
 
-
-
-
-    /**
-     * @Route(methods={"GET"})
-     * @param Request $request
-     * @param PropertyValidator $requestValidator
-     * @param OrganizationRepository $organizationRepository,
-     * @param ProjectRepository $projectRepository,
-     * @param LoggerInterface $logger,
-     * @param NormalizerInterface $normalizer
-     * @return JsonResponse
-     * @throws BadRequestException
-     */
+		/**
+		 * @Route(methods={"GET"})
+		 * @param Request             $request
+		 * @param PropertyValidator   $requestValidator
+		 * @param ProjectRepository   $projectRepository ,
+		 * @param LoggerInterface     $logger            ,
+		 * @param NormalizerInterface $normalizer
+		 * @param TranslatorInterface $translator
+		 *
+		 * @return JsonResponse
+		 * @throws BadRequestException
+		 * @throws ExceptionInterface
+		 */
     public function getProjects(
         Request $request,
         PropertyValidator $requestValidator,
-        OrganizationRepository $organizationRepository,
         ProjectRepository $projectRepository,
         LoggerInterface $logger,
         NormalizerInterface $normalizer,

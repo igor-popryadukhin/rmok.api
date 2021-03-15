@@ -77,7 +77,9 @@ class ContactsController extends AbstractController
         $rotatingFileHandler = new RotatingFileHandler(
             $this->getParameter("app.logs_openapi_dir").'open/log/'.$organization->getName().'_Organization/OpenApi.log',
             0,
-            Logger::INFO, true, 0666
+            Logger::INFO,
+						true,
+						0666
         );
         $rotatingFileHandler->setFilenameFormat('{date}-{filename}', 'Y/m/d');
         $this->logger->pushHandler($rotatingFileHandler);
