@@ -6,7 +6,9 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
+use InvalidArgumentException;
 use Src\Classes\ObjectResult;
+use Src\DBAL\RoleUseType;
 use Src\Entity\User;
 
 /**
@@ -32,10 +34,11 @@ class UserRepository extends ServiceEntityRepository
 
 		/**
 		 * @param string $q
-		 * @param int $group_id
-		 * @param int $project_id
-		 * @param int $offset
-		 * @param int $count
+		 * @param int    $group_id
+		 * @param int    $project_id
+		 * @param array  $roles
+		 * @param int    $offset
+		 * @param int    $count
 		 *
 		 * @return ObjectResult { count, items }
 		 */
@@ -43,6 +46,8 @@ class UserRepository extends ServiceEntityRepository
 			string $q = "",
 			int $group_id = 0,
 			int $project_id = 0,
+			array $roles = [],
+			?string $role_use = null,
 			int $offset = 0,
 			int $count = 100
 		): ObjectResult
@@ -70,6 +75,23 @@ class UserRepository extends ServiceEntityRepository
 							->setParameter("middle_name", "%$q%");
 				}
 
+				// Только роли
+				if (count($roles)) {
+						$qb = $qb->andWhere($qb->expr()->in("u.role", ":roles"))
+							->setParameter("roles", $roles);
+				}
+
+				// Только роли
+				if (is_string($role_use) and !empty($role_use)) {
+						if (!in_array($role_use, RoleUseType::toArray())) {
+								throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available arguments [%s]", $role_use, implode(", ", RoleUseType::toArray())));
+						}
+
+						$qb = $qb->leftJoin("u.role", "role")
+							->andWhere("role.use = :role_use")
+							->setParameter("role_use", RoleUseType::convert($role_use));
+				}
+
 				try {
 						$lastQueryCount = $qb
 							->select("count(u)")
@@ -89,6 +111,28 @@ class UserRepository extends ServiceEntityRepository
 				return new ObjectResult($lastQueryCount, $qb->select("u")
 					->getQuery()
 					->getResult());
+		}
+
+
+		/**
+		 * Найти пользователей по их идентификаторам
+		 *
+		 * @param array $ids Действительные идентификаторы пользователя
+		 *
+		 * @return ObjectResult
+		 */
+		public function findUsersByIds(
+			array $ids
+		)
+		{
+				$qb = $this->createQueryBuilder("u");
+
+				$qb = $qb->andWhere($qb->expr()->in("u.id", ":ids"))
+					->setParameter("ids", $ids);
+
+				$qb = $qb->addOrderBy("u.first_name", "ASC");
+
+				return new ObjectResult(count($qb->getQuery()->getResult()), $qb->getQuery()->getResult());
 		}
 
 

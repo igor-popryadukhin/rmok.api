@@ -128,6 +128,8 @@ class UsersController extends AbstractController
                 '',
                 '',
                 0,
+                [],
+                null,
                 $organization->getId()
             );
 

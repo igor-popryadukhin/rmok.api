@@ -63,43 +63,24 @@ class UserGroupRepository extends ServiceEntityRepository
 		);
     }
 
+		/**
+		 * Поиск строго по идентификаторам
+		 *
+		 * @param array $ids Действительные идентификаторы пользователя
+		 *
+		 * @return ObjectResult
+		 */
+		public function findByIds(array $ids)
+		{
+				$qb = $this->createQueryBuilder("ug");
 
-    /**
-     * @param int $team_leader_id
-     * @param int $offset
-     * @param int $count
-     * @return int|mixed|string
-     */
-    /*
-     * [AlexZ] TODO: Метод нигде не используется. Закомментировал его
-     */
-    /*
-    public function findGroupsByTeamLeader(int $team_leader_id, int $offset = 0, int $count = 100)
-    {
-        $qb = $this->createQueryBuilder('ug');
+				$qb = $qb->andWhere($qb->expr()->in("ug.id", ":ids"))
+					->setParameter("ids", $ids);
 
-        $qb = $qb->andWhere("ug.team_leader = :team_leader_id")->setParameter("team_leader_id", $team_leader_id);
+				$qb = $qb->addOrderBy("ug.name", "ASC");
 
-        try {
-            $this->lastQueryCount = $qb
-                ->select("count(ug)")
-                ->getQuery()
-                ->enableResultCache(3600)
-                ->getSingleScalarResult();
-        } catch (NoResultException $e) {
-            $this->lastQueryCount = 0;
-        } catch (NonUniqueResultException $e) {
-            $this->lastQueryCount = 0;
-        }
-
-        $qb = $qb->setFirstResult($offset);
-        $qb = $qb->setMaxResults($count);
-
-        return $qb->select("ug")
-            ->getQuery()
-            ->getResult();
-    }
-    */
+				return new ObjectResult(count($qb->getQuery()->getResult()), $qb->getQuery()->getResult());
+		}
 
     /**
      * @return int|mixed|string

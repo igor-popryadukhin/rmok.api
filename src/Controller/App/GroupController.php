@@ -45,11 +45,17 @@ class GroupController extends AbstractController
 			NormalizerInterface $normalizer
 		): JsonResponse
 		{
-				$groups = $userGroupRepository->findGroups(
-					$request->get("q", ""),
-					$request->get("offset", 0),
-					$request->get("count", 100)
-				);
+
+				if ($request->query->has("target_groups")) {
+						$groups = $userGroupRepository->findByIds($request->get("target_groups"));
+				} else {
+						$groups = $userGroupRepository->findGroups(
+							$request->get("q", ""),
+							$request->get("offset", 0),
+							$request->get("count", 100)
+						);
+
+				}
 
 				$groupsNormalized = $normalizer->normalize($groups->getData(), "json", [
 					"organization", "responsible"
