@@ -2,6 +2,8 @@
 
 namespace Src\Controller\App;
 
+use DateInterval;
+use DatePeriod;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -68,8 +70,6 @@ class ContactController extends AbstractController
 		{
 				$currentUser = $this->getUser();
 
-				$dateRange = [];
-
 				/* Модификация параметров */
 
 				// Влияем на responsible_id и project_id
@@ -90,8 +90,21 @@ class ContactController extends AbstractController
 				}
 
 				if ($request->query->has("contact_create_date")) {
-						$findContactOptions["contact_create_date"] = new DateTime();
-						$findContactOptions["contact_create_date"]->setTimestamp($request->get("contact_create_date"));
+						// Дата начала
+						$start = new DateTime();
+						$start->setTimestamp((int)$request->get("contact_create_date"));
+
+						// Дата конца
+						$end = clone $start; // Клонирую, что бы не тратить пар на установку нового значения.
+						$end = $end->modify('+23 hour +59 min +59 sec');
+
+						/*
+						   Диапазон условно с 2021-03-15 00:00:00.000000 по 2021-03-15 23:59:59.000000
+						   Это нужно для того, что бы из базы можно было выбрать за весь день.
+							 Но ты правильно понимаешь, да мы сожем выбирать диапазон дат.
+						 */
+
+						$findContactOptions["date_created_period"] = new DatePeriod($start, new DateInterval('P1D') ,$end);
 				}
 
 				if ($request->query->has("task")) {
@@ -103,8 +116,6 @@ class ContactController extends AbstractController
 					$responsible_id,
 					$project_id,
 					$request->get("q", ""),
-					$dateRange,
-					[],
 					$findContactOptions,
 					$request->get("offset", 0),
 					$request->get("count", 100)

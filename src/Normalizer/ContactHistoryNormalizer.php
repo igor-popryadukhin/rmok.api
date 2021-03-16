@@ -4,6 +4,7 @@
 namespace Src\Normalizer;
 
 use DateTime;
+use Exception;
 use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
 use Src\Entity\Status;
@@ -72,9 +73,13 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
 						$status = $object->getStatus();
 
 						$normalized["status"] = null;
-						if ($status instanceof Status){
-								$normalized["status"]["id"] = $status->getId();
-								$normalized["status"]["name"] = $status->getName();
+						try {
+								if ($status instanceof Status){
+										$normalized["status"]["id"] = $status->getId();
+										$normalized["status"]["name"] = $status->getName();
+								}
+						} catch (Exception $exception) {
+								$normalized["status"] = null;
 						}
 				}
 
@@ -88,19 +93,14 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
                            Поскольку на фронте будут проблемы если мы не передадим в JSON ФИО и город, то мы, когда "споткнёмся" об Exception, заполним эти поля заглушкой "Удалён"
                            (перевод есть в messages.ru.yaml). Думаю заглушки "удалён" вполне достаточно, ведь контакт удалён, нахрена нам знать детали - ФИО/город.
                  */
-                $normalized["contact"]["id"] = $contact->getId();
 						    try {
+										$normalized["contact"]["id"]						= $contact->getId();
                     $normalized["contact"]["first_name"]    = $contact->getFirstName();
                     $normalized["contact"]["last_name"]     = $contact->getLastName();
                     $normalized["contact"]["middle_name"]   = $contact->getMiddleName();
                     $normalized["contact"]["city"]          = $contact->getCity();
-                }catch (\Exception $e){
-						        $mockTxt = $this->translator->trans("Deleted");
-
-                    $normalized["contact"]["first_name"]    = $mockTxt;
-                    $normalized["contact"]["last_name"]     = $mockTxt;
-                    $normalized["contact"]["middle_name"]   = $mockTxt;
-                    $normalized["contact"]["city"]          = $mockTxt;
+                }catch (Exception $e){
+										$normalized["contact"] = null;
                 }
 						}
 				}
@@ -109,11 +109,15 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
 						$owner = $object->getOwner();
 
 						$normalized["owner"] = null;
-						if ($owner instanceof User){
-								$normalized["owner"]["id"] 					= $owner->getId();
-								$normalized["owner"]["first_name"] 	= $owner->getFirstName();
-								$normalized["owner"]["last_name"] 	= $owner->getLastName();
-								$normalized["owner"]["middle_name"] = $owner->getMiddleName();
+						try {
+								if ($owner instanceof User){
+										$normalized["owner"]["id"] 					= $owner->getId();
+										$normalized["owner"]["first_name"] 	= $owner->getFirstName();
+										$normalized["owner"]["last_name"] 	= $owner->getLastName();
+										$normalized["owner"]["middle_name"] = $owner->getMiddleName();
+								}
+						} catch (Exception $exception) {
+								$normalized["owner"] = null;
 						}
 				}
 

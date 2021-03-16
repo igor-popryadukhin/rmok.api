@@ -6,6 +6,7 @@ namespace Src\Normalizer;
 
 use DateTime;
 use Doctrine\ORM\PersistentCollection;
+use Exception;
 use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\User;
@@ -69,11 +70,15 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
 				// Проект
 				if (in_array("project", $context)) {
 						$normalized["project"] = null;
-						if ($object->getProject() instanceof Project) {
-								$normalized["project"] = [
-									"id" => $object->getProject()->getId(),
-									"name" => $object->getProject()->getName()
-								];
+						try {
+								if ($object->getProject() instanceof Project) {
+										$normalized["project"] = [
+											"id" => $object->getProject()->getId(),
+											"name" => $object->getProject()->getName()
+										];
+								}
+						} catch (Exception $exception) {
+								$normalized["project"] = null;
 						}
 				}
 
@@ -106,11 +111,15 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
 				// Группа
 				if (in_array("group", $context)) {
 						$normalized["group"] = null;
-						if ($object->getGroup() instanceof UserGroup) {
-								$normalized["group"] = [
-									"id" => $object->getGroup()->getId(),
-									"name" => $object->getGroup()->getName()
-								];
+						try {
+								if ($object->getGroup() instanceof UserGroup) {
+										$normalized["group"] = [
+											"id" => $object->getGroup()->getId(),
+											"name" => $object->getGroup()->getName()
+										];
+								}
+						} catch (Exception $exception) {
+								$normalized["group"] = null;
 						}
 				}
 

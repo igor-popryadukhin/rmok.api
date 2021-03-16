@@ -25,9 +25,8 @@ class RoleNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
 		/**
 		 * RoleNormalizer constructor.
 		 *
-		 * @param ObjectNormalizer $normalizer
 		 * @param ParameterBagInterface $params
-		 * @param TranslatorInterface $translator
+		 * @param TranslatorInterface   $translator
 		 */
 		public function __construct(ParameterBagInterface $params, TranslatorInterface $translator)
 		{

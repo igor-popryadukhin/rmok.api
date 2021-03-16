@@ -2,9 +2,9 @@
 
 namespace Src\Repository;
 
+use DatePeriod;
 use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
@@ -36,14 +36,12 @@ class ContactRepository extends ServiceEntityRepository
 		 * @param int    $user_id
 		 * @param int    $project_id
 		 * @param string $q
-		 * @param array  $dateRange
-		 * @param array  $orderBy Пример использования $orderBy[] = ["sort" => "created_at", "order" => "DESC"];
 		 * @param array  $options Дополнительные опции
 		 *                        "last_call_at" => new DateTime() Выбрать все контакты, по заданной дате.
 		 *                        "last_call_at" => true Выбрать все контакты, по которым были совершены звонки.
 		 *                        "last_call_at" => false Выбрать все контакты, по которым не были совершены звонки.
 		 *
-		 *                        contact_create_date => new DateTime() Дата создания контакта
+		 *                        date_created_period => new DatePeriod() Период создания контакта
 		 *
 		 *                        task => "available"      Вернёт контакты у которых есть задачи.
 		 *                        task => "unavailable"    Вернёт контакты у которых нет задач.
@@ -59,8 +57,6 @@ class ContactRepository extends ServiceEntityRepository
 			int $user_id = 0,
 			int $project_id = 0,
 			string $q = "",
-			array $dateRange = [],
-			array $orderBy = [],
 			array $options = [],
 			int $offset = 0,
 			int $count = 100
@@ -91,12 +87,6 @@ class ContactRepository extends ServiceEntityRepository
 							->setParameter("project_id", $project_id);
 				}
 
-				if (count($dateRange) === 2) {
-						$qb = $qb->andWhere("c.created_at >= :from_created_at and c.created_at <= :to_created_at")
-							->setParameter("from_created_at", $dateRange[0], Types::DATE_MUTABLE)
-							->setParameter("to_created_at", $dateRange[1], Types::DATE_MUTABLE);
-				}
-
 				// Дополнительные опции
 				if (is_array($options)) {
 						if (array_key_exists("last_call_at", $options)) {
@@ -112,28 +102,22 @@ class ContactRepository extends ServiceEntityRepository
 								}
 						}
 
-						// Дата создания контакта
-						if (array_key_exists("contact_create_date", $options)) {
-								if (!$options["contact_create_date"] instanceof DateTime) {
-										throw new InvalidArgumentException("Параметр contact_create_date не является объектом класса DateTime");
+						// Дата создания контакта (период создания контакта)
+						if (array_key_exists("date_created_period", $options)) {
+
+								/** @var DatePeriod $date_created_period */
+								$date_created_period = $options["date_created_period"];
+
+								if (!$date_created_period instanceof DatePeriod) {
+										throw new InvalidArgumentException("Параметр date_created_period не является объектом класса DatePeriod");
 								}
-
-								// Создаю диапазон времени в разрезе одной даты с 00:00:00 по 23:59:59
-								$contactCreatedStart = clone $options["contact_create_date"];
-								$contactCreatedStart->setTimestamp($options["contact_create_date"]->getTimestamp());
-								$contactCreatedStart->setTime(0, 0, 0);
-
-								$contactCreatedEnd = clone $options["contact_create_date"];
-								$contactCreatedEnd->setTimestamp($options["contact_create_date"]->getTimestamp());
-								$contactCreatedEnd->setTime(23, 59, 59);
 
 								$qb = $qb
 									->andWhere($qb
 										->expr()
 										->between("c.created_at", ":contact_start_created_at", ":contact_end_created_at")
-									);
-								$qb = $qb->setParameter("contact_start_created_at", $contactCreatedStart);
-								$qb = $qb->setParameter("contact_end_created_at", $contactCreatedEnd);
+									)->setParameter("contact_start_created_at", $date_created_period->getStartDate())
+									->setParameter("contact_end_created_at", $date_created_period->getEndDate());
 						}
 
 						// Фильтрация по задачам
@@ -167,6 +151,17 @@ class ContactRepository extends ServiceEntityRepository
 											->setParameter("task_planned_for", new DateTime());
 								}
 						}
+
+						// Сортировка
+						if (array_key_exists("order_by", $options)) {
+								foreach ($options["order_by"] as $key => $order) {
+										$qb = $qb->addOrderBy("c." . $key, $order);
+								}
+						} else {
+								$qb = $qb->orderBy("c.created_at", "DESC");
+						}
+				} else {
+						$qb = $qb->orderBy("c.created_at", "DESC");
 				}
 
 				try {
@@ -180,14 +175,6 @@ class ContactRepository extends ServiceEntityRepository
 				}
 
 				$qb = $qb->select("c");
-
-				if (count($orderBy) > 0) {
-						foreach ($orderBy as $item) {
-								$qb = $qb->addOrderBy("c." . $item["sort"], $item["order"]);
-						}
-				} else {
-						$qb = $qb->orderBy("c.created_at", "DESC");
-				}
 
 				$qb = $qb->setFirstResult($offset);
 				$qb = $qb->setMaxResults($count);

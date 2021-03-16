@@ -5,6 +5,7 @@ namespace Src\Normalizer;
 
 
 use DateTime;
+use Exception;
 use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\User;
@@ -66,13 +67,17 @@ class GroupNormalizer implements ContextAwareNormalizerInterface, CacheableSuppo
 
 				if (in_array("responsible", $context)) {
 						$normalized["responsible"] = null;
-						if ($object->getTeamLeader() instanceof User) {
-								$normalized["responsible"] = [
-									"id" => $object->getTeamLeader()->getId(),
-									"first_name" => $object->getTeamLeader()->getFirstName(),
-									"last_name" => $object->getTeamLeader()->getLastName(),
-									"middle_name" => $object->getTeamLeader()->getMiddleName()
-								];
+						try {
+								if ($object->getTeamLeader() instanceof User) {
+										$normalized["responsible"] = [
+											"id" => $object->getTeamLeader()->getId(),
+											"first_name" => $object->getTeamLeader()->getFirstName(),
+											"last_name" => $object->getTeamLeader()->getLastName(),
+											"middle_name" => $object->getTeamLeader()->getMiddleName()
+										];
+								}
+						} catch (Exception $exception) {
+								$normalized["responsible"] = null;
 						}
 				}
 

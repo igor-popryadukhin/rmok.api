@@ -104,12 +104,16 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 				// Ответственный
 				if (in_array("responsible", $context) or key_exists("responsible", $context)) {
 						$normalized["responsible"] = null;
-						if ($object->getOwner() instanceof User) {
-								$normalized["responsible"] = [
-									"id" => $object->getOwner()->getId(),
-									"first_name" => $object->getOwner()->getFirstName(),
-									"last_name" => $object->getOwner()->getLastName()
-								];
+						try {
+								if ($object->getOwner() instanceof User) {
+										$normalized["responsible"] = [
+											"id" => $object->getOwner()->getId(),
+											"first_name" => $object->getOwner()->getFirstName(),
+											"last_name" => $object->getOwner()->getLastName()
+										];
+								}
+						} catch (Exception $exception) {
+								$normalized["responsible"] = null;
 						}
 				}
 
@@ -129,11 +133,15 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 				// Проект
 				if (in_array("project", $context) or key_exists("project", $context)) {
 						$normalized["project"] = null;
-						if ($object->getProject() instanceof Project) {
-								$normalized["project"] = [
-									"id" => $object->getProject()->getId(),
-									"name" => $object->getProject()->getName()
-								];
+						try {
+								if ($object->getProject() instanceof Project) {
+										$normalized["project"] = [
+											"id" => $object->getProject()->getId(),
+											"name" => $object->getProject()->getName()
+										];
+								}
+						} catch (Exception $exception) {
+								$normalized["project"] = null;
 						}
 				}
 
