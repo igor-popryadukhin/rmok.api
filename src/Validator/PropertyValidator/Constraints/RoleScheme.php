@@ -2,12 +2,12 @@
 
 namespace Src\Validator\PropertyValidator\Constraints;
 
+use Src\DBAL\RoleUseType;
 use Src\Security\{Voter\ContactVoter,
 	Voter\DevToolVoter,
 	Voter\GroupVoter,
 	Voter\ProjectVoter,
 	Voter\ReportVoter,
-	Voter\RestrictionsVoter,
 	Voter\RoleVoter,
 	Voter\SectionsVoter,
 	Voter\TaskVoter,
@@ -24,21 +24,27 @@ use Symfony\Component\Validator\Constraints as Assert;
 class RoleScheme implements ConstraintInterface
 {
 
+		/**
+		 * @param ConstraintBuilder $builder
+		 * @param null              $options
+		 */
 		public function build(ConstraintBuilder $builder, $options = null)
 		{
-				if (in_array("create", $options)) {
-						$builder->add("name", [
-							new Assert\NotBlank()
-						]);
-				} else {
-						$builder->add("name", [
-							new Assert\Optional([
-								"constraints" => [
-									new Assert\NotBlank()
-								]
+				$builder = $builder->add("name", [
+					new Assert\NotBlank()
+				]);
+
+				$builder = $builder->add("use", [
+					new Assert\Optional([
+						"constraints" => [
+							new Assert\Choice([
+								"choices" => RoleUseType::toArray(),
+								"multiple" => false,
+								"min" => 1
 							])
-						]);
-				}
+						]
+					])
+				]);
 
 				$builder->add("permissions", [
 					new Assert\Optional([

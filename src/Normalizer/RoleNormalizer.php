@@ -56,6 +56,7 @@ class RoleNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
 
 						$permissions = [];
 						foreach ($this->params->get("app.voters") as $item) {
+								/** @var VoterInterface $item */
 
 								$attributes = [];
 								foreach ($item::getPermissions() as $permission) {
