@@ -4,6 +4,15 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 и этот проект придерживается [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Неизданный]
+
+### Добавлено
+- Сущность `\Src\Entity\StatsActivity` для учёта активности пользователя [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Репозиторий `\Src\Repository\StatsActivityRepository` для сущности `\Src\Entity\StatsActivity` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Тип данных `\Src\DBAL\StatsActivityType` для сущности `\Src\Entity\StatsActivity` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+
+### Изменено
+- `\Src\Listeners\ContactHistoryListener` добавлено 2 метода для сохранения статистики активности [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ## [v1.0.1] - 2021-03-17
 
