@@ -5,12 +5,15 @@ namespace Src\Listeners;
 
 use DateInterval;
 use DateTime;
+use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Src\DBAL\ContactHistoryType;
+use Src\DBAL\StatsActivityType;
 use Src\Entity\ContactHistory;
+use Src\Entity\StatsActivity;
 use Src\Entity\Status;
 use Src\Entity\Task;
 use Src\Service\WebHookService;
@@ -46,6 +49,9 @@ class ContactHistoryListener
 
 		/**
 		 * @param ContactHistory $contactHistory
+		 *
+		 * @throws ConnectionException
+		 * @throws Exception
 		 */
 		public function prePersist(ContactHistory $contactHistory)
 		{
@@ -58,6 +64,25 @@ class ContactHistoryListener
 								}
 						}
 				}
+
+				if ($contactHistory->getType() === ContactHistoryType::CALL) {
+						try {
+								/*
+								 * Сохраняю статистику звонка.
+								 *
+								 */
+								$this->entityManager->getConnection()->beginTransaction();
+
+								$this->speakingTime($contactHistory); // Время в разговоре
+								$this->hearsBeeps($contactHistory); // Время прослушивания гудков
+
+								$this->entityManager->getConnection()->commit();
+								$this->entityManager->flush();
+						} catch (Exception $exception) {
+								$this->entityManager->getConnection()->rollBack();
+								throw new Exception("Не удалось записать данные в базу данных.");
+						}
+				}
 		}
 
 		/**
@@ -65,7 +90,7 @@ class ContactHistoryListener
 		 */
 		public function postPersist(ContactHistory $entity)
 		{
-				$s = $entity;
+				// TODO: Implement logic
 		}
 
 		/**
@@ -227,5 +252,43 @@ class ContactHistoryListener
 		private function sendEmail($data, ContactHistory $contactHistory)
 		{
 
+		}
+
+		/**
+		 * Сохранить статистику разговора в базу данных
+		 *
+		 * @param ContactHistory $contactHistory
+		 */
+		private function speakingTime (ContactHistory $contactHistory)
+		{
+				$stats_activity = new StatsActivity();
+				$stats_activity->setOrganization($contactHistory->getOwner()->getOrganization());
+				$stats_activity->setUser($contactHistory->getOwner());
+				$stats_activity->setGroup($contactHistory->getOwner()->getGroup());
+				$stats_activity->setProject($contactHistory->getOwner()->getProject());
+				$stats_activity->setType(StatsActivityType::SPEAKING_TIME);
+				$stats_activity->setStartActionAt($contactHistory->getCallStartTime());
+				$stats_activity->setEndActionAt($contactHistory->getCallEndTime());
+
+				$this->entityManager->persist($stats_activity);
+		}
+
+		/**
+		 * Сохранить статистику прослушивания гудков в базу данных
+		 *
+		 * @param ContactHistory $contactHistory
+		 */
+		private function hearsBeeps (ContactHistory $contactHistory)
+		{
+				$stats_activity = new StatsActivity();
+				$stats_activity->setOrganization($contactHistory->getOwner()->getOrganization());
+				$stats_activity->setUser($contactHistory->getOwner());
+				$stats_activity->setGroup($contactHistory->getOwner()->getGroup());
+				$stats_activity->setProject($contactHistory->getOwner()->getProject());
+				$stats_activity->setType(StatsActivityType::HEARS_BEEPS);
+				$stats_activity->setStartActionAt($contactHistory->getSessionStartTime());
+				$stats_activity->setEndActionAt($contactHistory->getCallStartTime()); // Обрати внимание, что сюда нужно писать время когда клиент снял трубку!
+
+				$this->entityManager->persist($stats_activity);
 		}
 }

@@ -11,6 +11,7 @@ doctrine:
       task_type: Src\DBAL\TaskType
       user_status:  Src\DBAL\UserStatusType
       role_use:  Src\DBAL\RoleUseType
+      stats_activity_type:  Src\DBAL\StatsActivityType
     mapping_types:
       enum: string
 
