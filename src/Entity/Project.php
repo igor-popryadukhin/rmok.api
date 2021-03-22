@@ -45,7 +45,7 @@ class Project implements OrganizationFilterableInterface
 		 *
 		 * @var ArrayCollection|PersistentCollection
 		 * @ORM\ManyToMany(targetEntity="User", inversedBy="projects", fetch="EXTRA_LAZY")
-		 * @ORM\JoinTable(name="projects_users")
+		 * @ORM\JoinTable(name="projects_to_users")
 		 */
 		private $members;
 
