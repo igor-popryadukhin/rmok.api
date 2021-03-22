@@ -25,7 +25,7 @@ build:
 deploy_review:
   stage: deploy-review
   script:
-    - rsync -rq --delete --exclude var ./* ./dist ~/rmok
+    - rsync -rq --delete --exclude ./var ./dist ~/rmok
     - cat $SYMFONY_ENV_DEV | base64 -di > ~/rmok/.env.local
     - cd ~/rmok
     - php bin/app cache:clear  # Очищаю кэш для ядра app
@@ -43,11 +43,13 @@ deploy_review:
 deploy_production:
   stage: deploy-production
   script:
-    - rsync -rq --delete --exclude var ./* ./dist /var/www/app.rmok
+    - rsync -rq --delete --exclude ./var ./dist /var/www/app.rmok
     - cat $SYMFONY_ENV_PROD | base64 -di > /var/www/app.rmok/.env.local
     - cd /var/www/app.rmok
     - php bin/app cache:clear  # Очищаю кэш для ядра app
     - php bin/open cache:clear # Очищаю кэш для ядра open
+    - npm install --prefix /var/www/app.rmok/services/activity # Установить зависимости для сервиса отслеживания активности пользователя
+    - npm run build --prefix /var/www/app.rmok/services/activity # Сборка сервиса отслеживания активности пользователя
   artifacts:
     expire_in: 30 days
     paths:
