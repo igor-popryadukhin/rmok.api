@@ -5,11 +5,11 @@ namespace Src\Controller\App;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
+use Src\DBAL\RoleUseType;
 use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\StatusGroup;
-use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
@@ -48,9 +48,18 @@ class ProjectController extends AbstractController
 		 */
 		public function findProjects(Request $request, ProjectRepository $projectRepository, NormalizerInterface $normalizer): JsonResponse
 		{
+				$currentUser = $this->getUser();
+
+				$member_id = $request->get("member_id", 0);
+
+				if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+						// Операторы видят только свои проекты
+						$member_id = $currentUser->getId();
+				}
+
 				$projects = $projectRepository->findProjects(
 					$request->get("q", ""),
-					$request->get("member_id", 0),
+					$member_id,
 					$request->get("offset", 0),
 					$request->get("count", 100),
 				);
@@ -113,8 +122,7 @@ class ProjectController extends AbstractController
 		 *     path="/current",
 		 *     methods={"GET"}
 		 * )
-		 * @param Request $request
-		 * @param User $user
+		 * @param Request             $request
 		 * @param NormalizerInterface $normalizer
 		 * @param TranslatorInterface $translator
 		 *
@@ -124,12 +132,11 @@ class ProjectController extends AbstractController
 		 */
 		public function myProject(
 			Request $request,
-			User $user,
 			NormalizerInterface $normalizer,
 			TranslatorInterface $translator
 		)
 		{
-				$project = $user->getProject();
+				$project = $this->getUser()->getProject();
 
 				if (!$project instanceof Project) {
 						throw new NotFoundException($translator->trans("The project was not found.", [], null, $request->getLocale()));

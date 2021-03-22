@@ -6,6 +6,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
+use InvalidArgumentException;
 use Src\Classes\ObjectResult;
 use Src\Entity\Project;
 
@@ -24,15 +25,20 @@ class ProjectRepository extends ServiceEntityRepository
 		}
 
 		/**
-		 * @param string $q
-		 * @param int    $user_id
-		 * @param int    $offset
-		 * @param int    $count
+		 * @param string $q Строка поискового запроса. Например, "Мой проект".
+		 * @param int    $user_id Идентификатор пользователя, вернёт все проекты данного пользователя.
+		 * @param int    $offset Смещение, необходимое для выборки определенного подмножества записей.
+		 * @param int    $count Количество записей, которое необходимо получить. Максимальное значение: 100.
+
 		 *
 		 * @return ObjectResult
 		 */
 		public function findProjects(string $q = "", int $user_id = 0, $offset = 0, int $count = 100)
 		{
+				if ($count > 100) {
+						throw new InvalidArgumentException("Invalid value for argument count, maximum value: 100");
+				}
+
 				$qb = $this->createQueryBuilder("p");
 
 				if (!empty($q)) {
