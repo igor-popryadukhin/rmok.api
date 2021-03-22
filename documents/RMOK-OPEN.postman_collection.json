@@ -1,0 +1,238 @@
+{
+	"info": {
+		"_postman_id": "cb0b2523-707a-4ac9-bc9b-f0c1444bf579",
+		"name": "RMOK-OPEN",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Добавить контакт",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"//............................\r",
+							"// phone generation\r",
+							"function randomInt(min, max) {\r",
+							"  return Math.ceil(min + Math.random() * (max - min));\r",
+							"}\r",
+							"\r",
+							"function generatePhoneDigits(arr){\r",
+							"    for(var i=0;i!=arr.length;i++){\r",
+							"        arr[i] = randomInt(0,9);\r",
+							"    }\r",
+							"}\r",
+							"\r",
+							"var array = new Array(7);\r",
+							"\r",
+							"generatePhoneDigits(array)\r",
+							"pm.globals.set(\"$phone\", '+7925' + array.join(''));\r",
+							"\r",
+							"console.log(pm.globals.get(\"$phone\"));\r",
+							"\r",
+							"let utcOffset = randomInt(-10, 10)\r",
+							"\r",
+							"\r",
+							"//............................\r",
+							"// first/last name generation\r",
+							"var firstName = pm.variables.replaceIn(\"{{$randomFirstName}}\");\r",
+							"const lastName = pm.variables.replaceIn(\"{{$randomLastName}}\");\r",
+							"const email = firstName.toLowerCase() + '.' + lastName.toLowerCase() + '@gmail.com';\r",
+							"\r",
+							"pm.globals.set(\"$firstName\", firstName);\r",
+							"pm.globals.set(\"$lastName\", lastName);\r",
+							"pm.globals.set(\"$email\", email);\r",
+							"pm.globals.set(\"$utcOffset\", utcOffset);\r",
+							"\r",
+							"\r",
+							"//console.log(firstName);\r",
+							"//console.log(lastName);\r",
+							"//console.log(email);\r",
+							"\r",
+							"\r",
+							"\r",
+							""
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "organization_id",
+						"value": "5",
+						"type": "text",
+						"disabled": true
+					},
+					{
+						"key": "organization_id",
+						"value": "5",
+						"type": "text",
+						"disabled": true
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"first_name\": \"{{$firstName}}\",\r\n    \"last_name\": \"{{$lastName}}\",\r\n    \"middle_name\": \"{{$lastName}}\",\r\n    \"emails\": [\r\n        {\r\n            \"label\": \"Частный\",\r\n            \"value\": \"{{$email}}\"\r\n        }\r\n    ],\r\n    \"phones\": [\r\n        {\r\n            \"country_code\": \"RU\",\r\n            \"country_calling_code\": \"7\",\r\n            \"label\": \"Частный\",\r\n            \"value\": \"{{$phone}}\"\r\n        }\r\n    ],\r\n    \"city\": \"{{$randomCity}}\",\r\n    \"address\": \"{{$randomStreetAddress}}\",\r\n\r\n    \"project_id\" :8,\r\n    \"region\": \"Kamchatka!\",\r\n    \"external_id\":1365,\r\n    \"user_id\": 13,\r\n    \"notes\": \"Заметочка!!!! Да да, это тупо левый текст :))))\",\r\n\r\n    \"utc_offset\": {{$utcOffset}}\r\n\r\n\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{ENDPOINT_OPEN}}/contacts",
+					"host": [
+						"{{ENDPOINT_OPEN}}"
+					],
+					"path": [
+						"contacts"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Получить список пользователей",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "organization_id",
+						"value": "5",
+						"type": "text",
+						"disabled": true
+					},
+					{
+						"key": "organization_id",
+						"value": "5",
+						"type": "text",
+						"disabled": true
+					}
+				],
+				"url": {
+					"raw": "{{ENDPOINT_OPEN}}/users?all=1",
+					"host": [
+						"{{ENDPOINT_OPEN}}"
+					],
+					"path": [
+						"users"
+					],
+					"query": [
+						{
+							"key": "all",
+							"value": "1"
+						},
+						{
+							"key": "project_id",
+							"value": "9",
+							"disabled": true
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Получить свободного оператора",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "organization_id",
+						"value": "5",
+						"type": "text",
+						"disabled": true
+					},
+					{
+						"key": "organization_id",
+						"value": "5",
+						"type": "text",
+						"disabled": true
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"number_source\": \"+79275697072\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{ENDPOINT_OPEN}}/operators/free",
+					"host": [
+						"{{ENDPOINT_OPEN}}"
+					],
+					"path": [
+						"operators",
+						"free"
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "eyJhbGciOiJIUzUxMiJ9.eyJpYXQiOjE2MTU4MDE2NzQsIm5iZiI6MTYxNTgwMTY3NCwiZXhwIjoxNjQ3MzM3Njc0LCJvcmdhbml6YXRpb25faWQiOjF9.alR4VRKMkfa0_mQCJ7t7QozxsgXS7selvLCV_rPweA_mOdU2O66WIr8PGmGQQg6A672SAc02uTfWmTQedoHATw",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "organization_id",
+			"value": "5"
+		}
+	]
+}

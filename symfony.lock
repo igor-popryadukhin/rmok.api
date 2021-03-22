@@ -5,6 +5,9 @@
     "aws/aws-sdk-php-resources": {
         "version": "0.3.0"
     },
+    "beberlei/doctrineextensions": {
+        "version": "v1.3.0"
+    },
     "brick/math": {
         "version": "0.9.1"
     },
