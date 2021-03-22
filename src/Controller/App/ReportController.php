@@ -12,6 +12,7 @@ use Src\Entity\ContactHistory;
 use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
 use Src\Repository\ContactHistoryRepository;
+use Src\Repository\StatsActivityRepository;
 use Src\Security\Voter\ReportVoter;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -415,6 +416,129 @@ class ReportController extends AbstractController
 						$item["total"] = (integer) $item["total"];
 						return $item;
 				}, $contactHistoryResult);
+
+				return $this->json([
+					"meta" => [
+						"type" => "array"
+					],
+					"data" => $contactHistoryResult
+				]);
+		}
+
+		/**
+		 * @Route(
+		 *     path="/stats-activity",
+		 *     methods={"GET"}
+		 *   )
+		 * @param Request                 $request
+		 * @param StatsActivityRepository $statsActivityRepository
+		 *
+		 * @return JsonResponse
+		 */
+		public function statsActivity(
+			Request $request,
+			StatsActivityRepository $statsActivityRepository
+		): JsonResponse
+		{
+				// $propertyValidator->validate($request->query->all(), $this->constraints());
+
+				// Преобразование TIMESTAMP в DateTime
+				$dateStart = new DateTime();
+				$dateEnd = new DateTime();
+				switch ($dateString = $request->get("date", "today")) {
+						case "today":
+						{
+								// Сегодня
+								$dateStart->setTime(0, 0);
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						case "yesterday":
+						{
+								// Вчера
+								$dateStart->sub(new DateInterval("P1D"));
+								$dateStart->setTime(0, 0);
+								$dateEnd->sub(new DateInterval("P1D"));
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						case "this_week":
+						{
+								// Эта неделя
+								$dateStart->sub(new DateInterval("P1W"));
+								$dateStart->setTime(0, 0);
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						case "last_week":
+						{
+								// На прошлой неделе
+								$dateStart->sub(new DateInterval("P2W"));
+								$dateStart->setTime(0, 0);
+								$dateEnd->sub(new DateInterval("P1W"));
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						case "month":
+						{
+								// Месяц
+								$dateStart->sub(new DateInterval("P1M"));
+								$dateStart->setTime(0, 0);
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						default:
+						{
+								[$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
+								$dateStart->setTimestamp($timestampStart);
+								$dateEnd->setTimestamp($timestampEnd);
+								$dateEnd->setTime(23, 59, 59);
+						}
+				}
+
+				// $dateRange диапазон времени
+				$dateRange = new DateRange($dateStart, $dateEnd);
+
+				// модификация параметров реквеста в зависимости от разных условий
+				// $this->resolveRequest($request);
+
+				$target_users = $request->get("target_users", []);
+				$target_groups = $request->get("target_groups", []);
+
+				$contactHistoryResult = $statsActivityRepository->get();
+
+				// Простенький нормализатор.
+				$contactHistoryResult = array_map(function ($item) {
+						// Преобразование строкового значение в тип integer
+						$item["seconds"] = (integer) $item["seconds"];
+						return $item;
+				}, $contactHistoryResult);
+
+				// Группирую данные
+//				foreach ($contactHistoryResult as $item) {
+//
+//				}
+
+
+//				$new_items = [];
+//				foreach ($contactHistoryResult as $key => $itemA) {
+//
+//						if (count($new_items) == 0) {
+//								$new_items[] = array_merge(["activity" => []], $itemA);
+//								continue;
+//						}
+//
+//						foreach ($new_items as $keyB => $itemB) {
+//								if ($itemA["user_id"] == $itemB["user_id"]) {
+//										$new_items[$keyB]["activity"][] = [
+//											"type" => $itemB["type"],
+//											"seconds" => $itemB["seconds"]
+//										];
+//								} else {
+//										$new_items[] = array_merge(["activity" => []], $itemA);
+//								}
+//						}
+//				}
 
 				return $this->json([
 					"meta" => [

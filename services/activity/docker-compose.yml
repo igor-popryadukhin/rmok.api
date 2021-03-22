@@ -1,0 +1,14 @@
+version: "3.7"
+
+networks:
+  nework:
+
+services:
+
+  activity:
+    container_name: rmok.activity-monitor
+    restart: always
+    networks:
+      - nework
+    environment:
+      TZ: "Europe/Moscow"
