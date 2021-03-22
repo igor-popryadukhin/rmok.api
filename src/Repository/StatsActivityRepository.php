@@ -19,29 +19,38 @@ class StatsActivityRepository extends ServiceEntityRepository
         parent::__construct($registry, StatsActivity::class);
     }
 
-    // /**
-    //  * @return StatsActivity[] Returns an array of StatsActivity objects
-    //  */
-    /*
-    public function findByExampleField($value)
+
+		/**
+		 * @param $value
+		 *
+		 * @return array|int|string
+		 */
+		public function get()
     {
-        return $this->createQueryBuilder('s')
-            ->andWhere('s.exampleField = :val')
-            ->setParameter('val', $value)
-            ->orderBy('s.id', 'ASC')
-            ->setMaxResults(10)
-            ->getQuery()
-            ->getResult()
-        ;
+        $qb = $this->createQueryBuilder("sa");
+				$qb = $qb->leftJoin("sa.user", "user");
+
+				$qb = $qb->select("user.id as user_id");
+				$qb = $qb->addSelect("user.first_name");
+				$qb = $qb->addSelect("user.last_name");
+				$qb = $qb->addSelect("sa.type");
+				$qb = $qb->addSelect("SUM(TIMESTAMPDIFF(SECOND, sa.start_action_at, sa.end_action_at)) AS seconds");
+
+				$qb = $qb->addGroupBy("user");
+				$qb = $qb->addGroupBy("sa.type");
+
+				return $qb->getQuery()
+					->setLifetime(500) // Кэш
+					->getArrayResult();
     }
-    */
+
 
     /*
     public function findOneBySomeField($value): ?StatsActivity
     {
-        return $this->createQueryBuilder('s')
-            ->andWhere('s.exampleField = :val')
-            ->setParameter('val', $value)
+        return $this->createQueryBuilder("s")
+            ->andWhere("s.exampleField = :val")
+            ->setParameter("val", $value)
             ->getQuery()
             ->getOneOrNullResult()
         ;

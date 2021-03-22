@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * @ORM\Entity(repositoryClass=StatsActivityRepository::class)
  * @ORM\Table(name="stats_activities")
  */
-class StatsActivity implements OrganizationFilterableInterface, UserIsDeletedFilterableInterface
+class StatsActivity
 {
 		/**
 		 * @ORM\Id
