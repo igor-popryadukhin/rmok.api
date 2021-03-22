@@ -18,7 +18,7 @@ interface DataInterface {
 
 const httpServer = createServer();
 const io = new Server(httpServer, {
-  path: '/ws',
+  path: '/activity',
   transports: ['websocket']
 });
 
