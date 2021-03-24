@@ -3,11 +3,15 @@
 namespace Src\Controller\App;
 
 use DateInterval;
+use DatePeriod;
 use DateTime;
+use Doctrine\Common\Collections\ArrayCollection;
+use Exception;
 use LogicException;
 use Src\Classes\AbstractController;
 use Src\Classes\DateRange;
 use Src\DBAL\RoleUseType;
+use Src\DBAL\StatsActivityType;
 use Src\Entity\ContactHistory;
 use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
@@ -19,10 +23,10 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class ReportController
@@ -545,6 +549,182 @@ class ReportController extends AbstractController
 						"type" => "array"
 					],
 					"data" => $contactHistoryResult
+				]);
+		}
+
+		/**
+		 * Статистика активности пользователя
+		 *
+		 * @Route(
+		 *     path="/stats-activity",
+		 *     methods={"GET"}
+		 *   )
+		 * @param Request                 $request
+		 * @param StatsActivityRepository $statsActivityRepository
+		 * @param TranslatorInterface     $translator
+		 *
+		 * @return JsonResponse
+		 * @throws Exception
+		 */
+		public function statsActivity(
+			Request $request,
+			StatsActivityRepository $statsActivityRepository,
+			TranslatorInterface $translator
+		): JsonResponse
+		{
+
+				// $propertyValidator->validate($request->query->all(), $this->constraints());
+
+				// Преобразование TIMESTAMP в DateTime
+				$dateStart = new DateTime();
+				$dateEnd = new DateTime();
+				switch ($dateString = $request->get("date", "today")) {
+						case "today":
+						{
+								// Сегодня
+								$dateStart->setTime(0, 0);
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						case "yesterday":
+						{
+								// Вчера
+								$dateStart->sub(new DateInterval("P1D"));
+								$dateStart->setTime(0, 0);
+								$dateEnd->sub(new DateInterval("P1D"));
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						case "this_week":
+						{
+								// Эта неделя
+								$dateStart->sub(new DateInterval("P1W"));
+								$dateStart->setTime(0, 0);
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						case "last_week":
+						{
+								// На прошлой неделе
+								$dateStart->sub(new DateInterval("P2W"));
+								$dateStart->setTime(0, 0);
+								$dateEnd->sub(new DateInterval("P1W"));
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						case "month":
+						{
+								// Месяц
+								$dateStart->sub(new DateInterval("P1M"));
+								$dateStart->setTime(0, 0);
+								$dateEnd->setTime(23, 59, 59);
+								break;
+						}
+						default:
+						{
+								[$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
+								$dateStart->setTimestamp($timestampStart);
+								$dateEnd->setTimestamp($timestampEnd);
+								$dateEnd->setTime(23, 59, 59);
+						}
+				}
+
+				$contactHistoryResult = $statsActivityRepository->getByDatePeriod(
+					new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd),
+					$request->get("target_users", []),
+					$request->get("target_groups", []),
+					$request->get("actions", StatsActivityType::toArray())
+				);
+
+				// Приведение типа
+				$collection = new ArrayCollection(array_map(function ($item) {
+						// Преобразование строкового значение в тип integer
+						$item["seconds"] = (integer) $item["seconds"];
+						return $item;
+				}, $contactHistoryResult));
+
+				// Итератор
+				$collectionIterator = $collection->getIterator();
+
+				// Группировка массива
+				$newCollection = []; // Новая коллекция
+				while (true) {
+						$current = $collectionIterator->current();
+
+						if (is_null($current)) {
+								break;
+						}
+
+						$found = false;
+						// Попытка найти пользователя в новой коллекции
+						foreach ($newCollection as $key => $item) {
+								if ($item["user_id"] === $current["user_id"]) {
+										$newCollection[$key]["activity"][] = [
+											"title" => $translator->trans($current["type"]),
+											"type" => $current["type"],
+											"seconds" => $current["seconds"]
+										];
+										$found = true; // Пользователь найден и сгруппирован
+								}
+						}
+
+						// Если на предыдущем не нашли, добавляем текущий элемент
+						if (!$found) {
+								$type = $current["type"];
+								$seconds = $current["seconds"];
+
+								// Удалить ненужные ключи
+								unset($current["type"]);
+								unset($current["seconds"]);
+
+								$newCollection[] = array_merge(["activity" => [
+									[
+										"title" => $translator->trans($type),
+										"type" => $type,
+										"seconds" => $seconds
+									]
+								]], $current);
+						}
+
+						$collectionIterator->next();
+				}
+
+				// Заполнение пустых значений
+				foreach ($newCollection as $keyOuter => $itemOuter) {
+
+						// Здесь в цикле я перебираю все типы действий в массиве $newCollection
+						foreach (StatsActivityType::toArray() as $type) {
+								$found = false;
+								foreach ($newCollection[$keyOuter]["activity"] as $keyInner => $itemInner) {
+										if ($newCollection[$keyOuter]["activity"][$keyInner]["type"] == $type) {
+												$found = true;
+										}
+								}
+
+								if (!$found) {
+										// Если найти не удалось, заполняю нулевым значением для симметрии
+										// Но только в случае если это действительно требуется
+										if (in_array($type, $request->get("actions", StatsActivityType::toArray())))
+										$newCollection[$keyOuter]["activity"][] = [
+											"type" => $type, // Тип действия
+											"seconds" => 0 // Что-бы график не ломался
+										];
+								}
+						}
+				}
+
+				return $this->json([
+					"meta" => [
+						"type" => "array",
+						// Это все доступные типы действий
+						"types" => array_map(function ($e) use ($translator) {
+								return [
+									"title" => $translator->trans($e),
+									"type" => $e
+								];
+						}, StatsActivityType::toArray())
+					],
+					"data" => $newCollection
 				]);
 		}
 

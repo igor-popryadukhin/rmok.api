@@ -19,14 +19,17 @@ class StatsActivityType extends Type
 
 		const TYPE_NAME = 'stats_activity_type';
 
-		/** @var string Время разговора */
+		/** @var string Время разговора (1)*/
 		const SPEAKING_TIME = 'speaking_time';
 
-		/** @var string Слушает гудки */
+		/** @var string Слушает гудки (2)*/
 		const HEARS_BEEPS = 'hears_beeps';
 
-		/** @var string Заполняет карточку */
+		/** @var string Заполняет карточку (3)*/
 		const CARD_FILLING = 'card_filling';
+
+		/** @var string На перерыве (4)*/
+		const COFFEE_BREAK = 'coffee_break';
 
 
 		/**
@@ -55,6 +58,8 @@ class StatsActivityType extends Type
 								return self::HEARS_BEEPS;
 						case 3:
 								return self::CARD_FILLING;
+						case 4:
+								return self::COFFEE_BREAK;
 						default:
 								return null;
 				}
@@ -98,6 +103,7 @@ class StatsActivityType extends Type
 					self::SPEAKING_TIME,
 					self::HEARS_BEEPS,
 					self::CARD_FILLING,
+					self::COFFEE_BREAK,
 				];
 		}
 
@@ -115,6 +121,8 @@ class StatsActivityType extends Type
 								return 2;
 						case self::CARD_FILLING:
 								return 3;
+						case self::COFFEE_BREAK:
+								return 4;
 						default:
 								return null;
 				}
