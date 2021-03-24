@@ -143,7 +143,7 @@ class ReportController extends AbstractController
 						$pieColors[] = $item["status_color"];
 				}
 
-        // Всего сделано звонков
+				// Всего сделано звонков
 				$totalCalls = $contactHistoryRepository->totalCalls(
 					$dateRange,
 					$groupId,
@@ -266,14 +266,14 @@ class ReportController extends AbstractController
 						$contactCreatedAt->setTimestamp($request->get("contact_created_at"));
 				}
 
-        // модификация параметров реквеста в зависимости от разных условий
-        $this->resolveRequest($request);
+				// модификация параметров реквеста в зависимости от разных условий
+				$this->resolveRequest($request);
 
-        $ownerId = $request->get("owner_id");
-        $groupId = $request->get("group_id");
+				$ownerId = $request->get("owner_id");
+				$groupId = $request->get("group_id");
 				$statusId = $request->get("status_id", 0);
 
-        // В зависимости от передаваемого параметра type меняется результат ответа
+				// В зависимости от передаваемого параметра type меняется результат ответа
 				// type = 'last' - Результат по последним вызовам
 				// type = 'all'	 - Результат по всем вызовам
 				if ($request->get("type", "last") === "last") {
@@ -402,11 +402,11 @@ class ReportController extends AbstractController
 				// $dateRange диапазон времени
 				$dateRange = new DateRange($dateStart, $dateEnd);
 
-        // модификация параметров реквеста в зависимости от разных условий
-        // $this->resolveRequest($request);
+				// модификация параметров реквеста в зависимости от разных условий
+				// $this->resolveRequest($request);
 
-        $target_users = $request->get("target_users", []);
-        $target_groups = $request->get("target_groups", []);
+				$target_users = $request->get("target_users", []);
+				$target_groups = $request->get("target_groups", []);
 
 				$contactHistoryResult = $contactHistoryRepository->callCount(
 					(array)$target_users,
@@ -420,129 +420,6 @@ class ReportController extends AbstractController
 						$item["total"] = (integer) $item["total"];
 						return $item;
 				}, $contactHistoryResult);
-
-				return $this->json([
-					"meta" => [
-						"type" => "array"
-					],
-					"data" => $contactHistoryResult
-				]);
-		}
-
-		/**
-		 * @Route(
-		 *     path="/stats-activity",
-		 *     methods={"GET"}
-		 *   )
-		 * @param Request                 $request
-		 * @param StatsActivityRepository $statsActivityRepository
-		 *
-		 * @return JsonResponse
-		 */
-		public function statsActivity(
-			Request $request,
-			StatsActivityRepository $statsActivityRepository
-		): JsonResponse
-		{
-				// $propertyValidator->validate($request->query->all(), $this->constraints());
-
-				// Преобразование TIMESTAMP в DateTime
-				$dateStart = new DateTime();
-				$dateEnd = new DateTime();
-				switch ($dateString = $request->get("date", "today")) {
-						case "today":
-						{
-								// Сегодня
-								$dateStart->setTime(0, 0);
-								$dateEnd->setTime(23, 59, 59);
-								break;
-						}
-						case "yesterday":
-						{
-								// Вчера
-								$dateStart->sub(new DateInterval("P1D"));
-								$dateStart->setTime(0, 0);
-								$dateEnd->sub(new DateInterval("P1D"));
-								$dateEnd->setTime(23, 59, 59);
-								break;
-						}
-						case "this_week":
-						{
-								// Эта неделя
-								$dateStart->sub(new DateInterval("P1W"));
-								$dateStart->setTime(0, 0);
-								$dateEnd->setTime(23, 59, 59);
-								break;
-						}
-						case "last_week":
-						{
-								// На прошлой неделе
-								$dateStart->sub(new DateInterval("P2W"));
-								$dateStart->setTime(0, 0);
-								$dateEnd->sub(new DateInterval("P1W"));
-								$dateEnd->setTime(23, 59, 59);
-								break;
-						}
-						case "month":
-						{
-								// Месяц
-								$dateStart->sub(new DateInterval("P1M"));
-								$dateStart->setTime(0, 0);
-								$dateEnd->setTime(23, 59, 59);
-								break;
-						}
-						default:
-						{
-								[$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
-								$dateStart->setTimestamp($timestampStart);
-								$dateEnd->setTimestamp($timestampEnd);
-								$dateEnd->setTime(23, 59, 59);
-						}
-				}
-
-				// $dateRange диапазон времени
-				$dateRange = new DateRange($dateStart, $dateEnd);
-
-				// модификация параметров реквеста в зависимости от разных условий
-				// $this->resolveRequest($request);
-
-				$target_users = $request->get("target_users", []);
-				$target_groups = $request->get("target_groups", []);
-
-				$contactHistoryResult = $statsActivityRepository->get();
-
-				// Простенький нормализатор.
-				$contactHistoryResult = array_map(function ($item) {
-						// Преобразование строкового значение в тип integer
-						$item["seconds"] = (integer) $item["seconds"];
-						return $item;
-				}, $contactHistoryResult);
-
-				// Группирую данные
-//				foreach ($contactHistoryResult as $item) {
-//
-//				}
-
-
-//				$new_items = [];
-//				foreach ($contactHistoryResult as $key => $itemA) {
-//
-//						if (count($new_items) == 0) {
-//								$new_items[] = array_merge(["activity" => []], $itemA);
-//								continue;
-//						}
-//
-//						foreach ($new_items as $keyB => $itemB) {
-//								if ($itemA["user_id"] == $itemB["user_id"]) {
-//										$new_items[$keyB]["activity"][] = [
-//											"type" => $itemB["type"],
-//											"seconds" => $itemB["seconds"]
-//										];
-//								} else {
-//										$new_items[] = array_merge(["activity" => []], $itemA);
-//								}
-//						}
-//				}
 
 				return $this->json([
 					"meta" => [
@@ -705,10 +582,10 @@ class ReportController extends AbstractController
 										// Если найти не удалось, заполняю нулевым значением для симметрии
 										// Но только в случае если это действительно требуется
 										if (in_array($type, $request->get("actions", StatsActivityType::toArray())))
-										$newCollection[$keyOuter]["activity"][] = [
-											"type" => $type, // Тип действия
-											"seconds" => 0 // Что-бы график не ломался
-										];
+												$newCollection[$keyOuter]["activity"][] = [
+													"type" => $type, // Тип действия
+													"seconds" => 0 // Что-бы график не ломался
+												];
 								}
 						}
 				}
@@ -716,7 +593,7 @@ class ReportController extends AbstractController
 				return $this->json([
 					"meta" => [
 						"type" => "array",
-						// Это все доступные типы действий
+							// Это все доступные типы действий
 						"types" => array_map(function ($e) use ($translator) {
 								return [
 									"title" => $translator->trans($e),
@@ -734,41 +611,41 @@ class ReportController extends AbstractController
 		 * @param Request $request
 		 *
 		 */
-    private function resolveRequest(Request $request): void {
+		private function resolveRequest(Request $request): void {
 				$params = $request->query->all(); // используем 'request' а не 'query' т.к. 'query' достаёт параметы из URL'a а не из тела запроса (в нашем случае JSON)
 
 				/* раздел модификации ownerId и groupId */
 
-        // NOTE: используем 'isset' вместо 'array_key_exists' т.к. если в теле JSON-запроса передать {"owner_id":null} то значение $ownerId будет = 0 а не NULL как в случае с использованием 'array_key_exists'
-        // Подробней: https://stackoverflow.com/questions/3210935/whats-the-difference-between-isset-and-array-key-exists/3210982
-        $ownerId = isset($params['owner_id']) ? $params['owner_id'] : 0; // предполагаем что пользователь обладает всеми правами и может получить отчёт по произвольному owner_id, если это не так ниже ограничиваем это значение
+				// NOTE: используем 'isset' вместо 'array_key_exists' т.к. если в теле JSON-запроса передать {"owner_id":null} то значение $ownerId будет = 0 а не NULL как в случае с использованием 'array_key_exists'
+				// Подробней: https://stackoverflow.com/questions/3210935/whats-the-difference-between-isset-and-array-key-exists/3210982
+				$ownerId = isset($params['owner_id']) ? $params['owner_id'] : 0; // предполагаем что пользователь обладает всеми правами и может получить отчёт по произвольному owner_id, если это не так ниже ограничиваем это значение
 
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
-            if ($this->isGranted(ReportVoter::VIEW_ANY_GROUP, new ContactHistory())) { // NOTE: a fake empty ContactHistory entity just to pass the call of ReportVoter::supports() method
-                $groupId = isset($params['group_id']) ? $params['group_id'] : 0; // позволяем запросить по любому значению group_id (если задан, разумеется)
-            } else {
-                $groupId = 0;
-                if ($this->getUser()->getGroup() instanceof UserGroup) {
-                    $groupId = $this->getUser()->getGroup()->getId(); // если нет пермишена на запрос отчёта по произваольной group_id то разрешаем запрашивать любые отчёты только В СВОЕЙ группе
-                }
-            }
+				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
+						if ($this->isGranted(ReportVoter::VIEW_ANY_GROUP, new ContactHistory())) { // NOTE: a fake empty ContactHistory entity just to pass the call of ReportVoter::supports() method
+								$groupId = isset($params['group_id']) ? $params['group_id'] : 0; // позволяем запросить по любому значению group_id (если задан, разумеется)
+						} else {
+								$groupId = 0;
+								if ($this->getUser()->getGroup() instanceof UserGroup) {
+										$groupId = $this->getUser()->getGroup()->getId(); // если нет пермишена на запрос отчёта по произваольной group_id то разрешаем запрашивать любые отчёты только В СВОЕЙ группе
+								}
+						}
 
-        } else if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            $groupId = 0; // Оператор не имеет право влиять на параметр $groupId
-            $ownerId = $this->getUser()->getId(); // Оператор видит только свои отчёты
-        } else {
-            throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
-        }
-        // устанавливаем значения
-        $params['owner_id'] = $ownerId;
-        $params['group_id'] = $groupId;
+				} else if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+						$groupId = 0; // Оператор не имеет право влиять на параметр $groupId
+						$ownerId = $this->getUser()->getId(); // Оператор видит только свои отчёты
+				} else {
+						throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
+				}
+				// устанавливаем значения
+				$params['owner_id'] = $ownerId;
+				$params['group_id'] = $groupId;
 
 
-        /* раздел для модификации остальных параметров */
-        /* реализовать при необходимости */
+				/* раздел для модификации остальных параметров */
+				/* реализовать при необходимости */
 
 				$request->query->replace($params);
-    }
+		}
 
 		/**
 		 * Схема для проверки параметров запроса
