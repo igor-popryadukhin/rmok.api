@@ -19,6 +19,9 @@
 ### Изменено
 - `\Src\Listeners\ContactHistoryListener` добавлено 2 метода для сохранения статистики активности [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
+### Исправлено
+- Неверный учёт времени прослушивания гудков [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+
 ## [v1.0.1] - 2021-03-17
 
 ### Добавлено

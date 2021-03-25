@@ -261,16 +261,18 @@ class ContactHistoryListener
 		 */
 		private function speakingTime (ContactHistory $contactHistory)
 		{
-				$stats_activity = new StatsActivity();
-				$stats_activity->setOrganization($contactHistory->getOwner()->getOrganization());
-				$stats_activity->setUser($contactHistory->getOwner());
-				$stats_activity->setGroup($contactHistory->getOwner()->getGroup());
-				$stats_activity->setProject($contactHistory->getOwner()->getProject());
-				$stats_activity->setType(StatsActivityType::SPEAKING_TIME);
-				$stats_activity->setStartActionAt($contactHistory->getCallStartTime());
-				$stats_activity->setEndActionAt($contactHistory->getCallEndTime());
+				if (($contactHistory->getCallStartTime() instanceof DateTime) and ($contactHistory->getCallEndTime() instanceof DateTime)) {
+						$stats_activity = new StatsActivity();
+						$stats_activity->setOrganization($contactHistory->getOwner()->getOrganization());
+						$stats_activity->setUser($contactHistory->getOwner());
+						$stats_activity->setGroup($contactHistory->getOwner()->getGroup());
+						$stats_activity->setProject($contactHistory->getOwner()->getProject());
+						$stats_activity->setType(StatsActivityType::SPEAKING_TIME);
+						$stats_activity->setStartActionAt($contactHistory->getCallStartTime());
+						$stats_activity->setEndActionAt($contactHistory->getCallEndTime());
 
-				$this->entityManager->persist($stats_activity);
+						$this->entityManager->persist($stats_activity);
+				}
 		}
 
 		/**
@@ -280,6 +282,14 @@ class ContactHistoryListener
 		 */
 		private function hearsBeeps (ContactHistory $contactHistory)
 		{
+				if ($contactHistory->getCallStartTime() instanceof DateTime) {
+						// Если есть время разговора, запишем его как точку завершения гудков
+						$endActionAt = $contactHistory->getCallStartTime();
+				} else {
+						// Или время завершения всей сессии будет завершающим отрезком.
+						$endActionAt = $contactHistory->getSessionEndTime();
+				}
+
 				$stats_activity = new StatsActivity();
 				$stats_activity->setOrganization($contactHistory->getOwner()->getOrganization());
 				$stats_activity->setUser($contactHistory->getOwner());
@@ -287,7 +297,7 @@ class ContactHistoryListener
 				$stats_activity->setProject($contactHistory->getOwner()->getProject());
 				$stats_activity->setType(StatsActivityType::HEARS_BEEPS);
 				$stats_activity->setStartActionAt($contactHistory->getSessionStartTime());
-				$stats_activity->setEndActionAt($contactHistory->getCallStartTime()); // Обрати внимание, что сюда нужно писать время когда клиент снял трубку!
+				$stats_activity->setEndActionAt($endActionAt); // Обрати внимание, что сюда нужно писать время когда клиент снял трубку!
 
 				$this->entityManager->persist($stats_activity);
 		}

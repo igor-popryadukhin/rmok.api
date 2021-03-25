@@ -172,14 +172,6 @@ class ContactHistoryController extends AbstractController
 						}
 				}
 
-				// Объект Date, указывающий время начала сеанса звонка.
-				$callStartTime = new DateTime();
-				$callStartTime->setTimestamp($request->get("start_timestamp", $callStartTime->getTimestamp()));
-
-				// Объект Date, указывающий время окончания сеанса звонка.
-				$callEndTime = new DateTime();
-				$callEndTime->setTimestamp($request->get("end_timestamp", $callEndTime->getTimestamp()));
-
 				$contactHistory = new ContactHistory();
 
 				// Session time
@@ -195,6 +187,19 @@ class ContactHistoryController extends AbstractController
 
 						$contactHistory->setSessionStartTime($sessionStartTime);
 						$contactHistory->setSessionEndTime($sessionEndTime);
+				}
+
+				$callStartTime = null;
+				$callEndTime = null;
+
+				if ($request->request->has("start_timestamp") and $request->request->has("end_timestamp")) {
+						// Объект Date, указывающий время начала сеанса звонка.
+						$callStartTime = new DateTime();
+						$callStartTime->setTimestamp($request->get("start_timestamp", $callStartTime->getTimestamp()));
+
+						// Объект Date, указывающий время окончания сеанса звонка.
+						$callEndTime = new DateTime();
+						$callEndTime->setTimestamp($request->get("end_timestamp", $callEndTime->getTimestamp()));
 				}
 
 				$contactHistory->setContact($contact);
