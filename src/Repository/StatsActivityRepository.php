@@ -37,7 +37,7 @@ class StatsActivityRepository extends ServiceEntityRepository
 		 *
 		 * @return array|int|string
 		 */
-		public function getByDatePeriod(DatePeriod $datePeriod, array $targetUsers, array $targetGroups = [], array $types = [])
+		public function getByDatePeriod(DatePeriod $datePeriod, array $targetUsers = [], array $targetGroups = [], array $types = [])
 		{
 				$qb = $this->createQueryBuilder("sa");
 				$qb = $qb->leftJoin("sa.user", "user");
@@ -57,9 +57,11 @@ class StatsActivityRepository extends ServiceEntityRepository
 					->setParameter("contact_end_created_at", $datePeriod->getEndDate());
 
 				// Фильтрация по пользователям
-				$qb = $qb
-					->andWhere($qb->expr()->in("sa.user", ":target_users"))
-					->setParameter("target_users", $targetUsers);
+				if (count($targetUsers) > 0) {
+						$qb = $qb
+							->andWhere($qb->expr()->in("sa.user", ":target_users"))
+							->setParameter("target_users", $targetUsers);
+				}
 
 				// Фильтрация по группам
 				if (count($targetGroups) > 0) {
