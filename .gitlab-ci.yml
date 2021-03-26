@@ -12,6 +12,7 @@ build:
   stage: build
   script:
     - composer install --quiet --no-progress --no-scripts --no-interaction --prefer-dist
+    - cp .env.dist .env
     - rsync -rq --delete ./* ./dist
   artifacts:
     expire_in: 30 days
@@ -19,8 +20,6 @@ build:
       - dist
   only:
     - develop
-  tags:
-    - symfony_dev
 
 deploy_review:
   stage: deploy-review
@@ -37,8 +36,6 @@ deploy_review:
       - dist
   only:
     - develop
-  tags:
-    - symfony_dev
 
 deploy_production:
   stage: deploy-production
