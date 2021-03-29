@@ -506,11 +506,29 @@ class ReportController extends AbstractController
 						}
 				}
 
+				if (is_array($request->get("target_users", []))) {
+						$target_users = $request->get("target_users", []);
+				} else {
+						$target_users[] = $request->get("target_users");
+				}
+
+				if (is_array($request->get("target_groups", []))) {
+						$target_groups = $request->get("target_groups", []);
+				} else {
+						$target_groups[] = $request->get("target_groups");
+				}
+
+				if (is_array($request->get("target_actions", StatsActivityType::toArray()))) {
+						$target_actions = $request->get("target_actions", StatsActivityType::toArray());
+				} else {
+						$target_actions[] = $request->get("target_actions");
+				}
+
 				$contactHistoryResult = $statsActivityRepository->getByDatePeriod(
 					new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd),
-					$request->get("target_users", []),
-					$request->get("target_groups", []),
-					$request->get("actions", StatsActivityType::toArray())
+					$target_users,
+					$target_groups,
+					$target_actions
 				);
 
 				// Приведение типа
@@ -581,7 +599,7 @@ class ReportController extends AbstractController
 								if (!$found) {
 										// Если найти не удалось, заполняю нулевым значением для симметрии
 										// Но только в случае если это действительно требуется
-										if (in_array($type, $request->get("actions", StatsActivityType::toArray())))
+										if (in_array($type, $target_actions))
 												$newCollection[$keyOuter]["activity"][] = [
 													"type" => $type, // Тип действия
 													"seconds" => 0 // Что-бы график не ломался
