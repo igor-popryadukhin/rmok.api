@@ -6,6 +6,7 @@ use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
 use Src\DBAL\RoleUseType;
+use Src\DBAL\TaskStateType;
 use Src\DBAL\TaskType;
 use Src\Entity\Contact;
 use Src\Entity\Project;
@@ -41,11 +42,9 @@ class TaskController extends AbstractController
 		 * @Route(
 		 *     methods={"GET"}
 		 * )
-		 * @param Request $request
-		 * @param TaskRepository $taskRepository
+		 * @param Request             $request
+		 * @param TaskRepository      $taskRepository
 		 * @param NormalizerInterface $normalizer
-		 * @param User $currentUser
-		 * @param UserRole $currentUserRole
 		 *
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
@@ -56,8 +55,10 @@ class TaskController extends AbstractController
 			NormalizerInterface $normalizer
 		): JsonResponse
 		{
-				$performer_id = 0;
-				$project_id = 0;
+				$state = $request->get("state", "pending"); // Состояние задачи
+				$performer_id = $request->get("performer_id", 0);
+				$project_id = $request->get("project_id", 0);
+
 				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
 						$performer_id = $this->getUser()->getId();
 
@@ -66,12 +67,34 @@ class TaskController extends AbstractController
 						}
 				}
 
+				$options = [];
+
+				if ($request->query->has("sort")) {
+						if ($request->get("sort") == "created_asc") {
+								$options["order_by"] = [
+									"created_at" => "ASC"
+								];
+						} else if ($request->get("sort") == "created_desc") {
+								$options["order_by"] = [
+									"created_at" => "DESC"
+								];
+						}
+
+				} else {
+						$options["order_by"] = [
+							"planned_for" => "DESC"
+						];
+				}
+
 				$tasks = $taskRepository->findTasks(
-					$request->get("performer_id", $performer_id),
+					$performer_id,
 					$request->get("contact_id", 0),
-					$request->get("project_id", $project_id),
+					$project_id,
+					$state,
+					$request->get("q", ""),
 					$request->get("offset", 0),
-					$request->get("count", 100)
+					$request->get("count", 100),
+					$options
 				);
 
 				$tasksNormalized = $normalizer->normalize($tasks->getData(), null, [
@@ -80,11 +103,11 @@ class TaskController extends AbstractController
 					], "author", "performer"
 				]);
 
+
 				return $this->json([
 					"meta" => [
 						"type" => "array",
 						"count" => $tasks->getCount(),
-						"overdue_tasks" => 0 // todo: просроченные задачи
 					],
 					"data" => $tasksNormalized
 				]);
@@ -92,12 +115,74 @@ class TaskController extends AbstractController
 
 		/**
 		 * @Route(
+		 *     path="/count",
+		 *     methods={"GET"}
+		 * )
+		 * @param Request        $request
+		 * @param TaskRepository $taskRepository
+		 *
+		 * @return JsonResponse
+		 */
+		public function getTasksCount(
+			Request $request,
+			TaskRepository $taskRepository
+		): JsonResponse
+		{
+
+				$performer_id = $request->get("performer_id", 0);
+				$project_id = $request->get("project_id", 0);
+
+				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+						$performer_id = $this->getUser()->getId();
+
+						if ($this->getUser()->getProject() instanceof Project) {
+								$project_id = $this->getUser()->getProject()->getId();
+						}
+				}
+
+				$calculatedResult = $taskRepository->calcCount(
+					$performer_id,
+					$request->get("contact_id", 0),
+					$project_id
+				);
+
+				foreach (TaskStateType::toArray() as $item_1) {
+						$found = false;
+						foreach ($calculatedResult as $item_2) {
+								if ($item_2["state"] == $item_1) {
+										$found = true;
+										break;
+								}
+						}
+
+						if (!$found) {
+								$calculatedResult[] = [
+									"state" => $item_1,
+									"total" => 0
+								];
+						}
+				}
+
+				$calculatedResultNormalized = [];
+				$total = 0;
+				foreach ($calculatedResult as $item) {
+						$total = $total + (integer)$item["total"];
+						$calculatedResultNormalized[$item["state"] . "_count"] = (integer)$item["total"];
+				}
+
+				return $this->json(array_merge([
+					"total_count" => $total
+				], $calculatedResultNormalized));
+		}
+
+
+		/**
+		 * @Route(
 		 *     path="/{task_id}",
 		 *     methods={"GET"}
 		 * )
-		 * @param int $task_id
-		 * @param Request $request
-		 * @param TaskRepository $taskRepository
+		 * @param int                 $task_id
+		 * @param TaskRepository      $taskRepository
 		 * @param NormalizerInterface $normalizer
 		 *
 		 * @return JsonResponse
@@ -227,12 +312,10 @@ class TaskController extends AbstractController
 		 */
 		public function create(
 			Request $request,
-			User $currentUser,
 			UserRepository $userRepository,
 			ContactRepository $contactRepository,
 			EntityManagerInterface $entityManager,
-			PropertyValidator $validator,
-			TranslatorInterface $translator
+			PropertyValidator $validator
 		): Response
 		{
 				$validator->validate($request->request->all(), TaskScheme::class);
@@ -243,6 +326,7 @@ class TaskController extends AbstractController
 				$task->setPlannedFor($dateTime);
 				$task->setDescription($request->get("description"));
 				$task->setType($request->get("type", "other"));
+				$task->setState("pending");
 
 				// Если не передать performer_id то задача будет создана для текущего пользователя
 				if ($request->request->has("performer_id")) {
@@ -262,18 +346,18 @@ class TaskController extends AbstractController
 
 				if ($task->getType() === TaskType::CALL) {
 						if (!$request->request->has("contact_id")) {
-								throw new BadRequestException($translator->trans("The request must contain required parameters: params", ["params" => "contact_id"], null, $request->getLocale()));
+								throw new BadRequestException("The request must contain required parameters");
 						}
 						$contact = $contactRepository->find($request->get("contact_id"));
 						if (!$contact instanceof Contact) {
-								throw new UnprocessableEntity($translator->trans("The current user does not belong to any organization", [], null, $request->getLocale()), "organization_not_assigned");
+								throw new UnprocessableEntity("The current user does not belong to any organization", "organization_not_assigned");
 						}
 						$task->setContact($contact);
 				}
 
-				$task->setProject($currentUser->getProject());
-				$task->setAuthor($currentUser);
-				$task->setOrganization($currentUser->getOrganization());
+				$task->setProject($this->getUser()->getProject());
+				$task->setAuthor($this->getUser());
+				$task->setOrganization($this->getUser()->getOrganization());
 
 				$errors = $validator->validateEntity($task);
 
@@ -292,95 +376,33 @@ class TaskController extends AbstractController
 
 		/**
 		 * @Route(
-		 *     path="/{task_id}/done",
+		 *     path="/{task_id}/{state}",
 		 *     methods={"GET"}
 		 * )
-		 * @param int $task_id
-		 * @param Request $request
-		 * @param User $currentUser
-		 * @param UserRole $currentUserRole
-		 * @param TaskRepository $taskRepository
+		 * @param int                    $task_id
+		 * @param string                 $state
+		 * @param TaskRepository         $taskRepository
 		 * @param EntityManagerInterface $entityManager
-		 * @param TranslatorInterface $translator
 		 *
 		 * @return Response
-		 * @throws ForbiddenException
 		 * @throws NotFoundException
 		 */
-		public function done(
+		public function setState(
 			int $task_id,
-			Request $request,
-			User $currentUser,
-			UserRole $currentUserRole,
+			string $state,
 			TaskRepository $taskRepository,
-			EntityManagerInterface $entityManager,
-			TranslatorInterface $translator
+			EntityManagerInterface $entityManager
 		)
 		{
 				$task = $taskRepository->find($task_id);
 
 				if (!$task instanceof Task) {
-						throw new NotFoundException($translator->trans("Task not found.", [], null, $request->getLocale()), "task_not_found");
+						throw new NotFoundException("Task not found.", "task_not_found");
 				}
 
-				if ($currentUserRole->getUse() === RoleUseType::FOR_CALLS) {
-						if ($task->getPerformer()->getId() !== $currentUser->getId()) {
-								throw new ForbiddenException($translator->trans("Access denied!", [], null, $request->getLocale()));
-						}
-						$task->setDone(true);
-				} else {
-						$task->setDone(true);
-				}
+				$task->setState($state);
 
 				$entityManager->flush();
-
-				return new Response("", Response::HTTP_NO_CONTENT);
-		}
-
-		/**
-		 * @Route(
-		 *     path="/{task_id}/not-done",
-		 *     methods={"GET"}
-		 * )
-		 * @param int $task_id
-		 * @param Request $request
-		 * @param User $currentUser
-		 * @param UserRole $currentUserRole
-		 * @param TaskRepository $taskRepository
-		 * @param EntityManagerInterface $entityManager
-		 * @param TranslatorInterface $translator
-		 *
-		 * @return Response
-		 * @throws ForbiddenException
-		 * @throws NotFoundException
-		 */
-		public function notDone(
-			int $task_id,
-			Request $request,
-			User $currentUser,
-			UserRole $currentUserRole,
-			TaskRepository $taskRepository,
-			EntityManagerInterface $entityManager,
-			TranslatorInterface $translator
-		)
-		{
-				$task = $taskRepository->find($task_id);
-
-				if (!$task instanceof Task) {
-						throw new NotFoundException($translator->trans("Task not found.", [], null, $request->getLocale()), "task_not_found");
-				}
-
-				if ($currentUserRole->getUse() === RoleUseType::FOR_CALLS) {
-						if ($task->getPerformer()->getId() !== $currentUser->getId()) {
-								throw new ForbiddenException($translator->trans("Access denied!", [], null, $request->getLocale()));
-						}
-						$task->setDone(false);
-				} else {
-						$task->setDone(false);
-				}
-
-				$entityManager->flush();
-
 				return new Response("", Response::HTTP_NO_CONTENT);
 		}
 }

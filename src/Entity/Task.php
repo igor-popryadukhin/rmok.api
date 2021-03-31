@@ -38,10 +38,10 @@ class Task implements OrganizationFilterableInterface
 		private ?DateTime $planned_for;
 
 		/**
-		 * @var bool
-		 * @ORM\Column(type="boolean")
+		 * @var string
+		 * @ORM\Column(type="task_state_type", options={"default": "0"})
 		 */
-		private bool $done = false;
+		private ?string $state;
 
 		/**
 		 * @var DateTime|null
@@ -186,19 +186,19 @@ class Task implements OrganizationFilterableInterface
 		}
 
 		/**
-		 * @return bool
+		 * @return string|null
 		 */
-		public function isDone(): bool
+		public function getState(): ?string
 		{
-				return $this->done;
+				return $this->state;
 		}
 
 		/**
-		 * @param bool $done
+		 * @param string $state
 		 */
-		public function setDone(bool $done): void
+		public function setState(string $state): void
 		{
-				$this->done = $done;
+				$this->state = $state;
 		}
 
 		/**
