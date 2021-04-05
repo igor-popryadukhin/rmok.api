@@ -6,6 +6,7 @@ namespace Src\Normalizer;
 
 use DateTime;
 use Exception;
+use Src\DBAL\TaskStateType;
 use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
 use Src\Entity\Status;
@@ -113,7 +114,7 @@ class TaskNormalizer implements ContextAwareNormalizerInterface
 				// Постобработка
 				$normalized["expired"] = false;
 
-				if ($normalized["planned_for"] < $dateTime->getTimestamp()) {
+				if ($normalized["planned_for"] < $dateTime->getTimestamp() and $normalized["state"] === TaskStateType::PENDING) {
 						$normalized["expired"] = true;
 				}
 

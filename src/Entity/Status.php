@@ -29,6 +29,12 @@ class Status implements OrganizationFilterableInterface
 		private array $actions = [];
 
 		/**
+		 * @var Project|null
+		 * @ORM\ManyToOne(targetEntity="Project", inversedBy="statuses", fetch="EAGER")
+		 */
+		private ?Project $project;
+
+		/**
 		 * @var StatusGroup|null
 		 * @ORM\ManyToOne(targetEntity="StatusGroup", inversedBy="statuses", fetch="LAZY")
 		 */
@@ -110,5 +116,21 @@ class Status implements OrganizationFilterableInterface
 		public function setOrganization(?Organization $organization): void
 		{
 				$this->organization = $organization;
+		}
+
+		/**
+		 * @return Project|null
+		 */
+		public function getProject(): ?Project
+		{
+				return $this->project;
+		}
+
+		/**
+		 * @param Project|null $project
+		 */
+		public function setProject(?Project $project): void
+		{
+				$this->project = $project;
 		}
 }

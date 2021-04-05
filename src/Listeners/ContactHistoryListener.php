@@ -12,6 +12,7 @@ use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Src\DBAL\ContactHistoryType;
 use Src\DBAL\StatsActivityType;
+use Src\DBAL\TaskStateType;
 use Src\Entity\ContactHistory;
 use Src\Entity\StatsActivity;
 use Src\Entity\Status;
@@ -227,6 +228,7 @@ class ContactHistoryListener
 				$task->setContact($contactHistory->getContact());
 				$task->setOrganization($contactHistory->getOwner()->getOrganization());
 				$task->setProject($contactHistory->getContact()->getProject());
+				$task->setState(TaskStateType::PENDING);
 
 				$dts = "";
 				if ($data["unit"] === "day") {

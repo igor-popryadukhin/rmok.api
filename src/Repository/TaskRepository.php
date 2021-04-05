@@ -2,16 +2,15 @@
 
 namespace Src\Repository;
 
+use DatePeriod;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
-use Doctrine\ORM\Query\AST\ConditionalFactor;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use Src\Classes\ObjectResult;
 use Src\DBAL\TaskStateType;
 use Src\Entity\Task;
-use function Doctrine\ORM\QueryBuilder;
 
 /**
  * @method Task|null find($id, $lockMode = null, $lockVersion = null)
@@ -28,18 +27,26 @@ class TaskRepository extends ServiceEntityRepository
 		}
 
 		/**
-		 * @param int $performer_id Идентификатор пользователя в системе
-		 * @param int $contact_id
-		 * @param int $project_id
-		 * @param int $offset
-		 * @param int $count
+		 * @param DatePeriod $planned_for
+		 * @param int        $performer_id Идентификатор пользователя в системе
+		 * @param int        $contact_id
+		 * @param int        $project_id
+		 * @param int        $status_id
+		 * @param string     $state
+		 * @param string     $q
+		 * @param int        $offset
+		 * @param int        $count
+		 *
+		 * @param array      $options
 		 *
 		 * @return ObjectResult
 		 */
 		public function findTasks(
+			DatePeriod $planned_for = null,
 			int $performer_id = 0,
 			int $contact_id = 0,
 			int $project_id = 0,
+			int $status_id = 0,
 			string $state = "all",
 			string $q = "",
 			int $offset = 0,
@@ -54,6 +61,18 @@ class TaskRepository extends ServiceEntityRepository
 				}
 
 				$qb = $this->createQueryBuilder("t");
+				$qb = $qb->select();
+//				$qb = $qb->distinct(true);
+				$qb = $qb->leftJoin("t.contact", "contact");
+
+				if ($planned_for instanceof DatePeriod) {
+						$qb = $qb
+							->andWhere($qb
+								->expr()
+								->between("t.planned_for", ":planned_for_start", ":planned_for_end")
+							)->setParameter("planned_for_start", $planned_for->getStartDate())
+							->setParameter("planned_for_end", $planned_for->getEndDate());
+				}
 
 				if ($performer_id > 0) {
 						$qb = $qb->andWhere("t.performer = :performer_id")->setParameter("performer_id", $performer_id);
@@ -94,9 +113,20 @@ class TaskRepository extends ServiceEntityRepository
 						}
 				}
 
+				if ($status_id > 0) {
+						$qb = $qb->leftJoin("contact.history", "contact_history");
+						$qb = $qb->andWhere("contact_history.status = :status_id")
+							->setParameter("status_id", $status_id);
+				}
+
+				if (array_key_exists("created_at", $options)) {
+						$qb = $qb->andWhere("t.created_at = :created_at")
+							->setParameter("created_at", $options["created_at"]);
+				}
+
 				try {
 						$lastQueryCount = $qb
-							->select("count(t)")
+							->select("count(DISTINCT t.id)")
 							->getQuery()
 							->enableResultCache(3600)
 							->getSingleScalarResult();
@@ -125,20 +155,27 @@ class TaskRepository extends ServiceEntityRepository
 
 
 		/**
-		 * @param int $performer_id Идентификатор пользователя в системе
-		 * @param int $contact_id
-		 * @param int $project_id
+		 * @param DatePeriod|null $planned_for
+		 * @param string          $state
+		 * @param int             $performer_id Идентификатор пользователя в системе
+		 * @param int             $contact_id   Идентификатор контакта
+		 * @param int             $project_id   Идентификатор проекта
 		 *
-		 * @return ObjectResult
+		 * @param int             $status_id
+		 *
+		 * @return int
 		 */
 		public function calcCount(
+			?DatePeriod $planned_for = null,
+			string $state = "all",
 			int $performer_id = 0,
 			int $contact_id = 0,
-			int $project_id = 0
+			int $project_id = 0,
+			int $status_id = 0
 		)
 		{
-				$qb = $this->createQueryBuilder("t")
-					->select("t.state, count(t.state) total");
+				$qb = $this->createQueryBuilder("t")->select("count(t.state)");
+				$qb = $qb->select($qb->expr()->countDistinct("t"));
 
 				if ($performer_id > 0) {
 						$qb = $qb->andWhere("t.performer = :performer_id")->setParameter("performer_id", $performer_id);
@@ -152,8 +189,36 @@ class TaskRepository extends ServiceEntityRepository
 						$qb = $qb->andWhere("t.project = :project_id")->setParameter("project_id", $project_id);
 				}
 
-				$qb = $qb->addGroupBy("t.state");
+				if ($planned_for instanceof DatePeriod) {
+						$qb = $qb
+							->andWhere($qb
+								->expr()
+								->between("t.planned_for", ":planned_for_start", ":planned_for_end")
+							)->setParameter("planned_for_start", $planned_for->getStartDate())
+							->setParameter("planned_for_end", $planned_for->getEndDate());
+				}
 
-				return $qb->getQuery()->getArrayResult();
+				if ($state == "done") {
+						$qb = $qb->andWhere("t.state = :state")
+							->setParameter("state", TaskStateType::convert($state));
+				} else if ($state == "pending") {
+						$qb = $qb->andWhere("t.state = :state")
+							->setParameter("state", TaskStateType::convert($state));
+				}
+
+				if ($status_id > 0) {
+						$qb = $qb->leftJoin("t.contact", "contact");
+						$qb = $qb->leftJoin("contact.history", "contact_history");
+						$qb = $qb->andWhere("contact_history.status = :status_id")
+							->setParameter("status_id", $status_id);
+				}
+
+				try {
+						return (integer) $qb->getQuery()->getSingleScalarResult();
+				} catch (NoResultException $e) {
+						return 0;
+				} catch (NonUniqueResultException $e) {
+						return 0;
+				}
 		}
 }

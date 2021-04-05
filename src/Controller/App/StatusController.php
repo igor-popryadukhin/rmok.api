@@ -2,8 +2,9 @@
 
 namespace Src\Controller\App;
 
+use Src\Classes\AbstractController;
+use Src\Entity\Project;
 use Src\Repository\StatusRepository;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
@@ -39,7 +40,14 @@ class StatusController extends AbstractController
 			NormalizerInterface $normalizer
 		): JsonResponse
 		{
-				$statuses = $statusRepository->findAll();
+				$project_id = 0;
+				if ($this->getUser()->getProject() instanceof Project) {
+						$project_id = $this->getUser()->getProject()->getId();
+				}
+
+				$statuses = $statusRepository->findBy([
+					"project" => $project_id
+				]);
 
 				$statusesNormalized = $normalizer->normalize($statuses, "json", [
 					AbstractNormalizer::ATTRIBUTES => [

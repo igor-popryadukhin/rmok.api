@@ -2,19 +2,18 @@
 
 namespace Src\Controller\App;
 
+use DateInterval;
+use DatePeriod;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
 use Src\DBAL\RoleUseType;
-use Src\DBAL\TaskStateType;
 use Src\DBAL\TaskType;
 use Src\Entity\Contact;
 use Src\Entity\Project;
 use Src\Entity\Task;
 use Src\Entity\User;
-use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ContactRepository;
@@ -28,7 +27,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class TaskController
@@ -58,6 +56,7 @@ class TaskController extends AbstractController
 				$state = $request->get("state", "pending"); // Состояние задачи
 				$performer_id = $request->get("performer_id", 0);
 				$project_id = $request->get("project_id", 0);
+				$status_id = $request->get("status_id", 0);
 
 				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
 						$performer_id = $this->getUser()->getId();
@@ -82,14 +81,90 @@ class TaskController extends AbstractController
 
 				} else {
 						$options["order_by"] = [
-							"planned_for" => "DESC"
+							"state" => "ASC",
+							"planned_for" => "ASC"
 						];
 				}
 
+				$options["order_by"]["contact"] = "ASC";
+
+				$planned_for = null;
+
+				$dateStart = new DateTime();
+				$dateEnd = new DateTime();
+				if ($request->query->has("planned_for")) {
+						switch ($dateString = $request->get("planned_for", "today")) {
+								case "today":
+								{
+										// Сегодня
+										$dateStart->setTime(0, 0);
+										$dateEnd->setTime(23, 59, 59);
+										break;
+								}
+								case "tomorrow":
+								{
+										// Завтра
+										$dateStart->add(new DateInterval("P1D"));
+										$dateStart->setTime(0, 0);
+
+										$dateEnd = clone $dateStart;
+										$dateEnd->setTime(23, 59, 59);
+										break;
+								}
+								case "yesterday":
+								{
+										// Вчера
+										$dateStart->sub(new DateInterval("P1D"));
+										$dateStart->setTime(0, 0);
+
+										$dateEnd = clone $dateStart;
+										$dateEnd->setTime(23, 59, 59);
+										break;
+								}
+								case "the_day_before_yesterday":
+								{
+										// Позавчера
+										$dateStart->sub(new DateInterval("P2D"));
+										$dateStart->setTime(0, 0);
+
+										$dateEnd = clone $dateStart;
+										$dateEnd->setTime(23, 59, 59);
+										break;
+								}
+								case "all":
+								{
+										$dateStart = null;
+										$dateEnd = null;
+										break;
+								}
+								default:
+								{
+										[$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
+										$dateStart->setTimestamp($timestampStart);
+										$dateEnd->setTimestamp($timestampEnd);
+										$dateEnd->setTime(23, 59, 59);
+								}
+						}
+
+						if ($dateStart instanceof DateTime and $dateEnd instanceof DateTime) {
+								$planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
+						}
+				} else {
+						// С сегодняшнего + 7 дней назад.
+						$dateStart->sub(new DateInterval("P1W"));
+						$dateStart->setTime(0, 0);
+
+						$dateEnd->setTime(23, 59, 59);
+
+						$planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
+				}
+
 				$tasks = $taskRepository->findTasks(
+					$planned_for,
 					$performer_id,
 					$request->get("contact_id", 0),
 					$project_id,
+					$status_id,
 					$state,
 					$request->get("q", ""),
 					$request->get("offset", 0),
@@ -114,6 +189,10 @@ class TaskController extends AbstractController
 		}
 
 		/**
+		 * Метод для получения количества задач по заданными периодам.
+		 * ----------------------------------------------------------
+		 * Бизнес хочет знать, сколько на данный момент у него тех или иных задач
+		 *
 		 * @Route(
 		 *     path="/count",
 		 *     methods={"GET"}
@@ -131,6 +210,9 @@ class TaskController extends AbstractController
 
 				$performer_id = $request->get("performer_id", 0);
 				$project_id = $request->get("project_id", 0);
+				$contact_id = $request->get("contact_id", 0);
+				$status_id = $request->get("status_id", 0);
+				$state = $request->get("state", "all");
 
 				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
 						$performer_id = $this->getUser()->getId();
@@ -140,39 +222,84 @@ class TaskController extends AbstractController
 						}
 				}
 
-				$calculatedResult = $taskRepository->calcCount(
-					$performer_id,
-					$request->get("contact_id", 0),
-					$project_id
-				);
+				$planned_for = null;
+				if ($request->query->has("planned_for")) {
+						$dateStart = new DateTime();
+						$dateEnd = new DateTime();
 
-				foreach (TaskStateType::toArray() as $item_1) {
-						$found = false;
-						foreach ($calculatedResult as $item_2) {
-								if ($item_2["state"] == $item_1) {
-										$found = true;
+						switch ($dateString = $request->get("planned_for", "today")) {
+								case "today":
+								{
+										// Сегодня
+										$dateStart->setTime(0, 0);
+										$dateEnd->setTime(23, 59, 59);
 										break;
+								}
+								case "tomorrow":
+								{
+										// Завтра
+										$dateStart->add(new DateInterval("P1D"));
+										$dateStart->setTime(0, 0);
+
+										$dateEnd = clone $dateStart;
+										$dateEnd->setTime(23, 59, 59);
+										break;
+								}
+								case "yesterday":
+								{
+										// Вчера
+										$dateStart->sub(new DateInterval("P1D"));
+										$dateStart->setTime(0, 0);
+
+										$dateEnd = clone $dateStart;
+										$dateEnd->setTime(23, 59, 59);
+										break;
+								}
+								case "the_day_before_yesterday":
+								{
+										// Позавчера
+										$dateStart->sub(new DateInterval("P2D"));
+										$dateStart->setTime(0, 0);
+
+										$dateEnd = clone $dateStart;
+										$dateEnd->setTime(23, 59, 59);
+										break;
+								}
+								case "all":
+								{
+										$dateStart = null;
+										$dateEnd = null;
+										break;
+								}
+								default:
+								{
+										[$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
+										$dateStart->setTimestamp($timestampStart);
+										$dateEnd->setTimestamp($timestampEnd);
+										$dateEnd->setTime(23, 59, 59);
 								}
 						}
 
-						if (!$found) {
-								$calculatedResult[] = [
-									"state" => $item_1,
-									"total" => 0
-								];
+						if ($dateStart instanceof DateTime and $dateEnd instanceof DateTime) {
+								$planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
 						}
+
 				}
 
-				$calculatedResultNormalized = [];
-				$total = 0;
-				foreach ($calculatedResult as $item) {
-						$total = $total + (integer)$item["total"];
-						$calculatedResultNormalized[$item["state"] . "_count"] = (integer)$item["total"];
-				}
+				$calculatedResult = $taskRepository->calcCount(
+					$planned_for,
+					$state,
+					$performer_id,
+					$contact_id,
+					$project_id,
+					$status_id
+				);
 
-				return $this->json(array_merge([
-					"total_count" => $total
-				], $calculatedResultNormalized));
+				return $this->json([
+					"data" => [
+						"count" => $calculatedResult
+					]
+				]);
 		}
 
 
@@ -297,13 +424,11 @@ class TaskController extends AbstractController
 		 * @Route(
 		 *     methods={"POST"}
 		 * )
-		 * @param Request $request
-		 * @param User $currentUser
-		 * @param UserRepository $userRepository
-		 * @param ContactRepository $contactRepository
+		 * @param Request                $request
+		 * @param UserRepository         $userRepository
+		 * @param ContactRepository      $contactRepository
 		 * @param EntityManagerInterface $entityManager
-		 * @param PropertyValidator $validator
-		 * @param TranslatorInterface $translator
+		 * @param PropertyValidator      $validator
 		 *
 		 * @return Response
 		 * @throws BadRequestException
