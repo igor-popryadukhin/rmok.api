@@ -33,12 +33,13 @@ class UserRepository extends ServiceEntityRepository
 
 
 		/**
-		 * @param string $q
-		 * @param int    $group_id
-		 * @param int    $project_id
-		 * @param array  $roles
-		 * @param int    $offset
-		 * @param int    $count
+		 * @param string      $q          Строка поискового запроса.
+		 * @param int         $group_id   Идентификатор группы.
+		 * @param int         $project_id Идентификатор проекта.
+		 * @param array       $roles      Массив идентификаторов ролей.
+		 * @param string|null $role_use   Тип роли.
+		 * @param int         $offset     Смещение относительно первого найденного элемента.
+		 * @param int         $count      Количество возвращаемых элементов.
 		 *
 		 * @return ObjectResult { count, items }
 		 */
@@ -67,12 +68,28 @@ class UserRepository extends ServiceEntityRepository
 							->setParameter("project_id", $project_id);
 				}
 
-				if (!empty($q)) {
-						$qb->andWhere(
-							"u.first_name like :first_name or u.last_name like :last_name or u.middle_name like :middle_name")
-							->setParameter("first_name", "%$q%")
-							->setParameter("last_name", "%$q%")
-							->setParameter("middle_name", "%$q%");
+				// Поиск с разбиением на слова
+				if (strlen($q) > 0) {
+						// Разбиение на слова
+						// Ищем каждое слово отдельно
+						$conditions = [];
+						$q_array = preg_split("/\s+/", $q);
+						$orX = $qb->expr()->orX();
+						foreach ($q_array as $key => $match) {
+								$conditions[] = "u.first_name LIKE :q_fn$key";
+								$conditions[] = "u.last_name LIKE :q_lm$key";
+								$conditions[] = "u.middle_name LIKE :q_mn$key";
+						}
+
+						$orX->addMultiple($conditions);
+
+						$qb = $qb->andWhere($orX);
+
+						foreach ($q_array as $key => $match) {
+								$qb = $qb->setParameter("q_fn$key", "%$match%");
+								$qb = $qb->setParameter("q_lm$key", "%$match%");
+								$qb = $qb->setParameter("q_mn$key", "%$match%");
+						}
 				}
 
 				// Только роли
@@ -139,11 +156,11 @@ class UserRepository extends ServiceEntityRepository
 		/**
 		 * Поиск пользователей по идентификатору группы
 		 *
-		 * @param int $group_id
+		 * @param int    $group_id
 		 * @param string $q
-		 * @param int $project_id
-		 * @param int $offset
-		 * @param int $count
+		 * @param int    $project_id
+		 * @param int    $offset
+		 * @param int    $count
 		 *
 		 * @return ObjectResult
 		 */
@@ -192,29 +209,29 @@ class UserRepository extends ServiceEntityRepository
 
 
 		/**
-     * Возвращает список Пользователей, состоящих в проекте.
-     * так же можно указать доп параметры фильтрации по таблице пользователей
-     * @param int $projectId
-     * @param array $params
+		 * Возвращает список Пользователей, состоящих в проекте.
+		 * так же можно указать доп параметры фильтрации по таблице пользователей
+		 *
+		 * @param int   $projectId
+		 * @param array $params
+		 *
+		 * @return ObjectResult { count, items }
+		 */
+		public function findUsersByProject($projectId, $params): ObjectResult
+		{
 
-     *
-     * @return ObjectResult { count, items }
-     */
-    public function findUsersByProject($projectId, $params): ObjectResult
-    {
+				$qb = $this->createQueryBuilder('u');
 
-        $qb = $this->createQueryBuilder('u');
-
-        $qb->leftJoin("u.projects", "projects");
-        $qb->andWhere("projects.id = :project_id")->setParameter("project_id", $projectId);
+				$qb->leftJoin("u.projects", "projects");
+				$qb->andWhere("projects.id = :project_id")->setParameter("project_id", $projectId);
 
 
-        if($params){
-            foreach ($params as $key=>$value){
-                $qb->andWhere("u.".$key." = :".$key)->setParameter($key, $value);
-            }
-        }
-        try {
+				if ($params) {
+						foreach ($params as $key => $value) {
+								$qb->andWhere("u." . $key . " = :" . $key)->setParameter($key, $value);
+						}
+				}
+				try {
 						$lastQueryCount = $qb
 							->select("count(u)")
 							->getQuery()
