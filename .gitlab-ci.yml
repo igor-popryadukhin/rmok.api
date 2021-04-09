@@ -43,11 +43,12 @@ build:
 deploy_production:
   stage: deploy-production
   script:
-    - rsync -rq --delete --exclude ./var ./dist/* /var/www/app.rmok
+    - rsync -rq --delete ./dist /var/www/app.rmok
     - cat $SYMFONY_ENV_PROD | base64 -di > /var/www/app.rmok/.env
     - cd /var/www/app.rmok
     - php bin/app cache:clear  # Очищаю кэш для ядра app
     - php bin/open cache:clear # Очищаю кэш для ядра open
+    - cat $ACTIVITY_ENV_PROD | base64 -di > /var/www/app.rmok/services/activity/.env
     - npm install --prefix /var/www/app.rmok/services/activity # Установить зависимости для сервиса отслеживания активности пользователя
     - npm run build --prefix /var/www/app.rmok/services/activity # Сборка сервиса отслеживания активности пользователя
   artifacts:

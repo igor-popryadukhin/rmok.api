@@ -144,12 +144,12 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				// Условие выборки в рамках диапазона дат
 				$qbSubSelect = $this->createQueryBuilder("ch2");
 				$qbSubSelect = $qbSubSelect->select("MAX(ch2.id)");
+				$qbSubSelect = $qbSubSelect->leftJoin("ch2.owner", "owner");
 				$qbSubSelect = $qbSubSelect->addGroupBy("ch2.contact");
 				$qbSubSelect = $qbSubSelect->andWhere("ch2.type = :type");
 				$qbSubSelect = $qbSubSelect->andWhere($qbSubSelect->expr()->between("ch2.created_at", ":start_created_at", ":end_created_at"));
 
 				if ($owner_id > 0) {
-						$qbSubSelect = $qbSubSelect->leftJoin("ch2.owner", "owner");
 						$qbSubSelect = $qbSubSelect->andWhere("ch2.owner = :owner_id");
 				}
 
