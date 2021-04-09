@@ -4,6 +4,17 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 и этот проект придерживается [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.0.1] - 2021-04-13
+
+### Добавлено
+
+### Изменено
+- В репозиторий `\Src\Repository\StatsActivityRepository` доработан метод `getByDatePeriod`, для получения времени простоя оператора [@ruslan.saipov](https://gitlab.com/ruslan.saipov)
+- В контроллере `\Src\Controller\App\ReportController` изменен метод `statsActivity` для получения времени простоя оператора (unauthorized_interruptions) [@ruslan.saipov](https://gitlab.com/ruslan.saipov)
+
+### Исправлено
+
+
 ## [Неизданный]
 
 ### Добавлено

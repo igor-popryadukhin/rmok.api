@@ -31,6 +31,8 @@ class StatsActivityType extends Type
 		/** @var string На перерыве (4)*/
 		const COFFEE_BREAK = 'coffee_break';
 
+		/** @var string Несанкционированные перерывы (5)*/
+		const UNAUTHORIZED_INTERRUPTIONS = 'unauthorized_interruptions';
 
 		/**
 		 * @param array            $column
