@@ -57,6 +57,7 @@ class TaskController extends AbstractController
 				$performer_id = $request->get("performer_id", 0);
 				$project_id = $request->get("project_id", 0);
 				$status_id = $request->get("status_id", 0);
+				$contact_id = $request->get("contact_id", 0);
 
 				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
 						$performer_id = $this->getUser()->getId();
@@ -162,7 +163,7 @@ class TaskController extends AbstractController
 				$tasks = $taskRepository->findTasks(
 					$planned_for,
 					$performer_id,
-					$request->get("contact_id", 0),
+					$contact_id,
 					$project_id,
 					$status_id,
 					$state,
