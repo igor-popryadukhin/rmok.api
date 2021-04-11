@@ -36,7 +36,7 @@ class Status implements OrganizationFilterableInterface
 
 		/**
 		 * @var StatusGroup|null
-		 * @ORM\ManyToOne(targetEntity="StatusGroup", inversedBy="statuses", fetch="LAZY")
+		 * @ORM\ManyToOne(targetEntity="StatusGroup", inversedBy="statuses", fetch="EAGER")
 		 */
 		private ?StatusGroup $group = null;
 
