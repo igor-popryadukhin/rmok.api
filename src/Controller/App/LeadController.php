@@ -163,8 +163,7 @@ class LeadController extends AbstractController
 					->setParameter("user_id", $this->getUser()->getId());
 
 				$mainQB = $mainQB
-					->andWhere("c.used = :used")
-					->setParameter("used", false);
+					->andWhere($mainQB->expr()->isNull("c.last_call_at"));
 
 				$mainQB = $mainQB->setMaxResults(1);
 

@@ -22,6 +22,8 @@
 
 ### Исправлено
 - Неверный учёт времени прослушивания гудков [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Неверное получение количества контактов если использовался фильтр по наличию или отсутствию задач [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Не удалять дату и время последнего звонка при передаче контакта [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ## [v1.0.1] - 2021-03-17
 

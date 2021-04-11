@@ -578,7 +578,7 @@ class ContactController extends AbstractController
 
 						// !!! Помечаю как неиспользованный контакт !!!
 						$target_contact->setUsed(false);
-						$target_contact->setLastCallAt(null);
+						// $target_contact->setLastCallAt(); //
 
 						// Если требуется установить новую дату создания контакта
 						if ($new_date_time instanceof DateTime) {

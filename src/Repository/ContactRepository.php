@@ -166,7 +166,7 @@ class ContactRepository extends ServiceEntityRepository
 
 				try {
 						$lastQueryCount = $qb
-							->select("count(c)")
+							->select($qb->expr()->countDistinct("c"))
 							->getQuery()
 							->enableResultCache(3600)
 							->getSingleScalarResult();
