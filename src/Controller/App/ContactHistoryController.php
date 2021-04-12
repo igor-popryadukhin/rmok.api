@@ -11,16 +11,12 @@ use GuzzleHttp\Psr7\Stream;
 use Src\Classes\AbstractController;
 use Src\DBAL\ContactCallOriginatorType;
 use Src\DBAL\ContactHistoryType;
-use Src\DBAL\RoleUseType;
 use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
 use Src\Entity\Project;
 use Src\Entity\Status;
-use Src\Entity\User;
-use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
-use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactRepository;
@@ -128,9 +124,8 @@ class ContactHistoryController extends AbstractController
 		 *
 		 * @return Response
 		 * @throws BadRequestException
-		 * @throws NotFoundException
-		 * @throws ForbiddenException
 		 * @throws ConflictException
+		 * @throws NotFoundException
 		 */
 		public function postHistory(
 			int $contact_id,
@@ -161,16 +156,6 @@ class ContactHistoryController extends AbstractController
 
 				$contact->setUsed(true); // Помечаю, факт использования
 				$contact->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
-
-				// Если оператор, проверяем, принадлежность
-				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-						if ($contact->getOwner()->getId() != $contact->getOwner()->getId()) {
-								throw new ForbiddenException(
-									$translator->trans("You are prohibited from performing this operation.", null, null, $request->getLocale()),
-									"forbidden"
-								);
-						}
-				}
 
 				$contactHistory = new ContactHistory();
 
@@ -231,17 +216,14 @@ class ContactHistoryController extends AbstractController
 		 *     requirements={"history_id": "\d+"},
 		 *     methods={"PATCH"}
 		 * )
-		 * @param int $history_id
-		 * @param Request $request
+		 * @param int                      $history_id
+		 * @param Request                  $request
 		 * @param ContactHistoryRepository $contactHistoryRepository
-		 * @param StatusRepository $statusRepository
-		 * @param EntityManagerInterface $manager
-		 * @param TranslatorInterface $translator
-		 * @param User $currentUser
-		 * @param UserRole $userRole
+		 * @param StatusRepository         $statusRepository
+		 * @param EntityManagerInterface   $manager
+		 * @param TranslatorInterface      $translator
 		 *
 		 * @return Response
-		 * @throws ForbiddenException
 		 * @throws NotFoundException
 		 */
 		public function patchHistory(
@@ -250,22 +232,13 @@ class ContactHistoryController extends AbstractController
 			ContactHistoryRepository $contactHistoryRepository,
 			StatusRepository $statusRepository,
 			EntityManagerInterface $manager,
-			TranslatorInterface $translator,
-			User $currentUser,
-			UserRole $userRole
+			TranslatorInterface $translator
 		): Response
 		{
 				$contactHistory = $contactHistoryRepository->find($history_id);
 
 				if (!$contactHistory instanceof ContactHistory) {
 						throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
-				}
-
-				// If an operator tries to update the information of another operator, throw an exception!
-				if ($userRole->getUse() === RoleUseType::FOR_CALLS) {
-						if ($contactHistory->getOwner()->getId() !== $currentUser->getId()) {
-								throw new ForbiddenException($translator->trans("Access denied!", [], null, $request->getLocale()));
-						}
 				}
 
 				if ($request->request->has("status_id")) {
