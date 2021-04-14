@@ -257,6 +257,8 @@ class ReportController extends AbstractController
 				$orderBy = [];
 				if ($request->query->has("history_sort_by")) {
 						$orderBy[$request->get("history_sort_by", "created_at")] = $request->get("history_sort_direction", "ASC");
+				} else {
+						$orderBy["created_at"] = "DESC";
 				}
 
 				$contactCreatedAt = null;

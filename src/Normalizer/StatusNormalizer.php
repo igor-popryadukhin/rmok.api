@@ -46,6 +46,7 @@ class StatusNormalizer implements ContextAwareNormalizerInterface, CacheableSupp
 				$normalized = [
 					"id" => $object->getId(),
 					"name" => $object->getName(),
+					"color" => $object->getGroup()->getColor(),
 				];
 
 				// Организация

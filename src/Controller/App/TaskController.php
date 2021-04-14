@@ -151,12 +151,9 @@ class TaskController extends AbstractController
 								$planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
 						}
 				} else {
-						// С сегодняшнего + 7 дней назад.
-						$dateStart->sub(new DateInterval("P1W"));
+						$dateStart->sub(new DateInterval("P1M"));
 						$dateStart->setTime(0, 0);
-
 						$dateEnd->setTime(23, 59, 59);
-
 						$planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
 				}
 
@@ -224,9 +221,9 @@ class TaskController extends AbstractController
 				}
 
 				$planned_for = null;
+				$dateStart = new DateTime();
+				$dateEnd = new DateTime();
 				if ($request->query->has("planned_for")) {
-						$dateStart = new DateTime();
-						$dateEnd = new DateTime();
 
 						switch ($dateString = $request->get("planned_for", "today")) {
 								case "today":
@@ -285,6 +282,11 @@ class TaskController extends AbstractController
 								$planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
 						}
 
+				} else {
+						$dateStart->sub(new DateInterval("P1M"));
+						$dateStart->setTime(0, 0);
+						$dateEnd->setTime(23, 59, 59);
+						$planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
 				}
 
 				$calculatedResult = $taskRepository->calcCount(
