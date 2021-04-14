@@ -196,7 +196,7 @@ class ContactHistoryController extends AbstractController
 				$contactHistory->setDirection($request->get("direction"));
 				$contactHistory->setTarget($request->get("target"));
 				$contactHistory->setComment($request->get("comment"));
-				$contactHistory->setOwner($contact->getOwner());
+				$contactHistory->setOwner($this->getUser()); // Тот кто пришёл, того и тапки. ))
 				$contactHistory->setAudioRecordingId($request->get("audio_record_id"));
 				$contactHistory->setOrganization($contact->getOrganization());
 				$contactHistory->setProject($contact->getProject()); // Устанавливаю проект контакта
