@@ -15,6 +15,7 @@
 - Перевод некоторых фраз [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin). 
 - Метод получения статистики занятости пользователя `\Src\Repository\StatsActivityRepository::getByDatePeriod` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin). 
 - API метод `GET /reports/stats-activity HTTP/1.1` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin). 
+- UTCDateTimeType который даст гарантии что в базу данных дата будет записана в UTC [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin). 
 
 ### Изменено
 - `\Src\Listeners\ContactHistoryListener` добавлено 2 метода для сохранения статистики активности [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
