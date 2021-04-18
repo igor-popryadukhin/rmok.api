@@ -21,7 +21,8 @@ class ContactVoter extends AbstractVoter implements VoterInterface
 		public const EDIT       = 'contact.edit';
 		public const DELETE     = 'contact.delete';
 		public const VIEW_PHONE = 'contact.view_phone';
-		public const TRANSFER = 'contact.transfer';
+		public const TRANSFER   = 'contact.transfer';
+		public const IMPORT     = 'contact.import';
 
 		/**
 		 * @param string $attribute
@@ -115,7 +116,8 @@ class ContactVoter extends AbstractVoter implements VoterInterface
 					self::EDIT,
 					self::DELETE,
 					self::VIEW_PHONE,
-					self::TRANSFER
+					self::TRANSFER,
+					self::IMPORT
 				];
 		}
 
