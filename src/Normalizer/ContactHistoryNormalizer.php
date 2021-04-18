@@ -77,6 +77,7 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
 								if ($status instanceof Status){
 										$normalized["status"]["id"] = $status->getId();
 										$normalized["status"]["name"] = $status->getName();
+										$normalized["status"]["color"] = $status->getGroup()->getColor();
 								}
 						} catch (Exception $exception) {
 								$normalized["status"] = null;
