@@ -86,7 +86,7 @@ class ContactController extends AbstractController
 				$findContactOptions = [];
 
 				if ($request->query->has("last_call_at")) {
-						$findContactOptions["last_call_at"] = boolval($request->get("last_call_at")); // 1 или 0
+						$findContactOptions["last_call_at"] = boolval($request->get("last_call_at")); // yes или no
 				}
 
 				if ($request->query->has("contact_create_date")) {

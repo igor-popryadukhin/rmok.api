@@ -4,6 +4,18 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 и этот проект придерживается [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Неизданный] - 2021-04-15
+
+### Добавлено
+- Контроллер `Src\Controller\App\ContactImportController` для импорта контактов из файла в формате xlsx [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- Контроллер `Src\Controller\App\ContactExportController` для экспорта контактов в формате xlsx (csv) [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- Исключение `Src\Exception\Http\MimeTypeException` для ошибок в импортируемых файлах [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- Сервис `Src\Service\ExportService` для экспорта файлов в формате xlsx (csv)  [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+
+### Изменено
+
+### Исправлено
+
 ## [Неизданный]
 
 ### Добавлено
