@@ -13,6 +13,7 @@ use Psr\Log\LoggerInterface;
 use Src\DBAL\ContactHistoryType;
 use Src\DBAL\StatsActivityType;
 use Src\DBAL\TaskStateType;
+use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
 use Src\Entity\StatsActivity;
 use Src\Entity\Status;
@@ -63,6 +64,11 @@ class ContactHistoryListener
 								} catch (Exception $exception) {
 										$this->logger->critical($exception->getMessage());
 								}
+						}
+
+						// Установить последний статус
+						if ($contactHistory->getContact() instanceof Contact) {
+								$contactHistory->getContact()->setLastStatus($contactHistory->getStatus());
 						}
 				}
 
@@ -151,6 +157,13 @@ class ContactHistoryListener
 								}
 						} catch (Exception $exception) {
 								$this->logger->critical($exception->getMessage(), $data);
+						}
+
+						// Установить последний статус из истории
+						if ($contactHistory->getContact() instanceof Contact) {
+								$contactHistory->getContact()->setLastStatus($contactHistory->getStatus());
+								$this->entityManager->persist($contactHistory);
+								$this->entityManager->flush();
 						}
 				}
 		}

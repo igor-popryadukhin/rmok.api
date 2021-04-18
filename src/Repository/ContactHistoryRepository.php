@@ -142,36 +142,36 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				// Под запрос для выборки последних записей истории
 				// Группируется по контакту
 				// Условие выборки в рамках диапазона дат
-				$qbSubSelect = $this->createQueryBuilder("ch2");
-				$qbSubSelect = $qbSubSelect->select("MAX(ch2.id)");
-				$qbSubSelect = $qbSubSelect->leftJoin("ch2.owner", "owner");
-				$qbSubSelect = $qbSubSelect->addGroupBy("ch2.contact");
-				$qbSubSelect = $qbSubSelect->andWhere("ch2.type = :type");
-				$qbSubSelect = $qbSubSelect->andWhere($qbSubSelect->expr()->between("ch2.created_at", ":start_created_at", ":end_created_at"));
+				$qbCh2 = $this->createQueryBuilder("ch2");
+				$qbCh2 = $qbCh2->select("MAX(ch2.id)");
+				$qbCh2 = $qbCh2->leftJoin("ch2.owner", "owner");
+				$qbCh2 = $qbCh2->addGroupBy("ch2.contact");
+				$qbCh2 = $qbCh2->andWhere("ch2.type = :type");
+				$qbCh2 = $qbCh2->andWhere($qbCh2->expr()->between("ch2.created_at", ":start_created_at", ":end_created_at"));
 
 				if ($owner_id > 0) {
-						$qbSubSelect = $qbSubSelect->andWhere("ch2.owner = :owner_id");
+						$qbCh2 = $qbCh2->andWhere("ch2.owner = :owner_id");
 				}
 
 				if ($group_id > 0) {
-						$qbSubSelect = $qbSubSelect->andWhere("owner.group = :group_id");
+						$qbCh2 = $qbCh2->andWhere("owner.group = :group_id");
 				}
 
 				if ($status_id > 0) {
-						$qbSubSelect = $qbSubSelect->andWhere("ch2.status = :status_id");
+						$qbMain = $qbMain->andWhere("contact.last_status = :status_id");
 				}
 
 				if ($contactCreated instanceof DateTime) {
-						$qbSubSelect = $qbSubSelect->leftJoin("ch2.contact", "contact2");
-						$qbSubSelect = $qbSubSelect
-							->andWhere($qbSubSelect
+						$qbCh2 = $qbCh2->leftJoin("ch2.contact", "contact2");
+						$qbCh2 = $qbCh2
+							->andWhere($qbCh2
 								->expr()
 								->between("contact2.created_at", ":contact_start_created_at", ":contact_end_created_at")
 							);
 				}
 
 				// Основной запроса
-				$qbMain = $qbMain->andWhere($qbMain->expr()->in("ch.id", $qbSubSelect->getDQL()));
+				$qbMain = $qbMain->andWhere($qbMain->expr()->in("ch.id", $qbCh2->getQuery()->getDQL()));
 
 				$qbMain = $qbMain->setParameter("type", ContactHistoryType::convert(ContactHistoryType::CALL));
 				$qbMain = $qbMain->setParameter("start_created_at", $dateRange->getStart());
@@ -261,7 +261,6 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		): ObjectResult
 		{
 				$qbMain = $this->createQueryBuilder("ch");
-				$qbMain = $qbMain->leftJoin("ch.status", "status");
 				$qbMain = $qbMain->leftJoin("ch.contact", "contact");
 				$qbMain = $qbMain->leftJoin("ch.owner", "owner")->addSelect("owner");
 
@@ -276,7 +275,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				}
 
 				if ($status_id > 0) {
-						$qbMain = $qbMain->andWhere("status.id = :status_id");
+						$qbMain = $qbMain->andWhere("ch.status = :status_id");
 						$qbMain = $qbMain->setParameter("status_id", $status_id);
 				}
 
@@ -402,7 +401,8 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				}
 
 				if ($status_id > 0) {
-						$qb = $qb->andWhere("ch.status = :status_id");
+						$qb = $qb->leftJoin("ch.contact", "contact");
+						$qb = $qb->andWhere("contact.last_status = :status_id");
 						$qb = $qb->setParameter("status_id", $status_id);
 				}
 
@@ -470,7 +470,8 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				}
 
 				if ($status_id > 0) {
-						$qbSubSelect = $qbSubSelect->andWhere("ch2.status = :status_id");
+						$qbSubSelect = $qbSubSelect->leftJoin("ch2.contact", "contact");
+						$qbSubSelect = $qbSubSelect->andWhere("contact.last_status = :status_id");
 				}
 
 				if ($contactCreatedAt instanceof DateTime) {
@@ -552,6 +553,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		{
 				$qb = $this->createQueryBuilder("ch");
 				$qb = $qb->select("ch.status_result, ch.status_color, COUNT(ch.status_result) as count");
+				$qb = $qb->leftJoin("ch.contact", "contact");
 				$qb = $qb->leftJoin("ch.status", "status")->addSelect("status.id as status_id");
 
 				if ($contactCreatedAt instanceof DateTime) {
@@ -587,11 +589,12 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				}
 
 				if ($status_id > 0) {
-						$qb = $qb->andWhere("ch.status = :status_id");
+						$qb = $qb->andWhere("contact.last_status = :status_id");
 						$qb = $qb->setParameter("status_id", $status_id);
 				}
 
 				$qb = $qb->andWhere($qb->expr()->isNotNull("ch.status_result"));
+				$qb = $qb->andWhere("ch.status = contact.last_status");
 
 				$qb = $qb->addOrderBy("ch.status_color", "ASC");
 

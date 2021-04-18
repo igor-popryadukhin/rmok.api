@@ -162,8 +162,16 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
      */
     private ?DateTime $deleted_at;
 
+		/**
+		 * Последний установленный статус
+		 *
+		 * @var Status|null
+		 * @ORM\ManyToOne(targetEntity="Status", fetch="EAGER")
+		 */
+		private ?Status $last_status;
 
-    /**
+
+		/**
 		 * Contact constructor.
 		 */
 		public function __construct()
@@ -538,5 +546,21 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
 		public function delete(): void
 		{
 				$this->setDeletedAt(new DateTime());
+		}
+
+		/**
+		 * @return Status|null
+		 */
+		public function getLastStatus(): ?Status
+		{
+				return $this->last_status;
+		}
+
+		/**
+		 * @param Status|null $last_status
+		 */
+		public function setLastStatus(?Status $last_status): void
+		{
+				$this->last_status = $last_status;
 		}
 }
