@@ -114,9 +114,7 @@ class TaskRepository extends ServiceEntityRepository
 				}
 
 				if ($status_id > 0) {
-						$qb = $qb->leftJoin("contact.history", "contact_history");
-						$qb = $qb->andWhere("contact_history.status = :status_id")
-							->setParameter("status_id", $status_id);
+						$qb = $qb->andWhere("contact.last_status = :status_id")->setParameter("status_id", $status_id);
 				}
 
 				if (array_key_exists("created_at", $options)) {

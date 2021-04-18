@@ -24,7 +24,7 @@ class ContactHistory implements OrganizationFilterableInterface
 		 * Контакт, которому принадлежит запись.
 		 *
 		 * @var Contact|null
-		 * @ORM\ManyToOne(targetEntity="Contact", inversedBy="history", cascade={"persist"})
+		 * @ORM\ManyToOne(targetEntity="Contact", inversedBy="history", cascade={"persist"}, fetch="EAGER")
 		 */
 		private ?Contact $contact;
 

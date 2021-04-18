@@ -15,6 +15,7 @@ use Src\Entity\ContactHistory;
 use Src\Entity\ContactPhone;
 use Src\Entity\Organization;
 use Src\Entity\Project;
+use Src\Entity\Status;
 use Src\Entity\User;
 use Symfony\Component\Security\Core\Security;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
@@ -188,6 +189,14 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 								if ($lastHistory instanceof ContactHistory) {
 										$normalized[" last_used_at"] = $lastHistory->getCreatedAt(true);
 								}
+						}
+				}
+
+				// Последний установленный статус
+				if (in_array("last_status", $context)) {
+						$normalized[" last_status"] = null;
+						if ($object->getLastStatus() instanceof Status) {
+								$normalized["last_status"] = $object->getLastStatus();
 						}
 				}
 
