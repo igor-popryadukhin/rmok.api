@@ -557,7 +557,6 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				$qb = $qb->leftJoin("ch.status", "status")->addSelect("status.id as status_id");
 
 				if ($contactCreatedAt instanceof DateTime) {
-						$qb = $qb->leftJoin("ch.contact", "contact");
 						$qb = $qb
 							->andWhere($qb
 								->expr()
