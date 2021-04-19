@@ -4,22 +4,18 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 и этот проект придерживается [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Неизданный] - 2021-04-15
+## [Неизданный] - 2021-04-19
 
 ### Добавлено
 - Контроллер `Src\Controller\App\ContactImportController` для импорта контактов из файла в формате xlsx [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
 - Контроллер `Src\Controller\App\ContactExportController` для экспорта контактов в формате xlsx (csv) [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
 - Исключение `Src\Exception\Http\MimeTypeException` для ошибок в импортируемых файлах [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
 - Сервис `Src\Service\ExportService` для экспорта файлов в формате xlsx (csv)  [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- Свойство `\Src\Entity\Contact::$last_status` отражающее фактически последний статус [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ### Изменено
-
-### Исправлено
-
-## [Неизданный]
-
-### Добавлено
-- Свойство `\Src\Entity\Contact::$last_status` отражающее фактически последний статус [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- В Методе контроллера `\Src\Controller\App\ContactExportController::exportContacts` изменён механизм поиска целевых контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- В Методе репозитория `\Src\Repository\ContactRepository::getContactsToExport` изменён механизм фильтрации [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ### Исправлено
 - Ошибка при формировании статистики по последним вызовам [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).

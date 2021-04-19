@@ -3,6 +3,7 @@
 namespace Src\Service;
 
 
+use Doctrine\Common\Collections\ArrayCollection;
 use PhpOffice\PhpSpreadsheet\Exception;
 use PhpOffice\PhpSpreadsheet\Settings;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -10,9 +11,8 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Csv;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use Symfony\Component\Cache\Adapter\FilesystemAdapter;
-use Symfony\Component\Cache\Psr16Cache;
 use Symfony\Component\Cache\Adapter\RedisAdapter;
+use Symfony\Component\Cache\Psr16Cache;
 
 /**
  * Сервис для формирования файлов в формате xlsx (csv), пока заточен под контакты
@@ -73,11 +73,11 @@ class ExportService
 		/**
 		 * Подготовка данных
 		 *
-		 * @param array $data
+		 * @param ArrayCollection $data
 		 *
 		 * @return $this
 		 */
-		public function setData(array $data): ExportService
+		public function setData(ArrayCollection $data): ExportService
 		{
 				$criteria[] = [
 					'Контакт',
