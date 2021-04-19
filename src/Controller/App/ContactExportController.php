@@ -5,18 +5,17 @@ namespace Src\Controller\App;
 use DateInterval;
 use DatePeriod;
 use DateTime;
-use LogicException;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\ORM\AbstractQuery;
 use PhpOffice\PhpSpreadsheet\Exception;
 use Src\Classes\AbstractController;
-use Src\DBAL\RoleUseType;
+use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Repository\ContactRepository as ContactRepositoryAlias;
 use Src\Service\ExportService;
 use Src\Service\XlsxService;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
  * Class ContactExportController
@@ -32,90 +31,65 @@ class ContactExportController extends AbstractController
 		 * )
 		 * @param Request                $request
 		 * @param ContactRepositoryAlias $contactRepository
-		 * @param NormalizerInterface    $normalizer
 		 * @param ExportService          $exportService
 		 *
 		 * @return BinaryFileResponse
-		 * @throws ExceptionInterface
 		 * @throws Exception
+		 * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
 		 */
 		public function exportContacts(
 			Request $request,
 			ContactRepositoryAlias $contactRepository,
-			NormalizerInterface $normalizer,
 			ExportService $exportService
 		): BinaryFileResponse
 		{
-				$currentUser = $this->getUser();
+				// Если передали пустой массив
+				$params = new ContactRepositoryFindContactsParams();
+				$params->count_amount = false; // Говорим, что нам не нужно считать количество возвращаемых элементов.
+				$params->count = 10000; // Физически не более 10 000 тыс.
+				$params->hydration_mode = AbstractQuery::HYDRATE_ARRAY; // Не будем увлажнять.
 
-				// Фильтрация выборки
-				$filterOptions = [];
-				$responsible_id = 0;
-				$project_id = 0;
-				if ($request->request->has("filters")) {
-						if (is_array($reqData = $request->get("filters"))) {
-								foreach ($reqData as $options) {
-										["name" => $name, "value" => $value] = $options;
-										if ($name === "tasks") {
-												$filterOptions["task"] = $value;
-										}
+				if (count((array)$request->get("target_contacts", [])) > 0) {
+						$params->ids = (array)$request->get("target_contacts", []);
 
-										if ($name === "project_id") {
-												// Влияем на responsible_id и project_id
-												if ($currentUser->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
-														$project_id = $value;
-												} else if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-														$project_id = 0;
-												} else {
-														throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
-												}
-										}
+						$contactsToExport = new ArrayCollection($contactRepository->getContactsToExport($params));
+				} else {
+						if ($request->request->has("filters")) {
+								$filters = $request->get("filters");
 
-										if ($name === "responsible_id") {
-												if ($currentUser->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
-														$responsible_id = $value;
-												} else if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-														$responsible_id = $currentUser->getId(); // Только мои контакты
-												} else {
-														throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
-												}
-										}
+								if (isset($filters["tasks"])) {
+										$params->task = $filters["tasks"];
+								}
 
-										if ($name === "last_call_at") {
-												$filterOptions["last_call_at"] = $value === "yes";
-										}
+								if (isset($filters["project_id"])) {
+										$params->project_ids[] = $filters["project_id"];
+								}
 
-										if ($name === "contact_create_date") {
-												// Дата начала
-												$start = (new DateTime())->setTimestamp($value);
+								if (isset($filters["responsible_id"])) {
+										$params->users_ids[] = $filters["responsible_id"];
+								}
 
-												// Дата конца
-												$end = clone $start; // Клонирую, что бы не тратить пар на установку нового значения.
-												$end = $end->modify('+23 hour +59 min +59 sec');
+								if (isset($filters["last_call_at"])) {
+										$params->last_call_at = $filters["last_call_at"];
+								}
 
-												/*
-													 Диапазон условно с 2021-03-15 00:00:00.000000 по 2021-03-15 23:59:59.000000
-													 Это нужно для того, что бы из базы можно было выбрать за весь день.
-													 Но ты правильно понимаешь, да мы сожем выбирать диапазон дат.
-												 */
+								if (isset($filters["call_up"])) {
+										$params->call_up = $filters["call_up"];
+								}
 
-												$filterOptions["date_created_period"] = new DatePeriod($start, new DateInterval('P1D'), $end);
-										}
+								if (isset($filters["contact_created_date"])) {
+										$ds = new DateTime();
+										$ds->setTimestamp((integer)$filters["contact_created_date"]);
+
+										$de = clone $ds;
+										$de->setTime(23, 59, 59);
+
+										$params->created_at = new DatePeriod($ds, new DateInterval("P1D"), $de);
 								}
 						}
-				}
 
-				$targetContacts = [];
-				if ($request->request->has("target_contacts")) {
-						$targetContacts = $request->get("target_contacts");
+						$contactsToExport = new ArrayCollection($contactRepository->getContactsToExport($params));
 				}
-
-				$contactsToExport = $contactRepository->getContactsToExport(
-					$responsible_id,
-					$project_id,
-					$targetContacts,
-					$filterOptions,
-				);
 
 				// Проверяем тип файла
 				if ($request->request->has("format")) {

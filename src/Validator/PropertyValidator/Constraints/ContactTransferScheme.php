@@ -22,6 +22,48 @@ class ContactTransferScheme implements ConstraintInterface
 		public function build(ConstraintBuilder $builder, $options = null)
 		{
 
+				$builder->add("filters", [
+					new Assert\Optional([
+						new Assert\Collection([
+							"tasks" => [
+								new Assert\Optional([
+									"constraints"=> [
+										new Assert\Choice([
+											"multiple" => false,
+											"choices" => ["available", "unavailable", "overdue", "not_overdue"]
+										])
+									]
+								])
+							],
+							"project_id" => [
+								new Assert\Optional([
+									new Assert\Positive()
+								])
+							],
+							"responsible_id" => [
+								new Assert\Optional([
+									new Assert\Positive()
+								])
+							],
+							"last_call_at" => [
+								new Assert\Optional([
+									new Assert\Positive()
+								])
+							],
+							"call_up" => [
+								new Assert\Optional([
+									new Assert\PositiveOrZero()
+								])
+							],
+							"contact_created_at" => [
+								new Assert\Optional([
+									new Assert\PositiveOrZero()
+								])
+							]
+						])
+					])
+				]);
+
 				$builder->add("target_project", [
 					new Assert\Optional([
 						"constraints" => [
@@ -41,7 +83,7 @@ class ContactTransferScheme implements ConstraintInterface
 
 				$builder->add("target_contacts", [
 					new Assert\Type("array"),
-					new Assert\Count(["min" => 1, "max" => 1000]),
+					new Assert\Count(["max" => 1000]),
 					new Assert\All([
 						new Assert\Positive()
 					])

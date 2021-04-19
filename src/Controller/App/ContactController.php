@@ -8,13 +8,13 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
-use Doctrine\ORM\PersistentCollection;
 use Exception;
 use libphonenumber\PhoneNumberFormat;
 use LogicException;
 use Src\Classes\AbstractController;
 use Src\Classes\Functions;
 use Src\DBAL\RoleUseType;
+use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
@@ -59,13 +59,16 @@ class ContactController extends AbstractController
 		 * @param ContactRepositoryAlias $contactRepository
 		 * @param NormalizerInterface    $normalizer
 		 *
+		 * @param EntityManagerInterface $entityManager
+		 *
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
 		 */
 		public function getContacts(
 			Request $request,
 			ContactRepositoryAlias $contactRepository,
-			NormalizerInterface $normalizer
+			NormalizerInterface $normalizer,
+			EntityManagerInterface $entityManager
 		): JsonResponse
 		{
 				$currentUser = $this->getUser();
@@ -107,19 +110,36 @@ class ContactController extends AbstractController
 						$findContactOptions["date_created_period"] = new DatePeriod($start, new DateInterval('P1D') ,$end);
 				}
 
-				if ($request->query->has("task")) {
-						// Настроить фильтрацию по задачам
-						$findContactOptions["task"] = $request->get("task");
+				$prams = new ContactRepositoryFindContactsParams();
+
+				if ($responsible_id) {
+						$prams->users_ids[] = $responsible_id;
 				}
 
-				$contacts = $contactRepository->findContacts(
-					$responsible_id,
-					$project_id,
-					$request->get("q", ""),
-					$findContactOptions,
-					$request->get("offset", 0),
-					$request->get("count", 100)
-				);
+				if ($project_id) {
+						$prams->project_ids[] = $project_id;
+				}
+
+				if ($request->query->has("task")) {
+						$prams->task = $request->get("task");
+				}
+
+				if ($request->query->has("sort_by")) {
+						$prams->sort_by = (array)$request->get("sort_by", []);
+				}
+
+				if ($request->query->has("call_up")) {
+						$prams->call_up = (boolean)$request->get("call_up", null);
+				}
+
+				if ($request->query->has("last_call_at")) {
+						$prams->last_call_at = $request->get("last_call_at", null);
+				}
+
+				$prams->offset = (int)$request->get("offset", 0);
+				$prams->count = (int)$request->get("count", 50);
+
+				$contacts = $contactRepository->findContacts($prams);
 
         // Дополнительные поля в Response
 				$fields = Functions::explode(",", $request->get("fields", ""), PHP_INT_MAX, 'trim');
@@ -521,8 +541,56 @@ class ContactController extends AbstractController
 						throw new ConflictException("The target users are not available.", "users_unavailable");
 				}
 
-				/** @var ArrayCollection|PersistentCollection $target_contacts */
-				$target_contacts = new ArrayCollection($contactRepository->findBy(["id" => $request->get("target_contacts")]));
+
+				if (count((array)$request->get("target_contacts", [])) > 0) {
+						// Если передали не пустой массив
+						$target_contacts = new ArrayCollection($contactRepository->findBy([
+							"id" => (array)$request->get("target_contacts", [])
+						]));
+				} else {
+						// Если передали пустой массив
+						$params = new ContactRepositoryFindContactsParams();
+						$params->count_amount = false; // Говорим, что нам не нужно считать количество возвращаемых элементов.
+						$params->count = 10000; // Физически не более 10 000 тыс. TODO: Могут быть проблемы, так как фактически будет создано 10000 тыс объектов.
+
+						if ($request->request->has("filters")) {
+								$filters = $request->get("filters");
+
+								if (isset($filters["tasks"])) {
+										$params->task = $filters["tasks"];
+								}
+
+								if (isset($filters["project_id"])) {
+										$params->project_ids[] = $filters["project_id"];
+								}
+
+								if (isset($filters["responsible_id"])) {
+										$params->users_ids[] = $filters["responsible_id"];
+								}
+
+								if (isset($filters["last_call_at"])) {
+										$params->last_call_at = $filters["last_call_at"];
+								}
+
+								if (isset($filters["call_up"])) {
+										$params->call_up = $filters["call_up"];
+								}
+
+								if (isset($filters["contact_created_date"])) {
+										$ds = new DateTime();
+										$ds->setTimestamp((integer)$filters["contact_created_date"]);
+
+										$de = clone $ds;
+										$de->setTime(23, 59, 59);
+
+										$params->created_at = new DatePeriod($ds, new DateInterval("P1D"), $de);
+								}
+						}
+
+						$target_contacts = new ArrayCollection($contactRepository->findContacts($params)->getData());
+				}
+
+
 				if ($target_contacts->count() == 0) {
 						throw new ConflictException("The target contacts are not available.", "contacts_unavailable");
 				}
@@ -548,7 +616,7 @@ class ContactController extends AbstractController
 
 				/**
 				 * В цикле реализован механизм передачи контактов следующему пользователю.
-				 * @var Contact $target_contact
+				 * @var $target_contact
 				 */
 				foreach ($target_contacts as $target_contact) {
 
@@ -575,10 +643,6 @@ class ContactController extends AbstractController
 										return true;
 								});
 						}
-
-						// !!! Помечаю как неиспользованный контакт !!!
-						$target_contact->setUsed(false);
-						// $target_contact->setLastCallAt(); //
 
 						// Если требуется установить новую дату создания контакта
 						if ($new_date_time instanceof DateTime) {

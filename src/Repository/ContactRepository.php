@@ -10,6 +10,7 @@ use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use Src\Classes\ObjectResult;
+use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
 use function Doctrine\ORM\QueryBuilder;
 
@@ -31,36 +32,13 @@ class ContactRepository extends ServiceEntityRepository
 
 
 		/**
-		 * Search for contacts by owner ID
+		 * Поиск контактов.
 		 *
-		 * @param int    $user_id
-		 * @param int    $project_id
-		 * @param string $q
-		 * @param array  $options Дополнительные опции
-		 *                        "last_call_at" => new DateTime() Выбрать все контакты, по заданной дате.
-		 *                        "last_call_at" => true Выбрать все контакты, по которым были совершены звонки.
-		 *                        "last_call_at" => false Выбрать все контакты, по которым не были совершены звонки.
-		 *
-		 *                        date_created_period => new DatePeriod() Период создания контакта
-		 *
-		 *                        task => "available"      Вернёт контакты у которых есть задачи.
-		 *                        task => "unavailable"    Вернёт контакты у которых нет задач.
-		 *                        task => "overdue"        Вернёт контакты у которых есть просроченные задачи.
-		 *                        task => "not_overdue"    Вернёт контакты у которых нет просроченных задач.
-		 *
-		 * @param int    $offset
-		 * @param int    $count
+		 * @param ContactRepositoryFindContactsParams $params
 		 *
 		 * @return ObjectResult
 		 */
-		public function findContacts(
-			int $user_id = 0,
-			int $project_id = 0,
-			string $q = "",
-			array $options = [],
-			int $offset = 0,
-			int $count = 100
-		): ObjectResult
+		public function findContacts(ContactRepositoryFindContactsParams $params): ObjectResult
 		{
 				$qb = $this->createQueryBuilder("c");
 
@@ -70,118 +48,141 @@ class ContactRepository extends ServiceEntityRepository
 				$qb = $qb->leftJoin("c.owner", "owner")->addSelect("owner");
 				$qb = $qb->leftJoin("c.default_phone", "default_phone")->addSelect("default_phone");
 
-				if (!empty($q)) {
-						$qb = $qb->orWhere("c.first_name like :first_name")->setParameter("first_name", "%$q%");
-						$qb = $qb->orWhere("c.last_name like :last_name")->setParameter("last_name", "%$q%");
-						$qb = $qb->orWhere("c.middle_name like :middle_name")->setParameter("middle_name", "%$q%");
-						$qb = $qb->orWhere("c.notes like :notes")->setParameter("notes", "%$q%");
+				if (count($params->ids) > 1) {
+						$qb = $qb->andWhere($qb->expr()->in("c.id", ":id"))
+							->setParameter("id", $params->ids);
+				} else if (count($params->ids) == 1) {
+						$qb = $qb->andWhere("c.id = :id")
+							->setParameter("id", $params->ids[0]);
 				}
 
-				if ($user_id > 0) {
+
+				if (!empty($params->q)) {
+						$qb = $qb->orWhere("c.first_name like :first_name")->setParameter("first_name", "%$params->q%");
+						$qb = $qb->orWhere("c.last_name like :last_name")->setParameter("last_name", "%$params->q%");
+						$qb = $qb->orWhere("c.middle_name like :middle_name")->setParameter("middle_name", "%$params->q%");
+						$qb = $qb->orWhere("c.notes like :notes")->setParameter("notes", "%$params->q%");
+				}
+
+				// Фильтрация по пользователям.
+				if (count($params->users_ids) > 1) {
+						$qb = $qb->andWhere($qb->expr()->in("owner.id", ":user_id"))
+							->setParameter("user_id", $params->users_ids);
+				} else if (count($params->users_ids) == 1) {
 						$qb = $qb->andWhere("owner.id = :user_id")
-							->setParameter("user_id", $user_id);
+							->setParameter("user_id", $params->users_ids[0]);
 				}
 
-				if ($project_id > 0) {
+				// Фильтрация по проектам.
+				if (count($params->project_ids) > 1) {
+						$qb = $qb->andWhere($qb->expr()->in("project.id", ":project_id"))
+							->setParameter("project_id", $params->users_ids);
+				} else if (count($params->project_ids) == 1) {
 						$qb = $qb->andWhere("project.id = :project_id")
-							->setParameter("project_id", $project_id);
+							->setParameter("project_id", $params->project_ids[0]);
 				}
 
-				// Дополнительные опции
-				if (is_array($options)) {
-						if (array_key_exists("last_call_at", $options)) {
-								if ($options["last_call_at"] instanceof DateTime) {
-										throw new InvalidArgumentException("Implementation required!");
-								} elseif (boolval($options["last_call_at"])) {
-										// Опционально выбираем все, у которых нет NULL, принципиально отличается от предыдущего условия
-										$qb->andWhere($qb->expr()->isNotNull("c.last_call_at"));
-								} else {
-										// Если по контакту не было совершено ни одного звонка, в базе данных будет значение NULL
-										// Опционально выбираем все, у которых есть NULL
-										$qb->andWhere($qb->expr()->isNull("c.last_call_at"));
-								}
-						}
+				// По последнему прозвону
+				if ($params->last_call_at instanceof DatePeriod) {
+						$qb->andWhere($qb
+							->expr()
+							->between("c.last_call_at", ":contact_start_last_call_at", ":contact_end_last_call_at")
+						)->setParameter("contact_start_last_call_at", $params->last_call_at->getStartDate())
+							->setParameter("contact_end_last_call_at", $params->last_call_at->getEndDate());
+				}
 
+				// Факт прозвона.
+				if (is_bool($params->call_up)) {
+						 if ($params->call_up) {
+								// Опционально выбираем все, у которых нет NULL, принципиально отличается от предыдущего условия
+								$qb->andWhere($qb->expr()->isNotNull("c.last_call_at"));
+						} else {
+								// Если по контакту не было совершено ни одного звонка, в базе данных будет значение NULL
+								// Опционально выбираем все, у которых есть NULL
+								$qb->andWhere($qb->expr()->isNull("c.last_call_at"));
+						}
+				}
+
+				if ($params->created_at instanceof DatePeriod) {
 						// Дата создания контакта (период создания контакта)
-						if (array_key_exists("date_created_period", $options)) {
+						$qb = $qb
+							->andWhere($qb
+								->expr()
+								->between("c.created_at", ":contact_start_created_at", ":contact_end_created_at")
+							)->setParameter("contact_start_created_at", $params->created_at->getStartDate())
+							->setParameter("contact_end_created_at", $params->created_at->getEndDate());
+				}
 
-								/** @var DatePeriod $date_created_period */
-								$date_created_period = $options["date_created_period"];
+				if (!empty($params->task)) {
+						$available_task_arguments = ["available", "unavailable", "overdue", "not_overdue"];
 
-								if (!$date_created_period instanceof DatePeriod) {
-										throw new InvalidArgumentException("Параметр date_created_period не является объектом класса DatePeriod");
-								}
-
-								$qb = $qb
-									->andWhere($qb
-										->expr()
-										->between("c.created_at", ":contact_start_created_at", ":contact_end_created_at")
-									)->setParameter("contact_start_created_at", $date_created_period->getStartDate())
-									->setParameter("contact_end_created_at", $date_created_period->getEndDate());
+						if (!in_array($params->task, $available_task_arguments)) {
+								throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available arguments [%s]", $params->task, implode(", ", $available_task_arguments)));
 						}
 
-						// Фильтрация по задачам
-						if (array_key_exists("task", $options)) {
+						$qb = $qb->leftJoin("c.tasks", "tasks");
 
-								$available_task_arguments = ["available", "unavailable", "overdue", "not_overdue"];
+						if ($params->task == "available") {
+								// Выбрать контакты у которых есть задачи
+								$qb = $qb->andWhere($qb->expr()->isNotNull("tasks"));
+						} elseif ($params->task == "unavailable") {
 
-								if (!in_array($options["task"], $available_task_arguments)) {
-										throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available arguments [%s]", $options["task"], implode(", ", $available_task_arguments)));
-								}
+								// Выбрать контакты у которых нет задач
+								$qb = $qb->andWhere($qb->expr()->isNull("tasks"));
+						} elseif ($params->task == "overdue") {
 
-								$qb = $qb->leftJoin("c.tasks", "tasks");
+								// Выбрать контакты с просроченными задачами
+								$qb = $qb->andWhere("tasks.planned_for < :task_planned_for")
+									->setParameter("task_planned_for", new DateTime());
+						} elseif ($params->task == "not_overdue") {
 
-								if ($options["task"] == "available") {
+								// Выбрать контакты с не просроченными задачами
+								$qb = $qb->andWhere("tasks.planned_for > :task_planned_for")
+									->setParameter("task_planned_for", new DateTime());
+						}
+				}
 
-										// Выбрать контакты у которых есть задачи
-										$qb = $qb->andWhere($qb->expr()->isNotNull("tasks"));
-								} elseif ($options["task"] == "unavailable") {
+				// Сортировка
+				if (!empty($params->sort_by)) {
 
-										// Выбрать контакты у которых нет задач
-										$qb = $qb->andWhere($qb->expr()->isNull("tasks"));
-								} elseif ($options["task"] == "overdue") {
-
-										// Выбрать контакты с просроченными задачами
-										$qb = $qb->andWhere("tasks.planned_for < :task_planned_for")
-											->setParameter("task_planned_for", new DateTime());
-								} elseif ($options["task"] == "not_overdue") {
-
-										// Выбрать контакты с не просроченными задачами
-										$qb = $qb->andWhere("tasks.planned_for > :task_planned_for")
-											->setParameter("task_planned_for", new DateTime());
+						foreach ($params->sort_by as $field => $order) {
+								if (!in_array($field, $this->getClassMetadata()->getFieldNames())) {
+										throw new InvalidArgumentException("The fields you specified \"$field\" does not exist.");
 								}
 						}
 
 						// Сортировка
-						if (array_key_exists("order_by", $options)) {
-								foreach ($options["order_by"] as $key => $order) {
-										$qb = $qb->addOrderBy("c." . $key, $order);
-								}
-						} else {
-								$qb = $qb->orderBy("c.created_at", "DESC");
+						foreach ($params->sort_by as $field => $order) {
+								$qb = $qb->addOrderBy("c." . $field, $order);
 						}
 				} else {
-						$qb = $qb->orderBy("c.created_at", "DESC");
+						$qb = $qb->orderBy("c.id", "DESC");
 				}
 
-				try {
-						$lastQueryCount = $qb
-							->select($qb->expr()->countDistinct("c"))
-							->getQuery()
-							->enableResultCache(3600)
-							->getSingleScalarResult();
-				} catch (NoResultException | NonUniqueResultException $e) {
-						$lastQueryCount = 0;
+				$lastQueryCount = 0;
+				// Опционально можем подсчитать количество
+				if ($params->count_amount) {
+						try {
+								$lastQueryCount = $qb
+									->select($qb->expr()->countDistinct("c"))
+									->getQuery()
+									->enableResultCache(3600)
+									->getSingleScalarResult();
+						} catch (NoResultException | NonUniqueResultException $e) {
+								$lastQueryCount = 0;
+						}
 				}
 
-				$qb = $qb->select("c");
+				$qb = $qb->select("c")
+					->addSelect("owner")
+					->addSelect("project");
 
-				$qb = $qb->setFirstResult($offset);
-				$qb = $qb->setMaxResults($count);
+				$qb = $qb->setFirstResult($params->offset);
+				$qb = $qb->setMaxResults($params->count);
 
 				return new ObjectResult(
 					$lastQueryCount,
-					$qb->getQuery()->getResult()
+					$qb->getQuery()->getResult($params->hydration_mode)
 				);
 		}
 
@@ -236,119 +237,130 @@ class ContactRepository extends ServiceEntityRepository
 		/**
 		 * Получаем контакты для экспорта в файл (xlsx, csv)
 		 *
-		 * @param int   $user_id
-		 * @param int   $project_id
-		 * @param array $targetContacts
-		 * @param array $options  Дополнительные опции
-		 *                        "last_call_at" => new DateTime() Выбрать все контакты, по заданной дате.
-		 *                        "last_call_at" => true Выбрать все контакты, по которым были совершены звонки.
-		 *                        "last_call_at" => false Выбрать все контакты, по которым не были совершены звонки.
-		 *
-		 *                        date_created_period => new DatePeriod() Период создания контакта
-		 *
-		 *                        task => "available"      Вернёт контакты у которых есть задачи.
-		 *                        task => "unavailable"    Вернёт контакты у которых нет задач.
-		 *                        task => "overdue"        Вернёт контакты у которых есть просроченные задачи.
-		 *                        task => "not_overdue"    Вернёт контакты у которых нет просроченных задач.
+		 * @param ContactRepositoryFindContactsParams $params
 		 *
 		 * @return array
 		 */
-		public function getContactsToExport(
-			int $user_id = 0,
-			int $project_id = 0,
-			array $targetContacts = [],
-			array $options = []
-		)
+		public function getContactsToExport(ContactRepositoryFindContactsParams $params)
 		{
 				$qb = $this->createQueryBuilder("c");
-
 
 				// Добавить в выборку для того, что бы повысить производительность
 				$qb = $qb->leftJoin("c.organization", "organization")->addSelect("organization");
 				$qb = $qb->leftJoin("c.project", "project")->addSelect("project");
 				$qb = $qb->leftJoin("c.owner", "owner")->addSelect("owner");
+				$qb = $qb->leftJoin("c.default_phone", "default_phone")->addSelect("default_phone");
 				$qb = $qb->leftJoin("c.phones", "phones")->addSelect("phones");
 
-				// IDs contacts
-				if (is_array($targetContacts) && !empty($targetContacts)) {
-						$qb = $qb
-							->andWhere($qb->expr()->in("c.id", ":target_contacts"))
-							->setParameter("target_contacts", $targetContacts);
+				if (count($params->ids) > 1) {
+						$qb = $qb->andWhere($qb->expr()->in("c.id", ":id"))
+							->setParameter("id", $params->ids);
+				} else if (count($params->ids) == 1) {
+						$qb = $qb->andWhere("c.id = :id")
+							->setParameter("id", $params->ids[0]);
 				}
 
-				if ($user_id > 0) {
+
+				if (!empty($params->q)) {
+						$qb = $qb->orWhere("c.first_name like :first_name")->setParameter("first_name", "%$params->q%");
+						$qb = $qb->orWhere("c.last_name like :last_name")->setParameter("last_name", "%$params->q%");
+						$qb = $qb->orWhere("c.middle_name like :middle_name")->setParameter("middle_name", "%$params->q%");
+						$qb = $qb->orWhere("c.notes like :notes")->setParameter("notes", "%$params->q%");
+				}
+
+				// Фильтрация по пользователям.
+				if (count($params->users_ids) > 1) {
+						$qb = $qb->andWhere($qb->expr()->in("owner.id", ":user_id"))
+							->setParameter("user_id", $params->users_ids);
+				} else if (count($params->users_ids) == 1) {
 						$qb = $qb->andWhere("owner.id = :user_id")
-							->setParameter("user_id", $user_id);
+							->setParameter("user_id", $params->users_ids[0]);
 				}
 
-				if ($project_id > 0) {
+				// Фильтрация по проектам.
+				if (count($params->project_ids) > 1) {
+						$qb = $qb->andWhere($qb->expr()->in("project.id", ":project_id"))
+							->setParameter("project_id", $params->users_ids);
+				} else if (count($params->project_ids) == 1) {
 						$qb = $qb->andWhere("project.id = :project_id")
-							->setParameter("project_id", $project_id);
+							->setParameter("project_id", $params->project_ids[0]);
 				}
 
-				// Дополнительные опции
-				if (is_array($options)) {
-						if (array_key_exists("last_call_at", $options)) {
-								if ($options["last_call_at"] instanceof DateTime) {
-										throw new InvalidArgumentException("Implementation required!");
-								} elseif (boolval($options["last_call_at"])) {
-										// Опционально выбираем все, у которых нет NULL, принципиально отличается от предыдущего условия
-										$qb->andWhere($qb->expr()->isNotNull("c.last_call_at"));
-								} else {
-										// Если по контакту не было совершено ни одного звонка, в базе данных будет значение NULL
-										// Опционально выбираем все, у которых есть NULL
-										$qb->andWhere($qb->expr()->isNull("c.last_call_at"));
-								}
-						}
+				// По последнему прозвону
+				if ($params->last_call_at instanceof DatePeriod) {
+						$qb->andWhere($qb
+							->expr()
+							->between("c.last_call_at", ":contact_start_last_call_at", ":contact_end_last_call_at")
+						)->setParameter("contact_start_last_call_at", $params->last_call_at->getStartDate())
+							->setParameter("contact_end_last_call_at", $params->last_call_at->getEndDate());
+				}
 
+				// Факт прозвона.
+				if (is_bool($params->call_up)) {
+						if ($params->call_up) {
+								// Опционально выбираем все, у которых нет NULL, принципиально отличается от предыдущего условия
+								$qb->andWhere($qb->expr()->isNotNull("c.last_call_at"));
+						} else {
+								// Если по контакту не было совершено ни одного звонка, в базе данных будет значение NULL
+								// Опционально выбираем все, у которых есть NULL
+								$qb->andWhere($qb->expr()->isNull("c.last_call_at"));
+						}
+				}
+
+				if ($params->created_at instanceof DatePeriod) {
 						// Дата создания контакта (период создания контакта)
-						if (array_key_exists("date_created_period", $options)) {
+						$qb = $qb
+							->andWhere($qb
+								->expr()
+								->between("c.created_at", ":contact_start_created_at", ":contact_end_created_at")
+							)->setParameter("contact_start_created_at", $params->created_at->getStartDate())
+							->setParameter("contact_end_created_at", $params->created_at->getEndDate());
+				}
 
-								/** @var DatePeriod $date_created_period */
-								$date_created_period = $options["date_created_period"];
+				if (!empty($params->task)) {
+						$available_task_arguments = ["available", "unavailable", "overdue", "not_overdue"];
 
-								if (!$date_created_period instanceof DatePeriod) {
-										throw new InvalidArgumentException("Параметр date_created_period не является объектом класса DatePeriod");
-								}
-
-								$qb = $qb
-									->andWhere($qb
-										->expr()
-										->between("c.created_at", ":contact_start_created_at", ":contact_end_created_at")
-									)->setParameter("contact_start_created_at", $date_created_period->getStartDate())
-									->setParameter("contact_end_created_at", $date_created_period->getEndDate());
+						if (!in_array($params->task, $available_task_arguments)) {
+								throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available arguments [%s]", $params->task, implode(", ", $available_task_arguments)));
 						}
 
-						// Фильтрация по задачам
-						if (array_key_exists("task", $options)) {
+						$qb = $qb->leftJoin("c.tasks", "tasks");
 
-								$available_task_arguments = ["available", "unavailable", "overdue", "not_overdue"];
+						if ($params->task == "available") {
+								// Выбрать контакты у которых есть задачи
+								$qb = $qb->andWhere($qb->expr()->isNotNull("tasks"));
+						} elseif ($params->task == "unavailable") {
 
-								if (!in_array($options["task"], $available_task_arguments)) {
-										throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available arguments [%s]", $options["task"], implode(", ", $available_task_arguments)));
-								}
+								// Выбрать контакты у которых нет задач
+								$qb = $qb->andWhere($qb->expr()->isNull("tasks"));
+						} elseif ($params->task == "overdue") {
 
-								$qb = $qb->leftJoin("c.tasks", "tasks");
+								// Выбрать контакты с просроченными задачами
+								$qb = $qb->andWhere("tasks.planned_for < :task_planned_for")
+									->setParameter("task_planned_for", new DateTime());
+						} elseif ($params->task == "not_overdue") {
 
-								if ($options["task"] == "available") {
-										// Выбрать контакты у которых есть задачи
-										$qb = $qb->andWhere($qb->expr()->isNotNull("tasks"));
-								} elseif ($options["task"] == "unavailable") {
-										// Выбрать контакты у которых нет задач
-										$qb = $qb->andWhere($qb->expr()->isNull("tasks"));
-								} elseif ($options["task"] == "overdue") {
-										// Выбрать контакты с просроченными задачами
-										$qb = $qb->andWhere("tasks.planned_for < :task_planned_for")
-											->setParameter("task_planned_for", new DateTime());
-								} elseif ($options["task"] == "not_overdue") {
-										// Выбрать контакты с не просроченными задачами
-										$qb = $qb->andWhere("tasks.planned_for > :task_planned_for")
-											->setParameter("task_planned_for", new DateTime());
+								// Выбрать контакты с не просроченными задачами
+								$qb = $qb->andWhere("tasks.planned_for > :task_planned_for")
+									->setParameter("task_planned_for", new DateTime());
+						}
+				}
+
+				// Сортировка
+				if (!empty($params->sort_by)) {
+
+						foreach ($params->sort_by as $field => $order) {
+								if (!in_array($field, $this->getClassMetadata()->getFieldNames())) {
+										throw new InvalidArgumentException("The fields you specified \"$field\" does not exist.");
 								}
 						}
 
+						// Сортировка
+						foreach ($params->sort_by as $field => $order) {
+								$qb = $qb->addOrderBy("c." . $field, $order);
+						}
 				} else {
-						$qb = $qb->orderBy("c.created_at", "DESC");
+						$qb = $qb->orderBy("c.id", "DESC");
 				}
 
 				$qb = $qb->groupBy("c.id");
@@ -366,7 +378,9 @@ class ContactRepository extends ServiceEntityRepository
 					"' ' AS project_status", // Статус пока под вопросом безопасности
 					"CONCAT(owner.first_name, ' ',owner.last_name ) AS employee"
 				);
-				$qb = $qb->groupBy("c.id");
+
+				$qb = $qb->setFirstResult($params->offset);
+				$qb = $qb->setMaxResults($params->count);
 
 				return $qb->getQuery()->getArrayResult();
 		}
