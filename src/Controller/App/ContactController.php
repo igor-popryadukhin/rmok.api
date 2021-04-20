@@ -92,24 +92,6 @@ class ContactController extends AbstractController
 						$findContactOptions["last_call_at"] = boolval($request->get("last_call_at")); // yes или no
 				}
 
-				if ($request->query->has("contact_create_date")) {
-						// Дата начала
-						$start = new DateTime();
-						$start->setTimestamp((int)$request->get("contact_create_date"));
-
-						// Дата конца
-						$end = clone $start; // Клонирую, что бы не тратить пар на установку нового значения.
-						$end = $end->modify('+23 hour +59 min +59 sec');
-
-						/*
-						   Диапазон условно с 2021-03-15 00:00:00.000000 по 2021-03-15 23:59:59.000000
-						   Это нужно для того, что бы из базы можно было выбрать за весь день.
-							 Но ты правильно понимаешь, да мы сожем выбирать диапазон дат.
-						 */
-
-						$findContactOptions["date_created_period"] = new DatePeriod($start, new DateInterval('P1D') ,$end);
-				}
-
 				$prams = new ContactRepositoryFindContactsParams();
 
 				if ($responsible_id) {
@@ -125,7 +107,28 @@ class ContactController extends AbstractController
 				}
 
 				if ($request->query->has("sort_by")) {
-						$prams->sort_by = (array)$request->get("sort_by", []);
+						foreach ((array)$request->get("sort_by", []) as $orderBy => $value) {
+								switch ($orderBy) {
+										case "contact": {
+												$prams->sort_by["c.last_name"] = strtoupper($value);
+												$prams->sort_by["c.first_name"] = strtoupper($value);
+												break;
+										}
+										case "responsible": {
+												$prams->sort_by["owner.last_name"] = strtoupper($value);
+												$prams->sort_by["owner.first_name"] = strtoupper($value);
+												break;
+										}
+										case "project": {
+												$prams->sort_by["project.name"] = strtoupper($value);
+												break;
+										}
+										case "last_call_at": {
+												$prams->sort_by["c.last_call_at"] = strtoupper($value);
+												break;
+										}
+								}
+						}
 				}
 
 				if ($request->query->has("call_up")) {
@@ -135,6 +138,25 @@ class ContactController extends AbstractController
 				if ($request->query->has("last_call_at")) {
 						$prams->last_call_at = $request->get("last_call_at", null);
 				}
+
+				if ($request->query->has("contact_created_at")) {
+						// Дата начала
+						$start = new DateTime();
+						$start->setTimestamp((int)$request->get("contact_created_at"));
+
+						// Дата конца
+						$end = clone $start; // Клонирую, что бы не тратить пар на установку нового значения.
+						$end = $end->modify('+23 hour +59 min +59 sec');
+
+						/*
+						   Диапазон условно с 2021-03-15 00:00:00.000000 по 2021-03-15 23:59:59.000000
+						   Это нужно для того, что бы из базы можно было выбрать за весь день.
+							 Но ты правильно понимаешь, да мы сожем выбирать диапазон дат.
+						 */
+
+						$prams->created_at = new DatePeriod($start, new DateInterval('P1D') ,$end);
+				}
+
 
 				$prams->offset = (int)$request->get("offset", 0);
 				$prams->count = (int)$request->get("count", 50);
