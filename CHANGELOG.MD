@@ -20,7 +20,7 @@
 ### Исправлено
 - Ошибка при формировании статистики по последним вызовам [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
-## [v1.0.2] - 2021-04-14
+## [v1.0.2] - 2021-04-20
 
 ### Добавлено
 - Сущность `\Src\Entity\StatsActivity` для учёта активности пользователя [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
@@ -42,6 +42,7 @@
 - Неверное получение количества контактов если использовался фильтр по наличию или отсутствию задач [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Не удалять дату и время последнего звонка при передаче контакта [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - При создании записи истории звонка, в качестве владельца использовать текущего пользователя [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- При передаче контактов из проекта в проект обнулять дату последнего прозвона [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ## [v1.0.1] - 2021-03-17
 

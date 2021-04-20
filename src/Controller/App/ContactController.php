@@ -638,7 +638,7 @@ class ContactController extends AbstractController
 
 				/**
 				 * В цикле реализован механизм передачи контактов следующему пользователю.
-				 * @var $target_contact
+				 * @var Contact $target_contact
 				 */
 				foreach ($target_contacts as $target_contact) {
 
@@ -653,6 +653,7 @@ class ContactController extends AbstractController
 						// Опционально меняем проект контакта.
 						if ($project instanceof Project) {
 								$target_contact->setProject($project);
+								$target_contact->setLastCallAt(null);
 						} else {
 								// Механизм передачи задач закреплённых за контактом
 								$target_contact->getTasks()->forAll(function ($key, $task) use ($target_contact, $target_user_iterator) {
