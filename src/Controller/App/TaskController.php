@@ -481,9 +481,9 @@ class TaskController extends AbstractController
 								throw new UnprocessableEntity("The current user does not belong to any organization", "organization_not_assigned");
 						}
 						$task->setContact($contact);
+						$task->setProject($contact->getProject());
 				}
 
-				$task->setProject($this->getUser()->getProject());
 				$task->setAuthor($this->getUser());
 				$task->setOrganization($this->getUser()->getOrganization());
 

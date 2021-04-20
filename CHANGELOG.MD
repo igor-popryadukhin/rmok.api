@@ -43,6 +43,7 @@
 - Не удалять дату и время последнего звонка при передаче контакта [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - При создании записи истории звонка, в качестве владельца использовать текущего пользователя [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - При передаче контактов из проекта в проект обнулять дату последнего прозвона [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- При создании задачи с типом 'Позвонить' устанавливать текущий проект контакта, для которого создаётся задача [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ## [v1.0.1] - 2021-03-17
 
