@@ -3,6 +3,7 @@
 namespace Src\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
@@ -33,27 +34,66 @@ class UserRepository extends ServiceEntityRepository
 
 
 		/**
-		 * @param string      $q          Строка поискового запроса.
-		 * @param int         $group_id   Идентификатор группы.
-		 * @param int         $project_id Идентификатор проекта.
-		 * @param array       $roles      Массив идентификаторов ролей.
-		 * @param string|null $role_use   Тип роли.
-		 * @param int         $offset     Смещение относительно первого найденного элемента.
-		 * @param int         $count      Количество возвращаемых элементов.
+		 * Получит список пользователей системы.
+		 * -------------------------------------
+		 * <code>
+		 * [
+		 *  "q"               => Поиск по тексту (По умолчанию "").
+		 *  "group_id"        => Идентификатор группы (По умолчанию 0).
+		 *  "project_id"      => Идентификатор проекта (По умолчанию 0).
+		 *  "roles"           => Массив идентификаторов ролей (По умолчанию []).
+		 *  "role_use"        => Назначение роли (По умолчанию []).
+		 *  "order_by"        => Сортировка.
+		 *                       u.first_name
+		 *                       u.last_name
+		 *                       project.name
+		 *  "offset"          => Смещение относительно первого найденного элемента.
+		 *                       для выборки определённых подмножеств (По умолчанию 0).
+		 *  "count"           => Количество возвращаемых элементов, но не более 1000 (По умолчанию 100).
+		 *  "hydration_mode"  => Режим гидратации, (По умолчанию HYDRATE_OBJECT).
+		 *  "calculate_count" => Подсчёт количества на основе параметров WHERE
+		 *  "lifetime"        => Время жизни кэша второго уровня.
+		 * ]
+		 * </code>
+		 *
+		 * @param array $params
 		 *
 		 * @return ObjectResult { count, items }
 		 */
-		public function findUsers(
-			string $q = "",
-			int $group_id = 0,
-			int $project_id = 0,
-			array $roles = [],
-			?string $role_use = null,
-			int $offset = 0,
-			int $count = 100
-		): ObjectResult
+		public function findUsers(array $params = []): ObjectResult
 		{
+				$project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
+				$group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
+				$order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
+				$roles = key_exists("roles", $params) ? (array)$params["roles"] : [];
+				$role_use = key_exists("role_use", $params) ? (array)$params["role_use"] : [];
+				$hydration_mode = key_exists("hydration_mode", $params) ? $params["hydration_mode"] : AbstractQuery::HYDRATE_OBJECT;
+				$calculate_count = key_exists("calculate_count", $params) ? $params["calculate_count"] : true;
+				$lifetime = key_exists("lifetime", $params) ? $params["lifetime"] : 0;
+				$offset = key_exists("offset", $params) ? $params["offset"] : 0;
+				$count = key_exists("count", $params) ? $params["count"] : 100;
+
+				// Искусственное ограничение, что бы не лопнуть.
+				if ($count > 1000) {
+						$count = 1000;
+				}
+
 				$qb = $this->createQueryBuilder("u");
+
+				// LEFT JOIN нужен для сортировки.
+				if (key_exists("project.name", $order_by)) {
+						$qb = $qb->leftJoin("u.project", "project");
+				}
+
+				// LEFT JOIN нужен для сортировки.
+				if (key_exists("group.name", $order_by)) {
+						$qb = $qb->leftJoin("u.group", "group");
+				}
+
+				// LEFT JOIN нужен для сортировки.
+				if (key_exists("role.name", $order_by)) {
+						$qb = $qb->leftJoin("u.role", "role");
+				}
 
 				if ($group_id > 0) {
 						$qb = $qb->andWhere("u.group = :group_id")
@@ -63,12 +103,14 @@ class UserRepository extends ServiceEntityRepository
 							->setParameter("group_id", $group_id);
 				}
 
+
 				if ($project_id > 0) {
-						$qb = $qb->andWhere("u.project = :project_id")
+						$qb = $qb->andWhere("u.group = :project_id")
 							->setParameter("project_id", $project_id);
 				}
 
 				// Поиск с разбиением на слова
+				$q = $params["q"] ?? "";
 				if (strlen($q) > 0) {
 						// Разбиение на слова
 						// Ищем каждое слово отдельно
@@ -93,7 +135,7 @@ class UserRepository extends ServiceEntityRepository
 				}
 
 				// Только роли
-				if (count($roles)) {
+				if (count($roles) > 0) {
 						$qb = $qb->andWhere($qb->expr()->in("u.role", ":roles"))
 							->setParameter("roles", $roles);
 				}
@@ -109,25 +151,32 @@ class UserRepository extends ServiceEntityRepository
 							->setParameter("role_use", RoleUseType::convert($role_use));
 				}
 
-				try {
-						$lastQueryCount = $qb
-							->select("count(u)")
-							->getQuery()
-							->enableResultCache(3600)
-							->getSingleScalarResult();
-				} catch (NoResultException | NonUniqueResultException $e) {
-						$lastQueryCount = 0;
+				if ($calculate_count) {
+						try {
+								$lastQueryCount = $qb
+									->select("count(u)")
+									->getQuery()
+									->enableResultCache(3600)
+									->getSingleScalarResult();
+						} catch (NoResultException | NonUniqueResultException $e) {
+								$lastQueryCount = 0;
+						}
 				}
 
 				$qb = $qb->setFirstResult($offset);
 				$qb = $qb->setMaxResults($count);
 
-				$qb = $qb->addOrderBy("u.organization", "ASC");
-				$qb = $qb->addOrderBy("u.group", "ASC");
+				// Кэш второго уровня. (Опционально)
+				$qb = $qb->setLifetime($lifetime);
+
+				// Сортировка
+				foreach ($order_by as $field => $order) {
+						$qb = $qb->addOrderBy($field, $order);
+				}
 
 				return new ObjectResult($lastQueryCount, $qb->select("u")
 					->getQuery()
-					->getResult());
+					->getResult($hydration_mode));
 		}
 
 

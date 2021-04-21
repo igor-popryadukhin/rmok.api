@@ -60,6 +60,15 @@ class UserSearchScheme implements ConstraintInterface
 							])
 						)
 					])
+					->add("order_by", [
+						new Assert\Optional(["constraints" => [
+							new Assert\Type(["type" => "array"]),
+							new Assert\Choice([
+								"choices" => ["asc", "desc"],
+								"multiple" => true
+							])
+						]])
+					])
 					->add("offset", [
 						new Assert\Optional([
 							"constraints" => [

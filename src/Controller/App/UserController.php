@@ -93,15 +93,52 @@ class UserController extends AbstractController
 						// Если хотим загрузить только выбранных пользователей
 						$users = $userRepository->findUsersByIds($request->get("target_users"));
 				} else {
-						$users = $userRepository->findUsers(
-							$request->get("q", ""),
-							$group_id,
-							$request->get("project_id", 0),
-							$roles,
-							$role_use,
-							$request->get("offset", 0),
-							$request->get("count", 100)
-						);
+
+						$order_by = [];
+						// параметры сортировки
+						if ($request->query->has("order_by")) {
+								foreach ((array)$request->get("order_by", []) as $orderBy => $value) {
+										switch ($orderBy) {
+												// Сортировка по имени пользователя.
+												case "name": {
+														$order_by["u.last_name"] = strtoupper($value);
+														$order_by["u.first_name"] = strtoupper($value);
+														break;
+												}
+												// Сортировка по названию проекта.
+												case "project": {
+														$order_by["project.name"] = strtoupper($value);
+														break;
+												}
+												// Сортировка по названию группы.
+												case "group": {
+														$order_by["group.name"] = strtoupper($value);
+														break;
+												}
+												// Сортировка по названию роли.
+												case "role": {
+														$order_by["role.name"] = strtoupper($value);
+														break;
+												}
+												// Сортировка по дате регистрации.
+												case "registration_date": {
+														$order_by["u.created_at"] = strtoupper($value);
+														break;
+												}
+										}
+								}
+						}
+
+						$users = $userRepository->findUsers([
+							"q" => $request->get("q", ""),
+							"group_id" => $group_id,
+							"project_id" => $request->get("project_id", 0),
+							"roles" => $roles,
+							"role_use" => $role_use,
+							"order_by" => $order_by,
+							"offset" => $request->get("offset", 0),
+							"count" => $request->get("count", 100),
+						]);
 				}
 
 				$fields = $request->get("props", []);

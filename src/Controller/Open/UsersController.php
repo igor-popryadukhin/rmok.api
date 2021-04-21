@@ -98,7 +98,7 @@ class UsersController extends AbstractController
             }
         }
 
-        $projectId      = $request->get("project_id");
+        $projectId = $request->get("project_id", 0);
         if($all == false){
             $project = $projectRepository->findOneBy(
                 [
@@ -125,22 +125,18 @@ class UsersController extends AbstractController
         }
 
         if($all){
-            $usersObjectResult = $userRepository->findUsers(
-                '',
-                0,
-                0,
-                [],
-                RoleUseType::FOR_CALLS
-            );
+            $usersObjectResult = $userRepository->findUsers([
+							"offset" => $request->get("offset", 0),
+							"count" => $request->get("count", 100),
+						]);
 
         }else{
-						$usersObjectResult = $userRepository->findUsers(
-							'',
-							0,
-							$projectId,
-							[],
-							RoleUseType::FOR_CALLS
-						);
+						$usersObjectResult = $userRepository->findUsers([
+							"project_id" => $projectId,
+							"role_use" => RoleUseType::FOR_CALLS,
+							"offset" => $request->get("offset", 0),
+							"count" => $request->get("count", 100),
+						]);
         }
 
 

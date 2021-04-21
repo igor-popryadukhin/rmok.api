@@ -142,23 +142,6 @@ class ContactRepository extends ServiceEntityRepository
 						}
 				}
 
-				// Сортировка
-				if (!empty($params->sort_by)) {
-
-						foreach ($params->sort_by as $field => $order) {
-								if (!in_array($field, $this->getClassMetadata()->getFieldNames())) {
-										throw new InvalidArgumentException("The fields you specified \"$field\" does not exist.");
-								}
-						}
-
-						// Сортировка
-						foreach ($params->sort_by as $field => $order) {
-								$qb = $qb->addOrderBy("c." . $field, $order);
-						}
-				} else {
-						$qb = $qb->orderBy("c.id", "DESC");
-				}
-
 				$lastQueryCount = 0;
 				// Опционально можем подсчитать количество
 				if ($params->count_amount) {
@@ -176,6 +159,15 @@ class ContactRepository extends ServiceEntityRepository
 				$qb = $qb->select("c")
 					->addSelect("owner")
 					->addSelect("project");
+
+				// Сортировка
+				if (!empty($params->sort_by)) {
+						foreach ($params->sort_by as $field => $order) {
+								$qb = $qb->addOrderBy($field, $order);
+						}
+				} else {
+						$qb = $qb->orderBy("c.id", "DESC");
+				}
 
 				$qb = $qb->setFirstResult($params->offset);
 				$qb = $qb->setMaxResults($params->count);
