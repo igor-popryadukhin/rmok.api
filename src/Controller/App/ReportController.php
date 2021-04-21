@@ -10,6 +10,7 @@ use Exception;
 use LogicException;
 use Src\Classes\AbstractController;
 use Src\Classes\DateRange;
+use Src\Classes\Functions;
 use Src\DBAL\RoleUseType;
 use Src\DBAL\StatsActivityType;
 use Src\Entity\ContactHistory;
@@ -113,10 +114,16 @@ class ReportController extends AbstractController
 				$dateRange = new DateRange($dateStart, $dateEnd);
 
 				$contactCreatedAt = null;
-
 				if ($request->query->has("contact_created_at")) {
-						$contactCreatedAt = new DateTime();
-						$contactCreatedAt->setTimestamp($request->get("contact_created_at"));
+						$dates = Functions::explode(",", $request->get("contact_created_at"), 2, ["trim", "intval"]);
+
+						$contactCreatedAtStart = new DateTime();
+						$contactCreatedAtStart->setTimestamp($dates[0]);
+
+						$contactCreatedAtEnd = clone $contactCreatedAtStart;
+						$contactCreatedAtEnd->setTimestamp($dates[1]);
+
+						$contactCreatedAt = new DatePeriod($contactCreatedAtStart, new DateInterval("P1D"), $contactCreatedAtEnd);
 				}
 
 				// модификация параметров реквеста в зависимости от разных условий
@@ -262,10 +269,16 @@ class ReportController extends AbstractController
 				}
 
 				$contactCreatedAt = null;
-
 				if ($request->query->has("contact_created_at")) {
-						$contactCreatedAt = new DateTime();
-						$contactCreatedAt->setTimestamp($request->get("contact_created_at"));
+						$dates = Functions::explode(",", $request->get("contact_created_at"), 2, ["trim", "intval"]);
+
+						$contactCreatedAtStart = new DateTime();
+						$contactCreatedAtStart->setTimestamp($dates[0]);
+
+						$contactCreatedAtEnd = clone $contactCreatedAtStart;
+						$contactCreatedAtEnd->setTimestamp($dates[1]);
+
+						$contactCreatedAt = new DatePeriod($contactCreatedAtStart, new DateInterval("P1D"), $contactCreatedAtEnd);
 				}
 
 				// модификация параметров реквеста в зависимости от разных условий
