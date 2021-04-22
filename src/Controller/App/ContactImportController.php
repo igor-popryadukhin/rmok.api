@@ -6,6 +6,7 @@ namespace Src\Controller\App;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\PhoneNumberFormat;
 use PhpOffice\PhpSpreadsheet\Reader\Exception;
+use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
@@ -43,8 +44,9 @@ class ContactImportController extends AbstractController
 		 * @param PropertyValidator      $propertyValidator
 		 * @param ValidatorInterface     $validator
 		 *
+		 * @param LoggerInterface        $logger
+		 *
 		 * @return JsonResponse
-		 * @throws BadRequestException
 		 * @throws MimeTypeException
 		 * @throws \PhpOffice\PhpSpreadsheet\Exception
 		 */
@@ -53,7 +55,8 @@ class ContactImportController extends AbstractController
 			EntityManagerInterface $manager,
 			LibPhoneNumber $libPhoneNumber,
 			PropertyValidator $propertyValidator,
-			ValidatorInterface $validator
+			ValidatorInterface $validator,
+			LoggerInterface $logger
 		): JsonResponse
 		{
 
@@ -90,66 +93,70 @@ class ContactImportController extends AbstractController
 						// Размер пакета для вставки
 						$batchSize = 40;
 						foreach ($sheetData as $key => $row) {
-								// Удаляем все лишние пробелы
-								$rowA = preg_replace('/^ +| +$|( ) +/m', '$1', $row["A"]);
-								$fio = explode(" ", $rowA);
-								$phones = explode(",", $row["C"]);
+								try {
+										// Удаляем все лишние пробелы
+										$rowA = preg_replace('/^ +| +$|( ) +/m', '$1', $row["A"]);
+										$fio = explode(" ", $rowA, 3);
+										$phones = explode(",", $row["C"]);
 
-								$importData = [
-									"first_name"  => !empty($fio[0]) ? $fio[0] : "",
-									"last_name"   => !empty($fio[1]) ? $fio[1] : "",
-									"middle_name" => !empty($fio[2]) ? $fio[2] : "",
-									"phones"      => [],
-									"notes"       => $row["D"],
-    							"city"        => $row["F"],
-    							"address"     => null,
-									"region"      => $row["E"]
-								];
-
-								foreach ($phones as $phone) {
-										$importData["phones"][] = [
-											"country_code"         => "RU",
-											"country_calling_code" => "7",
-											"label"                => "Частный",
-											"raw"                  => $phone
+										$importData = [
+											"first_name"  => !empty($fio[0]) ? $fio[0] : "",
+											"last_name"   => !empty($fio[1]) ? $fio[1] : "",
+											"middle_name" => !empty($fio[2]) ? $fio[2] : "",
+											"phones"      => [],
+											"notes"       => $row["D"],
+											"city"        => $row["F"],
+											"address"     => null,
+											"region"      => $row["E"]
 										];
+
+										foreach ($phones as $phone) {
+												$importData["phones"][] = [
+													"country_code"         => "RU",
+													"country_calling_code" => "7",
+													"label"                => "Частный",
+													"raw"                  => $phone
+												];
+										}
+
+										// Проверяем на сопоставление полей с БД
+										$propertyValidator->validate($importData, ContactScheme::class);
+
+										$contact = new Contact();
+										$contact->setFirstName($importData["first_name"]);
+										$contact->setLastName($importData["last_name"]);
+										$contact->setMiddleName($importData["middle_name"]);
+										$contact->setNotes($importData["notes"]);
+										$contact->setCity($importData["city"]);
+										$contact->setRegion($importData["region"]);
+										$contact->setAddress($importData["address"]);
+
+										$contact->setOwner($this->getUser());
+										$contact->setOrganization($this->getUser()->getOrganization());
+										$contact->setProject($this->getUser()->getProject());
+
+										foreach ($importData["phones"] as $item) {
+
+												$number = $libPhoneNumber->parsePhoneNumber($item["raw"], $item["country_code"]);
+
+												$contactPhone = new ContactPhone();
+												$contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
+												$contactPhone->setCountryCode($item["country_code"]);
+												$contactPhone->setCountryCallingCode($number->getCountryCode());
+												$contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
+												$contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);
+												$contactPhone->setContact($contact);
+
+												$manager->persist($contactPhone);
+										}
+										$manager->persist($contact);
+										if (($key % $batchSize) === 0) {
+												$manager->flush();
+										}
+										$countInsertRow++;
+								} catch (\Exception $exception) {
+										$logger->critical($exception->getMessage());
 								}
-
-								// Проверяем на сопоставление полей с БД
-								$propertyValidator->validate($importData, ContactScheme::class);
-
-								$contact = new Contact();
-								$contact->setFirstName($importData["first_name"]);
-								$contact->setLastName($importData["last_name"]);
-								$contact->setMiddleName($importData["middle_name"]);
-								$contact->setNotes($importData["notes"]);
-								$contact->setCity($importData["city"]);
-								$contact->setRegion($importData["region"]);
-								$contact->setAddress($importData["address"]);
-
-								$contact->setOwner($this->getUser());
-								$contact->setOrganization($this->getUser()->getOrganization());
-								$contact->setProject($this->getUser()->getProject());
-
-								foreach ($importData["phones"] as $item) {
-
-										$number = $libPhoneNumber->parsePhoneNumber($item["raw"], $item["country_code"]);
-
-										$contactPhone = new ContactPhone();
-										$contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
-										$contactPhone->setCountryCode($item["country_code"]);
-										$contactPhone->setCountryCallingCode($number->getCountryCode());
-										$contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
-										$contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);
-										$contactPhone->setContact($contact);
-
-										$manager->persist($contactPhone);
-								}
-								$manager->persist($contact);
-								if (($key % $batchSize) === 0) {
-										$manager->flush();
-								}
-								$countInsertRow++;
 						}
 						$manager->flush();
 				} catch (Exception $e) {
