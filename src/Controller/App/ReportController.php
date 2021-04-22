@@ -539,6 +539,9 @@ class ReportController extends AbstractController
 						$target_actions[] = $request->get("target_actions");
 				}
 
+				// Опциональный параметр для вывода времени простоя оператора
+				$notWorkTimeOptional = $request->query->getBoolean("not_work_time");
+
 				$contactHistoryResult = $statsActivityRepository->getByDatePeriod(
 					new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd),
 					$target_users,
@@ -572,7 +575,8 @@ class ReportController extends AbstractController
 										$newCollection[$key]["activity"][] = [
 											"title" => $translator->trans($current["type"]),
 											"type" => $current["type"],
-											"seconds" => $current["seconds"]
+											"seconds" => $current["seconds"],
+											"count_call" => $current["count_call"]
 										];
 										$found = true; // Пользователь найден и сгруппирован
 								}
@@ -582,16 +586,19 @@ class ReportController extends AbstractController
 						if (!$found) {
 								$type = $current["type"];
 								$seconds = $current["seconds"];
+								$countCall = $current["count_call"];
 
 								// Удалить ненужные ключи
 								unset($current["type"]);
 								unset($current["seconds"]);
+								unset($current["count_call"]);
 
 								$newCollection[] = array_merge(["activity" => [
 									[
 										"title" => $translator->trans($type),
 										"type" => $type,
-										"seconds" => $seconds
+										"seconds" => $seconds,
+										"count_call" => $countCall
 									]
 								]], $current);
 						}
@@ -623,6 +630,48 @@ class ReportController extends AbstractController
 						}
 				}
 
+				$StatsActivityType = StatsActivityType::toArray();
+
+				// Заполняем вычисляемое значение "Несанкционированные перерывы"
+				if ($notWorkTimeOptional) {
+						$sumCountCall = 0;
+						$allSeconds = 0;
+						foreach ($newCollection as $keyOuter => $itemOuter) {
+								foreach ($newCollection[$keyOuter]["activity"] as $keyInner => $itemInner) {
+										if (array_key_exists("count_call", $itemInner)) {
+												// Сумма всех звонков
+												$sumCountCall += (integer)$itemInner["count_call"];
+												// Сумма всех секунд по типам
+												$allSeconds += (integer)$itemInner["seconds"];
+										}
+								}
+
+								$newCollection[$keyOuter]["activity"][] = [
+									"title" => $translator->trans(StatsActivityType::UNAUTHORIZED_INTERRUPTIONS),
+									"type" => StatsActivityType::UNAUTHORIZED_INTERRUPTIONS, // Тип действия
+									"seconds" => (integer)round($allSeconds / $sumCountCall)
+								];
+
+								// Обнуляем счетчик
+								$allSeconds = 0;
+								$sumCountCall = 0;
+
+//								// Убираем ключ count_call из других типов действий
+//								foreach ($newCollection[$keyOuter]["activity"] as $k => $val) {
+//										unset($newCollection[$keyOuter]["activity"][$k]["count_call"]);
+//								}
+						}
+						// Добавляем описание в meta
+						array_push($StatsActivityType, "unauthorized_interruptions");
+
+				} else {
+						foreach ($newCollection as $keyOuter => $itemOuter) {
+								foreach ($newCollection[$keyOuter]["activity"] as $k => $val) {
+										unset($newCollection[$keyOuter]["activity"][$k]["count_call"]);
+								}
+						}
+				}
+
 				return $this->json([
 					"meta" => [
 						"type" => "array",
@@ -632,7 +681,7 @@ class ReportController extends AbstractController
 									"title" => $translator->trans($e),
 									"type" => $e
 								];
-						}, StatsActivityType::toArray())
+						}, $StatsActivityType)
 					],
 					"data" => $newCollection
 				]);
@@ -783,4 +832,48 @@ class ReportController extends AbstractController
 					]
 				];
 		}
+
+//		/**
+//		 *
+//		 * Метод для получения количества часов (секунд) рабочих дней за интервал
+//		 * с учетом 5-ти дневной раб неделе.
+//		 *
+//		 * @TODO Нужно сделать учет гос. праздников
+//		 *
+//		 * @param DateTime $begin
+//		 * @param DateTime $end
+//		 * @param string   $timeFormat
+//		 *
+//		 * @return float|int
+//		 */
+//		private function getWorkingTimesByPeriod(\DateTime $begin, \DateTime $end, $timeFormat = 'seconds')
+//		{
+//
+//				// @TODO Нужно брать рабочее время из настроек юзера
+//				$workTimeBegin = [9, 0]; // 9:00
+//				$workTimeEnd = [18, 0]; // 18:00
+//				// Обед 1 час
+//				$dinnerTime = 1;
+//
+//				$workDayBegin = $begin->setTime(...$workTimeBegin);
+//				$workDayEnd = $end->setTime(...$workTimeEnd);
+//
+//				// Всего полных дней, на количество рабочих часов
+//				$hoursDelta = $begin->diff($end)->days * ($workDayBegin->diff($workDayEnd)->h - $dinnerTime);
+//
+//				// Учитываем выходные дни, без праздников
+//				$period = new DatePeriod($begin, new DateInterval('P1D'), $end);
+//				$weekend = [];
+//				foreach ($period as $day) {
+//						if ($day->format('N') == 6 || $day->format('N') == 7) {
+//								$weekend[] = $day;
+//						}
+//				}
+//
+//				$hoursDelta -= count($weekend) * ($workDayBegin->diff($workDayEnd)->h - $dinnerTime);
+//				// @TODO Нужно отрефакторить на переключение форматов
+//				$hoursDelta = $timeFormat === 'seconds' ? $hoursDelta * 3600 : $hoursDelta;
+//
+//				return $hoursDelta;
+//		}
 }

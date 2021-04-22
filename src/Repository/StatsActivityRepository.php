@@ -34,6 +34,7 @@ class StatsActivityRepository extends ServiceEntityRepository
 		 * @param array      $targetUsers  Целевые пользователи по которым будет показан результат (массив идентификаторов).
 		 * @param array      $targetGroups Целевые группы по которым будет показан результат (массив идентификаторов).
 		 * @param array      $types        Типы действий (массив типов).
+		 * @param boolean    $notWorkTimeOptional Опциональный параметр для отчета "Несанкционированные перерывы"
 		 *
 		 * @return array|int|string
 		 */
@@ -47,6 +48,9 @@ class StatsActivityRepository extends ServiceEntityRepository
 				$qb = $qb->addSelect("user.last_name");
 				$qb = $qb->addSelect("sa.type");
 				$qb = $qb->addSelect("SUM(TIMESTAMPDIFF(SECOND, sa.start_action_at, sa.end_action_at)) AS seconds");
+
+			  // Количество звонков по каждому типу
+				$qb = $qb->addSelect("COUNT(sa.type) AS count_call");
 
 				// Фильтрация в разрезе дат
 				$qb = $qb
@@ -79,7 +83,7 @@ class StatsActivityRepository extends ServiceEntityRepository
 							}, $types));
 				}
 
-				$qb = $qb->addGroupBy("user");
+				$qb = $qb->addGroupBy("user.id");
 				$qb = $qb->addGroupBy("sa.type");
 
 				return $qb->getQuery()
@@ -87,16 +91,15 @@ class StatsActivityRepository extends ServiceEntityRepository
 					->getArrayResult();
 		}
 
-
-    /*
-    public function findOneBySomeField($value): ?StatsActivity
-    {
-        return $this->createQueryBuilder("s")
-            ->andWhere("s.exampleField = :val")
-            ->setParameter("val", $value)
-            ->getQuery()
-            ->getOneOrNullResult()
-        ;
-    }
-    */
+		/*
+		public function findOneBySomeField($value): ?StatsActivity
+		{
+				return $this->createQueryBuilder("s")
+						->andWhere("s.exampleField = :val")
+						->setParameter("val", $value)
+						->getQuery()
+						->getOneOrNullResult()
+				;
+		}
+		*/
 }

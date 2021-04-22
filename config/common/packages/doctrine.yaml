@@ -78,6 +78,8 @@ doctrine:
         unix_timestamp: DoctrineExtensions\Query\Mysql\UnixTimestamp
         utc_timestamp: DoctrineExtensions\Query\Mysql\UtcTimestamp
         extract: DoctrineExtensions\Query\Mysql\Extract
+        time_to_sec: DoctrineExtensions\Query\Mysql\TimeToSec
+        if: DoctrineExtensions\Query\Mysql\IfElse
 
       numeric_functions:
         acos: DoctrineExtensions\Query\Mysql\Acos
