@@ -63,8 +63,9 @@ class DatabaseController extends AbstractController
 		): JsonResponse
 		{
 				$project_id = 0;
-
-				if ($request->query->has("contact_id")) {
+				if ($request->query->has("project_id")) {
+						$project_id = (integer)$request->get("project_id");
+				} else if ($request->query->has("contact_id")) {
 						// Опционально
 						$contact = $contactRepository->findOneBy(["id" => $request->get("contact_id", 0)]);
 						if ($contact instanceof Contact) {

@@ -2,8 +2,6 @@
 
 namespace Src\Controller\App;
 
-use DateInterval;
-use DatePeriod;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -13,6 +11,7 @@ use libphonenumber\PhoneNumberFormat;
 use LogicException;
 use Src\Classes\AbstractController;
 use Src\Classes\Functions;
+use Src\Classes\Helper;
 use Src\DBAL\RoleUseType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
@@ -59,16 +58,13 @@ class ContactController extends AbstractController
 		 * @param ContactRepositoryAlias $contactRepository
 		 * @param NormalizerInterface    $normalizer
 		 *
-		 * @param EntityManagerInterface $entityManager
-		 *
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
 		 */
 		public function getContacts(
 			Request $request,
 			ContactRepositoryAlias $contactRepository,
-			NormalizerInterface $normalizer,
-			EntityManagerInterface $entityManager
+			NormalizerInterface $normalizer
 		): JsonResponse
 		{
 				$currentUser = $this->getUser();
@@ -92,39 +88,39 @@ class ContactController extends AbstractController
 						$findContactOptions["last_call_at"] = boolval($request->get("last_call_at")); // yes или no
 				}
 
-				$prams = new ContactRepositoryFindContactsParams();
+				$params = new ContactRepositoryFindContactsParams();
 
 				if ($responsible_id) {
-						$prams->users_ids[] = $responsible_id;
+						$params->users_ids[] = $responsible_id;
 				}
 
 				if ($project_id) {
-						$prams->project_ids[] = $project_id;
+						$params->project_ids[] = $project_id;
 				}
 
 				if ($request->query->has("task")) {
-						$prams->task = $request->get("task");
+						$params->task = $request->get("task");
 				}
 
 				if ($request->query->has("sort_by")) {
 						foreach ((array)$request->get("sort_by", []) as $orderBy => $value) {
 								switch ($orderBy) {
 										case "contact": {
-												$prams->sort_by["c.last_name"] = strtoupper($value);
-												$prams->sort_by["c.first_name"] = strtoupper($value);
+												$params->sort_by["c.last_name"] = strtoupper($value);
+												$params->sort_by["c.first_name"] = strtoupper($value);
 												break;
 										}
 										case "responsible": {
-												$prams->sort_by["owner.last_name"] = strtoupper($value);
-												$prams->sort_by["owner.first_name"] = strtoupper($value);
+												$params->sort_by["owner.last_name"] = strtoupper($value);
+												$params->sort_by["owner.first_name"] = strtoupper($value);
 												break;
 										}
 										case "project": {
-												$prams->sort_by["project.name"] = strtoupper($value);
+												$params->sort_by["project.name"] = strtoupper($value);
 												break;
 										}
 										case "last_call_at": {
-												$prams->sort_by["c.last_call_at"] = strtoupper($value);
+												$params->sort_by["c.last_call_at"] = strtoupper($value);
 												break;
 										}
 								}
@@ -132,36 +128,22 @@ class ContactController extends AbstractController
 				}
 
 				if ($request->query->has("call_up")) {
-						$prams->call_up = (boolean)$request->get("call_up", null);
+						$params->call_up = (boolean)$request->get("call_up", null);
 				}
 
 				if ($request->query->has("last_call_at")) {
-						$prams->last_call_at = $request->get("last_call_at", null);
+						$params->last_call_at = $request->get("last_call_at", null);
 				}
 
 				if ($request->query->has("contact_created_at")) {
-						// Дата начала
-						$start = new DateTime();
-						$start->setTimestamp((int)$request->get("contact_created_at"));
-
-						// Дата конца
-						$end = clone $start; // Клонирую, что бы не тратить пар на установку нового значения.
-						$end = $end->modify('+23 hour +59 min +59 sec');
-
-						/*
-						   Диапазон условно с 2021-03-15 00:00:00.000000 по 2021-03-15 23:59:59.000000
-						   Это нужно для того, что бы из базы можно было выбрать за весь день.
-							 Но ты правильно понимаешь, да мы сожем выбирать диапазон дат.
-						 */
-
-						$prams->created_at = new DatePeriod($start, new DateInterval('P1D') ,$end);
+						$params->created_at = Helper::unixtimeToDatePeriod($request->get("contact_created_at"));
 				}
 
 
-				$prams->offset = (int)$request->get("offset", 0);
-				$prams->count = (int)$request->get("count", 50);
+				$params->offset = (int)$request->get("offset", 0);
+				$params->count = (int)$request->get("count", 50);
 
-				$contacts = $contactRepository->findContacts($prams);
+				$contacts = $contactRepository->findContacts($params);
 
         // Дополнительные поля в Response
 				$fields = Functions::explode(",", $request->get("fields", ""), PHP_INT_MAX, 'trim');
@@ -598,14 +580,8 @@ class ContactController extends AbstractController
 										$params->call_up = $filters["call_up"];
 								}
 
-								if (isset($filters["contact_created_date"])) {
-										$ds = new DateTime();
-										$ds->setTimestamp((integer)$filters["contact_created_date"]);
-
-										$de = clone $ds;
-										$de->setTime(23, 59, 59);
-
-										$params->created_at = new DatePeriod($ds, new DateInterval("P1D"), $de);
+								if (isset($filters["contact_created_at"])) {
+										$params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
 								}
 						}
 

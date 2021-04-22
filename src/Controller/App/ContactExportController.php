@@ -2,13 +2,12 @@
 
 namespace Src\Controller\App;
 
-use DateInterval;
-use DatePeriod;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
 use PhpOffice\PhpSpreadsheet\Exception;
 use Src\Classes\AbstractController;
+use Src\Classes\Helper;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Repository\ContactRepository as ContactRepositoryAlias;
 use Src\Service\ExportService;
@@ -77,14 +76,8 @@ class ContactExportController extends AbstractController
 										$params->call_up = $filters["call_up"];
 								}
 
-								if (isset($filters["contact_created_date"])) {
-										$ds = new DateTime();
-										$ds->setTimestamp((integer)$filters["contact_created_date"]);
-
-										$de = clone $ds;
-										$de->setTime(23, 59, 59);
-
-										$params->created_at = new DatePeriod($ds, new DateInterval("P1D"), $de);
+								if (isset($filters["contact_created_at"])) {
+										$params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
 								}
 						}
 
