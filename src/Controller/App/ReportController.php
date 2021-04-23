@@ -10,7 +10,7 @@ use Exception;
 use LogicException;
 use Src\Classes\AbstractController;
 use Src\Classes\DateRange;
-use Src\Classes\Functions;
+use Src\Classes\Helper;
 use Src\DBAL\RoleUseType;
 use Src\DBAL\StatsActivityType;
 use Src\Entity\ContactHistory;
@@ -111,19 +111,11 @@ class ReportController extends AbstractController
 				}
 
 				// $dateRange диапазон времени
-				$dateRange = new DateRange($dateStart, $dateEnd);
+				$period = new DatePeriod($dateStart, new DateInterval("P1D"), $dateEnd);
 
 				$contactCreatedAt = null;
 				if ($request->query->has("contact_created_at")) {
-						$dates = Functions::explode(",", $request->get("contact_created_at"), 2, ["trim", "intval"]);
-
-						$contactCreatedAtStart = new DateTime();
-						$contactCreatedAtStart->setTimestamp($dates[0]);
-
-						$contactCreatedAtEnd = clone $contactCreatedAtStart;
-						$contactCreatedAtEnd->setTimestamp($dates[1]);
-
-						$contactCreatedAt = new DatePeriod($contactCreatedAtStart, new DateInterval("P1D"), $contactCreatedAtEnd);
+						$contactCreatedAt = Helper::unixtimeToDatePeriod($request->get("contact_created_at"));
 				}
 
 				// модификация параметров реквеста в зависимости от разных условий
@@ -134,12 +126,13 @@ class ReportController extends AbstractController
 				$statusId = $request->get("status_id", 0);
 
 				// Pie chart
-				$pie = $contactHistoryRepository->pieCalls(
-					$dateRange,
-					$ownerId,
-					$statusId,
-					$contactCreatedAt
-				);
+				$pie = $contactHistoryRepository->pieCalls([
+					"period" => $period,
+					"group_id" => $groupId,
+					"owner_id" => $ownerId,
+					"status_id" => $statusId,
+					"contact_created_at" => $contactCreatedAt,
+				]);
 
 				$pieLabels = [];
 				$pieSeries = [];
@@ -151,22 +144,22 @@ class ReportController extends AbstractController
 				}
 
 				// Всего сделано звонков
-				$totalCalls = $contactHistoryRepository->totalCalls(
-					$dateRange,
-					$groupId,
-					$ownerId,
-					$statusId,
-					$contactCreatedAt
-				);
-				// Всего клиентов прозвонено
-				$totalClients = $contactHistoryRepository->totalClients(
-					$dateRange,
-					$groupId,
-					$ownerId,
-					$statusId,
-					$contactCreatedAt
-				);
+				$totalCalls = $contactHistoryRepository->totalCalls([
+					"period" => $period,
+					"group_id" => $groupId,
+					"owner_id" => $ownerId,
+					"status_id" => $statusId,
+					"contact_created_at" => $contactCreatedAt,
+				]);
 
+				// Всего клиентов прозвонено
+				$totalClients = $contactHistoryRepository->totalClients([
+					"period" => $period,
+					"group_id" => $groupId,
+					"owner_id" => $ownerId,
+					"status_id" => $statusId,
+					"contact_created_at" => $contactCreatedAt,
+				]);
 
 				return $this->json([
 					"total_calls" => $totalCalls,               // Общее количество звонков
@@ -259,33 +252,25 @@ class ReportController extends AbstractController
 				}
 
 				// $dateRange диапазон времени
-				$dateRange = new DateRange($dateStart, $dateEnd);
+				$period = new DatePeriod($dateStart, new DateInterval("P1D"), $dateEnd);
 
 				$orderBy = [];
 				if ($request->query->has("history_sort_by")) {
 						$orderBy[$request->get("history_sort_by", "created_at")] = $request->get("history_sort_direction", "ASC");
 				} else {
-						$orderBy["created_at"] = "DESC";
+						$orderBy["ch.created_at"] = "DESC";
 				}
 
 				$contactCreatedAt = null;
 				if ($request->query->has("contact_created_at")) {
-						$dates = Functions::explode(",", $request->get("contact_created_at"), 2, ["trim", "intval"]);
-
-						$contactCreatedAtStart = new DateTime();
-						$contactCreatedAtStart->setTimestamp($dates[0]);
-
-						$contactCreatedAtEnd = clone $contactCreatedAtStart;
-						$contactCreatedAtEnd->setTimestamp($dates[1]);
-
-						$contactCreatedAt = new DatePeriod($contactCreatedAtStart, new DateInterval("P1D"), $contactCreatedAtEnd);
+						$contactCreatedAt = Helper::unixtimeToDatePeriod($request->get("contact_created_at"));
 				}
 
 				// модификация параметров реквеста в зависимости от разных условий
 				$this->resolveRequest($request);
 
-				$ownerId = $request->get("owner_id");
-				$groupId = $request->get("group_id");
+				$ownerId = $request->get("owner_id", 0);
+				$groupId = $request->get("group_id", 0);
 				$statusId = $request->get("status_id", 0);
 
 				// В зависимости от передаваемого параметра type меняется результат ответа
@@ -295,31 +280,31 @@ class ReportController extends AbstractController
 						// Поиск исторических данных о звонках в разрезе дат
 						// $dateRange обязательный параметр
 						// В результате получим массив с двумя ключами count и items
-						$contactHistoriesResult = $contactHistoryRepository->findLastCallByDateRange(
-							$dateRange,
-							$groupId,
-							$ownerId,
-							$statusId,
-							$orderBy,
-							$contactCreatedAt,
-							$request->get("offset", 0),
-							$request->get("count", 100)
-						);
+						$contactHistoriesResult = $contactHistoryRepository->findLastCallByDateRange([
+							"period" => $period,
+							"group_id" => $groupId,
+							"owner_id" => $ownerId,
+							"status_id" => $statusId,
+							"order_by" => $orderBy,
+							"contact_created_at" => $contactCreatedAt,
+							"offset" => $request->get("offset", 0),
+							"count" => $request->get("count", 100),
+						]);
 				} elseif ($request->get("type", "all") === "all") {
 
 						// Поиск исторических данных о звонках в разрезе дат
 						// $dateRange обязательный параметр
 						// В результате получим массив с двумя ключами count и items
-						$contactHistoriesResult = $contactHistoryRepository->findAllCallByDateRange(
-							$dateRange,
-							$groupId,
-							$ownerId,
-							$statusId,
-							$orderBy,
-							$contactCreatedAt,
-							$request->get("offset", 0),
-							$request->get("count", 100)
-						);
+						$contactHistoriesResult = $contactHistoryRepository->findAllCallByDateRange([
+							"period" => $period,
+							"group_id" => $groupId,
+							"owner_id" => $ownerId,
+							"status_id" => $statusId,
+							"order_by" => $orderBy,
+							"contact_created_at" => $contactCreatedAt,
+							"offset" => $request->get("offset", 0),
+							"count" => $request->get("count", 100),
+						]);
 				}
 
 				// Нормализую данные
@@ -331,12 +316,13 @@ class ReportController extends AbstractController
 					"meta" => [
 						"type" => "array",
 						"count" => $contactHistoriesResult->getCount(),
-						"statuses" => $contactHistoryRepository->pieCalls(
-							$dateRange,
-							$ownerId,
-							$statusId,
-							$contactCreatedAt
-						)
+						"statuses" => $contactHistoryRepository->pieCalls([
+							"period" => $period,
+							"group_id" => $groupId,
+							"owner_id" => $ownerId,
+							"status_id" => $statusId,
+							"contact_created_at" => $contactCreatedAt,
+						])
 					],
 					"data" => $contactHistoriesNormalized
 				]);
