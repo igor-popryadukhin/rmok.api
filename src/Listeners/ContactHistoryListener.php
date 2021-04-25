@@ -162,7 +162,6 @@ class ContactHistoryListener
 						// Установить последний статус из истории
 						if ($contactHistory->getContact() instanceof Contact) {
 								$contactHistory->getContact()->setLastStatus($contactHistory->getStatus());
-								$this->entityManager->persist($contactHistory);
 								$this->entityManager->flush();
 						}
 				}

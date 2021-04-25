@@ -34,7 +34,6 @@ class StatsActivityRepository extends ServiceEntityRepository
 		 * @param array      $targetUsers  Целевые пользователи по которым будет показан результат (массив идентификаторов).
 		 * @param array      $targetGroups Целевые группы по которым будет показан результат (массив идентификаторов).
 		 * @param array      $types        Типы действий (массив типов).
-		 * @param boolean    $notWorkTimeOptional Опциональный параметр для отчета "Несанкционированные перерывы"
 		 *
 		 * @return array|int|string
 		 */

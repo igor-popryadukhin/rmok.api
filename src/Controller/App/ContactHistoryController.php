@@ -11,6 +11,7 @@ use GuzzleHttp\Psr7\Stream;
 use Src\Classes\AbstractController;
 use Src\DBAL\ContactCallOriginatorType;
 use Src\DBAL\ContactHistoryType;
+use Src\DBAL\RoleUseType;
 use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
 use Src\Entity\Project;
@@ -56,21 +57,28 @@ class ContactHistoryController extends AbstractController
 		 */
 		public function getHistory(int $contact_id, Request $request, ContactHistoryRepository $contactHistoryRepository, NormalizerInterface $normalizer): JsonResponse
 		{
-				$contactHistories = $contactHistoryRepository->findByContactId(
-					$contact_id,
-					ContactHistoryType::convert($request->get("filter", "")),
-					$request->get("offset", 0),
-					$request->get("count", 100)
+				$criteria["contact"] = $contact_id;
+				$orderBy["id"] = "DESC";
+
+				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+						$criteria["owner"] = $this->getUser()->getId();
+				}
+
+				$contactHistories = $contactHistoryRepository->findBy(
+					$criteria,
+					$orderBy,
+					$request->get("count", 100),
+					$request->get("offset", 0)
 				);
 
-        $contactHistoriesNormalized = $normalizer->normalize($contactHistories->getData(), null, [
+        $contactHistoriesNormalized = $normalizer->normalize($contactHistories, null, [
         	"status", "transform"
 				]);
 
 				return $this->json([
 					"meta" => [
 						"type" => "array",
-						"count" => $contactHistories->getCount()
+						"count" => $contactHistoryRepository->count($criteria)
 					],
 					"data" => $contactHistoriesNormalized
 				]);
