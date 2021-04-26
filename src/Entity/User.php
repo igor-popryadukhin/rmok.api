@@ -174,6 +174,16 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
 		private ?DateTime $deleted_at;
 
 		/**
+		 * Временная зона пользователя.
+		 *
+		 * @var DateTimeZone|null
+		 * @ORM\Column(type="tz", nullable=true)
+		 */
+		private ?DateTimeZone $tz;
+
+
+
+		/**
 		 * User constructor.
 		 */
 		public function __construct()
@@ -587,5 +597,21 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
 		public function delete(): void
 		{
 				$this->setDeletedAt(new DateTime());
+		}
+
+		/**
+		 * @return DateTimeZone|null
+		 */
+		public function getTz(): ?DateTimeZone
+		{
+				return $this->tz;
+		}
+
+		/**
+		 * @param DateTimeZone|null $tz
+		 */
+		public function setTz(?DateTimeZone $tz): void
+		{
+				$this->tz = $tz;
 		}
 }
