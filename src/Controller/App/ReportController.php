@@ -121,8 +121,8 @@ class ReportController extends AbstractController
 				// модификация параметров реквеста в зависимости от разных условий
 				$this->resolveRequest($request);
 
-				$ownerId = $request->get("owner_id");
-				$groupId = $request->get("group_id");
+				$ownerId = $request->get("owner_id", 0);
+				$groupId = $request->get("group_id", 0);
 				$statusId = $request->get("status_id", 0);
 
 				// Pie chart
@@ -748,6 +748,13 @@ class ReportController extends AbstractController
 						])
 					],
 					"owner_id" => [
+						new Assert\Optional([
+							"constraints" => [
+								new Assert\Positive()
+							]
+						])
+					],
+					"group_id" => [
 						new Assert\Optional([
 							"constraints" => [
 								new Assert\Positive()
