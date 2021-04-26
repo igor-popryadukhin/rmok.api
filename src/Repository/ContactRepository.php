@@ -7,6 +7,7 @@ use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use Src\Classes\ObjectResult;
@@ -37,17 +38,15 @@ class ContactRepository extends ServiceEntityRepository
 		 *
 		 * @param ContactRepositoryFindContactsParams $params
 		 *
-		 * @return ObjectResult
+		 * @return Paginator
 		 */
-		public function findContacts(ContactRepositoryFindContactsParams $params): ObjectResult
+		public function findContacts(ContactRepositoryFindContactsParams $params): Paginator
 		{
 				$qb = $this->createQueryBuilder("c");
 
 				// Добавить в выборку для того, что бы повысить производительность
-				$qb = $qb->leftJoin("c.organization", "organization")->addSelect("organization");
-				$qb = $qb->leftJoin("c.project", "project")->addSelect("project");
-				$qb = $qb->leftJoin("c.owner", "owner")->addSelect("owner");
-				$qb = $qb->leftJoin("c.default_phone", "default_phone")->addSelect("default_phone");
+				$qb = $qb->leftJoin("c.project", "project");
+				$qb = $qb->leftJoin("c.owner", "owner");
 
 				if (count($params->ids) > 1) {
 						$qb = $qb->andWhere($qb->expr()->in("c.id", ":id"))
@@ -124,11 +123,11 @@ class ContactRepository extends ServiceEntityRepository
 						if ($params->task == "available") {
 
 								// Выбрать контакты у которых есть задачи
-								$qb = $qb->andWhere($qb->expr()->isNotNull("tasks"));
+								$qb = $qb->andWhere("c.tasks is not empty");
 						} elseif ($params->task == "unavailable") {
 
 								// Выбрать контакты у которых нет задач
-								$qb = $qb->andWhere($qb->expr()->isNull("tasks"));
+								$qb = $qb->andWhere("c.tasks is empty");
 						} elseif ($params->task == "overdue") {
 
 								// Выбрать контакты с просроченными задачами и статусом pending
@@ -147,24 +146,6 @@ class ContactRepository extends ServiceEntityRepository
 						}
 				}
 
-				$lastQueryCount = 0;
-				// Опционально можем подсчитать количество
-				if ($params->count_amount) {
-						try {
-								$lastQueryCount = $qb
-									->select($qb->expr()->countDistinct("c.id"))
-									->getQuery()
-									->enableResultCache(3600)
-									->getSingleScalarResult();
-						} catch (NoResultException | NonUniqueResultException $e) {
-								$lastQueryCount = 0;
-						}
-				}
-
-				$qb = $qb->select("c")
-					->addSelect("owner")
-					->addSelect("project");
-
 				// Сортировка
 				if (!empty($params->sort_by)) {
 						foreach ($params->sort_by as $field => $order) {
@@ -177,10 +158,7 @@ class ContactRepository extends ServiceEntityRepository
 				$qb = $qb->setFirstResult($params->offset);
 				$qb = $qb->setMaxResults($params->count);
 
-				return new ObjectResult(
-					$lastQueryCount,
-					$qb->getQuery()->getResult($params->hydration_mode)
-				);
+				return new Paginator($qb->distinct()->getQuery(), false);
 		}
 
 		/**

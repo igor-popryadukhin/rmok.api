@@ -151,14 +151,14 @@ class ContactController extends AbstractController
 
         // Дополнительные поля в Response
 				$fields = Functions::explode(",", $request->get("fields", ""), PHP_INT_MAX, 'trim');
-				$contactsNormalized = $normalizer->normalize($contacts->getData(), null, [
+				$contactsNormalized = $normalizer->normalize($contacts->getQuery()->getResult(), null, [
 					...$fields
 				]);
 
 				return $this->json([
 					"meta" => [
 						"type" => "array",
-						"count" => $contacts->getCount()
+						"count" => $contacts->count()
 					],
 					"data" => $contactsNormalized
 				]);
@@ -589,7 +589,7 @@ class ContactController extends AbstractController
 								}
 						}
 
-						$target_contacts = new ArrayCollection($contactRepository->findContacts($params)->getData());
+						$target_contacts = new ArrayCollection($contactRepository->findContacts($params)->getQuery()->getResult());
 				}
 
 
