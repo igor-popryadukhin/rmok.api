@@ -4,6 +4,7 @@
 namespace Src\Controller\App;
 
 
+use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Jose\Component\Core\AlgorithmManager;
 use Src\Classes\AbstractController;
@@ -182,6 +183,10 @@ class AccountController extends AbstractController
 
 				if ($request->request->has("phone")) {
 						$currentUser->setPhone($request->get("phone", $currentUser->getPhone()));
+				}
+
+				if ($request->request->has("tz")) {
+						$currentUser->setTz(new DateTimeZone($request->get("tz")));
 				}
 
 				$entityManager->flush();
