@@ -10,6 +10,7 @@ use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use Src\Classes\ObjectResult;
+use Src\DBAL\TaskStateType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
 use function Doctrine\ORM\QueryBuilder;
@@ -121,6 +122,7 @@ class ContactRepository extends ServiceEntityRepository
 						$qb = $qb->leftJoin("c.tasks", "tasks");
 
 						if ($params->task == "available") {
+
 								// Выбрать контакты у которых есть задачи
 								$qb = $qb->andWhere($qb->expr()->isNotNull("tasks"));
 						} elseif ($params->task == "unavailable") {
@@ -129,14 +131,19 @@ class ContactRepository extends ServiceEntityRepository
 								$qb = $qb->andWhere($qb->expr()->isNull("tasks"));
 						} elseif ($params->task == "overdue") {
 
-								// Выбрать контакты с просроченными задачами
-								$qb = $qb->andWhere("tasks.planned_for < :task_planned_for")
-									->setParameter("task_planned_for", new DateTime());
+								// Выбрать контакты с просроченными задачами и статусом pending
+								$qb = $qb
+									->andWhere("(tasks.planned_for < :task_planned_for AND tasks.state = :state)")
+									->setParameter("task_planned_for", new DateTime())
+									->setParameter("state", TaskStateType::convert("pending"));
+
 						} elseif ($params->task == "not_overdue") {
 
-								// Выбрать контакты с не просроченными задачами
-								$qb = $qb->andWhere("tasks.planned_for > :task_planned_for")
-									->setParameter("task_planned_for", new DateTime());
+								// Выбрать контакты с не просроченными задачами и статусом pending
+								$qb = $qb
+									->andWhere("(tasks.planned_for > :task_planned_for AND tasks.state = :state)")
+									->setParameter("task_planned_for", new DateTime())
+									->setParameter("state", TaskStateType::convert("pending"));
 						}
 				}
 
@@ -145,7 +152,7 @@ class ContactRepository extends ServiceEntityRepository
 				if ($params->count_amount) {
 						try {
 								$lastQueryCount = $qb
-									->select($qb->expr()->countDistinct("c"))
+									->select($qb->expr()->countDistinct("c.id"))
 									->getQuery()
 									->enableResultCache(3600)
 									->getSingleScalarResult();
