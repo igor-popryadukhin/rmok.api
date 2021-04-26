@@ -56,12 +56,10 @@ class ContactRepository extends ServiceEntityRepository
 							->setParameter("id", $params->ids[0]);
 				}
 
-
 				if (!empty($params->q)) {
-						$qb = $qb->orWhere("c.first_name like :first_name")->setParameter("first_name", "%$params->q%");
-						$qb = $qb->orWhere("c.last_name like :last_name")->setParameter("last_name", "%$params->q%");
-						$qb = $qb->orWhere("c.middle_name like :middle_name")->setParameter("middle_name", "%$params->q%");
-						$qb = $qb->orWhere("c.notes like :notes")->setParameter("notes", "%$params->q%");
+						$qb = $qb
+							->andWhere("MATCH(c.first_name, c.last_name, c.middle_name) AGAINST(:q) > 0.2")
+							->setParameter("q", $params->q);
 				}
 
 				// Фильтрация по пользователям.

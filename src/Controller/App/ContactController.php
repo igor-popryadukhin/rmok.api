@@ -98,6 +98,10 @@ class ContactController extends AbstractController
 						$params->project_ids[] = $project_id;
 				}
 
+				if ($request->query->has("q")) {
+						$params->q = (string)$request->get("q");
+				}
+
 				if ($request->query->has("task")) {
 						$params->task = $request->get("task");
 				}

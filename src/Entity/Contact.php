@@ -10,7 +10,9 @@ use Src\Repository\ContactRepository;
 
 /**
  * @ORM\Entity(repositoryClass=ContactRepository::class)
- * @ORM\Table(name="contacts")
+ * @ORM\Table(name="contacts", indexes={
+ *     @ORM\Index(columns={"first_name", "last_name", "middle_name"}, flags={"fulltext"})}
+ *	)
  */
 class Contact implements OrganizationFilterableInterface, ContactDeletedFilterableInterface
 {
