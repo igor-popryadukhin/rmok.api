@@ -4,6 +4,7 @@
 namespace Src\Middleware;
 
 
+use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Entity\User;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -48,7 +49,12 @@ class KernelController implements EventSubscriberInterface
 		 */
 		public function onKernelController(ControllerEvent $event)
 		{
-				if ($this->security->getUser() instanceof User) {
+				$user = $this->security->getUser();
+				if ($user instanceof User) {
+						if ($user->getTz()) {
+								// Установить часовой пояс пользователя.
+								date_default_timezone_set($user->getTz()->getName());
+						}
 						if ($this->security->getUser()->isSuperAdmin()) {
 								/*
 								 *

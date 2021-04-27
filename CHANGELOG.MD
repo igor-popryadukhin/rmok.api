@@ -21,6 +21,7 @@
 ### Исправлено
 - Ошибка при формировании статистики по последним вызовам [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Ошибка при фильтрации контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Автоматизированная установка временной зоны пользователя [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ## [v1.0.2] - 2021-04-20
 
