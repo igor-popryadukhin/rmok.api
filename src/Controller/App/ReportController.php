@@ -134,6 +134,12 @@ class ReportController extends AbstractController
 					"contact_created_at" => $contactCreatedAt,
 				]);
 
+				$pie = array_filter($pie, function ($e) {
+						return (boolean)$e["status_id"];
+				});
+
+				$pie = array_values($pie);
+
 				$pieLabels = [];
 				$pieSeries = [];
 				$pieColors = [];
@@ -308,14 +314,14 @@ class ReportController extends AbstractController
 				}
 
 				// Нормализую данные
-				$contactHistoriesNormalized = $normalizer->normalize($contactHistoriesResult->getData(), null, [
+				$contactHistoriesNormalized = $normalizer->normalize($contactHistoriesResult->getQuery()->getResult(), null, [
 					"contact", "status", "owner", "transform"
 				]);
 
 				return $this->json([
 					"meta" => [
 						"type" => "array",
-						"count" => $contactHistoriesResult->getCount(),
+						"count" => $contactHistoriesResult->count(),
 						"statuses" => $contactHistoryRepository->pieCalls([
 							"period" => $period,
 							"group_id" => $groupId,
