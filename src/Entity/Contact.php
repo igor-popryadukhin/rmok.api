@@ -172,6 +172,14 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
 		 */
 		private ?Status $last_status;
 
+		/**
+		 * Теги контактов
+		 *
+		 * @var ArrayCollection|PersistentCollection
+		 * @ORM\OneToMany(targetEntity="ContactTag", mappedBy="contact", fetch="EXTRA_LAZY")
+		 */
+		private $tags;
+
 
 		/**
 		 * Contact constructor.
@@ -182,6 +190,7 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
 				$this->emails = new ArrayCollection();
 				$this->history = new ArrayCollection();
 				$this->tasks = new ArrayCollection();
+				$this->tags = new ArrayCollection();
 				$this->created_at = new DateTime();
 		}
 
@@ -564,5 +573,21 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
 		public function setLastStatus(?Status $last_status): void
 		{
 				$this->last_status = $last_status;
+		}
+
+		/**
+		 * @return ArrayCollection|PersistentCollection
+		 */
+		public function getTags()
+		{
+				return $this->tags;
+		}
+
+		/**
+		 * @param ArrayCollection|PersistentCollection $tags
+		 */
+		public function setTags($tags): void
+		{
+				$this->tags = $tags;
 		}
 }
