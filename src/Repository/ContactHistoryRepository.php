@@ -364,13 +364,15 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		}
 
 		/**
-		 * Получить количество клиентов
+		 * Вернет общее количество прозвоненных клиентов.
 		 *
 		 * @param array $params
 		 *
-		 * @return int                                Возвращает количество совершённых звонков
+		 * @return int
+		 * @throws NoResultException
+		 * @throws NonUniqueResultException
 		 */
-		public function totalClients(array $params = []): int
+		public function totalCallClients(array $params = []): int
 		{
 				$owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
 				$group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
@@ -380,28 +382,27 @@ class ContactHistoryRepository extends ServiceEntityRepository
 
 				$this->_em->getFilters()->disable("contact_deleted");
 
-				$qb = $this->_em->createQueryBuilder();
-				$qb = $qb->from(Contact::class, "c");
-				$qb = $qb->select($qb->expr()->countDistinct("c.id"));
+				$qb = $this->createQueryBuilder("ch")
+					->leftJoin("ch.contact", "ch_contact")
+					->leftJoin("ch.owner", "ch_owner");
 
 				if ($owner_id > 0) {
-						$qb->andWhere("c.owner = :owner_id")->setParameter("owner_id", $owner_id);
+						$qb->andWhere("ch.owner = :owner_id")->setParameter("owner_id", $owner_id);
 				}
 
 				if ($group_id > 0) {
-						$qb->leftJoin("c.owner", "owner");
-						$qb->andWhere("owner.group = :group_id")->setParameter("group_id", $group_id);
+						$qb->andWhere("ch_owner.group = :group_id")->setParameter("group_id", $group_id);
 				}
 
 				if ($status_id > 0) {
-						$qb->andWhere("c.last_status = :status_id")->setParameter("status_id", $status_id);
+						$qb->andWhere("ch_contact.last_status = :status_id")->setParameter("status_id", $status_id);
 				}
 
 				if ($contact_created_at instanceof DatePeriod) {
 						$qb = $qb
 							->andWhere($qb
 								->expr()
-								->between("c.created_at", ":contact_start_created_at", ":contact_end_created_at")
+								->between("ch_contact.created_at", ":contact_start_created_at", ":contact_end_created_at")
 							);
 
 						$qb = $qb->setParameter("contact_start_created_at", $contact_created_at->getStartDate());
@@ -412,14 +413,17 @@ class ContactHistoryRepository extends ServiceEntityRepository
 						$qb = $qb
 							->andWhere($qb
 								->expr()
-								->between("c.last_call_at", ":contact_start_last_call_at", ":contact_end_last_call_at")
+								->between("ch.created_at", ":start_created_at", ":end_created_at")
 							);
 
-						$qb = $qb->setParameter("contact_start_last_call_at", $period->getStartDate());
-						$qb = $qb->setParameter("contact_end_last_call_at", $period->getEndDate());
+						$qb = $qb->setParameter("start_created_at", $period->getStartDate());
+						$qb = $qb->setParameter("end_created_at", $period->getEndDate());
 				}
 
-				return $qb->getQuery()->getSingleScalarResult();
+				return $qb
+					->select($qb->expr()->countDistinct("ch_contact"))
+					->getQuery()
+					->getSingleScalarResult();
 		}
 
 		/**

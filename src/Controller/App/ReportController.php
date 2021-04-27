@@ -159,7 +159,7 @@ class ReportController extends AbstractController
 				]);
 
 				// Всего клиентов прозвонено
-				$totalClients = $contactHistoryRepository->totalClients([
+				$totalClients = $contactHistoryRepository->totalCallClients([
 					"period" => $period,
 					"group_id" => $groupId,
 					"owner_id" => $ownerId,
