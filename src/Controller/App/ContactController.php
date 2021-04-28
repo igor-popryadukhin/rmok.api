@@ -30,6 +30,7 @@ use Src\Repository\ProjectRepository;
 use Src\Repository\UserRepository;
 use Src\Security\Voter\ContactVoter;
 use Src\Service\LibPhoneNumber;
+use Src\Service\TimeZoneByPhone;
 use Src\Validator\PropertyValidator\Constraints\ContactScheme;
 use Src\Validator\PropertyValidator\Constraints\ContactTransferScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
@@ -379,6 +380,8 @@ class ContactController extends AbstractController
 		 * @param ContactRepositoryAlias $contactRepository
 		 * @param NormalizerInterface    $normalizer
 		 *
+		 * @param TimeZoneByPhone        $timeZoneByPhone
+		 *
 		 * @return JsonResponse
 		 * @throws ExceptionInterface
 		 * @throws NotFoundException
@@ -386,7 +389,8 @@ class ContactController extends AbstractController
 		public function getById(
 			int $id,
 			ContactRepositoryAlias $contactRepository,
-			NormalizerInterface $normalizer
+			NormalizerInterface $normalizer,
+			TimeZoneByPhone $timeZoneByPhone
 		): JsonResponse
 		{
 				$contact = $contactRepository->find($id);
@@ -400,6 +404,19 @@ class ContactController extends AbstractController
 				$contactsNormalized = $normalizer->normalize($contact, "json", [
 					"phones", "emails", "last_status"
 				]);
+
+				// Вычисление временной зоны контакта по номеру телефона.
+				if (key_exists("phones", $contactsNormalized)) {
+						$phones = $contactsNormalized["phones"];
+						if ($phones instanceof ArrayCollection) {
+								if ($phones->count() > 0) {
+										$phone = $phones->first();
+										if (key_exists("raw", $phone)) {
+												$contactsNormalized["tz"] = $timeZoneByPhone->getTimeZoneByPhone($phone["raw"]);
+										}
+								}
+						}
+				}
 
 				return $this->json($contactsNormalized);
 		}

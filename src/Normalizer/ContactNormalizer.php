@@ -51,16 +51,6 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 		 */
 		public function normalize($object, string $format = null, array $context = []): ?array
 		{
-				$contactDateTime = new DateTime();
-				$contactDateTime = $contactDateTime->setTimezone(new DateTimeZone("Europe/London"));
-
-				$utc_offset = $object->getUtcOffset();
-				if ($utc_offset > 0) {
-						$contactDateTime->add(new DateInterval(sprintf('PT%dH', $utc_offset)));
-				} elseif ($utc_offset < 0) {
-						$contactDateTime->sub(new DateInterval(sprintf('PT%dH', abs($utc_offset))));
-				}
-
 				$normalized = [
 					"id" => $object->getId(),
 					"first_name" => $object->getFirstName(),
@@ -70,10 +60,9 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 					"region" => $object->getRegion(),
 					"address" => $object->getAddress(),
 					"notes" => $object->getNotes(),
-					"current_date_time" => $contactDateTime->getTimestamp(),
-					"timezone_offset" => $utc_offset,
 					"last_call_at" => $object->getLastCallAt(true), // Последний звонок (unixtime)
 					"created_at" => $object->getCreatedAt(true),
+					"tz" => "Europe/Moscow" // Default
 				];
 
 				// Номер телефона по умолчанию.
@@ -194,7 +183,7 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 
 				// Последний установленный статус
 				if (in_array("last_status", $context)) {
-						$normalized[" last_status"] = null;
+						$normalized["last_status"] = null;
 						if ($object->getLastStatus() instanceof Status) {
 								$normalized["last_status"] = $object->getLastStatus();
 						}
