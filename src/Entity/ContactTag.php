@@ -2,6 +2,7 @@
 
 namespace Src\Entity;
 
+use Doctrine\Common\Collections\ArrayCollection;
 use Src\Repository\ContactTagRepository;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -33,10 +34,10 @@ class ContactTag
 		private ?string $color;
 
 		/**
-		 * @var Contact|null
-		 * @ORM\ManyToOne(targetEntity="Contact", cascade={"persist"})
+		 * @var Contact
+		 * @ORM\ManyToMany(targetEntity="Contact", mappedBy="tags", cascade={"persist"})
 		 */
-		private ?Contact $contact;
+		private $contact;
 
 		/**
 		 * Организация
@@ -47,28 +48,20 @@ class ContactTag
 		private ?Organization $organization;
 
 		/**
+		 * ContactTag constructor.
+		 */
+		public function __construct()
+		{
+				$this->contact = new ArrayCollection();
+		}
+
+		/**
 		 * @return int|null
 		 */
     public function getId(): ?int
     {
         return $this->id;
     }
-
-		/**
-		 * @return Contact|null
-		 */
-		public function getContact(): ?Contact
-		{
-				return $this->contact;
-		}
-
-		/**
-		 * @param Contact|null $contact
-		 */
-		public function setContact(?Contact $contact): void
-		{
-				$this->contact = $contact;
-		}
 
 		/**
 		 * @return string|null
@@ -116,5 +109,43 @@ class ContactTag
 		public function setOrganization(?Organization $organization): void
 		{
 				$this->organization = $organization;
+		}
+
+		/**
+		 * @return ArrayCollection|Contact|null
+		 */
+		public function getContact()
+		{
+				return $this->contact;
+		}
+
+		/**
+		 * @param Contact $contact
+		 *
+		 * @return $this
+		 */
+		public function setContact(Contact $contact): self
+		{
+				if (!$this->contact->contains($contact)) {
+						$this->contact[] = $contact;
+						$contact->addTags($this);
+				}
+
+				return $this;
+		}
+
+		/**
+		 * @param Contact $contact
+		 *
+		 * @return $this
+		 */
+		public function removeContact(Contact $contact): self
+		{
+				if ($this->contact->contains($contact)) {
+						$this->contact->removeTags($contact);
+						$contact->removeTags($this);
+				}
+
+				return $this;
 		}
 }

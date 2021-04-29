@@ -44,7 +44,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\r\n    \"login\": \"prosto.admin\",\r\n    \"password\": \"warqGc4A3PhefJy\"\r\n}\r\n\r\n\r\n",
+							"raw": "{\r\n    \"login\": \"igor.popryadukhin\",\r\n    \"password\": \"iZhJVgw5YstBWp8\"\r\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -55,62 +55,6 @@
 							"raw": "{{ENDPOINT_APP}}/account/authorization",
 							"host": [
 								"{{ENDPOINT_APP}}"
-							],
-							"path": [
-								"account",
-								"authorization"
-							]
-						},
-						"description": "Получение токена доступа\n<br>\n<b>Пример:</b>\n<br>\n<code>POST https://127.0.0.1/account/authorization</code>"
-					},
-					"response": []
-				},
-				{
-					"name": "Получить маркер доступа (admin/admin)",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"exec": [
-									"pm.test(\"Новое значение переменной окружения \\\"ACCESS_TOKEN\\\"\", function () {\r",
-									"    var jsonData = pm.response.json();\r",
-									"    pm.test(\"ACCESS_TOKEN: \" + pm.environment.get(\"ACCESS_TOKEN\"));\r",
-									"    pm.environment.set(\"ACCESS_TOKEN\", jsonData.access_token);\r",
-									"});\r",
-									""
-								],
-								"type": "text/javascript"
-							}
-						},
-						{
-							"listen": "prerequest",
-							"script": {
-								"exec": [
-									""
-								],
-								"type": "text/javascript"
-							}
-						}
-					],
-					"request": {
-						"auth": {
-							"type": "noauth"
-						},
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\r\n    \"login\": \"admin\",\r\n    \"password\": \"admin\"\r\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{ENDPOINT}}/account/authorization",
-							"host": [
-								"{{ENDPOINT}}"
 							],
 							"path": [
 								"account",
@@ -159,9 +103,9 @@
 							}
 						},
 						"url": {
-							"raw": "{{ENDPOINT}}/account/profile",
+							"raw": "{{ENDPOINT_APP}}/account/profile",
 							"host": [
-								"{{ENDPOINT}}"
+								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"account",
@@ -199,7 +143,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\r\n    \"first_name\": \"Имя\",\r\n    \"last_name\": \"Фамилия\",\r\n    \"middle_name\": \"Отчество\",\r\n    \"email\": \"test@mail.com\",\r\n    \"phone\": \"ааа\"\r\n}",
+							"raw": "{\r\n    \"first_name\": \"Имя\",\r\n    \"last_name\": \"Фамилия\",\r\n    \"middle_name\": \"Отчество\",\r\n    \"email\": \"test@mail.com\",\r\n    \"phone\": \"ааа\",\r\n    \"tz\": \"Europe/Moscow\"\r\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -207,9 +151,9 @@
 							}
 						},
 						"url": {
-							"raw": "{{ENDPOINT}}/account/profile",
+							"raw": "{{ENDPOINT_APP}}/account/profile",
 							"host": [
-								"{{ENDPOINT}}"
+								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"account",
@@ -362,17 +306,17 @@
 							}
 						},
 						"url": {
-							"raw": "{{ENDPOINT}}/account/status/available",
+							"raw": "{{ENDPOINT_APP}}/account/status/coffee_break",
 							"host": [
-								"{{ENDPOINT}}"
+								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"account",
 								"status",
-								"available"
+								"coffee_break"
 							]
 						},
-						"description": "Устанавливает статуспользователя<br>\n<b>Типы статусов на данный момент:</b>\n<ul>\n<li>available</li>\n<li>do_not_disturb</li>\n<li>coffee_break</li>\n</ul>\n\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/account/status/available</code>"
+						"description": "Устанавливает статус пользователя<br>\n<b>Типы статусов на данный момент:</b>\n<ul>\n<li>available</li>\n<li>do_not_disturb</li>\n<li>coffee_break</li>\n</ul>\n\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/account/status/available</code>"
 					},
 					"response": []
 				}
@@ -566,13 +510,13 @@
 							}
 						},
 						"url": {
-							"raw": "{{ENDPOINT_APP}}/contacts/40/history",
+							"raw": "{{ENDPOINT_APP}}/contacts/53/history",
 							"host": [
 								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"contacts",
-								"40",
+								"53",
 								"history"
 							]
 						},
@@ -598,7 +542,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\r\n    \"type\":\"call\",\r\n    \"direction\":\"outgoing\",\r\n    \"start_timestamp\":\"{{$timestamp}}\",\r\n    \"end_timestamp\": \"{{$timestamp}}\",\r\n\r\n    \"session_start_time\": \"{{$timestamp}}\",\r\n    \"session_end_time\": \"{{$timestamp}}\",\r\n\r\n    \"comment\": \"Hi! This is my new comment!\"\r\n\r\n}",
+							"raw": "{\r\n    \"comment\": \"Туц вфеф\",\r\n    \"status_id\": 36\r\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -606,14 +550,14 @@
 							}
 						},
 						"url": {
-							"raw": "{{ENDPOINT}}/contacts/history/1",
+							"raw": "{{ENDPOINT_APP}}/contacts/history/56625",
 							"host": [
-								"{{ENDPOINT}}"
+								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"contacts",
 								"history",
-								"1"
+								"56625"
 							]
 						},
 						"description": "Изменение записи истории контакта\n<br>\n<b>Пример:</b>\n<br>\n<code>PATCH https://127.0.0.1/contacts/history/1</code>"
@@ -796,9 +740,9 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{ENDPOINT}}/organizations",
+							"raw": "{{ENDPOINT_APP}}/organizations",
 							"host": [
-								"{{ENDPOINT}}"
+								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"organizations"
@@ -904,7 +848,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\r\n    \"target_project\": 10,\r\n    \"target_users\": [\r\n        16, 17, 18\r\n    ],\r\n    \"target_contacts\": [\r\n        40,\r\n        41,\r\n        42,\r\n        43,\r\n        44,\r\n        45,\r\n        46\r\n    ]\r\n}",
+							"raw": "{\r\n    \"filters\": {\r\n        \"tasks\": \"unavailable\",\r\n        \"project_id\": 9,\r\n        \"responsible_id\": 24,\r\n        \"call_up\": 0\r\n    },\r\n    \"target_users\": [\r\n        87\r\n    ],\r\n    \"target_contacts\": []\r\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -919,6 +863,45 @@
 							"path": [
 								"contacts",
 								"transfer"
+							]
+						},
+						"description": "Выполнить передачу контактов по заданным параметрам.\n<br>\n\n| Параметр | Обязательный | Тип | Описание |\n| --------------- | -------------- |:-------------:| ---------:|\n| target_users | Да | array | Массив идентификаторов пользователей. |\n| target_contacts | Да | array | Массив идентификаторов контактов. |\n| target_project | Нет | integer | Идентификатор проекта. |\n| new_date | Нет | integer | Новая дата создания контакта в формате **unixtime**. Если параметр отсутствует, то оставляем текущую дату. |"
+					},
+					"response": []
+				},
+				{
+					"name": "Экспорт",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"filters\": [],\r\n    \"target_contacts\": [1,2,3,4,5,6,7,8,9,10]\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/contacts/export",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"contacts",
+								"export"
 							]
 						},
 						"description": "Выполнить передачу контактов по заданным параметрам.\n<br>\n\n| Параметр | Обязательный | Тип | Описание |\n| --------------- | -------------- |:-------------:| ---------:|\n| target_users | Да | array | Массив идентификаторов пользователей. |\n| target_contacts | Да | array | Массив идентификаторов контактов. |\n| target_project | Нет | integer | Идентификатор проекта. |\n| new_date | Нет | integer | Новая дата создания контакта в формате **unixtime**. Если параметр отсутствует, то оставляем текущую дату. |"
@@ -958,7 +941,7 @@
 								},
 								{
 									"key": "responsible_id",
-									"value": "",
+									"value": "19",
 									"description": "Идентификатор ответственного.",
 									"disabled": true
 								},
@@ -999,15 +982,35 @@
 									"disabled": true
 								},
 								{
-									"key": "contact_create_date",
-									"value": "1612472400",
+									"key": "contact_created_at",
+									"value": "1619470800",
 									"description": "Дата создания контакта в формате **unixtime**",
 									"disabled": true
 								},
 								{
 									"key": "task",
-									"value": "overdue",
+									"value": "available",
 									"description": "###### Принимает следующие значения\n- available — Вернёт контакты с наличием задач.\n- unavailable — Вернёт контакты без задач.\n- overdue — Вернёт контакты с просроченными задачами.\n- not_overdue — Вернёт контакты с не просроченными задачами.\n\nОтсутствие параметра вернёт и те и другие контакты.",
+									"disabled": true
+								},
+								{
+									"key": "sort_by[coment]",
+									"value": "asc",
+									"disabled": true
+								},
+								{
+									"key": "sort_by[first_name]",
+									"value": "ASC",
+									"disabled": true
+								},
+								{
+									"key": "sort_by[last_name]",
+									"value": "ASC",
+									"disabled": true
+								},
+								{
+									"key": "sort_by[middle_name]",
+									"value": "ASC",
 									"disabled": true
 								}
 							]
@@ -1033,13 +1036,13 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{ENDPOINT_APP}}/contacts/52",
+							"raw": "{{ENDPOINT_APP}}/contacts/28184",
 							"host": [
 								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"contacts",
-								"52"
+								"28184"
 							]
 						},
 						"description": "Получение одгого контакта по его Id \n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/contacts/1</code>"
@@ -1093,9 +1096,9 @@
 						"method": "DELETE",
 						"header": [],
 						"url": {
-							"raw": "{{ENDPOINT_APP}}/contacts/54",
+							"raw": "{{ENDPOINT}}/contacts/12",
 							"host": [
-								"{{ENDPOINT_APP}}"
+								"{{ENDPOINT}}"
 							],
 							"path": [
 								"contacts",
@@ -1239,7 +1242,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{ENDPOINT_APP}}/tasks?user_id=3",
+							"raw": "{{ENDPOINT_APP}}/tasks",
 							"host": [
 								"{{ENDPOINT_APP}}"
 							],
@@ -1248,9 +1251,118 @@
 							],
 							"query": [
 								{
-									"key": "user_id",
+									"key": "performer_id",
+									"value": "",
+									"description": "Идентификатор пользователя (исполнителя), информацию о задачах которого требуется получить.",
+									"disabled": true
+								},
+								{
+									"key": "author_id",
+									"value": "",
+									"description": "Идентификатор пользователя (автора), информацию о задачах которого требуется получить.",
+									"disabled": true
+								},
+								{
+									"key": "contact_id",
+									"value": "",
+									"description": "Идентификатор контакта, за которым закрепелена задача.",
+									"disabled": true
+								},
+								{
+									"key": "project_id",
+									"value": "",
+									"description": "Идентификатор проекта, информацию о задачах которого требуется получить.",
+									"disabled": true
+								},
+								{
+									"key": "status_id",
+									"value": "356",
+									"description": "Идентификатор статуса контакта, информацию о задачах которого требуется получить.",
+									"disabled": true
+								},
+								{
+									"key": "offset",
+									"value": "",
+									"description": "Смещение относительно первой найденной задачи для выборки определенного подмножества.",
+									"disabled": true
+								},
+								{
+									"key": "count",
+									"value": "10000",
+									"description": "Количество возвращаемых задач.",
+									"disabled": true
+								},
+								{
+									"key": "q",
+									"value": "",
+									"description": "Строка поискового запроса.",
+									"disabled": true
+								},
+								{
+									"key": "sort",
+									"value": "",
+									"description": "#### Сортировка результатов\ncreated_asc — по дате создания в порядке возрастания.\\\ncreated_desc — по дате создания в порядке убывания.\\\nplanned_asc — по дате планирования в порядке возрастания.\\\nplanned_desc — по дате планирования в порядке убывания.\n",
+									"disabled": true
+								},
+								{
+									"key": "planned_for",
+									"value": "today",
+									"description": "#### Возможные варианты\ntomorrow — Все задачи запланированные на завтра.\\\ntoday — Все задачи запланированные на сегодня.\\\nyesterday — Все задачи запланированные вчера.\\\nthe_day_before_yesterday — Все задачи запланированные позавчера.\\\nmonth — Все задачи запланированные на месяц.\\\nall — Все задачи.\n\nТак же параметр принимает диапазон дат в формате **[Unix time](https://en.wikipedia.org/wiki/Unix_time)**\n\nЧасть до запятой, является начальной отметкой времени.\\\nЧасть после запятой, завершающая часть.\n\n**Важно**!\\\nПервая часть всегда должна быть меньше, если хотите получить правильный результат выборки.\n\n<code>\n    planned_for=1617235200,1619740800\n</code>\n",
+									"disabled": true
+								},
+								{
+									"key": "state",
+									"value": "pending",
+									"description": "#### Возможные варианты\n- pending — Только открытые задачи.\n- done — Только закрытые задачи.\n- all — Задачи с любым статусом.",
+									"disabled": true
+								},
+								{
+									"key": "contact_id",
+									"value": "185",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Количество задач с разными статусами",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/tasks/count?planned_for=1617235200,1619740800&state=done",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"tasks",
+								"count"
+							],
+							"query": [
+								{
+									"key": "performer_id",
 									"value": "3",
 									"disabled": true
+								},
+								{
+									"key": "contact_id",
+									"value": "",
+									"disabled": true
+								},
+								{
+									"key": "project_id",
+									"value": "",
+									"disabled": true
+								},
+								{
+									"key": "planned_for",
+									"value": "1617235200,1619740800"
+								},
+								{
+									"key": "state",
+									"value": "done"
 								}
 							]
 						}
@@ -1282,12 +1394,12 @@
 			"name": "Пользователи",
 			"item": [
 				{
-					"name": "Список пользователей",
+					"name": "Поиск",
 					"request": {
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{ENDPOINT_APP}}/users?props[]=organization",
+							"raw": "{{ENDPOINT_APP}}/users?order_by[name]=asc",
 							"host": [
 								"{{ENDPOINT_APP}}"
 							],
@@ -1296,12 +1408,43 @@
 							],
 							"query": [
 								{
+									"key": "q",
+									"value": null,
+									"description": "строка поискового запроса. Например, Вася Бабич.",
+									"disabled": true
+								},
+								{
 									"key": "props[]",
 									"value": "organization",
-									"description": "список дополнительных полей, которые необходимо вернуть.\n\"organization\", \"role\", \"pbx_config\", \"projects\", \"project\", \"group\""
+									"description": "список дополнительных полей, которые необходимо вернуть.\n\"organization\", \"role\", \"pbx_config\", \"projects\", \"project\", \"group\"",
+									"disabled": true
+								},
+								{
+									"key": "role_use",
+									"value": "for_calls",
+									"description": "тип роли, for_administration, for_calls",
+									"disabled": true
+								},
+								{
+									"key": "order_by[name]",
+									"value": "asc",
+									"description": "сортировка результатов. Возможные значения:\n1 — по дате регистрации;\n0 — по популярности."
+								},
+								{
+									"key": "offset",
+									"value": "0",
+									"description": "смещение относительно первого найденного пользователя для выборки определенного подмножества.",
+									"disabled": true
+								},
+								{
+									"key": "count",
+									"value": "100",
+									"description": "количество возвращаемых пользователей.",
+									"disabled": true
 								}
 							]
-						}
+						},
+						"description": "Возвращает список пользователей в соответствии с заданным критерием поиска."
 					},
 					"response": []
 				},
@@ -1310,6 +1453,15 @@
 					"request": {
 						"method": "POST",
 						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"first_name\": \"Мунира\",\r\n    \"last_name\": \"Хазигалиева\",\r\n    \"middle_name\": \"\",\r\n    \"login\": \"hazigalieva.munira\",\r\n    \"role_id\": 4,\r\n    \"password\": \"FMtHy9zMLB4\",\r\n    \"pbx_config\": {\r\n        \"display_name\": \"\",\r\n        \"login\": \"\",\r\n        \"password\": \"\",\r\n        \"server\": \"\",\r\n        \"port\": 8089\r\n    }\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
 						"url": {
 							"raw": "{{ENDPOINT_APP}}/users",
 							"host": [
@@ -1541,7 +1693,7 @@
 				{
 					"name": "Создаёт новую группу Copy",
 					"request": {
-						"method": "POST",
+						"method": "PATCH",
 						"header": [],
 						"body": {
 							"mode": "raw",
@@ -1605,24 +1757,25 @@
 								{
 									"key": "q",
 									"value": "",
-									"description": "строка поискового запроса. Например, Мой проект.",
+									"description": "Строка поискового запроса. Например, Мой проект.",
 									"disabled": true
 								},
 								{
 									"key": "member_id",
 									"value": "",
+									"description": "Идентификатор пользователя, вернёт все проекты данного пользователя.",
 									"disabled": true
 								},
 								{
 									"key": "offset",
 									"value": "0",
-									"description": "cмещение относительно первого найденного проекта для выборки определенного подмножества.",
+									"description": "Смещение относительно первого найденного проекта для выборки определенного подмножества.",
 									"disabled": true
 								},
 								{
 									"key": "count",
 									"value": "100",
-									"description": "количество возвращаемых проектов.",
+									"description": "Количество возвращаемых проектов. Максимальное значение: 100.",
 									"disabled": true
 								}
 							]
@@ -1637,13 +1790,13 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{ENDPOINT}}/projects/2",
+							"raw": "{{ENDPOINT_APP}}/projects/9",
 							"host": [
-								"{{ENDPOINT}}"
+								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"projects",
-								"2"
+								"9"
 							],
 							"query": [
 								{
@@ -1702,12 +1855,12 @@
 			"name": "Отчеты",
 			"item": [
 				{
-					"name": "Получить отчёт",
+					"name": "Данные круговой диаграммы",
 					"request": {
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{ENDPOINT_APP}}/reports/pie?date=month",
+							"raw": "{{ENDPOINT_APP}}/reports/pie?date=yesterday",
 							"host": [
 								"{{ENDPOINT_APP}}"
 							],
@@ -1724,7 +1877,7 @@
 								},
 								{
 									"key": "date",
-									"value": "month"
+									"value": "yesterday"
 								},
 								{
 									"key": "status_id",
@@ -1740,6 +1893,11 @@
 									"key": "owner_id",
 									"value": "13",
 									"disabled": true
+								},
+								{
+									"key": "contact_created_at",
+									"value": "",
+									"disabled": true
 								}
 							]
 						},
@@ -1748,7 +1906,7 @@
 					"response": []
 				},
 				{
-					"name": "Получить отчёт Copy",
+					"name": "Пирог история",
 					"request": {
 						"method": "GET",
 						"header": [],
@@ -1768,7 +1926,7 @@
 								},
 								{
 									"key": "owner_id",
-									"value": "13",
+									"value": "25",
 									"disabled": true
 								},
 								{
@@ -1779,8 +1937,124 @@
 								},
 								{
 									"key": "status_id",
+									"value": "26",
+									"disabled": true
+								},
+								{
+									"key": "contact_created_at",
+									"value": "1618704000,1618790400",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Возвращает список проектов в соответствии с заданным критерием поиска.\n"
+					},
+					"response": []
+				},
+				{
+					"name": "Отчет по количеству вызовов",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/reports/call-count?target_users[]=13&target_users[]=18&target_users[]=19&date=month",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"reports",
+								"call-count"
+							],
+							"query": [
+								{
+									"key": "target_users[]",
+									"value": "13"
+								},
+								{
+									"key": "target_users[]",
+									"value": "18"
+								},
+								{
+									"key": "target_users[]",
+									"value": "19"
+								},
+								{
+									"key": "date",
+									"value": "month"
+								},
+								{
+									"key": "status_id",
 									"value": "25",
 									"disabled": true
+								},
+								{
+									"key": "target_groups",
+									"value": "2",
+									"disabled": true
+								},
+								{
+									"key": "target_groups[]",
+									"value": "3",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Возвращает список проектов в соответствии с заданным критерием поиска.\n"
+					},
+					"response": []
+				},
+				{
+					"name": "Статистика активности",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/reports/stats-activity?date=month&not_work_time=true",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"reports",
+								"stats-activity"
+							],
+							"query": [
+								{
+									"key": "target_groups",
+									"value": "2",
+									"disabled": true
+								},
+								{
+									"key": "target_actions[]",
+									"value": "speaking_time",
+									"disabled": true
+								},
+								{
+									"key": "target_actions[]",
+									"value": "hears_beeps",
+									"disabled": true
+								},
+								{
+									"key": "target_actions[]",
+									"value": "card_filling",
+									"disabled": true
+								},
+								{
+									"key": "target_actions[]",
+									"value": "coffee_break",
+									"disabled": true
+								},
+								{
+									"key": "target_groups[]",
+									"value": "3",
+									"disabled": true
+								},
+								{
+									"key": "date",
+									"value": "month"
+								},
+								{
+									"key": "not_work_time",
+									"value": "true"
 								}
 							]
 						},
@@ -1789,6 +2063,77 @@
 					"response": []
 				}
 			]
+		},
+		{
+			"name": "Журнал",
+			"item": [
+				{
+					"name": "Записать в журнал",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"one\": 2,\r\n    \"version\": \"stabile\",\r\n    \"xx12\": 12\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/journal/jssip",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"journal",
+								"jssip"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Справочники",
+			"item": [
+				{
+					"name": "Статусы",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/database/statuses?contact_id=45",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"database",
+								"statuses"
+							],
+							"query": [
+								{
+									"key": "group",
+									"value": "1",
+									"description": "Группировка\n\n##### Возможные варианты\n- 0 -  Противоположность параметру 1 (по умолчанию)\n- 1 -  Сгруппировать по группам",
+									"disabled": true
+								},
+								{
+									"key": "contact_id",
+									"value": "45"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "New Folder",
+			"item": []
 		},
 		{
 			"name": "Список пользователей Copy",
@@ -1806,9 +2151,9 @@
 				"method": "GET",
 				"header": [],
 				"url": {
-					"raw": "{{ENDPOINT}}/permissions/1",
+					"raw": "{{ENDPOINT_APP}}/permissions/1",
 					"host": [
-						"{{ENDPOINT}}"
+						"{{ENDPOINT_APP}}"
 					],
 					"path": [
 						"permissions",

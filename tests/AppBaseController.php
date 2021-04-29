@@ -27,8 +27,8 @@ class AppBaseController extends WebTestCase
     {
         self::$client = self::createClient();
         self::$client->request("POST", "/account/authorization", [
-            "login" => "admin",
-            "password" => "admin"
+            "login" => "igor.popryadukhin",
+            "password" => "iZhJVgw5YstBWp8"
         ]);
 
 

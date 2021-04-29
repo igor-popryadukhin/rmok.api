@@ -13,6 +13,7 @@
 - Сервис `Src\Service\ExportService` для экспорта файлов в формате xlsx (csv)  [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
 - Свойство `\Src\Entity\Contact::$last_status` отражающее фактически последний статус [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Полнотекстовый поиск контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Установка тегов для контактов [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
 
 ### Изменено
 - В Методе контроллера `\Src\Controller\App\ContactExportController::exportContacts` изменён механизм поиска целевых контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
@@ -22,6 +23,7 @@
 - Ошибка при формировании статистики по последним вызовам [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Ошибка при фильтрации контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Автоматизированная установка временной зоны пользователя [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Ошибка при получении количества прозвоненных клиентов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ## [v1.0.2] - 2021-04-20
 

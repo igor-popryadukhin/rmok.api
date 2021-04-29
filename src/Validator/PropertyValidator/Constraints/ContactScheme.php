@@ -34,16 +34,10 @@ class ContactScheme implements ConstraintInterface
 					new Assert\Count(["min" => 1]),
 					new Assert\All([
 						"constraints" => new Assert\Collection([
-							"country_calling_code" => [
-								new Assert\Type(["type" => "string"])
-							],
-							"country_code" => [
-								new Assert\Type(["type" => "string"])
-							],
 							"label" => [
 								new Assert\Length(["max" => 50])
 							],
-							"raw" => [
+							"value" => [
 								new Assert\Callback([
 									"callback" => function ($object, ExecutionContextInterface $context) {
 											if (!$this->ValidatePhoneNumber($object)) {
@@ -99,6 +93,26 @@ class ContactScheme implements ConstraintInterface
 					new Assert\Optional([
 						"constraints" => [
 							new Assert\Length(["max" => 255])
+						]
+					])
+				]);
+				$builder->add("tags", [
+					new Assert\Optional([
+						"constraints" => [
+							new Assert\Type(["type" => "array"]),
+							new Assert\All([
+								"constraints" => new Assert\Collection([
+									"id" => [
+										new Assert\Optional()
+									],
+									"name" => [
+										new Assert\Length(["max" => 50, "min" => 1])
+									],
+									"color" => [
+										new Assert\Length(["max" => 9])
+									]
+								])
+							])
 						]
 					])
 				]);

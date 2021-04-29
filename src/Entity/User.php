@@ -179,7 +179,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
 		 * @var DateTimeZone|null
 		 * @ORM\Column(type="tz", nullable=true)
 		 */
-		private ?DateTimeZone $tz;
+		private ?DateTimeZone $tz = null;
 
 
 

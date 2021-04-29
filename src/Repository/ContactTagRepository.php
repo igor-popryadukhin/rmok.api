@@ -2,9 +2,10 @@
 
 namespace Src\Repository;
 
-use Src\Entity\ContactTag;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
+use Src\Entity\ContactTag;
 
 /**
  * @method ContactTag|null find($id, $lockMode = null, $lockVersion = null)
@@ -14,10 +15,35 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class ContactTagRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
-    {
-        parent::__construct($registry, ContactTag::class);
+  public function __construct(ManagerRegistry $registry)
+  {
+    parent::__construct($registry, ContactTag::class);
+  }
+
+
+  /**
+   * @param string $q
+   *
+   * @param int    $offset
+   * @param int    $count
+   *
+   * @return Paginator
+   */
+  public function findTags(string $q = "", $offset = 0, $count = 100)
+  {
+    $qb = $this->createQueryBuilder("t");
+
+    if (!empty($q)) {
+      $qb = $qb
+        ->orWhere("t.name like :name")->setParameter("name", "%$q%");
     }
+
+    $qb = $qb->setFirstResult($offset);
+    $qb = $qb->setMaxResults($count);
+    $qb = $qb->setLifetime(24 * 3600);
+
+    return new Paginator($qb->getQuery());
+  }
 
     // /**
     //  * @return ContactTag[] Returns an array of ContactTag objects

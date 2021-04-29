@@ -99,3 +99,12 @@ services:
         domain: '%env(FILE_CACHE_DOMAIN)%'
         prefix: 'contacts/history/audio'
         time_life: 86400
+
+  # Сервис для определение временной зоны по номеру телефона
+  src.service.time_zone_by_phone:
+    class: Src\Service\TimeZoneByPhone
+
+
+  # Статистика
+  src.service.statistic:
+    class: Src\Service\Statistic
