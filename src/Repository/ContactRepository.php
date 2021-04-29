@@ -6,15 +6,12 @@ use DatePeriod;
 use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
-use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
-use Src\Classes\ObjectResult;
 use Src\DBAL\TaskStateType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
-use function Doctrine\ORM\QueryBuilder;
 
 /**
  * @method Contact|null find($id, $lockMode = null, $lockVersion = null)

@@ -3,12 +3,10 @@
 namespace Src\Repository;
 
 use DatePeriod;
-use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
-use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
@@ -28,12 +26,15 @@ use Src\Entity\ContactHistory;
 class ContactHistoryRepository extends ServiceEntityRepository
 {
 		private int $lastQueryCount = 0;
-		private LoggerInterface $logger;
 
-		public function __construct(ManagerRegistry $registry, LoggerInterface $logger)
+		/**
+		 * ContactHistoryRepository constructor.
+		 *
+		 * @param ManagerRegistry $registry
+		 */
+		public function __construct(ManagerRegistry $registry)
 		{
 				parent::__construct($registry, ContactHistory::class);
-				$this->logger = $logger;
 		}
 
 		/**
@@ -219,7 +220,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
 		 * @return Paginator
 		 *                                          результат выборки.
 		 */
-		public function findAllCallByDateRange(array $params = []): Paginator
+		public function findAllCall(array $params = []): Paginator
 		{
 				$owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
 				$group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
@@ -346,21 +347,11 @@ class ContactHistoryRepository extends ServiceEntityRepository
 
 				// $qb = $qb->andWhere($qb->expr()->isNotNull("ch.status_result"));
 
-				try {
-						return (int)$qb
-							->select($qb->expr()->countDistinct("ch.id"))
-							->getQuery()
-							->setLifetime(3600)
-							->getSingleScalarResult();
-				} catch (NoResultException | NonUniqueResultException $e) {
-						$this->logger->critical("При запросе количества звонков возникло исключение!", [
-							"code" => $e->getCode(),
-							"message" => $e->getMessage(),
-							"line" => $e->getLine(),
-							"file" => $e->getFile(),
-						]);
-						return 0;
-				}
+				return (int)$qb
+					->select($qb->expr()->countDistinct("ch.id"))
+					->getQuery()
+					->setLifetime(3600)
+					->getSingleScalarResult();
 		}
 
 		/**
@@ -439,16 +430,17 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				$contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
 				$period = key_exists("period", $params) ? $params["period"] : null;
 
-				$qb = $this->createQueryBuilder("ch");
-				$qb = $qb->select("ch.status_result, ch.status_color, COUNT(ch.status_result) as count");
-				$qb = $qb->leftJoin("ch.contact", "contact");
-				$qb = $qb->leftJoin("ch.status", "status")->addSelect("status.id as status_id");
+				$qb = $this->_em->createQueryBuilder()->from(Contact::class, "c");
+				$qb = $qb->leftJoin("c.last_status", "ls");
+				$qb = $qb->leftJoin("ls.group", "lsg");
+
+				$qb = $qb->select("ls.id as status_id, ls.name as status_result", "lsg.color as status_color", "COUNT(ls.id) as total");
 
 				if ($contact_created_at instanceof DatePeriod) {
 						$qb = $qb
 							->andWhere($qb
 								->expr()
-								->between("contact.created_at", ":contact_start_created_at", ":contact_end_created_at")
+								->between("c.created_at", ":contact_start_created_at", ":contact_end_created_at")
 							);
 
 						$qb = $qb->setParameter("contact_start_created_at", $contact_created_at->getStartDate());
@@ -457,13 +449,13 @@ class ContactHistoryRepository extends ServiceEntityRepository
 
 				// Выборка в интервале
 				if ($period instanceof DatePeriod) {
-						$qb = $qb->andWhere($qb->expr()->between("ch.created_at", ":start_created_at", ":end_created_at"));
+						$qb = $qb->andWhere($qb->expr()->between("c.last_call_at", ":start_created_at", ":end_created_at"));
 						$qb = $qb->setParameter("start_created_at", $period->getStartDate());
 						$qb = $qb->setParameter("end_created_at", $period->getEndDate());
 				}
 
 				if ($group_id > 0) {
-						$qb = $qb->leftJoin("ch.owner", "owner");
+						$qb = $qb->leftJoin("c.owner", "owner");
 						$qb = $qb->andWhere("owner.group = :group_id");
 						$qb = $qb->setParameter("group_id", $group_id);
 				}
@@ -474,18 +466,11 @@ class ContactHistoryRepository extends ServiceEntityRepository
 				}
 
 				if ($status_id > 0) {
-						$qb = $qb->andWhere("status.id = :status_id");
+						$qb = $qb->andWhere("ls.id = :status_id");
 						$qb = $qb->setParameter("status_id", $status_id);
 				}
 
-				// $qb = $qb->andWhere($qb->expr()->isNotNull("ch.status_result"));
-				// $qb = $qb->andWhere("ch.status = contact.last_status");
-
-				$qb = $qb->addOrderBy("ch.status_color", "ASC");
-
-				$qb = $qb->addGroupBy("status.id");
-				$qb = $qb->addGroupBy("ch.status_result");
-				$qb = $qb->addGroupBy("ch.status_color");
+				$qb = $qb->addGroupBy("ls.id");
 
 				$query = $qb->getQuery()->setLifetime(3600);
 

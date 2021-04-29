@@ -6,6 +6,8 @@ use DateInterval;
 use DatePeriod;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Exception;
 use LogicException;
 use Src\Classes\AbstractController;
@@ -14,11 +16,13 @@ use Src\Classes\Helper;
 use Src\DBAL\RoleUseType;
 use Src\DBAL\StatsActivityType;
 use Src\Entity\ContactHistory;
+use Src\Entity\Status;
 use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
 use Src\Repository\ContactHistoryRepository;
 use Src\Repository\StatsActivityRepository;
 use Src\Security\Voter\ReportVoter;
+use Src\Service\Statistic;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,20 +46,23 @@ class ReportController extends AbstractController
 		 *     path="/pie",
 		 *     methods={"GET"}
 		 *     )
-		 * @param Request $request
-		 * @param ContactHistoryRepository $contactHistoryRepository
+		 * @param Request           $request
+		 * @param Statistic         $statistic
 		 * @param PropertyValidator $propertyValidator
 		 *
 		 * @return JsonResponse
 		 * @throws BadRequestException
+		 * @throws NoResultException
+		 * @throws NonUniqueResultException
 		 */
 		public function pie(
 			Request $request,
-			ContactHistoryRepository $contactHistoryRepository,
+			Statistic $statistic,
 			PropertyValidator $propertyValidator
 		): JsonResponse
 		{
 				$propertyValidator->validate($request->query->all(), $this->constraints());
+
 				// Преобразование TIMESTAMP в DateTime
 				$dateStart = new DateTime();
 				$dateEnd = new DateTime();
@@ -126,7 +133,7 @@ class ReportController extends AbstractController
 				$statusId = $request->get("status_id", 0);
 
 				// Pie chart
-				$pie = $contactHistoryRepository->pieCalls([
+				$pie = $statistic->pieCalls([
 					"period" => $period,
 					"group_id" => $groupId,
 					"owner_id" => $ownerId,
@@ -135,7 +142,7 @@ class ReportController extends AbstractController
 				]);
 
 				$pie = array_filter($pie, function ($e) {
-						return (boolean)$e["status_id"];
+						return (boolean)$e["status_result"];
 				});
 
 				$pie = array_values($pie);
@@ -145,12 +152,12 @@ class ReportController extends AbstractController
 				$pieColors = [];
 				foreach ($pie as $item) {
 						$pieLabels[] = $item["status_result"];
-						$pieSeries[] = (int)$item["count"];
+						$pieSeries[] = (int)$item["total"];
 						$pieColors[] = $item["status_color"];
 				}
 
 				// Всего сделано звонков
-				$totalCalls = $contactHistoryRepository->totalCalls([
+				$totalCalls = $statistic->totalCallsCount([
 					"period" => $period,
 					"group_id" => $groupId,
 					"owner_id" => $ownerId,
@@ -159,7 +166,7 @@ class ReportController extends AbstractController
 				]);
 
 				// Всего клиентов прозвонено
-				$totalClients = $contactHistoryRepository->totalCallClients([
+				$totalClients = $statistic->totalCallClients([
 					"period" => $period,
 					"group_id" => $groupId,
 					"owner_id" => $ownerId,
@@ -185,17 +192,19 @@ class ReportController extends AbstractController
 		 *     path="/history",
 		 *     methods={"GET"}
 		 *   )
-		 * @param Request $request
-		 * @param ContactHistoryRepository $contactHistoryRepository
+		 * @param Request             $request
+		 * @param Statistic           $statistic
+		 * @param                     $contactHistoryRepository
 		 * @param NormalizerInterface $normalizer
-		 * @param PropertyValidator $propertyValidator
+		 * @param PropertyValidator   $propertyValidator
 		 *
 		 * @return JsonResponse
-		 * @throws ExceptionInterface
 		 * @throws BadRequestException
+		 * @throws ExceptionInterface
 		 */
 		public function getHistory(
 			Request $request,
+			Statistic $statistic,
 			ContactHistoryRepository $contactHistoryRepository,
 			NormalizerInterface $normalizer,
 			PropertyValidator $propertyValidator
@@ -286,7 +295,7 @@ class ReportController extends AbstractController
 						// Поиск исторических данных о звонках в разрезе дат
 						// $dateRange обязательный параметр
 						// В результате получим массив с двумя ключами count и items
-						$contactHistoriesResult = $contactHistoryRepository->findLastCallByDateRange([
+						$contactHistoriesResult = $statistic->lastCalls([
 							"period" => $period,
 							"group_id" => $groupId,
 							"owner_id" => $ownerId,
@@ -301,7 +310,7 @@ class ReportController extends AbstractController
 						// Поиск исторических данных о звонках в разрезе дат
 						// $dateRange обязательный параметр
 						// В результате получим массив с двумя ключами count и items
-						$contactHistoriesResult = $contactHistoryRepository->findAllCallByDateRange([
+						$contactHistoriesResult = $contactHistoryRepository->findAllCall([
 							"period" => $period,
 							"group_id" => $groupId,
 							"owner_id" => $ownerId,
@@ -313,8 +322,31 @@ class ReportController extends AbstractController
 						]);
 				}
 
+				// Коллекция статистики, набор объектов класса ContactHistory
+				$items = new ArrayCollection($contactHistoriesResult->getQuery()->getResult());
+
+				// Исключаю элементы без объекта класса Status
+				$items_filtered = $items->filter(function (ContactHistory $element) {
+						return $element->getStatus() instanceof Status;
+				});
+
+				$statuses = new ArrayCollection(); // Эта коллекция потребуется для фильтра на фронте.
+
+				// Исключаю повторяющиеся элементы.
+				foreach (array_values($items_filtered->toArray()) as $item) {
+						$status = [
+							"status_id" => $item->getStatus()->getId(),
+							"status_result" => $item->getStatus()->getName(),
+							"status_color" => $item->getStatus()->getGroup()->getColor(),
+						];
+
+						if (!$statuses->contains($status)) {
+								$statuses->add($status);
+						}
+				}
+
 				// Нормализую данные
-				$contactHistoriesNormalized = $normalizer->normalize($contactHistoriesResult->getQuery()->getResult(), null, [
+				$contactHistoriesNormalized = $normalizer->normalize($items, null, [
 					"contact", "status", "owner", "transform"
 				]);
 
@@ -322,13 +354,7 @@ class ReportController extends AbstractController
 					"meta" => [
 						"type" => "array",
 						"count" => $contactHistoriesResult->count(),
-						"statuses" => $contactHistoryRepository->pieCalls([
-							"period" => $period,
-							"group_id" => $groupId,
-							"owner_id" => $ownerId,
-							"status_id" => $statusId,
-							"contact_created_at" => $contactCreatedAt,
-						])
+						"statuses" => $statuses // Вспомогательные данные для фильтра
 					],
 					"data" => $contactHistoriesNormalized
 				]);

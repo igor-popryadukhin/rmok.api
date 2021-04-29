@@ -124,10 +124,9 @@ class ContactHistory implements OrganizationFilterableInterface
     /**
 		 * Статус
 		 *
-		 * @ORM\ManyToOne (targetEntity="Status", fetch="EAGER")
-		 * @ORM\JoinColumn(name="status_id", referencedColumnName="id", onDelete="SET NULL")
+		 * @ORM\ManyToOne(targetEntity="Status", fetch="EAGER")
 		 */
-		private ?Status $status = null;
+		private ?Status $status;
 
 		/**
 		 * Результат

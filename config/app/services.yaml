@@ -103,3 +103,8 @@ services:
   # Сервис для определение временной зоны по номеру телефона
   src.service.time_zone_by_phone:
     class: Src\Service\TimeZoneByPhone
+
+
+  # Статистика
+  src.service.statistic:
+    class: Src\Service\Statistic
