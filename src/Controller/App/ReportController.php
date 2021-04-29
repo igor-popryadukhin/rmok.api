@@ -16,6 +16,7 @@ use Src\Classes\Helper;
 use Src\DBAL\RoleUseType;
 use Src\DBAL\StatsActivityType;
 use Src\Entity\ContactHistory;
+use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
@@ -339,7 +340,9 @@ class ReportController extends AbstractController
 							"status_id" => $item->getStatus()->getId(),
 							"status_result" => $item->getStatus()->getName(),
 							"status_color" => $item->getStatus()->getGroup()->getColor(),
-							"project_name" => $item->getStatus()->getProject()->getName(),
+							"project_name" => $item->getStatus()->getProject() instanceof Project
+								? $item->getStatus()->getProject()->getName()
+								: 'Без проекта',
 						];
 
 						if (!$statuses->contains($status)) {
