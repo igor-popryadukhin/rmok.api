@@ -333,11 +333,13 @@ class ReportController extends AbstractController
 				$statuses = new ArrayCollection(); // Эта коллекция потребуется для фильтра на фронте.
 
 				// Исключаю повторяющиеся элементы.
+				/** @var ContactHistory $item */
 				foreach (array_values($items_filtered->toArray()) as $item) {
 						$status = [
 							"status_id" => $item->getStatus()->getId(),
 							"status_result" => $item->getStatus()->getName(),
 							"status_color" => $item->getStatus()->getGroup()->getColor(),
+							"project_name" => $item->getStatus()->getProject()->getName(),
 						];
 
 						if (!$statuses->contains($status)) {
