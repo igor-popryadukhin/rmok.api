@@ -77,7 +77,7 @@ class Statistic
 				}
 
 				if ($owner_id > 0) {
-						$qb = $qb->andWhere("ch.owner = :owner_id");
+						$qb = $qb->andWhere("c.owner = :owner_id");
 						$qb = $qb->setParameter("owner_id", $owner_id);
 				}
 
