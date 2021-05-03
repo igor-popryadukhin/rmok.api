@@ -22,23 +22,23 @@ build:
 
 # Временно не работает
 
-#deploy_review:
-#  stage: deploy-review
-#  script:
-#    - rsync -rq --delete --exclude ./var ./dist/* ~/rmok
-#    - cat $SYMFONY_ENV_DEV | base64 -di > ~/rmok/.env
-#    - cd ~/rmok
-#    - php bin/app cache:clear  # Очищаю кэш для ядра app
-#    - php bin/open cache:clear # Очищаю кэш для ядра open
-#    - php bin/app doctrine:schema:update --dump-sql --force
-#  artifacts:
-#    expire_in: 30 days
-#    paths:
-#      - dist
-#  only:
-#    - develop
-#  tags:
-#    - symfony_review
+deploy_review:
+ stage: deploy-review
+ script:
+   - rsync -rq --delete --exclude ./var ./dist/* ~/rmok
+   - cat $SYMFONY_ENV_DEV | base64 -di > ~/rmok/.env
+   - cd ~/rmok
+   - php bin/app cache:clear  # Очищаю кэш для ядра app
+   - php bin/open cache:clear # Очищаю кэш для ядра open
+   - php bin/app doctrine:schema:update --dump-sql --force
+ artifacts:
+   expire_in: 30 days
+   paths:
+     - dist
+ only:
+   - develop
+ tags:
+   - symfony_review
 
 deploy_production:
   stage: deploy-production
