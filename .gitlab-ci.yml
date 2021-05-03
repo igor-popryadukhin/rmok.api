@@ -26,7 +26,7 @@ deploy_review:
  stage: deploy-review
  script:
    - rsync -rq --delete --exclude ./var ./dist/* ~/rmok
-   - cat $SYMFONY_ENV_DEV | base64 -di > ~/rmok/.env
+   - cat $SYMFONY_ENV_DEV | base64 -di > ~/rmok/.env.local
    - cd ~/rmok
    - php bin/app cache:clear  # Очищаю кэш для ядра app
    - php bin/open cache:clear # Очищаю кэш для ядра open
