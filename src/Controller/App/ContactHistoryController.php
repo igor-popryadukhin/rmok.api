@@ -41,338 +41,338 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class ContactHistoryController extends AbstractController
 {
-		/**
-		 * @Route(
-		 *     path="/contacts/{contact_id}/history",
-		 *     requirements={"contact_id": "\d+"},
-		 *     methods={"GET"}
-		 * )
-		 * @param int $contact_id
-		 * @param Request $request
-		 * @param ContactHistoryRepository $contactHistoryRepository
-		 * @param NormalizerInterface $normalizer
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 */
-		public function getHistory(int $contact_id, Request $request, ContactHistoryRepository $contactHistoryRepository, NormalizerInterface $normalizer): JsonResponse
-		{
-				$criteria["contact"] = $contact_id;
-				$orderBy["id"] = "DESC";
+    /**
+     * @Route(
+     *     path="/contacts/{contact_id}/history",
+     *     requirements={"contact_id": "\d+"},
+     *     methods={"GET"}
+     * )
+     * @param int                      $contact_id
+     * @param Request                  $request
+     * @param ContactHistoryRepository $contactHistoryRepository
+     * @param NormalizerInterface      $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function getHistory(int $contact_id, Request $request, ContactHistoryRepository $contactHistoryRepository, NormalizerInterface $normalizer): JsonResponse
+    {
+        $criteria["contact"] = $contact_id;
+        $orderBy["id"] = "DESC";
 
-				if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-						$criteria["owner"] = $this->getUser()->getId();
-				}
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            $criteria["owner"] = $this->getUser()->getId();
+        }
 
-				$contactHistories = $contactHistoryRepository->findBy(
-					$criteria,
-					$orderBy,
-					$request->get("count", 100),
-					$request->get("offset", 0)
-				);
+        $contactHistories = $contactHistoryRepository->findBy(
+            $criteria,
+            $orderBy,
+            $request->get("count", 100),
+            $request->get("offset", 0)
+        );
 
         $contactHistoriesNormalized = $normalizer->normalize($contactHistories, null, [
-        	"status", "transform"
-				]);
-
-				return $this->json([
-					"meta" => [
-						"type" => "array",
-						"count" => $contactHistoryRepository->count($criteria)
-					],
-					"data" => $contactHistoriesNormalized
-				]);
-		}
-
-
-		/**
-		 * @Route(
-		 *     path="/contacts/history/{history_id}",
-		 *     requirements={"history_id": "\d+"},
-		 *     methods={"GET"}
-		 * )
-		 * @param int $history_id
-		 * @param Request $request
-		 * @param ContactHistoryRepository $contactHistoryRepository
-		 * @param NormalizerInterface $normalizer
-		 * @param TranslatorInterface $translator
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 * @throws NotFoundException
-		 */
-		public function getHistoryById(int $history_id, Request $request, ContactHistoryRepository $contactHistoryRepository, NormalizerInterface $normalizer, TranslatorInterface $translator): JsonResponse
-		{
-				$contactHistory = $contactHistoryRepository->find($history_id);
-
-				if (!$contactHistory instanceof ContactHistory) {
-						throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
-				}
-
-        $contactHistoryNormalized = $normalizer->normalize($contactHistory, null, [
-          "status", "transform"
+            "status", "transform"
         ]);
 
-				return $this->json($contactHistoryNormalized);
-		}
+        return $this->json([
+            "meta" => [
+                "type" => "array",
+                "count" => $contactHistoryRepository->count($criteria)
+            ],
+            "data" => $contactHistoriesNormalized
+        ]);
+    }
 
 
-		/**
-		 * @Route(
-		 *     path="/contacts/{contact_id}/history",
-		 *     requirements={"contact_id": "\d+"},
-		 *     methods={"POST"}
-		 * )
-		 * @param int                    $contact_id
-		 * @param Request                $request
-		 * @param ContactRepository      $contactRepository
-		 * @param EntityManagerInterface $manager
-		 * @param TranslatorInterface    $translator
-		 * @param PropertyValidator      $propertyValidator
-		 *
-		 * @return Response
-		 * @throws BadRequestException
-		 * @throws ConflictException
-		 * @throws NotFoundException
-		 */
-		public function postHistory(
-			int $contact_id,
-			Request $request,
-			ContactRepository $contactRepository,
-			EntityManagerInterface $manager,
-			TranslatorInterface $translator,
-			PropertyValidator $propertyValidator
-		): Response
-		{
-				// Проверяю входящие данные
-				$propertyValidator->validate($request->request->all(), HistoryScheme::class);
+    /**
+     * @Route(
+     *     path="/contacts/history/{history_id}",
+     *     requirements={"history_id": "\d+"},
+     *     methods={"GET"}
+     * )
+     * @param int                      $history_id
+     * @param Request                  $request
+     * @param ContactHistoryRepository $contactHistoryRepository
+     * @param NormalizerInterface      $normalizer
+     * @param TranslatorInterface      $translator
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     * @throws NotFoundException
+     */
+    public function getHistoryById(int $history_id, Request $request, ContactHistoryRepository $contactHistoryRepository, NormalizerInterface $normalizer, TranslatorInterface $translator): JsonResponse
+    {
+        $contactHistory = $contactHistoryRepository->find($history_id);
 
-				$contact = $contactRepository->find($contact_id);
+        if (!$contactHistory instanceof ContactHistory) {
+            throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
+        }
 
-				if (!$contact instanceof Contact) {
-						throw new NotFoundException("Contact not found");
-				}
+        $contactHistoryNormalized = $normalizer->normalize($contactHistory, null, [
+            "status", "transform"
+        ]);
 
-				/*
-				 * Если контакт вне проекта, не разрешать выполнение запроса, конфликт интересов.
-				 * Такого в принципе не произойдёт, но мало ли.
-				 * Потому что, далее это проект будет записан в историю.
-				 */
-				if (!$contact->getProject() instanceof Project) {
-						throw new ConflictException("Project unavailable", "project_unavailable");
-				}
-
-				$contact->setUsed(true); // Помечаю, факт использования
-				$contact->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
-
-				$contactHistory = new ContactHistory();
-
-				// Session time
-				if ($request->get("type") == ContactHistoryType::CALL) {
-						if (!$request->request->has("session_start_time") or !$request->request->has("session_end_time")) {
-								throw new BadRequestException($translator->trans("Falsch formulierte Anfrage", [], null, $request->getLocale()));
-						}
-						$sessionStartTime = new DateTime();
-						$sessionStartTime->setTimestamp($request->get("session_start_time"));
-
-						$sessionEndTime = new DateTime();
-						$sessionEndTime->setTimestamp($request->get("session_end_time"));
-
-						$contactHistory->setSessionStartTime($sessionStartTime);
-						$contactHistory->setSessionEndTime($sessionEndTime);
-				}
-
-				$callStartTime = null;
-				$callEndTime = null;
-
-				if ($request->request->has("start_timestamp") and $request->request->has("end_timestamp")) {
-						// Объект Date, указывающий время начала сеанса звонка.
-						$callStartTime = new DateTime();
-						$callStartTime->setTimestamp($request->get("start_timestamp", $callStartTime->getTimestamp()));
-
-						// Объект Date, указывающий время окончания сеанса звонка.
-						$callEndTime = new DateTime();
-						$callEndTime->setTimestamp($request->get("end_timestamp", $callEndTime->getTimestamp()));
-				}
-
-				$contactHistory->setContact($contact);
-				$contactHistory->setCallStartTime($callStartTime);
-				$contactHistory->setCallEndTime($callEndTime);
-				$contactHistory->setType($request->get("type"));
-				$contactHistory->setOriginator($request->get("originator", ContactCallOriginatorType::UNDEFINED));
-				$contactHistory->setCause($request->get("cause", 0));
-				$contactHistory->setDirection($request->get("direction"));
-				$contactHistory->setTarget($request->get("target"));
-				$contactHistory->setComment($request->get("comment"));
-				$contactHistory->setOwner($this->getUser()); // Тот кто пришёл, того и тапки. ))
-				$contactHistory->setAudioRecordingId($request->get("audio_record_id"));
-				$contactHistory->setOrganization($contact->getOrganization());
-				$contactHistory->setProject($contact->getProject()); // Устанавливаю проект контакта
-
-				$manager->persist($contactHistory);
-				$manager->flush();
-
-				return $this->json([
-					"id" => $contactHistory->getId()
-				], Response::HTTP_CREATED);
-		}
+        return $this->json($contactHistoryNormalized);
+    }
 
 
-		/**
-		 * @Route(
-		 *     path="/contacts/history/{history_id}",
-		 *     requirements={"history_id": "\d+"},
-		 *     methods={"PATCH"}
-		 * )
-		 * @param int                      $history_id
-		 * @param Request                  $request
-		 * @param ContactHistoryRepository $contactHistoryRepository
-		 * @param StatusRepository         $statusRepository
-		 * @param EntityManagerInterface   $manager
-		 * @param TranslatorInterface      $translator
-		 *
-		 * @return Response
-		 * @throws NotFoundException
-		 */
-		public function patchHistory(
-			int $history_id,
-			Request $request,
-			ContactHistoryRepository $contactHistoryRepository,
-			StatusRepository $statusRepository,
-			EntityManagerInterface $manager,
-			TranslatorInterface $translator
-		): Response
-		{
-				$contactHistory = $contactHistoryRepository->find($history_id);
+    /**
+     * @Route(
+     *     path="/contacts/{contact_id}/history",
+     *     requirements={"contact_id": "\d+"},
+     *     methods={"POST"}
+     * )
+     * @param int                    $contact_id
+     * @param Request                $request
+     * @param ContactRepository      $contactRepository
+     * @param EntityManagerInterface $manager
+     * @param TranslatorInterface    $translator
+     * @param PropertyValidator      $propertyValidator
+     *
+     * @return Response
+     * @throws BadRequestException
+     * @throws ConflictException
+     * @throws NotFoundException
+     */
+    public function postHistory(
+        int $contact_id,
+        Request $request,
+        ContactRepository $contactRepository,
+        EntityManagerInterface $manager,
+        TranslatorInterface $translator,
+        PropertyValidator $propertyValidator
+    ): Response
+    {
+        // Проверяю входящие данные
+        $propertyValidator->validate($request->request->all(), HistoryScheme::class);
 
-				if (!$contactHistory instanceof ContactHistory) {
-						throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
-				}
+        $contact = $contactRepository->find($contact_id);
 
-				if ($request->request->has("status_id")) {
-						$status = $statusRepository->find($request->get("status_id", 0));
-						if ($status instanceof Status) {
-								$contactHistory->setStatus($status);
-								$contactHistory->setStatusResult($status->getName());
-								$contactHistory->setStatusColor($status->getGroup()->getColor());
-						}
-				}
+        if (!$contact instanceof Contact) {
+            throw new NotFoundException("Contact not found");
+        }
 
-				$contactHistory->setComment($request->get("comment", $contactHistory->getComment()));
-				$contactHistory->getContact()->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
+        /*
+         * Если контакт вне проекта, не разрешать выполнение запроса, конфликт интересов.
+         * Такого в принципе не произойдёт, но мало ли.
+         * Потому что, далее это проект будет записан в историю.
+         */
+        if (!$contact->getProject() instanceof Project) {
+            throw new ConflictException("Project unavailable", "project_unavailable");
+        }
 
-				$manager->flush();
+        $contact->setUsed(true); // Помечаю, факт использования
+        $contact->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
 
-				return $this->json("", Response::HTTP_NO_CONTENT);
-		}
+        $contactHistory = new ContactHistory();
 
+        // Session time
+        if ($request->get("type") == ContactHistoryType::CALL) {
+            if (!$request->request->has("session_start_time") or !$request->request->has("session_end_time")) {
+                throw new BadRequestException($translator->trans("Falsch formulierte Anfrage", [], null, $request->getLocale()));
+            }
+            $sessionStartTime = new DateTime();
+            $sessionStartTime->setTimestamp($request->get("session_start_time"));
 
-		/**
-		 * @Route(
-		 *     path="/contacts/history/{history_id}/audio",
-		 *     requirements={"history_id": "\d+"},
-		 *     methods={"GET"}
-		 * )
-		 * @param int $history_id
-		 * @param Request $request
-		 * @param ContactHistoryRepository $contactHistoryRepository
-		 * @param TranslatorInterface $translator
-		 * @param FileCache $fileCache
-		 *
-		 * @return JsonResponse
-		 * @throws NotFoundException
-		 */
-		public function getAudioRecord(
-			int $history_id,
-			Request $request,
-			ContactHistoryRepository $contactHistoryRepository,
-			TranslatorInterface $translator,
-			FileCache $fileCache
-		): JsonResponse
-		{
-				$contactHistory = $contactHistoryRepository->find($history_id);
+            $sessionEndTime = new DateTime();
+            $sessionEndTime->setTimestamp($request->get("session_end_time"));
 
-				if (!$contactHistory instanceof ContactHistory) {
-						throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
-				}
+            $contactHistory->setSessionStartTime($sessionStartTime);
+            $contactHistory->setSessionEndTime($sessionEndTime);
+        }
 
-				$fileName = $contactHistory->getAudioRecordingId() . ".mp3";
+        $callStartTime = null;
+        $callEndTime = null;
 
-				if ($fileCache->isStored($fileName)) {
-						$url = $fileCache->resolve($fileName);
-				} else {
-						// Если файла в кеше нет, достаём его из S3
-						// В конкретном случае, это временное решение
-						// Логику можно вынести в отдельный сервис, мало ли где ещё понадобится доступ к внешнему хранилищу
-						$sdk = new Sdk([
-							"credentials" => [
-								"key" => $_ENV["AWS_ACCESS_KEY_ID"],
-								"secret" => $_ENV["AWS_SECRET_ACCESS_KEY"],
-							],
-							"region" => "us-east-1",
-							"endpoint" => "https://storage.yandexcloud.net",
-							"version" => "latest",
-						]);
-						$s3Client = $sdk->createS3();
+        if ($request->request->has("start_timestamp") and $request->request->has("end_timestamp")) {
+            // Объект Date, указывающий время начала сеанса звонка.
+            $callStartTime = new DateTime();
+            $callStartTime->setTimestamp($request->get("start_timestamp", $callStartTime->getTimestamp()));
 
-						try {
-								$result = $s3Client->getObject([
-									"Bucket" => "crm-callrecords",
-									"Key" => $contactHistory->getAudioRecordingId() . ".mp3",
-								]);
+            // Объект Date, указывающий время окончания сеанса звонка.
+            $callEndTime = new DateTime();
+            $callEndTime->setTimestamp($request->get("end_timestamp", $callEndTime->getTimestamp()));
+        }
 
-						} catch (Exception | AwsException $exception) {
+        $contactHistory->setContact($contact);
+        $contactHistory->setCallStartTime($callStartTime);
+        $contactHistory->setCallEndTime($callEndTime);
+        $contactHistory->setType($request->get("type"));
+        $contactHistory->setOriginator($request->get("originator", ContactCallOriginatorType::UNDEFINED));
+        $contactHistory->setCause($request->get("cause", 0));
+        $contactHistory->setDirection($request->get("direction"));
+        $contactHistory->setTarget($request->get("target"));
+        $contactHistory->setComment($request->get("comment"));
+        $contactHistory->setOwner($this->getUser()); // Тот кто пришёл, того и тапки. ))
+        $contactHistory->setAudioRecordingId($request->get("audio_record_id"));
+        $contactHistory->setOrganization($contact->getOrganization());
+        $contactHistory->setProject($contact->getProject()); // Устанавливаю проект контакта
 
-								if ($exception instanceof AwsException) {
-										$message = $translator->trans("Audio file not found in cloud, cause: cause_param", [
-											"cause_param" => $exception->getAwsErrorMessage()
-										], null, $request->getLocale());
-								} else {
-										$message = $translator->trans("Audio file not found in cloud, cause: cause_param", [
-											"cause_param" => $exception->getMessage()
-										], null, $request->getLocale());
-								}
+        $manager->persist($contactHistory);
+        $manager->flush();
 
-								throw new NotFoundException($message, "audio_not_found");
-						}
-
-						/** @var Stream $stream */
-						$stream = $result["Body"];
-
-						$fileCache->store($fileName, $stream->getContents());
-						$url = $fileCache->resolve($fileName);
-				}
-
-				return $this->json([
-					"url" => $url
-				]);
-		}
+        return $this->json([
+            "id" => $contactHistory->getId()
+        ], Response::HTTP_CREATED);
+    }
 
 
-		/**
-		 * Отдача статического файла звукозаписи
-		 * Что бы не зависеть от конфигурации сервера отдаём файл средствами Symfony
-		 *
-		 * @Route(
-		 *     path="/contacts/history/audio/{file_name}",
-		 *     requirements={"file_name": "([a-z0-9\-]+)\.(mp3)"},
-		 *     methods={"GET"}
-		 * )
-		 * @param string $file_name
-		 * @param FileCache $fileCache
-		 *
-		 * @return BinaryFileResponse
-		 * @throws NotFoundException
-		 */
-		public function getAudioFile(
-			string $file_name,
-			FileCache $fileCache
-		): BinaryFileResponse
-		{
-				if ($fileCache->isStored($file_name)) {
-						return new BinaryFileResponse($fileCache->getFile($file_name));
-				} else {
-						throw new NotFoundException("Audio file not found in cache ", "audio_not_found");
-				}
-		}
+    /**
+     * @Route(
+     *     path="/contacts/history/{history_id}",
+     *     requirements={"history_id": "\d+"},
+     *     methods={"PATCH"}
+     * )
+     * @param int                      $history_id
+     * @param Request                  $request
+     * @param ContactHistoryRepository $contactHistoryRepository
+     * @param StatusRepository         $statusRepository
+     * @param EntityManagerInterface   $manager
+     * @param TranslatorInterface      $translator
+     *
+     * @return Response
+     * @throws NotFoundException
+     */
+    public function patchHistory(
+        int $history_id,
+        Request $request,
+        ContactHistoryRepository $contactHistoryRepository,
+        StatusRepository $statusRepository,
+        EntityManagerInterface $manager,
+        TranslatorInterface $translator
+    ): Response
+    {
+        $contactHistory = $contactHistoryRepository->find($history_id);
+
+        if (!$contactHistory instanceof ContactHistory) {
+            throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
+        }
+
+        if ($request->request->has("status_id")) {
+            $status = $statusRepository->find($request->get("status_id", 0));
+            if ($status instanceof Status) {
+                $contactHistory->setStatus($status);
+                $contactHistory->setStatusResult($status->getName());
+                $contactHistory->setStatusColor($status->getGroup()->getColor());
+            }
+        }
+
+        $contactHistory->setComment($request->get("comment", $contactHistory->getComment()));
+        $contactHistory->getContact()->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
+
+        $manager->flush();
+
+        return $this->json("", Response::HTTP_NO_CONTENT);
+    }
+
+
+    /**
+     * @Route(
+     *     path="/contacts/history/{history_id}/audio",
+     *     requirements={"history_id": "\d+"},
+     *     methods={"GET"}
+     * )
+     * @param int                      $history_id
+     * @param Request                  $request
+     * @param ContactHistoryRepository $contactHistoryRepository
+     * @param TranslatorInterface      $translator
+     * @param FileCache                $fileCache
+     *
+     * @return JsonResponse
+     * @throws NotFoundException
+     */
+    public function getAudioRecord(
+        int $history_id,
+        Request $request,
+        ContactHistoryRepository $contactHistoryRepository,
+        TranslatorInterface $translator,
+        FileCache $fileCache
+    ): JsonResponse
+    {
+        $contactHistory = $contactHistoryRepository->find($history_id);
+
+        if (!$contactHistory instanceof ContactHistory) {
+            throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
+        }
+
+        $fileName = $contactHistory->getAudioRecordingId() . ".mp3";
+
+        if ($fileCache->isStored($fileName)) {
+            $url = $fileCache->resolve($fileName);
+        } else {
+            // Если файла в кеше нет, достаём его из S3
+            // В конкретном случае, это временное решение
+            // Логику можно вынести в отдельный сервис, мало ли где ещё понадобится доступ к внешнему хранилищу
+            $sdk = new Sdk([
+                "credentials" => [
+                    "key" => $_ENV["AWS_ACCESS_KEY_ID"],
+                    "secret" => $_ENV["AWS_SECRET_ACCESS_KEY"],
+                ],
+                "region" => "us-east-1",
+                "endpoint" => "https://storage.yandexcloud.net",
+                "version" => "latest",
+            ]);
+            $s3Client = $sdk->createS3();
+
+            try {
+                $result = $s3Client->getObject([
+                    "Bucket" => "crm-callrecords",
+                    "Key" => $contactHistory->getAudioRecordingId() . ".mp3",
+                ]);
+
+            } catch (Exception | AwsException $exception) {
+
+                if ($exception instanceof AwsException) {
+                    $message = $translator->trans("Audio file not found in cloud, cause: cause_param", [
+                        "cause_param" => $exception->getAwsErrorMessage()
+                    ], null, $request->getLocale());
+                } else {
+                    $message = $translator->trans("Audio file not found in cloud, cause: cause_param", [
+                        "cause_param" => $exception->getMessage()
+                    ], null, $request->getLocale());
+                }
+
+                throw new NotFoundException($message, "audio_not_found");
+            }
+
+            /** @var Stream $stream */
+            $stream = $result["Body"];
+
+            $fileCache->store($fileName, $stream->getContents());
+            $url = $fileCache->resolve($fileName);
+        }
+
+        return $this->json([
+            "url" => $url
+        ]);
+    }
+
+
+    /**
+     * Отдача статического файла звукозаписи
+     * Что бы не зависеть от конфигурации сервера отдаём файл средствами Symfony
+     *
+     * @Route(
+     *     path="/contacts/history/audio/{file_name}",
+     *     requirements={"file_name": "([a-z0-9\-]+)\.(mp3)"},
+     *     methods={"GET"}
+     * )
+     * @param string    $file_name
+     * @param FileCache $fileCache
+     *
+     * @return BinaryFileResponse
+     * @throws NotFoundException
+     */
+    public function getAudioFile(
+        string $file_name,
+        FileCache $fileCache
+    ): BinaryFileResponse
+    {
+        if ($fileCache->isStored($file_name)) {
+            return new BinaryFileResponse($fileCache->getFile($file_name));
+        } else {
+            throw new NotFoundException("Audio file not found in cache ", "audio_not_found");
+        }
+    }
 }

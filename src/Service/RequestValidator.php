@@ -14,69 +14,73 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class RequestValidator
+ *
  * @package Src\Service
  */
 class RequestValidator
 {
 
-	private ValidatorInterface $validator;
-	private array $groups = [
-		"Default",
-		"custom"
-	];
-	private TranslatorInterface $translator;
+    private ValidatorInterface $validator;
+    private array $groups = [
+        "Default",
+        "custom"
+    ];
+    private TranslatorInterface $translator;
     private SerializerInterface $serializer;
-	private $constraints;
+    private $constraints;
 
-	/**
-	 * RequestValidator constructor.
-	 * @param ValidatorInterface $validator
-	 * @param TranslatorInterface $translator
-	 * @param SerializerInterface $serializer
-	 */
-	public function __construct(
+    /**
+     * RequestValidator constructor.
+     *
+     * @param ValidatorInterface  $validator
+     * @param TranslatorInterface $translator
+     * @param SerializerInterface $serializer
+     */
+    public function __construct(
         ValidatorInterface $validator,
         TranslatorInterface $translator,
         SerializerInterface $serializer
     )
-	{
-		$this->validator = $validator;
-		$this->translator = $translator;
+    {
+        $this->validator = $validator;
+        $this->translator = $translator;
         $this->serializer = $serializer;
-	}
+    }
 
-	/**
-	 * @param string $input
-	 * @param bool $raiseException
+    /**
+     * @param string $input
+     * @param bool   $raiseException
      * @param string $objClass
-	 * @throws BadRequestException
-	 */
-	public function validateJson(string $input, $raiseException = false, $objClass)
-	{
-	    $object = $this->serializer->deserialize($input, $objClass, 'json');
+     *
+     * @throws BadRequestException
+     */
+    public function validateJson(string $input, $raiseException = false, $objClass)
+    {
+        $object = $this->serializer->deserialize($input, $objClass, 'json');
         $violations = $this->validator->validate($object);
 
-		if (!empty($violations->count())) {
-			$errors = [];
-			foreach ($violations as $violation) {
-				$errors[] = [
-					"property_name" => $violation->getPropertyPath(),
-					"message" => $violation->getMessage()
-				];
-			}
-			throw new BadRequestException(
-				$this->translator->trans("Bad request."),
-				"bad_request",
-				$errors
-			);
-		}
-		return $violations;
-	}
+        if (!empty($violations->count())) {
+            $errors = [];
+            foreach ($violations as $violation) {
+                $errors[] = [
+                    "property_name" => $violation->getPropertyPath(),
+                    "message" => $violation->getMessage()
+                ];
+            }
+            throw new BadRequestException(
+                $this->translator->trans("Bad request."),
+                "bad_request",
+                $errors
+            );
+        }
+        return $violations;
+    }
 
 
     /**
      * @param InputBag|ParameterBag $input
-     * @param bool $raiseException
+     * @param bool                  $raiseException
+     *
      * @throws BadRequestException
      */
     public function validate($input, $raiseException = false)
@@ -106,19 +110,19 @@ class RequestValidator
 
 
     /**
-	 * @param string $name
-	 * @param $constraint
-	 */
-	public function addConstraint(string $name, $constraint)
-	{
-		$this->constraints[$name] = $constraint;
-	}
+     * @param string $name
+     * @param        $constraint
+     */
+    public function addConstraint(string $name, $constraint)
+    {
+        $this->constraints[$name] = $constraint;
+    }
 
-	/**
-	 * @param array $groups
-	 */
-	public function setGroups(array $groups): void
-	{
-		$this->groups = $groups;
-	}
+    /**
+     * @param array $groups
+     */
+    public function setGroups(array $groups): void
+    {
+        $this->groups = $groups;
+    }
 }

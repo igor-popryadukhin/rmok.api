@@ -7,6 +7,7 @@ use Exception;
 
 /**
  * Class UnauthorizedException
+ *
  * @package Src\Exception\Http
  */
 class UnauthorizedException extends Exception implements IHTTPStatus
@@ -19,10 +20,11 @@ class UnauthorizedException extends Exception implements IHTTPStatus
 
     /**
      * NotFoundException constructor.
-     * @param $error_message
-     * @param $error_code
+     *
+     * @param       $error_message
+     * @param       $error_code
      * @param array $errors
-     * @param $previous
+     * @param       $previous
      */
     public function __construct($error_message, $error_code, $errors = [], $previous = null)
     {

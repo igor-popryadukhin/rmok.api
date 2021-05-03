@@ -26,10 +26,11 @@ class ConflictException extends Exception implements IHTTPStatus
 
     /**
      * ConflictException constructor.
-     * @param $error_message
-     * @param $error_code
+     *
+     * @param       $error_message
+     * @param       $error_code
      * @param array $errors
-     * @param null $previous
+     * @param null  $previous
      */
     public function __construct($error_message, $error_code = "conflict", $errors = [], $previous = null)
     {

@@ -3,8 +3,8 @@
 namespace Src\Entity;
 
 use DateTime;
-use Src\Repository\PhoneNumbersPlanRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Src\Repository\PhoneNumbersPlanRepository;
 
 /**
  * @ORM\Entity(repositoryClass=PhoneNumbersPlanRepository::class)
@@ -78,6 +78,7 @@ class PhoneNumbersPlan
 
     /**
      * @param int $zone_number
+     *
      * @return $this
      */
     public function setZoneNumber(int $zone_number): self
@@ -97,6 +98,7 @@ class PhoneNumbersPlan
 
     /**
      * @param string $phone_number_start
+     *
      * @return $this
      */
     public function setPhoneNumberStart(string $phone_number_start): self
@@ -116,6 +118,7 @@ class PhoneNumbersPlan
 
     /**
      * @param string $phone_number_end
+     *
      * @return $this
      */
     public function setPhoneNumberEnd(string $phone_number_end): self
@@ -135,6 +138,7 @@ class PhoneNumbersPlan
 
     /**
      * @param string $operator_name
+     *
      * @return $this
      */
     public function setOperatorName(string $operator_name): self
@@ -154,6 +158,7 @@ class PhoneNumbersPlan
 
     /**
      * @param string $region
+     *
      * @return $this
      */
     public function setRegion(string $region): self

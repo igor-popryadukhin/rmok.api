@@ -188,6 +188,159 @@ class ReportController extends AbstractController
         ]);
     }
 
+    /**
+     * Схема для проверки параметров запроса
+     * Опциональные параметры
+     *
+     * @return Assert\Optional[][]
+     */
+    private function constraints(): array
+    {
+        return [
+            "history_page" => [ // NOTE: нигде используется!
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Positive()
+                    ]
+                ])
+            ],
+            "history_sort_by" => [
+                new Assert\Optional([
+                    "constraints" => []
+                ])
+            ],
+            "history_sort_direction" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Choice([
+                            "choices" => ["asc", "desc"],
+                            "multiple" => false,
+                            "min" => 1
+                        ])
+                    ]
+                ])
+            ],
+            "owner_id" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Positive()
+                    ]
+                ])
+            ],
+            "group_id" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Positive()
+                    ]
+                ])
+            ],
+            "contact_created_at" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Positive()
+                    ]
+                ])
+            ],
+            "status_id" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Positive()
+                    ]
+                ])
+            ],
+            "date" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Callback([
+                            "callback" => function ($object, ExecutionContextInterface $context) {
+                                $choices = ["today", "yesterday", "this_week", "last_week", "month"];
+
+                                if (preg_match("/\d+,\d+$/m", $object) == 1) {
+                                    return;
+                                } elseif (in_array($object, $choices)) {
+                                    return;
+                                }
+
+                                array_push($choices, "\d+,\d+");
+
+                                $context
+                                    ->buildViolation("Invalid parameter value, only allowed: params")
+                                    ->setParameter("params", join(" | ", $choices))
+                                    ->addViolation();
+                            }
+                        ])
+                    ]
+                ])
+            ],
+            "type" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Choice([
+                            "choices" => ["all", "last"],
+                            "multiple" => false
+                        ])
+                    ]
+                ])
+            ],
+            "offset" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\PositiveOrZero()
+                    ]
+                ])
+            ],
+            "count" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Positive()
+                    ]
+                ])
+            ]
+        ];
+    }
+
+    /**
+     * Данный метод валидирует и модифицирует входящие group_id и owner_id в зависимости от разрешений пользователя
+     *
+     * @param Request $request
+     *
+     */
+    private function resolveRequest(Request $request): void
+    {
+        $params = $request->query->all(); // используем 'request' а не 'query' т.к. 'query' достаёт параметы из URL'a а не из тела запроса (в нашем случае JSON)
+
+        /* раздел модификации ownerId и groupId */
+
+        // NOTE: используем 'isset' вместо 'array_key_exists' т.к. если в теле JSON-запроса передать {"owner_id":null} то значение $ownerId будет = 0 а не NULL как в случае с использованием 'array_key_exists'
+        // Подробней: https://stackoverflow.com/questions/3210935/whats-the-difference-between-isset-and-array-key-exists/3210982
+        $ownerId = isset($params['owner_id']) ? $params['owner_id'] : 0; // предполагаем что пользователь обладает всеми правами и может получить отчёт по произвольному owner_id, если это не так ниже ограничиваем это значение
+
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
+            if ($this->isGranted(ReportVoter::VIEW_ANY_GROUP, new ContactHistory())) { // NOTE: a fake empty ContactHistory entity just to pass the call of ReportVoter::supports() method
+                $groupId = isset($params['group_id']) ? $params['group_id'] : 0; // позволяем запросить по любому значению group_id (если задан, разумеется)
+            } else {
+                $groupId = 0;
+                if ($this->getUser()->getGroup() instanceof UserGroup) {
+                    $groupId = $this->getUser()->getGroup()->getId(); // если нет пермишена на запрос отчёта по произваольной group_id то разрешаем запрашивать любые отчёты только В СВОЕЙ группе
+                }
+            }
+
+        } else if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            $groupId = 0; // Оператор не имеет право влиять на параметр $groupId
+            $ownerId = $this->getUser()->getId(); // Оператор видит только свои отчёты
+        } else {
+            throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
+        }
+        // устанавливаем значения
+        $params['owner_id'] = $ownerId;
+        $params['group_id'] = $groupId;
+
+
+        /* раздел для модификации остальных параметров */
+        /* реализовать при необходимости */
+
+        $request->query->replace($params);
+    }
 
     /**
      * @Route(
@@ -366,7 +519,6 @@ class ReportController extends AbstractController
         ]);
     }
 
-
     /**
      * @Route(
      *     path="/call-count",
@@ -451,7 +603,7 @@ class ReportController extends AbstractController
         if ($request->query->has("tag_ids")) {
             $tag_ids_str = $request->get("tag_ids", false);
             if ($tag_ids_str) {
-                $tag_ids = Functions::explode(",",  $request->get("tag_ids", ""), PHP_INT_MAX, ["trim", "intval"]);
+                $tag_ids = Functions::explode(",", $request->get("tag_ids", ""), PHP_INT_MAX, ["trim", "intval"]);
             }
         }
 
@@ -718,160 +870,6 @@ class ReportController extends AbstractController
             ],
             "data" => $newCollection
         ]);
-    }
-
-    /**
-     * Данный метод валидирует и модифицирует входящие group_id и owner_id в зависимости от разрешений пользователя
-     *
-     * @param Request $request
-     *
-     */
-    private function resolveRequest(Request $request): void
-    {
-        $params = $request->query->all(); // используем 'request' а не 'query' т.к. 'query' достаёт параметы из URL'a а не из тела запроса (в нашем случае JSON)
-
-        /* раздел модификации ownerId и groupId */
-
-        // NOTE: используем 'isset' вместо 'array_key_exists' т.к. если в теле JSON-запроса передать {"owner_id":null} то значение $ownerId будет = 0 а не NULL как в случае с использованием 'array_key_exists'
-        // Подробней: https://stackoverflow.com/questions/3210935/whats-the-difference-between-isset-and-array-key-exists/3210982
-        $ownerId = isset($params['owner_id']) ? $params['owner_id'] : 0; // предполагаем что пользователь обладает всеми правами и может получить отчёт по произвольному owner_id, если это не так ниже ограничиваем это значение
-
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
-            if ($this->isGranted(ReportVoter::VIEW_ANY_GROUP, new ContactHistory())) { // NOTE: a fake empty ContactHistory entity just to pass the call of ReportVoter::supports() method
-                $groupId = isset($params['group_id']) ? $params['group_id'] : 0; // позволяем запросить по любому значению group_id (если задан, разумеется)
-            } else {
-                $groupId = 0;
-                if ($this->getUser()->getGroup() instanceof UserGroup) {
-                    $groupId = $this->getUser()->getGroup()->getId(); // если нет пермишена на запрос отчёта по произваольной group_id то разрешаем запрашивать любые отчёты только В СВОЕЙ группе
-                }
-            }
-
-        } else if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            $groupId = 0; // Оператор не имеет право влиять на параметр $groupId
-            $ownerId = $this->getUser()->getId(); // Оператор видит только свои отчёты
-        } else {
-            throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
-        }
-        // устанавливаем значения
-        $params['owner_id'] = $ownerId;
-        $params['group_id'] = $groupId;
-
-
-        /* раздел для модификации остальных параметров */
-        /* реализовать при необходимости */
-
-        $request->query->replace($params);
-    }
-
-    /**
-     * Схема для проверки параметров запроса
-     * Опциональные параметры
-     *
-     * @return Assert\Optional[][]
-     */
-    private function constraints(): array
-    {
-        return [
-            "history_page" => [ // NOTE: нигде используется!
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Positive()
-                    ]
-                ])
-            ],
-            "history_sort_by" => [
-                new Assert\Optional([
-                    "constraints" => []
-                ])
-            ],
-            "history_sort_direction" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Choice([
-                            "choices" => ["asc", "desc"],
-                            "multiple" => false,
-                            "min" => 1
-                        ])
-                    ]
-                ])
-            ],
-            "owner_id" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Positive()
-                    ]
-                ])
-            ],
-            "group_id" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Positive()
-                    ]
-                ])
-            ],
-            "contact_created_at" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Positive()
-                    ]
-                ])
-            ],
-            "status_id" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Positive()
-                    ]
-                ])
-            ],
-            "date" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Callback([
-                            "callback" => function ($object, ExecutionContextInterface $context) {
-                                $choices = ["today", "yesterday", "this_week", "last_week", "month"];
-
-                                if (preg_match("/\d+,\d+$/m", $object) == 1) {
-                                    return;
-                                } elseif (in_array($object, $choices)) {
-                                    return;
-                                }
-
-                                array_push($choices, "\d+,\d+");
-
-                                $context
-                                    ->buildViolation("Invalid parameter value, only allowed: params")
-                                    ->setParameter("params", join(" | ", $choices))
-                                    ->addViolation();
-                            }
-                        ])
-                    ]
-                ])
-            ],
-            "type" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Choice([
-                            "choices" => ["all", "last"],
-                            "multiple" => false
-                        ])
-                    ]
-                ])
-            ],
-            "offset" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\PositiveOrZero()
-                    ]
-                ])
-            ],
-            "count" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Positive()
-                    ]
-                ])
-            ]
-        ];
     }
 
 //		/**

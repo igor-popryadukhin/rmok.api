@@ -21,8 +21,9 @@ class LibPhoneNumber
     }
 
     /**
-     * @param $phone_number
+     * @param        $phone_number
      * @param string $region
+     *
      * @return bool
      */
     public function validate($phone_number, $region = "RU")
@@ -36,8 +37,9 @@ class LibPhoneNumber
 
 
     /**
-     * @param $phone_number
+     * @param        $phone_number
      * @param string $region
+     *
      * @return PhoneNumber|null
      */
     public function parsePhoneNumber($phone_number, $region = "RU")

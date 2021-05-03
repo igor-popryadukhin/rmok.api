@@ -15,91 +15,90 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
  */
 class ReportVoter extends AbstractVoter implements VoterInterface
 {
-		public const CREATE = 'report.create'; // todo: Для создания отчётов в файл
-		public const VIEW_ANY_GROUP = 'report.view_any_group'; // пермишен, который разрешает запрашивать отчёт по любой группе пользователей
+    public const CREATE = 'report.create'; // todo: Для создания отчётов в файл
+    public const VIEW_ANY_GROUP = 'report.view_any_group'; // пермишен, который разрешает запрашивать отчёт по любой группе пользователей
 
-		/**
-		 * @param string $attribute
-		 * @param mixed $subject
-		 *
-		 * @return bool
-		 */
-		protected function supports(string $attribute, $subject):bool
-		{
-				if (!in_array($attribute, self::getPermissions())) {
-						return false;
-				}
+    static public function getName(): string
+    {
+        return 'Reports';
+    }
 
-				if (!$subject instanceof ContactHistory) {
-						return false;
-				}
+    /**
+     * @param string $attribute
+     * @param mixed  $subject
+     *
+     * @return bool
+     */
+    protected function supports(string $attribute, $subject): bool
+    {
+        if (!in_array($attribute, self::getPermissions())) {
+            return false;
+        }
 
-				return true;
-		}
+        if (!$subject instanceof ContactHistory) {
+            return false;
+        }
 
-		/**
-		 * @param string $attribute
-		 * @param mixed $subject
-		 * @param TokenInterface $token
-		 *
-		 * @return bool
-		 */
-		protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
-		{
-				$user = $token->getUser();
+        return true;
+    }
 
-				if (!$user instanceof User) {
-						return false;
-				}
+    /**
+     * @return array
+     */
+    static public function getPermissions(): array
+    {
+        return [
+            self::CREATE,
+            self::VIEW_ANY_GROUP
+        ];
+    }
 
-        if ($user->isSuperAdmin()){
+    /**
+     * @param string         $attribute
+     * @param mixed          $subject
+     * @param TokenInterface $token
+     *
+     * @return bool
+     */
+    protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
+    {
+        $user = $token->getUser();
+
+        if (!$user instanceof User) {
+            return false;
+        }
+
+        if ($user->isSuperAdmin()) {
             return true; // comment this to test voting logic
         }
 
-				switch ($attribute) {
-						case self::CREATE:
-								return $this->canCreate($user);
-						case self::VIEW_ANY_GROUP:
-								return $this->canViewAnyGroup($user);
-				}
+        switch ($attribute) {
+            case self::CREATE:
+                return $this->canCreate($user);
+            case self::VIEW_ANY_GROUP:
+                return $this->canViewAnyGroup($user);
+        }
 
-				throw new LogicException('This code should not be reached!');
-		}
+        throw new LogicException('This code should not be reached!');
+    }
 
-		/**
-		 * @param User $user
-		 *
-		 * @return bool
-		 */
-		private function canCreate(User $user): bool
-		{
-				return $this->hasAttribute($user, self::CREATE);
-		}
+    /**
+     * @param User $user
+     *
+     * @return bool
+     */
+    private function canCreate(User $user): bool
+    {
+        return $this->hasAttribute($user, self::CREATE);
+    }
 
-
-		/**
-		 * @param User $user
-		 *
-		 * @return bool
-		 */
-		private function canViewAnyGroup(User $user) : bool
-		{
-				return $this->hasAttribute($user, self::VIEW_ANY_GROUP);
-		}
-
-		/**
-		 * @return array
-		 */
-		static public function getPermissions(): array
-		{
-				return [
-					self::CREATE,
-					self::VIEW_ANY_GROUP
-				];
-		}
-
-		static public function getName(): string
-		{
-				return 'Reports';
-		}
+    /**
+     * @param User $user
+     *
+     * @return bool
+     */
+    private function canViewAnyGroup(User $user): bool
+    {
+        return $this->hasAttribute($user, self::VIEW_ANY_GROUP);
+    }
 }

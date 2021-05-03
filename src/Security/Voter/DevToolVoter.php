@@ -15,82 +15,83 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
  */
 class DevToolVoter extends AbstractVoter implements VoterInterface
 {
-		public const VIEW = 'dev_tool.view';
-		public const TOKEN_CREATE = 'dev_tool.token_create';
+    public const VIEW = 'dev_tool.view';
+    public const TOKEN_CREATE = 'dev_tool.token_create';
 
-		/**
-		 * @param string $attribute
-		 * @param mixed $subject
-		 *
-		 * @return bool
-		 */
-		protected function supports(string $attribute, $subject) : bool
-		{
-				if (!in_array($attribute, self::getPermissions())) {
-						return false;
-				}
-				// Todo: Здесь реализовать проверку поддержки субъекта
-				return false;
-		}
+    static public function getName(): string
+    {
+        return 'Dev tools';
+    }
 
-		/**
-		 * @param string $attribute
-		 * @param mixed $subject
-		 * @param TokenInterface $token
-		 *
-		 * @return bool
-		 */
-		protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
-		{
-				$user = $token->getUser();
+    /**
+     * @param string $attribute
+     * @param mixed  $subject
+     *
+     * @return bool
+     */
+    protected function supports(string $attribute, $subject): bool
+    {
+        if (!in_array($attribute, self::getPermissions())) {
+            return false;
+        }
+        // Todo: Здесь реализовать проверку поддержки субъекта
+        return false;
+    }
 
-				if (!$user instanceof User) {
-						return false;
-				}
+    /**
+     * @return array
+     */
+    static public function getPermissions(): array
+    {
+        return [
+            self::VIEW,
+            self::TOKEN_CREATE
+        ];
+    }
+
+    // TODO: нигде не используется
+
+    /**
+     * @param string         $attribute
+     * @param mixed          $subject
+     * @param TokenInterface $token
+     *
+     * @return bool
+     */
+    protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
+    {
+        $user = $token->getUser();
+
+        if (!$user instanceof User) {
+            return false;
+        }
 
         if ($user->isSuperAdmin()) {
             return true;
         }
 
         switch ($attribute) {
-						case self::VIEW:
-								return $this->canView($subject, $user);
-				}
+            case self::VIEW:
+                return $this->canView($subject, $user);
+        }
 
-				throw new LogicException('This code should not be reached!');
-		}
+        throw new LogicException('This code should not be reached!');
+    }
 
-		/**
-		 * @param User $subject
-		 * @param User $user
-		 *
-		 * @return bool
-		 */
-		private function canView(User $subject, User $user): bool
-		{
-				// Могу получить данные пользователя если есть разрешение или это мой профиль
-				return $this->hasAttribute($user, self::VIEW) or $subject->getId() != $user->getId();
-		}
+    /**
+     * @param User $subject
+     * @param User $user
+     *
+     * @return bool
+     */
+    private function canView(User $subject, User $user): bool
+    {
+        // Могу получить данные пользователя если есть разрешение или это мой профиль
+        return $this->hasAttribute($user, self::VIEW) or $subject->getId() != $user->getId();
+    }
 
-		// TODO: нигде не используется
-		private function canTokenCreate(User $subject, User $user): bool
-		{
-				return $this->hasAttribute($user, self::TOKEN_CREATE);
-		}
-
-		/**
-		 * @return array
-		 */
-		static public function getPermissions(): array
-		{
-				return [
-					self::VIEW,
-					self::TOKEN_CREATE
-				];
-		}
-
-		static public function getName(): string
-		{
-				return 'Dev tools';
-		}
+    private function canTokenCreate(User $subject, User $user): bool
+    {
+        return $this->hasAttribute($user, self::TOKEN_CREATE);
+    }
 }

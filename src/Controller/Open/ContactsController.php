@@ -29,6 +29,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class ContactsController
+ *
  * @package Src\Controller\Open
  * @Route("/contacts")
  */
@@ -45,21 +46,21 @@ class ContactsController extends AbstractController
     private $logger;
 
 
-		/**
-		 * @Route(methods={"POST"})
-		 * @param Request $request
-		 * @param PropertyValidator $requestValidator
-		 * @param ProjectRepository $projectRepository ,
-		 * @param UserRepository $userRepository       ,
-		 * @param LoggerInterface $logger              ,
-		 * @param TranslatorInterface $translator
-		 * @param EntityManagerInterface $manager
-		 * @param LibPhoneNumber $libPhoneNumber
-		 *
-		 * @return Response
-		 * @throws BadRequestException
-		 * @throws ConflictException
-		 */
+    /**
+     * @Route(methods={"POST"})
+     * @param Request                $request
+     * @param PropertyValidator      $requestValidator
+     * @param ProjectRepository      $projectRepository ,
+     * @param UserRepository         $userRepository    ,
+     * @param LoggerInterface        $logger            ,
+     * @param TranslatorInterface    $translator
+     * @param EntityManagerInterface $manager
+     * @param LibPhoneNumber         $libPhoneNumber
+     *
+     * @return Response
+     * @throws BadRequestException
+     * @throws ConflictException
+     */
     public function postContact(
         Request $request,
         PropertyValidator $requestValidator,
@@ -72,20 +73,20 @@ class ContactsController extends AbstractController
 
     )
     {
-        $organization   = $this->getCurrentOrganization();
+        $organization = $this->getCurrentOrganization();
         $this->logger = $logger;
         $rotatingFileHandler = new RotatingFileHandler(
-            $this->getParameter("app.logs_openapi_dir").'open/log/'.$organization->getName().'_Organization/OpenApi.log',
+            $this->getParameter("app.logs_openapi_dir") . 'open/log/' . $organization->getName() . '_Organization/OpenApi.log',
             0,
             Logger::INFO,
-						true,
-						0666
+            true,
+            0666
         );
         $rotatingFileHandler->setFilenameFormat('{date}-{filename}', 'Y/m/d');
         $this->logger->pushHandler($rotatingFileHandler);
         $this->logger->info(
-            'Method  - postContact '.
-            'Request - '.json_encode($request->request->all())
+            'Method  - postContact ' .
+            'Request - ' . json_encode($request->request->all())
         );
 
         $violations = $requestValidator->validate(
@@ -102,26 +103,26 @@ class ContactsController extends AbstractController
             }
         }
 
-				$user = $userRepository->find($request->get("user_id", 0));
-				if (!$user instanceof User){
-						$this->errors[] = ["error" => 'selected User does not exist'];
-				}
+        $user = $userRepository->find($request->get("user_id", 0));
+        if (!$user instanceof User) {
+            $this->errors[] = ["error" => 'selected User does not exist'];
+        }
 
-				$project = $projectRepository->find($request->get("project_id", 0));
-				if (!$project instanceof Project) {
-						$this->errors[] = ["error" => 'Project not found'];
-				}
+        $project = $projectRepository->find($request->get("project_id", 0));
+        if (!$project instanceof Project) {
+            $this->errors[] = ["error" => 'Project not found'];
+        }
 
-				if ($user instanceof User and $project instanceof Project) {
-						if(!$userRepository->inProject($user->getId(), $project->getId())){
-								$this->errors[] = ["error" => 'selected User is busy in other Project'];
-						}
-				}
+        if ($user instanceof User and $project instanceof Project) {
+            if (!$userRepository->inProject($user->getId(), $project->getId())) {
+                $this->errors[] = ["error" => 'selected User is busy in other Project'];
+            }
+        }
 
         if (count($this->errors) > 0) {
             $this->logger->error(
                 'Response - ' .
-                'Status -'.'400'.
+                'Status -' . '400' .
                 json_encode($this->errors)
             );
             throw new BadRequestException(
@@ -141,11 +142,11 @@ class ContactsController extends AbstractController
         $contact->setOrganization($this->getCurrentOrganization());
         $contact->setProject($project);
         $contact->setExternalId($request->get("external_id"));
-				$contact->setUtcOffset((int)$request->get("utc_offset", 0));
+        $contact->setUtcOffset((int)$request->get("utc_offset", 0));
 
         // Emails
         $emails = $request->get("emails", []);
-        if(!empty($emails)){
+        if (!empty($emails)) {
             foreach ($emails as $item) {
 
                 $contactEmail = new ContactEmail();
@@ -160,7 +161,7 @@ class ContactsController extends AbstractController
 
         // Phones
         $phones = $request->get("phones", []);
-        if (count($phones) < 1){
+        if (count($phones) < 1) {
             $this->errors[] = ["error" => 'At least one phone number must be specified'];
             throw new BadRequestException(
                 $translator->trans("Bad request."),
@@ -197,16 +198,14 @@ class ContactsController extends AbstractController
 
         $this->logger->info(
             'Response - ' .
-            'Status - '.'200',
-						[ "id" => $contact->getId() ]
+            'Status - ' . '200',
+            ["id" => $contact->getId()]
         );
 
         return $this->json([
-        	"id" => $contact->getId()
-				], Response::HTTP_CREATED);
+            "id" => $contact->getId()
+        ], Response::HTTP_CREATED);
     }
-
-
 
 
 }

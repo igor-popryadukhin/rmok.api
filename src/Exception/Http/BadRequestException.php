@@ -7,6 +7,7 @@ use Exception;
 
 /**
  * Class BadRequestException
+ *
  * @package Src\Exception\Http
  */
 class BadRequestException extends Exception implements IHTTPStatus
@@ -19,10 +20,11 @@ class BadRequestException extends Exception implements IHTTPStatus
 
     /**
      * BadRequestException constructor.
-     * @param $error_message
-     * @param $error_code
+     *
+     * @param       $error_message
+     * @param       $error_code
      * @param array $errors
-     * @param null $previous
+     * @param null  $previous
      */
     public function __construct($error_message, $error_code = "bad_request", $errors = [], $previous = null)
     {

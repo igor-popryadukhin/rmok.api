@@ -18,13 +18,18 @@ class ProjectVoter extends AbstractVoter implements VoterInterface
 {
     public const VIEW = 'project.view';
 
+    static public function getName(): string
+    {
+        return 'Projects';
+    }
+
     /**
      * @param string $attribute
-     * @param mixed $subject
+     * @param mixed  $subject
      *
      * @return bool
      */
-    protected function supports(string $attribute, $subject) : bool
+    protected function supports(string $attribute, $subject): bool
     {
         if (!in_array($attribute, self::getPermissions())) {
             return false;
@@ -38,59 +43,54 @@ class ProjectVoter extends AbstractVoter implements VoterInterface
     }
 
     /**
-     * @param string $attribute
-     * @param mixed $subject
+     * @return array
+     */
+    static public function getPermissions(): array
+    {
+        return [
+            self::VIEW
+        ];
+    }
+
+    /**
+     * @param string         $attribute
+     * @param mixed          $subject
      * @param TokenInterface $token
      *
      * @return bool
      */
     protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
     {
-				$user = $token->getUser();
+        $user = $token->getUser();
 
-				if (!$user instanceof User) {
-						return false;
-				}
+        if (!$user instanceof User) {
+            return false;
+        }
 
-				if ($user->isSuperAdmin()) {
-						return true; // comment this to test permission based filtering
-				}
+        if ($user->isSuperAdmin()) {
+            return true; // comment this to test permission based filtering
+        }
 
-				switch ($attribute) {
-						case self::VIEW:
-								return $this->canView($subject, $user);
-				}
-				throw new LogicException('This code should not be reached!');
-		}
+        switch ($attribute) {
+            case self::VIEW:
+                return $this->canView($subject, $user);
+        }
+        throw new LogicException('This code should not be reached!');
+    }
 
     /**
      * @param Project $subject
-     * @param User $user
+     * @param User    $user
      *
      * @return bool
      */
-		private function canView(Project $subject, User $user): bool
-		{
-				// Если участник проекта
-				if ($subject->getMembers()->contains($user)) {
-						return true;
-				}
-
-				return $this->hasAttribute($user, self::VIEW);
-		}
-
-    /**
-     * @return array
-     */
-    static public function getPermissions(): array
+    private function canView(Project $subject, User $user): bool
     {
-        return [
-					self::VIEW
-        ];
-    }
+        // Если участник проекта
+        if ($subject->getMembers()->contains($user)) {
+            return true;
+        }
 
-    static public function getName(): string
-    {
-        return 'Projects';
+        return $this->hasAttribute($user, self::VIEW);
     }
 }

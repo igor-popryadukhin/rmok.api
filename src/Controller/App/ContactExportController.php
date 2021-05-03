@@ -24,95 +24,95 @@ use Symfony\Component\Routing\Annotation\Route;
  */
 class ContactExportController extends AbstractController
 {
-		/**
-		 * @Route(
-		 *     methods={"POST"}
-		 * )
-		 * @param Request                $request
-		 * @param ContactRepositoryAlias $contactRepository
-		 * @param ExportService          $exportService
-		 *
-		 * @return BinaryFileResponse
-		 * @throws Exception
-		 * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
-		 */
-		public function exportContacts(
-			Request $request,
-			ContactRepositoryAlias $contactRepository,
-			ExportService $exportService
-		): BinaryFileResponse
-		{
-				// Если передали пустой массив
-				$params = new ContactRepositoryFindContactsParams();
-				$params->count_amount = false; // Говорим, что нам не нужно считать количество возвращаемых элементов.
-				$params->count = 10000; // Физически не более 10 000 тыс.
-				$params->hydration_mode = AbstractQuery::HYDRATE_ARRAY; // Не будем увлажнять.
+    /**
+     * @Route(
+     *     methods={"POST"}
+     * )
+     * @param Request                $request
+     * @param ContactRepositoryAlias $contactRepository
+     * @param ExportService          $exportService
+     *
+     * @return BinaryFileResponse
+     * @throws Exception
+     * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
+     */
+    public function exportContacts(
+        Request $request,
+        ContactRepositoryAlias $contactRepository,
+        ExportService $exportService
+    ): BinaryFileResponse
+    {
+        // Если передали пустой массив
+        $params = new ContactRepositoryFindContactsParams();
+        $params->count_amount = false; // Говорим, что нам не нужно считать количество возвращаемых элементов.
+        $params->count = 10000; // Физически не более 10 000 тыс.
+        $params->hydration_mode = AbstractQuery::HYDRATE_ARRAY; // Не будем увлажнять.
 
-				if (count((array)$request->get("target_contacts", [])) > 0) {
-						$params->ids = (array)$request->get("target_contacts", []);
+        if (count((array)$request->get("target_contacts", [])) > 0) {
+            $params->ids = (array)$request->get("target_contacts", []);
 
-						$contactsToExport = new ArrayCollection($contactRepository->getContactsToExport($params));
-				} else {
-						if ($request->request->has("filters")) {
-								$filters = $request->get("filters");
+            $contactsToExport = new ArrayCollection($contactRepository->getContactsToExport($params));
+        } else {
+            if ($request->request->has("filters")) {
+                $filters = $request->get("filters");
 
-								if (isset($filters["tasks"])) {
-										$params->task = $filters["tasks"];
-								}
+                if (isset($filters["tasks"])) {
+                    $params->task = $filters["tasks"];
+                }
 
-								if (isset($filters["project_id"])) {
-										$params->project_ids[] = $filters["project_id"];
-								}
+                if (isset($filters["project_id"])) {
+                    $params->project_ids[] = $filters["project_id"];
+                }
 
-								if (isset($filters["responsible_id"])) {
-										$params->users_ids[] = $filters["responsible_id"];
-								}
+                if (isset($filters["responsible_id"])) {
+                    $params->users_ids[] = $filters["responsible_id"];
+                }
 
-								if (isset($filters["last_call_at"])) {
-										$params->last_call_at = $filters["last_call_at"];
-								}
+                if (isset($filters["last_call_at"])) {
+                    $params->last_call_at = $filters["last_call_at"];
+                }
 
-								if (isset($filters["call_up"])) {
-										$params->call_up = $filters["call_up"];
-								}
+                if (isset($filters["call_up"])) {
+                    $params->call_up = $filters["call_up"];
+                }
 
-								if (isset($filters["contact_created_at"])) {
-										$params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
-								}
-						}
+                if (isset($filters["contact_created_at"])) {
+                    $params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
+                }
+            }
 
-						$contactsToExport = new ArrayCollection($contactRepository->getContactsToExport($params));
-				}
+            $contactsToExport = new ArrayCollection($contactRepository->getContactsToExport($params));
+        }
 
-				// Проверяем тип файла
-				if ($request->request->has("format")) {
-						switch ($request->get("format", "excel")) {
-								case "excel":
-								{
-										$filesTemp = $exportService->setData($contactsToExport)->generateXlsx();
-										$fileExt = ".xlsx";
-										break;
-								}
-								case "csv":
-								{
-										$filesTemp = $exportService->setData($contactsToExport)->generateCsv();
-										$fileExt = ".csv";
-										break;
-								}
-								default:
-								{
-										$filesTemp = $exportService->setData($contactsToExport)->generateXlsx();
-										$fileExt = ".xlsx";
-								}
-						}
-				} else {
-						$filesTemp = $exportService->setData($contactsToExport)->generateXlsx();
-						$fileExt = ".xlsx";
-				}
+        // Проверяем тип файла
+        if ($request->request->has("format")) {
+            switch ($request->get("format", "excel")) {
+                case "excel":
+                {
+                    $filesTemp = $exportService->setData($contactsToExport)->generateXlsx();
+                    $fileExt = ".xlsx";
+                    break;
+                }
+                case "csv":
+                {
+                    $filesTemp = $exportService->setData($contactsToExport)->generateCsv();
+                    $fileExt = ".csv";
+                    break;
+                }
+                default:
+                {
+                    $filesTemp = $exportService->setData($contactsToExport)->generateXlsx();
+                    $fileExt = ".xlsx";
+                }
+            }
+        } else {
+            $filesTemp = $exportService->setData($contactsToExport)->generateXlsx();
+            $fileExt = ".xlsx";
+        }
 
-				// Имя файла с датой
-				$fileName = "Contacts_" . (new DateTime("NOW"))->format('dmY_Hi') . $fileExt;
+        // Имя файла с датой
+        $fileName = "Contacts_" . (new DateTime("NOW"))->format('dmY_Hi') . $fileExt;
 
-				return $this->file($filesTemp, $fileName);
-		}
+        return $this->file($filesTemp, $fileName);
+    }
 }

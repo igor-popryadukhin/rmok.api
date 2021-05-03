@@ -14,18 +14,18 @@ use Symfony\Component\Validator\Constraints as Assert;
 class OpenApiGetUsersScheme implements ConstraintInterface
 {
 
-		public function build(ConstraintBuilder $builder, $options = null)
-		{
-				$builder->add("all", [
-					new Assert\NotBlank()
-				]);
+    public function build(ConstraintBuilder $builder, $options = null)
+    {
+        $builder->add("all", [
+            new Assert\NotBlank()
+        ]);
 
-				if ($options['variant'] == false) {
-						$builder->add("project_id", [
-							new Assert\NotBlank()
-						]);
-				} else {
-						$builder->add("project_id", [new Assert\Optional()]);
-				}
-		}
+        if ($options['variant'] == false) {
+            $builder->add("project_id", [
+                new Assert\NotBlank()
+            ]);
+        } else {
+            $builder->add("project_id", [new Assert\Optional()]);
+        }
+    }
 }

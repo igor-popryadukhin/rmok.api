@@ -13,6 +13,7 @@ use Symfony\Component\Security\Core\Security;
 
 /**
  * Class RoleResolver
+ *
  * @package Src\ArgumentResolver
  */
 class RoleResolver implements ArgumentValueResolverInterface
@@ -21,6 +22,7 @@ class RoleResolver implements ArgumentValueResolverInterface
 
     /**
      * RoleResolver constructor.
+     *
      * @param Security $security
      */
     public function __construct(Security $security)

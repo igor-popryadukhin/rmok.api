@@ -453,6 +453,14 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     }
 
     /**
+     * @param DateTime $created_at
+     */
+    public function setCreatedAt(DateTime $created_at): void
+    {
+        $this->created_at = $created_at;
+    }
+
+    /**
      * @return bool|null
      */
     public function getUsed(): ?bool
@@ -482,14 +490,6 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     public function setUtcOffset(int $utc_offset): void
     {
         $this->utc_offset = $utc_offset;
-    }
-
-    /**
-     * @param DateTime $created_at
-     */
-    public function setCreatedAt(DateTime $created_at): void
-    {
-        $this->created_at = $created_at;
     }
 
     /**
@@ -539,19 +539,19 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     }
 
     /**
-     * @return bool
-     */
-    public function isDeleted(): bool
-    {
-        return is_null($this->deleted_at);
-    }
-
-    /**
      * @param DateTime|null $deleted_at
      */
     public function setDeletedAt(?DateTime $deleted_at): void
     {
         $this->deleted_at = $deleted_at;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isDeleted(): bool
+    {
+        return is_null($this->deleted_at);
     }
 
     /**
@@ -589,6 +589,16 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     }
 
     /**
+     * @param ArrayCollection $tags
+     *
+     * @return void
+     */
+    public function setTags(ArrayCollection $tags)
+    {
+        $this->tags = $tags;
+    }
+
+    /**
      * @param ContactTag $tag
      *
      * @return $this
@@ -600,16 +610,6 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
         }
 
         return $this;
-    }
-
-    /**
-     * @param ArrayCollection $tags
-     *
-     * @return void
-     */
-    public function setTags(ArrayCollection $tags)
-    {
-        $this->tags = $tags;
     }
 
     /**

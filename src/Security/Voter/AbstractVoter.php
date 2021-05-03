@@ -3,7 +3,6 @@
 namespace Src\Security\Voter;
 
 use Src\Entity\User;
-use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
@@ -12,12 +11,12 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  *
  * @package Src\Security\Voter
  */
-abstract class AbstractVoter extends Voter 
+abstract class AbstractVoter extends Voter
 {
     /**
      * Проверяет разрешения (permissions) роли пользователя на конкретный атрибут
      *
-     * @param User $user
+     * @param User   $user
      * @param string $attribute
      *
      * @return bool

@@ -37,349 +37,349 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class ProjectController extends AbstractController
 {
-		/**
-		 * @Route(methods={"GET"})
-		 * @param Request $request
-		 * @param ProjectRepository $projectRepository
-		 * @param NormalizerInterface $normalizer
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 */
-		public function findProjects(Request $request, ProjectRepository $projectRepository, NormalizerInterface $normalizer): JsonResponse
-		{
-				$currentUser = $this->getUser();
+    /**
+     * @Route(methods={"GET"})
+     * @param Request             $request
+     * @param ProjectRepository   $projectRepository
+     * @param NormalizerInterface $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function findProjects(Request $request, ProjectRepository $projectRepository, NormalizerInterface $normalizer): JsonResponse
+    {
+        $currentUser = $this->getUser();
 
-				$member_id = $request->get("member_id", 0);
+        $member_id = $request->get("member_id", 0);
 
-				if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-						// Операторы видят только свои проекты
-						$member_id = $currentUser->getId();
-				}
+        if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            // Операторы видят только свои проекты
+            $member_id = $currentUser->getId();
+        }
 
-				$projects = $projectRepository->findProjects(
-					$request->get("q", ""),
-					$member_id,
-					$request->get("offset", 0),
-					$request->get("count", 100),
-				);
+        $projects = $projectRepository->findProjects(
+            $request->get("q", ""),
+            $member_id,
+            $request->get("offset", 0),
+            $request->get("count", 100),
+        );
 
-				$projectsNormalized = $normalizer->normalize($projects->getData(), "json");
+        $projectsNormalized = $normalizer->normalize($projects->getData(), "json");
 
-				return $this->json([
-					"meta" => [
-						"type" => "array",
-						"count" => $projects->getCount()
-					],
-					"data" => $projectsNormalized
-				]);
-		}
+        return $this->json([
+            "meta" => [
+                "type" => "array",
+                "count" => $projects->getCount()
+            ],
+            "data" => $projectsNormalized
+        ]);
+    }
 
-		/**
-		 * @Route(
-		 *     path="/{project_id}",
-		 *     requirements={"project_id": "\d+"},
-		 *     methods={"GET"}
-		 * )
-		 * @param int $project_id
-		 * @param Request $request
-		 * @param ProjectRepository $projectRepository
-		 * @param NormalizerInterface $normalizer
-		 * @param TranslatorInterface $translator
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 * @throws NotFoundException
-		 */
-		public function getById(
-			int $project_id,
-			Request $request,
-			ProjectRepository $projectRepository,
-			NormalizerInterface $normalizer,
-			TranslatorInterface $translator
-		): JsonResponse
-		{
-				$project = $projectRepository->find($project_id);
+    /**
+     * @Route(
+     *     path="/{project_id}",
+     *     requirements={"project_id": "\d+"},
+     *     methods={"GET"}
+     * )
+     * @param int                 $project_id
+     * @param Request             $request
+     * @param ProjectRepository   $projectRepository
+     * @param NormalizerInterface $normalizer
+     * @param TranslatorInterface $translator
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     * @throws NotFoundException
+     */
+    public function getById(
+        int $project_id,
+        Request $request,
+        ProjectRepository $projectRepository,
+        NormalizerInterface $normalizer,
+        TranslatorInterface $translator
+    ): JsonResponse
+    {
+        $project = $projectRepository->find($project_id);
 
-				$this->denyAccessUnlessGranted(ProjectVoter::VIEW, $project);
+        $this->denyAccessUnlessGranted(ProjectVoter::VIEW, $project);
 
-				if (!$project instanceof Project) {
-						throw new NotFoundException($translator->trans("The project was not found.", [], null, $request->getLocale()));
-				}
+        if (!$project instanceof Project) {
+            throw new NotFoundException($translator->trans("The project was not found.", [], null, $request->getLocale()));
+        }
 
-				$projectNormalized = $normalizer->normalize($project, "json", [
-					"organization",	"members", "statuses" => [ "children" ]
-				]);
+        $projectNormalized = $normalizer->normalize($project, "json", [
+            "organization", "members", "statuses" => ["children"]
+        ]);
 
-				return $this->json($projectNormalized);
-		}
-
-
-		/**
-		 * Get current user's project
-		 *
-		 * @Route(
-		 *     path="/current",
-		 *     methods={"GET"}
-		 * )
-		 * @param Request             $request
-		 * @param NormalizerInterface $normalizer
-		 * @param TranslatorInterface $translator
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 * @throws NotFoundException
-		 */
-		public function myProject(
-			Request $request,
-			NormalizerInterface $normalizer,
-			TranslatorInterface $translator
-		)
-		{
-				$project = $this->getUser()->getProject();
-
-				if (!$project instanceof Project) {
-						throw new NotFoundException($translator->trans("The project was not found.", [], null, $request->getLocale()));
-				}
-
-				$projectNormalized = $normalizer->normalize($project, "json", [
-					"organization",	"members", "statuses" => [ "children" ]
-				]);
-
-				return $this->json($projectNormalized);
-		}
+        return $this->json($projectNormalized);
+    }
 
 
-		/**
-		 * @Route(methods={"POST"})
-		 * @param Request $request
-		 * @param OrganizationRepository $organizationRepository
-		 * @param UserRepository $userRepository
-		 * @param PropertyValidator $propertyValidator
-		 * @param EntityManagerInterface $entityManager
-		 *
-		 * @return Response
-		 * @throws BadRequestException
-		 * @throws UnprocessableEntity
-		 */
-		public function post(
-			Request $request,
-			OrganizationRepository $organizationRepository,
-			UserRepository $userRepository,
-			PropertyValidator $propertyValidator,
-			EntityManagerInterface $entityManager
-		)
-		{
-				$propertyValidator->validate($request->request->all(), ProjectScheme::class);
+    /**
+     * Get current user's project
+     *
+     * @Route(
+     *     path="/current",
+     *     methods={"GET"}
+     * )
+     * @param Request             $request
+     * @param NormalizerInterface $normalizer
+     * @param TranslatorInterface $translator
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     * @throws NotFoundException
+     */
+    public function myProject(
+        Request $request,
+        NormalizerInterface $normalizer,
+        TranslatorInterface $translator
+    )
+    {
+        $project = $this->getUser()->getProject();
 
-				$project = new Project();
-				$project->setName($request->get("name"));
+        if (!$project instanceof Project) {
+            throw new NotFoundException($translator->trans("The project was not found.", [], null, $request->getLocale()));
+        }
 
-				// Только администратор может проекту, установить произвольную организацию.
-				if ($this->getUser()->isSuperAdmin()) { // only regular user with 'project.set_organization' permission can set project's organization or 'super-admin' user (see ProjectVoter::canSetOrganization method)
-						$organization = $organizationRepository->find($request->get("organization_id", 0));
+        $projectNormalized = $normalizer->normalize($project, "json", [
+            "organization", "members", "statuses" => ["children"]
+        ]);
 
-						if (!$organization instanceof Organization) {
-								throw new UnprocessableEntity("Organization unavailable", "organization_unavailable");
-						}
-
-						$project->setOrganization($organization);
-				} else {
-						$project->setOrganization($this->getUser()->getOrganization());
-				}
-
-				// Участники проекта
-				$members = new ArrayCollection();
-				foreach ($request->get("members", []) as $member) {
-						$user = $userRepository->find($member);
-						$members->add($user);
-				}
-				$project->setMembers($members);
-
-				// Статусы проекта
-				$statuses = new ArrayCollection();
-				foreach ($request->get("statuses", []) as $item) {
-						$statusGroup = new StatusGroup();
-						$statusGroup->setName($item["name"]);
-						$statusGroup->setColor($item["color"]);
-						$statusGroup->setProject($project);
-						$statusGroup->setOrganization($project->getOrganization());
-
-						foreach ($item["children"] as $child) {
-								$status = new Status();
-								$status->setName($child['name']);
-								$status->setActions($child['actions']);
-								$status->setGroup($statusGroup);
-								$status->setOrganization($project->getOrganization());
-
-								$entityManager->persist($status);
-
-								$statusGroup->getStatuses()->add($status);
-						}
-
-						$entityManager->persist($statusGroup);
-
-						$statuses->add($statusGroup);
-				}
-				$project->setStatuses($statuses);
-
-				$propertyValidator->validateEntity($project);
-
-				$entityManager->persist($project);
-				$entityManager->flush();
-
-				return new Response("", Response::HTTP_CREATED);
-		}
+        return $this->json($projectNormalized);
+    }
 
 
-		/**
-		 * @Route(
-		 *     path="/{project_id}",
-		 *     methods={"PUT"}
-		 *     )
-		 * @param int $project_id
-		 * @param Request $request
-		 * @param UserRepository $userRepository
-		 * @param ProjectRepository $projectRepository
-		 * @param StatusRepository $statusRepository
-		 * @param StatusGroupRepository $statusGroupRepository
-		 * @param PropertyValidator $propertyValidator
-		 * @param EntityManagerInterface $entityManager
-		 *
-		 * @return Response
-		 * @throws BadRequestException
-		 */
-		public function put(
-			int $project_id,
-			Request $request,
-			UserRepository $userRepository,
-			ProjectRepository $projectRepository,
-			StatusRepository $statusRepository,
-			StatusGroupRepository $statusGroupRepository,
-			PropertyValidator $propertyValidator,
-			EntityManagerInterface $entityManager
-		): Response
-		{
-				$propertyValidator->validate($request->request->all(), ProjectScheme::class);
+    /**
+     * @Route(methods={"POST"})
+     * @param Request                $request
+     * @param OrganizationRepository $organizationRepository
+     * @param UserRepository         $userRepository
+     * @param PropertyValidator      $propertyValidator
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     * @throws BadRequestException
+     * @throws UnprocessableEntity
+     */
+    public function post(
+        Request $request,
+        OrganizationRepository $organizationRepository,
+        UserRepository $userRepository,
+        PropertyValidator $propertyValidator,
+        EntityManagerInterface $entityManager
+    )
+    {
+        $propertyValidator->validate($request->request->all(), ProjectScheme::class);
 
-				$project = $projectRepository->find($project_id);
-				$project->setName($request->get("name"));
+        $project = new Project();
+        $project->setName($request->get("name"));
 
-				$newMembers = new ArrayCollection();
-				foreach ($request->get("members", []) as $member_id) {
-						$user = $userRepository->find($member_id);
-						$newMembers->add($user);
-				}
+        // Только администратор может проекту, установить произвольную организацию.
+        if ($this->getUser()->isSuperAdmin()) { // only regular user with 'project.set_organization' permission can set project's organization or 'super-admin' user (see ProjectVoter::canSetOrganization method)
+            $organization = $organizationRepository->find($request->get("organization_id", 0));
 
-				$project->setMembers($newMembers);
+            if (!$organization instanceof Organization) {
+                throw new UnprocessableEntity("Organization unavailable", "organization_unavailable");
+            }
 
-				// Статусы проекта
-				$oldStatusesGroup = $project->getStatuses();
-				$newStatusesGroup = new ArrayCollection();
-				foreach ($request->get("statuses", []) as $item) {
+            $project->setOrganization($organization);
+        } else {
+            $project->setOrganization($this->getUser()->getOrganization());
+        }
 
-						// Если число, значит статус должен быть в базе
-						$isNewStatusGroup = false;
-						$statusGroup = null;
-						if (is_numeric($item["id"])) {
-								$statusGroup = $statusGroupRepository->find($item["id"]);
-						}
+        // Участники проекта
+        $members = new ArrayCollection();
+        foreach ($request->get("members", []) as $member) {
+            $user = $userRepository->find($member);
+            $members->add($user);
+        }
+        $project->setMembers($members);
 
-						if (is_null($statusGroup)) {
-								$statusGroup = new StatusGroup();
-								$isNewStatusGroup = true;
-						}
+        // Статусы проекта
+        $statuses = new ArrayCollection();
+        foreach ($request->get("statuses", []) as $item) {
+            $statusGroup = new StatusGroup();
+            $statusGroup->setName($item["name"]);
+            $statusGroup->setColor($item["color"]);
+            $statusGroup->setProject($project);
+            $statusGroup->setOrganization($project->getOrganization());
 
-						// Добавляем в новую коллекцию
-						if ($oldStatusesGroup->contains($statusGroup)) {
-								$newStatusesGroup->add($statusGroup);
-						}
+            foreach ($item["children"] as $child) {
+                $status = new Status();
+                $status->setName($child['name']);
+                $status->setActions($child['actions']);
+                $status->setGroup($statusGroup);
+                $status->setOrganization($project->getOrganization());
 
-						// Вношу изменения или задаю новые данные
-						$statusGroup->setName($item["name"]);
-						$statusGroup->setColor($item["color"]);
-						$statusGroup->setProject($project);
-						$statusGroup->setOrganization($project->getOrganization());
+                $entityManager->persist($status);
 
-						// Есть дочки
-						$oldStatuses = $statusGroup->getStatuses();
-						$newStatuses = new ArrayCollection();
-						foreach ($item["children"] as $child) {
-								$isNew = false;
-								$status = null;
-								if (is_numeric($child["id"])) {
-										$status = $statusRepository->find($child["id"]);
-								}
+                $statusGroup->getStatuses()->add($status);
+            }
 
-								if (!$status instanceof Status) {
-										$status = new Status();
-										$isNew = true;
-								}
+            $entityManager->persist($statusGroup);
 
-								// Вношу изменения или задаю новые данные
-								$status->setName($child["name"]);
-								$status->setActions($child["actions"]);
-								$status->setGroup($statusGroup);
-								$status->setOrganization($project->getOrganization());
+            $statuses->add($statusGroup);
+        }
+        $project->setStatuses($statuses);
 
-								if ($isNew) {
-										$entityManager->persist($status);
-								}
+        $propertyValidator->validateEntity($project);
 
-								$newStatuses->add($status);
-						}
+        $entityManager->persist($project);
+        $entityManager->flush();
 
-						// Удаляю старых дочек
-						$oldStatuses->forAll(function ($index, $entity) use ($entityManager, $newStatuses) {
-								if (!$newStatuses->contains($entity)) {
-										$entityManager->remove($entity);
-								}
-								return true;
-						});
-
-						// Сохранять если новый объект
-						if ($isNewStatusGroup) {
-								$entityManager->persist($statusGroup);
-								$newStatusesGroup->add($statusGroup);
-						}
-				}
-
-				// Удаляю старые группы
-				$oldStatusesGroup->forAll(function ($index, $entity) use ($entityManager, $newStatusesGroup) {
-						if (!$newStatusesGroup->contains($entity)) {
-								$entityManager->remove($entity);
-						}
-						return true;
-				});
-
-				$project->setStatuses($newStatusesGroup);
-
-				$entityManager->flush();
-
-				return new Response("", Response::HTTP_NO_CONTENT);
-		}
+        return new Response("", Response::HTTP_CREATED);
+    }
 
 
-		/**
-		 * @Route(
-		 *     path="/{project_id}",
-		 *     methods={"DELETE"}
-		 *     )
-		 * @param int $project_id
-		 * @param ProjectRepository $projectRepository
-		 * @param EntityManagerInterface $entityManager
-		 *
-		 * @return Response
-		 */
-		public function delete(
-			int $project_id,
-			ProjectRepository $projectRepository,
-			EntityManagerInterface $entityManager
-		): Response
-		{
-				$project = $projectRepository->find($project_id);
-				$entityManager->remove($project);
-				$entityManager->flush();
-				return new Response("", Response::HTTP_NO_CONTENT);
-		}
+    /**
+     * @Route(
+     *     path="/{project_id}",
+     *     methods={"PUT"}
+     *     )
+     * @param int                    $project_id
+     * @param Request                $request
+     * @param UserRepository         $userRepository
+     * @param ProjectRepository      $projectRepository
+     * @param StatusRepository       $statusRepository
+     * @param StatusGroupRepository  $statusGroupRepository
+     * @param PropertyValidator      $propertyValidator
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     * @throws BadRequestException
+     */
+    public function put(
+        int $project_id,
+        Request $request,
+        UserRepository $userRepository,
+        ProjectRepository $projectRepository,
+        StatusRepository $statusRepository,
+        StatusGroupRepository $statusGroupRepository,
+        PropertyValidator $propertyValidator,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $propertyValidator->validate($request->request->all(), ProjectScheme::class);
+
+        $project = $projectRepository->find($project_id);
+        $project->setName($request->get("name"));
+
+        $newMembers = new ArrayCollection();
+        foreach ($request->get("members", []) as $member_id) {
+            $user = $userRepository->find($member_id);
+            $newMembers->add($user);
+        }
+
+        $project->setMembers($newMembers);
+
+        // Статусы проекта
+        $oldStatusesGroup = $project->getStatuses();
+        $newStatusesGroup = new ArrayCollection();
+        foreach ($request->get("statuses", []) as $item) {
+
+            // Если число, значит статус должен быть в базе
+            $isNewStatusGroup = false;
+            $statusGroup = null;
+            if (is_numeric($item["id"])) {
+                $statusGroup = $statusGroupRepository->find($item["id"]);
+            }
+
+            if (is_null($statusGroup)) {
+                $statusGroup = new StatusGroup();
+                $isNewStatusGroup = true;
+            }
+
+            // Добавляем в новую коллекцию
+            if ($oldStatusesGroup->contains($statusGroup)) {
+                $newStatusesGroup->add($statusGroup);
+            }
+
+            // Вношу изменения или задаю новые данные
+            $statusGroup->setName($item["name"]);
+            $statusGroup->setColor($item["color"]);
+            $statusGroup->setProject($project);
+            $statusGroup->setOrganization($project->getOrganization());
+
+            // Есть дочки
+            $oldStatuses = $statusGroup->getStatuses();
+            $newStatuses = new ArrayCollection();
+            foreach ($item["children"] as $child) {
+                $isNew = false;
+                $status = null;
+                if (is_numeric($child["id"])) {
+                    $status = $statusRepository->find($child["id"]);
+                }
+
+                if (!$status instanceof Status) {
+                    $status = new Status();
+                    $isNew = true;
+                }
+
+                // Вношу изменения или задаю новые данные
+                $status->setName($child["name"]);
+                $status->setActions($child["actions"]);
+                $status->setGroup($statusGroup);
+                $status->setOrganization($project->getOrganization());
+
+                if ($isNew) {
+                    $entityManager->persist($status);
+                }
+
+                $newStatuses->add($status);
+            }
+
+            // Удаляю старых дочек
+            $oldStatuses->forAll(function ($index, $entity) use ($entityManager, $newStatuses) {
+                if (!$newStatuses->contains($entity)) {
+                    $entityManager->remove($entity);
+                }
+                return true;
+            });
+
+            // Сохранять если новый объект
+            if ($isNewStatusGroup) {
+                $entityManager->persist($statusGroup);
+                $newStatusesGroup->add($statusGroup);
+            }
+        }
+
+        // Удаляю старые группы
+        $oldStatusesGroup->forAll(function ($index, $entity) use ($entityManager, $newStatusesGroup) {
+            if (!$newStatusesGroup->contains($entity)) {
+                $entityManager->remove($entity);
+            }
+            return true;
+        });
+
+        $project->setStatuses($newStatusesGroup);
+
+        $entityManager->flush();
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+
+    /**
+     * @Route(
+     *     path="/{project_id}",
+     *     methods={"DELETE"}
+     *     )
+     * @param int                    $project_id
+     * @param ProjectRepository      $projectRepository
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     */
+    public function delete(
+        int $project_id,
+        ProjectRepository $projectRepository,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $project = $projectRepository->find($project_id);
+        $entityManager->remove($project);
+        $entityManager->flush();
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
 }

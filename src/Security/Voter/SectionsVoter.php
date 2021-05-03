@@ -16,57 +16,57 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
  */
 class SectionsVoter extends AbstractVoter implements VoterInterface
 {
-		public const USERS = 'section.users';
-		public const GROUPS = 'section.groups';
-		public const PROJECTS = 'section.projects';
-		public const STATISTICS = 'section.statistics';
-		public const CONTACTS = 'section.contacts';
+    public const USERS = 'section.users';
+    public const GROUPS = 'section.groups';
+    public const PROJECTS = 'section.projects';
+    public const STATISTICS = 'section.statistics';
+    public const CONTACTS = 'section.contacts';
 
-		/**
-		 * @param string $attribute
-		 * @param mixed $subject
-		 *
-		 * @return bool
-		 */
-		protected function supports(string $attribute, $subject): bool
-		{
-				return false;
-		}
+    static public function getName(): string
+    {
+        return 'Sections';
+    }
 
-		/**
-		 * @param string $attribute
-		 * @param mixed $subject
-		 * @param TokenInterface $token
-		 *
-		 * @return bool
-		 */
-		protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
-		{
-				$user = $token->getUser();
+    /**
+     * @return array
+     */
+    static public function getPermissions(): array
+    {
+        return [
+            self::CONTACTS,
+            self::PROJECTS,
+            self::STATISTICS,
+            self::USERS,
+            self::GROUPS,
+        ];
+    }
 
-				if (!$user instanceof User) {
-						return false;
-				}
+    /**
+     * @param string $attribute
+     * @param mixed  $subject
+     *
+     * @return bool
+     */
+    protected function supports(string $attribute, $subject): bool
+    {
+        return false;
+    }
 
-				return false;
-		}
+    /**
+     * @param string         $attribute
+     * @param mixed          $subject
+     * @param TokenInterface $token
+     *
+     * @return bool
+     */
+    protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
+    {
+        $user = $token->getUser();
 
-		static public function getName(): string
-		{
-				return 'Sections';
-		}
+        if (!$user instanceof User) {
+            return false;
+        }
 
-		/**
-		 * @return array
-		 */
-		static public function getPermissions(): array
-		{
-				return [
-					self::CONTACTS,
-					self::PROJECTS,
-					self::STATISTICS,
-					self::USERS,
-					self::GROUPS,
-				];
-		}
+        return false;
+    }
 }

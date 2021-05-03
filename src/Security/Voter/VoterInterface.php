@@ -11,5 +11,6 @@ namespace Src\Security\Voter;
 interface VoterInterface
 {
     static public function getPermissions(): array;
+
     static public function getName(): string;
 }

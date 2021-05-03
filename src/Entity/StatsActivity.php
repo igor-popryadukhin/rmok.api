@@ -16,214 +16,214 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 class StatsActivity
 {
-		/**
-		 * @ORM\Id
-		 * @ORM\GeneratedValue
-		 * @ORM\Column(type="bigint")
-		 */
-		private ?int $id;
+    /**
+     * @ORM\Id
+     * @ORM\GeneratedValue
+     * @ORM\Column(type="bigint")
+     */
+    private ?int $id;
 
-		/**
-		 * Организация, в которой произошло действие.
-		 *
-		 * @Assert\NotBlank()
-		 * @ORM\ManyToOne(targetEntity="Organization")
-		 */
-		private ?Organization $organization;
+    /**
+     * Организация, в которой произошло действие.
+     *
+     * @Assert\NotBlank()
+     * @ORM\ManyToOne(targetEntity="Organization")
+     */
+    private ?Organization $organization;
 
-		/**
-		 * Группа, в которой произошло действие.
-		 *
-		 * @Assert\NotBlank()
-		 * @ORM\ManyToOne(targetEntity="UserGroup")
-		 */
-		private ?UserGroup $group;
+    /**
+     * Группа, в которой произошло действие.
+     *
+     * @Assert\NotBlank()
+     * @ORM\ManyToOne(targetEntity="UserGroup")
+     */
+    private ?UserGroup $group;
 
-		/**
-		 * Проект, в котором произошло действие.
-		 *
-		 * @Assert\NotBlank()
-		 * @ORM\ManyToOne(targetEntity="Project")
-		 */
-		private ?Project $project;
+    /**
+     * Проект, в котором произошло действие.
+     *
+     * @Assert\NotBlank()
+     * @ORM\ManyToOne(targetEntity="Project")
+     */
+    private ?Project $project;
 
-		/**
-		 * Пользователь совершивший действие.
-		 *
-		 * @Assert\NotBlank()
-		 * @ORM\ManyToOne(targetEntity="User")
-		 */
-		private ?User $user;
+    /**
+     * Пользователь совершивший действие.
+     *
+     * @Assert\NotBlank()
+     * @ORM\ManyToOne(targetEntity="User")
+     */
+    private ?User $user;
 
-		/**
-		 * Тип действия
-		 *
-		 * @Assert\NotBlank()
-		 * @ORM\Column(name="`type`", type="stats_activity_type")
-		 */
-		private ?string $type;
+    /**
+     * Тип действия
+     *
+     * @Assert\NotBlank()
+     * @ORM\Column(name="`type`", type="stats_activity_type")
+     */
+    private ?string $type;
 
-		/**
-		 * Дата и время завершения действия
-		 *
-		 *
-		 * @see https://www.nikolaposa.in.rs/blog/2019/07/01/stop-using-datetime/
-		 * @ORM\Column(type="datetime", nullable=true)
-		 */
-		private ?DateTime $start_action_at;
+    /**
+     * Дата и время завершения действия
+     *
+     *
+     * @see https://www.nikolaposa.in.rs/blog/2019/07/01/stop-using-datetime/
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private ?DateTime $start_action_at;
 
-		/**
-		 * Дата и время завершения действия
-		 *
-		 * @see https://www.nikolaposa.in.rs/blog/2019/07/01/stop-using-datetime/
-		 * @ORM\Column(type="datetime", nullable=true)
-		 */
-		private ?DateTime $end_action_at;
+    /**
+     * Дата и время завершения действия
+     *
+     * @see https://www.nikolaposa.in.rs/blog/2019/07/01/stop-using-datetime/
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private ?DateTime $end_action_at;
 
-		/**
-		 * @return int|null
-		 */
-		public function getId(): ?int
-		{
-				return $this->id;
-		}
+    /**
+     * @return int|null
+     */
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
 
-		/**
-		 * @return Organization|null
-		 */
-		public function getOrganization(): ?Organization
-		{
-				return $this->organization;
-		}
+    /**
+     * @return Organization|null
+     */
+    public function getOrganization(): ?Organization
+    {
+        return $this->organization;
+    }
 
-		/**
-		 * @param Organization|null $organization
-		 *
-		 * @return $this
-		 */
-		public function setOrganization(?Organization $organization): self
-		{
-				$this->organization = $organization;
-				return $this;
-		}
+    /**
+     * @param Organization|null $organization
+     *
+     * @return $this
+     */
+    public function setOrganization(?Organization $organization): self
+    {
+        $this->organization = $organization;
+        return $this;
+    }
 
-		/**
-		 * @return Project|null
-		 */
-		public function getProject(): ?Project
-		{
-				return $this->project;
-		}
+    /**
+     * @return Project|null
+     */
+    public function getProject(): ?Project
+    {
+        return $this->project;
+    }
 
-		/**
-		 * @param Project|null $project
-		 *
-		 * @return StatsActivity
-		 */
-		public function setProject(?Project $project)
-		{
-				$this->project = $project;
-				return $this;
-		}
+    /**
+     * @param Project|null $project
+     *
+     * @return StatsActivity
+     */
+    public function setProject(?Project $project)
+    {
+        $this->project = $project;
+        return $this;
+    }
 
-		/**
-		 * @return UserGroup|null
-		 */
-		public function getGroup(): ?UserGroup
-		{
-				return $this->group;
-		}
+    /**
+     * @return UserGroup|null
+     */
+    public function getGroup(): ?UserGroup
+    {
+        return $this->group;
+    }
 
-		/**
-		 * @param UserGroup|null $group
-		 *
-		 * @return $this
-		 */
-		public function setGroup(?UserGroup $group): self
-		{
-				$this->group = $group;
-				return $this;
-		}
+    /**
+     * @param UserGroup|null $group
+     *
+     * @return $this
+     */
+    public function setGroup(?UserGroup $group): self
+    {
+        $this->group = $group;
+        return $this;
+    }
 
-		/**
-		 * @return string|null
-		 */
-		public function getType(): ?string
-		{
-				return $this->type;
-		}
+    /**
+     * @return string|null
+     */
+    public function getType(): ?string
+    {
+        return $this->type;
+    }
 
-		/**
-		 * @param string|null $type
-		 *
-		 * @return StatsActivity
-		 */
-		public function setType(?string $type): self
-		{
-				$this->type = $type;
-				return $this;
-		}
+    /**
+     * @param string|null $type
+     *
+     * @return StatsActivity
+     */
+    public function setType(?string $type): self
+    {
+        $this->type = $type;
+        return $this;
+    }
 
-		/**
-		 * @param DateTime|null $start_action_at
-		 *
-		 * @return StatsActivity
-		 */
-		public function setStartActionAt(?DateTime $start_action_at): self
-		{
-				$this->start_action_at = $start_action_at;
-				return $this;
-		}
+    /**
+     * @return DateTime|int|null
+     */
+    public function getStartActionAt(bool $timestamp = false)
+    {
+        if ($this->start_action_at instanceof DateTimeInterface) {
+            return $this->start_action_at->getTimestamp();
+        }
+        return $this->start_action_at;
+    }
 
-		/**
-		 * @return DateTime|int|null
-		 */
-		public function getStartActionAt(bool $timestamp = false)
-		{
-				if ($this->start_action_at instanceof DateTimeInterface) {
-						return $this->start_action_at->getTimestamp();
-				}
-				return $this->start_action_at;
-		}
+    /**
+     * @param DateTime|null $start_action_at
+     *
+     * @return StatsActivity
+     */
+    public function setStartActionAt(?DateTime $start_action_at): self
+    {
+        $this->start_action_at = $start_action_at;
+        return $this;
+    }
 
-		/**
-		 * @return DateTime|int|null
-		 */
-		public function getEndActionAt()
-		{
-				if ($this->end_action_at instanceof DateTimeInterface) {
-						return $this->end_action_at->getTimestamp();
-				}
-				return $this->end_action_at;
-		}
+    /**
+     * @return DateTime|int|null
+     */
+    public function getEndActionAt()
+    {
+        if ($this->end_action_at instanceof DateTimeInterface) {
+            return $this->end_action_at->getTimestamp();
+        }
+        return $this->end_action_at;
+    }
 
-		/**
-		 * @param DateTime|null $end_action_at
-		 *
-		 * @return StatsActivity
-		 */
-		public function setEndActionAt(?DateTime $end_action_at)
-		{
-				$this->end_action_at = $end_action_at;
-				return $this;
-		}
+    /**
+     * @param DateTime|null $end_action_at
+     *
+     * @return StatsActivity
+     */
+    public function setEndActionAt(?DateTime $end_action_at)
+    {
+        $this->end_action_at = $end_action_at;
+        return $this;
+    }
 
-		/**
-		 * @return User|null
-		 */
-		public function getUser(): ?User
-		{
-				return $this->user;
-		}
+    /**
+     * @return User|null
+     */
+    public function getUser(): ?User
+    {
+        return $this->user;
+    }
 
-		/**
-		 * @param User|null $user
-		 *
-		 * @return StatsActivity
-		 */
-		public function setUser(?User $user)
-		{
-				$this->user = $user;
-				return $this;
-		}
+    /**
+     * @param User|null $user
+     *
+     * @return StatsActivity
+     */
+    public function setUser(?User $user)
+    {
+        $this->user = $user;
+        return $this;
+    }
 }

@@ -9,52 +9,84 @@ use Doctrine\DBAL\Types\Type;
 
 /**
  * Class ContactCallType
+ *
  * @package Src\DBAL
  */
 class ContactCallDirectionType extends Type
 {
 
-    const TYPE_NAME   		= 'contact_call_direction_type';
-    const INCOMING          = 'incoming';            // Входящий
-    const OUTGOING          = 'outgoing';            // Исходящий
+    const TYPE_NAME = 'contact_call_direction_type';
+    const INCOMING = 'incoming';            // Входящий
+    const OUTGOING = 'outgoing';            // Исходящий
 
-
-	/**
-	 * @param array $column
-	 * @param AbstractPlatform $platform
-	 * @return string
-	 */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    /**
+     * @return string[]
+     */
+    public static function toArray(): array
     {
-		return "TINYINT(3)";
+        return [
+            self::INCOMING,
+            self::OUTGOING
+        ];
     }
 
     /**
-     * @param mixed $value
+     * @param array            $column
      * @param AbstractPlatform $platform
+     *
+     * @return string
+     */
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    {
+        return "TINYINT(3)";
+    }
+
+    /**
+     * @param mixed            $value
+     * @param AbstractPlatform $platform
+     *
      * @return mixed
      */
     public function convertToPHPValue($value, AbstractPlatform $platform)
     {
         switch ($value) {
-			case 1: { return self::INCOMING; }
-			case 2: { return self::OUTGOING; }
-			default: { return null; }
-		}
+            case 1:
+            {
+                return self::INCOMING;
+            }
+            case 2:
+            {
+                return self::OUTGOING;
+            }
+            default:
+            {
+                return null;
+            }
+        }
     }
 
     /**
-     * @param mixed $value
+     * @param mixed            $value
      * @param AbstractPlatform $platform
+     *
      * @return mixed
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform)
     {
-		switch ($value) {
-			case self::INCOMING: { return 1; }
-			case self::OUTGOING: { return 2; }
-			default: { return null; }
-		}
+        switch ($value) {
+            case self::INCOMING:
+            {
+                return 1;
+            }
+            case self::OUTGOING:
+            {
+                return 2;
+            }
+            default:
+            {
+                return null;
+            }
+        }
     }
 
     /**
@@ -67,20 +99,11 @@ class ContactCallDirectionType extends Type
 
     /**
      * @param AbstractPlatform $platform
+     *
      * @return bool
      */
     public function requiresSQLCommentHint(AbstractPlatform $platform)
     {
         return true;
-    }
-
-    /**
-     * @return string[]
-     */
-    public static function toArray(): array {
-        return [
-            self::INCOMING,
-            self::OUTGOING
-        ];
     }
 }

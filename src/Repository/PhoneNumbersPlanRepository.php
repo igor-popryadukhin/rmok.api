@@ -2,11 +2,11 @@
 
 namespace Src\Repository;
 
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
-use Src\Entity\PhoneNumbersPlan;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Src\Entity\PhoneNumbersPlan;
 
 /**
  * @method PhoneNumbersPlan|null find($id, $lockMode = null, $lockVersion = null)
@@ -21,32 +21,32 @@ class PhoneNumbersPlanRepository extends ServiceEntityRepository
         parent::__construct($registry, PhoneNumbersPlan::class);
     }
 
-		/**
-		 * @param int $zoneNumber
-		 * @param int $phone
-		 *
-		 * @return int|mixed|string|null
-		 */
+    /**
+     * @param int $zoneNumber
+     * @param int $phone
+     *
+     * @return int|mixed|string|null
+     */
     public function getTimeZoneByPhones(int $zoneNumber, int $phone)
-		{
-				try {
-						$result = $this->createQueryBuilder("p")
-							->select("p.region")
-							->where("p.zone_number = :zone")
-							->setParameter("zone", $zoneNumber)
-							->andWhere("p.phone_number_start < :phone")
-							->setParameter("phone", $phone)
-							->andWhere("p.phone_number_end > :phone")
-							->setParameter("phone", $phone)
-							->getQuery()
-							->useQueryCache(true)
-							->setLifetime(30 * 86400) // 30 * 86400 = 30 суток
-							->getSingleScalarResult();
-				} catch (NoResultException | NonUniqueResultException $e) {
-						$result = null;
-				}
-				return $result;
-		}
+    {
+        try {
+            $result = $this->createQueryBuilder("p")
+                ->select("p.region")
+                ->where("p.zone_number = :zone")
+                ->setParameter("zone", $zoneNumber)
+                ->andWhere("p.phone_number_start < :phone")
+                ->setParameter("phone", $phone)
+                ->andWhere("p.phone_number_end > :phone")
+                ->setParameter("phone", $phone)
+                ->getQuery()
+                ->useQueryCache(true)
+                ->setLifetime(30 * 86400) // 30 * 86400 = 30 суток
+                ->getSingleScalarResult();
+        } catch (NoResultException | NonUniqueResultException $e) {
+            $result = null;
+        }
+        return $result;
+    }
 
     // /**
     //  * @return PhoneNumbersPlan[] Returns an array of PhoneNumbersPlan objects

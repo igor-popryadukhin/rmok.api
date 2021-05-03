@@ -28,201 +28,199 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  */
 class AccountController extends AbstractController
 {
-		private EntityManagerInterface $em;
-		/**
-		 * @var AlgorithmManager
-		 */
-		private AlgorithmManager $algorithmManager;
+    private EntityManagerInterface $em;
+    /**
+     * @var AlgorithmManager
+     */
+    private AlgorithmManager $algorithmManager;
 
-		/**
-		 * AuthorizationController constructor.
-		 *
-		 * @param EntityManagerInterface $em
-		 * @param JWTTokenStorage        $JWTTokenStorage
-		 */
-		public function __construct(EntityManagerInterface $em, JWTTokenStorage $JWTTokenStorage)
-		{
-				parent::__construct($JWTTokenStorage);
+    /**
+     * AuthorizationController constructor.
+     *
+     * @param EntityManagerInterface $em
+     * @param JWTTokenStorage        $JWTTokenStorage
+     */
+    public function __construct(EntityManagerInterface $em, JWTTokenStorage $JWTTokenStorage)
+    {
+        parent::__construct($JWTTokenStorage);
 
-				$this->em = $em;
-		}
+        $this->em = $em;
+    }
 
-		/**
-		 * @Route(
-		 *     path="/authorization",
-		 *     methods={"POST"}
-		 * )
-		 * @param Request $request
-		 * @param JWT $JWT
-		 * @param UserRepository $userRepository
-		 *
-		 * @return JsonResponse
-		 * @throws UnauthorizedException
-		 */
-		public function authorization(Request $request, JWT $JWT, UserRepository $userRepository): JsonResponse
-		{
-				$user = $userRepository->findOneBy(["login" => $request->get("login")]);
+    /**
+     * @Route(
+     *     path="/authorization",
+     *     methods={"POST"}
+     * )
+     * @param Request        $request
+     * @param JWT            $JWT
+     * @param UserRepository $userRepository
+     *
+     * @return JsonResponse
+     * @throws UnauthorizedException
+     */
+    public function authorization(Request $request, JWT $JWT, UserRepository $userRepository): JsonResponse
+    {
+        $user = $userRepository->findOneBy(["login" => $request->get("login")]);
 
-				if (!$user instanceof User) {
-						throw new UnauthorizedException("User is not found", "user_not_found");
-				}
+        if (!$user instanceof User) {
+            throw new UnauthorizedException("User is not found", "user_not_found");
+        }
 
-				$password_hash = $user->getPassword();
-				$password = $request->get("password");
+        $password_hash = $user->getPassword();
+        $password = $request->get("password");
 
-				if (password_verify($password, $password_hash)) {
+        if (password_verify($password, $password_hash)) {
 
-						$access_token = $JWT->makeAccessToken([
-							"user_id" => $user->getId(),
-							"organization_id" => $user->getOrganization()->getId(),
-							"login" => $user->getLogin()
-						]);
+            $access_token = $JWT->makeAccessToken([
+                "user_id" => $user->getId(),
+                "organization_id" => $user->getOrganization()->getId(),
+                "login" => $user->getLogin()
+            ]);
 
-						// make refresh token
-						$refresh_token = $this->makeRefreshToken($access_token);
-						$user->setRefreshToken($refresh_token);
+            // make refresh token
+            $refresh_token = $this->makeRefreshToken($access_token);
+            $user->setRefreshToken($refresh_token);
 
-						$this->em->flush();
+            $this->em->flush();
 
-						return $this->json([
-							"access_token" => $access_token,
-							"expires_in" => $JWT->getJwtExp(),
-							"token_type" => "Bearer",
-							"refresh_token" => $refresh_token
-						]);
-				} else {
-						throw new UnauthorizedException("Incorrect login or password", "invalid_client");
-				}
+            return $this->json([
+                "access_token" => $access_token,
+                "expires_in" => $JWT->getJwtExp(),
+                "token_type" => "Bearer",
+                "refresh_token" => $refresh_token
+            ]);
+        } else {
+            throw new UnauthorizedException("Incorrect login or password", "invalid_client");
+        }
 
-		}
+    }
 
+    /**
+     * @param $token
+     *
+     * @return string
+     */
+    private function makeRefreshToken(string $token)
+    {
+        return sha1(uniqid("", true) . $token);
+    }
 
-		/**
-		 * @Route(
-		 *     path="/authorization/refresh-token",
-		 *     methods={"POST"}
-		 * )
-		 * @param Request $request
-		 * @param JWT $JWT
-		 * @param UserRepository $userRepository
-		 *
-		 * @return JsonResponse
-		 * @throws UnauthorizedException
-		 */
-		public function refreshToken(Request $request, JWT $JWT, UserRepository $userRepository): JsonResponse
-		{
-				$user = $userRepository->findOneBy(["refresh_token" => $request->get("refresh_token")]);
+    /**
+     * @Route(
+     *     path="/authorization/refresh-token",
+     *     methods={"POST"}
+     * )
+     * @param Request        $request
+     * @param JWT            $JWT
+     * @param UserRepository $userRepository
+     *
+     * @return JsonResponse
+     * @throws UnauthorizedException
+     */
+    public function refreshToken(Request $request, JWT $JWT, UserRepository $userRepository): JsonResponse
+    {
+        $user = $userRepository->findOneBy(["refresh_token" => $request->get("refresh_token")]);
 
-				if (!$user instanceof User) {
-						throw new UnauthorizedException("User is not found", "user_not_found");
-				}
+        if (!$user instanceof User) {
+            throw new UnauthorizedException("User is not found", "user_not_found");
+        }
 
-				$access_token = $JWT->makeAccessToken([
-					"user_id" => $user->getId(),
-					"organization_id" => $user->getOrganization()->getId(),
-					"login" => $user->getLogin()
-				]);
+        $access_token = $JWT->makeAccessToken([
+            "user_id" => $user->getId(),
+            "organization_id" => $user->getOrganization()->getId(),
+            "login" => $user->getLogin()
+        ]);
 
-				// make refresh token
-				$refresh_token = $this->makeRefreshToken($access_token);
-				$user->setRefreshToken($refresh_token);
+        // make refresh token
+        $refresh_token = $this->makeRefreshToken($access_token);
+        $user->setRefreshToken($refresh_token);
 
-				$this->em->flush();
+        $this->em->flush();
 
-				return $this->json([
-					"access_token" => $access_token,
-					"expires_in" => $JWT->getJwtExp(),
-					"token_type" => "Bearer",
-					"refresh_token" => $refresh_token
-				]);
-		}
+        return $this->json([
+            "access_token" => $access_token,
+            "expires_in" => $JWT->getJwtExp(),
+            "token_type" => "Bearer",
+            "refresh_token" => $refresh_token
+        ]);
+    }
 
-		/**
-		 * @Route(
-		 *     path="/profile",
-		 *     methods={"GET"}
-		 * )
-		 * @param UserRepository $userRepository
-		 * @param NormalizerInterface $normalizer
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 */
-		public function getProfile(UserRepository $userRepository, NormalizerInterface $normalizer): JsonResponse
-		{
-				/** @var User $user */
-				$user = $this->getUser();
+    /**
+     * @Route(
+     *     path="/profile",
+     *     methods={"GET"}
+     * )
+     * @param UserRepository      $userRepository
+     * @param NormalizerInterface $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function getProfile(UserRepository $userRepository, NormalizerInterface $normalizer): JsonResponse
+    {
+        /** @var User $user */
+        $user = $this->getUser();
 
-				$userNormalized = $normalizer->normalize($user, "json", [
-					"project", "organization", "role", "role.permissions"
-				]);
-				return $this->json($userNormalized);
-		}
+        $userNormalized = $normalizer->normalize($user, "json", [
+            "project", "organization", "role", "role.permissions"
+        ]);
+        return $this->json($userNormalized);
+    }
 
-		/**
-		 * @Route(
-		 *     path="/profile",
-		 *     methods={"PATCH"}
-		 * )
-		 * @param Request $request
-		 * @param User $currentUser
-		 * @param EntityManagerInterface $entityManager
-		 *
-		 * @return Response
-		 */
-		public function updateProfile(
-			Request $request,
-			User $currentUser,
-			EntityManagerInterface $entityManager
-		)
-		{
-				$currentUser->setFirstName($request->get("first_name", $currentUser->getFirstName()));
-				$currentUser->setLastName($request->get("last_name", $currentUser->getLastName()));
-				$currentUser->setMiddleName($request->get("middle_name", $currentUser->getMiddleName()));
-				$currentUser->setEmail($request->get("email", $currentUser->getEmail()));
+    /**
+     * @Route(
+     *     path="/profile",
+     *     methods={"PATCH"}
+     * )
+     * @param Request                $request
+     * @param User                   $currentUser
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     */
+    public function updateProfile(
+        Request $request,
+        User $currentUser,
+        EntityManagerInterface $entityManager
+    )
+    {
+        $currentUser->setFirstName($request->get("first_name", $currentUser->getFirstName()));
+        $currentUser->setLastName($request->get("last_name", $currentUser->getLastName()));
+        $currentUser->setMiddleName($request->get("middle_name", $currentUser->getMiddleName()));
+        $currentUser->setEmail($request->get("email", $currentUser->getEmail()));
 
-				if ($request->request->has("phone")) {
-						$currentUser->setPhone($request->get("phone", $currentUser->getPhone()));
-				}
+        if ($request->request->has("phone")) {
+            $currentUser->setPhone($request->get("phone", $currentUser->getPhone()));
+        }
 
-				if ($request->request->has("tz")) {
-						$currentUser->setTz(new DateTimeZone($request->get("tz")));
-				}
+        if ($request->request->has("tz")) {
+            $currentUser->setTz(new DateTimeZone($request->get("tz")));
+        }
 
-				$entityManager->flush();
+        $entityManager->flush();
 
-				return new Response("", Response::HTTP_NO_CONTENT);
-		}
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
 
-		/**
-		 * @Route(
-		 *     path="/status/{status}",
-		 *     requirements={"status": "^\w+"},
-		 *     methods={"GET"}
-		 * )
-		 * @param string $status
-		 * @param EntityManagerInterface $entityManager
-		 *
-		 * @return Response
-		 */
-		public function setStatus(string $status, EntityManagerInterface $entityManager): Response
-		{
-				$currentUser = $this->getUser();
-				$currentUser->setStatus($status);
+    /**
+     * @Route(
+     *     path="/status/{status}",
+     *     requirements={"status": "^\w+"},
+     *     methods={"GET"}
+     * )
+     * @param string                 $status
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     */
+    public function setStatus(string $status, EntityManagerInterface $entityManager): Response
+    {
+        $currentUser = $this->getUser();
+        $currentUser->setStatus($status);
 
-				$entityManager->flush();
+        $entityManager->flush();
 
-				return new Response("", Response::HTTP_NO_CONTENT);
-		}
-
-
-		/**
-		 * @param $token
-		 *
-		 * @return string
-		 */
-		private function makeRefreshToken(string $token)
-		{
-				return sha1(uniqid("", true) . $token);
-		}
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
 }

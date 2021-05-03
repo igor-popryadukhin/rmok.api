@@ -4,28 +4,26 @@ namespace Src\Controller\Open;
 
 
 use DateTime;
-use Doctrine\ORM\EntityManagerInterface;
-
-use Src\Validator\PropertyValidator\Constraints\OpenApiGetProjectsScheme;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Src\Repository\OrganizationRepository;
-use Src\Repository\ProjectRepository;
+use Monolog\Handler\RotatingFileHandler;
+use Monolog\Logger;
+use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
 use Src\Exception\Http\BadRequestException;
+use Src\Repository\ProjectRepository;
+use Src\Validator\PropertyValidator\Constraints\OpenApiGetProjectsScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
-use Monolog\Handler\RotatingFileHandler;
-use Monolog\Logger;
-use Psr\Log\LoggerInterface;
+use Symfony\Component\Serializer\Exception\ExceptionInterface;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 
 /**
  * Class ProjectsController
+ *
  * @package Src\Controller\Open
  * @Route("/projects")
  */
@@ -42,19 +40,19 @@ class ProjectsController extends AbstractController
     private $logger;
 
 
-		/**
-		 * @Route(methods={"GET"})
-		 * @param Request             $request
-		 * @param PropertyValidator   $requestValidator
-		 * @param ProjectRepository   $projectRepository ,
-		 * @param LoggerInterface     $logger            ,
-		 * @param NormalizerInterface $normalizer
-		 * @param TranslatorInterface $translator
-		 *
-		 * @return JsonResponse
-		 * @throws BadRequestException
-		 * @throws ExceptionInterface
-		 */
+    /**
+     * @Route(methods={"GET"})
+     * @param Request             $request
+     * @param PropertyValidator   $requestValidator
+     * @param ProjectRepository   $projectRepository ,
+     * @param LoggerInterface     $logger            ,
+     * @param NormalizerInterface $normalizer
+     * @param TranslatorInterface $translator
+     *
+     * @return JsonResponse
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     */
     public function getProjects(
         Request $request,
         PropertyValidator $requestValidator,
@@ -64,17 +62,17 @@ class ProjectsController extends AbstractController
         TranslatorInterface $translator
     )
     {
-        $organization   = $this->getCurrentOrganization();
+        $organization = $this->getCurrentOrganization();
         $this->logger = $logger;
         $rotatingFileHandler = new RotatingFileHandler(
-            $this->getParameter("app.logs_openapi_dir").'open/log/'.$organization->getName().'_Organization/OpenApi.log',
+            $this->getParameter("app.logs_openapi_dir") . 'open/log/' . $organization->getName() . '_Organization/OpenApi.log',
             0,
             Logger::INFO, true, 0666
         );
         $rotatingFileHandler->setFilenameFormat('{date}-{filename}', 'Y/m/d');
         $this->logger->pushHandler($rotatingFileHandler);
         $this->logger->info(
-            'Method  - getProjects '.
+            'Method  - getProjects ' .
             'Request - ' . json_encode($request->query->all())
         );
 
@@ -93,20 +91,20 @@ class ProjectsController extends AbstractController
             }
         }
 
-            $projects = $projectRepository->findBy(
-                [
-                    'organization'=>$organization
-                ]
-            );
-            if ( count($projects) < 1){
-                $this->errors[] = ["error" => 'There are no Active Projects in your Organization'];
-            }
+        $projects = $projectRepository->findBy(
+            [
+                'organization' => $organization
+            ]
+        );
+        if (count($projects) < 1) {
+            $this->errors[] = ["error" => 'There are no Active Projects in your Organization'];
+        }
 
 
         if (count($this->errors) > 0) {
             $this->logger->error(
                 'Response - ' .
-                'Status -'.'400'.
+                'Status -' . '400' .
                 json_encode($this->errors)
             );
             throw new BadRequestException(
@@ -132,7 +130,7 @@ class ProjectsController extends AbstractController
             ]
         ]);
 
-        $response =  $this->json([
+        $response = $this->json([
             "meta" => [
                 "type" => "array",
                 "count" => count($projectsNormalized)
@@ -142,15 +140,13 @@ class ProjectsController extends AbstractController
 
         $this->logger->info(
             'Response - ' .
-            'Status - '.'200'.
+            'Status - ' . '200' .
             $response
         );
 
 
         return $response;
     }
-
-
 
 
 }

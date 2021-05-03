@@ -14,32 +14,34 @@ use Symfony\Component\Routing\Annotation\Route;
 
 /**
  * Class ExampleController
+ *
  * @package Src\Controller\Open
  */
 class ExampleController extends AbstractController
 {
 
-	/**
-	 * @Route(
-	 *   path="/"
-	 * )
-	 * @param Request $request
-	 * @param PropertyValidator $requestValidator
-	 * @return JsonResponse
-	 * @throws BadRequestException
-	 */
+    /**
+     * @Route(
+     *   path="/"
+     * )
+     * @param Request           $request
+     * @param PropertyValidator $requestValidator
+     *
+     * @return JsonResponse
+     * @throws BadRequestException
+     */
     public function test(
-		Request $request,
-		PropertyValidator $requestValidator
-	)
+        Request $request,
+        PropertyValidator $requestValidator
+    )
     {
-		$requestValidator->validate(
-			$request->request->all() ?? $request->query->all(),
-			PBXConfigScheme::class,
-			true
-		);
-    	return $this->json([
-    		"status" => "ok"
-		]);
+        $requestValidator->validate(
+            $request->request->all() ?? $request->query->all(),
+            PBXConfigScheme::class,
+            true
+        );
+        return $this->json([
+            "status" => "ok"
+        ]);
     }
 }

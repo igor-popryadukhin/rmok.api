@@ -16,79 +16,79 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
  */
 class TaskVoter extends AbstractVoter implements VoterInterface
 {
-		public const SET_RESPONSIBLE = 'task.set_responsible';
+    public const SET_RESPONSIBLE = 'task.set_responsible';
 
-		/**
-		 * @param string $attribute
-		 * @param mixed $subject
-		 *
-		 * @return bool
-		 */
-		protected function supports(string $attribute, $subject) : bool
-		{
-				if (!in_array($attribute, self::getPermissions())) {
-						return false;
-				}
+    static public function getName(): string
+    {
+        return 'Tasks';
+    }
 
-				if (!$subject instanceof Task) {
-						return false;
-				}
+    /**
+     * @param string $attribute
+     * @param mixed  $subject
+     *
+     * @return bool
+     */
+    protected function supports(string $attribute, $subject): bool
+    {
+        if (!in_array($attribute, self::getPermissions())) {
+            return false;
+        }
 
-				return true;
-		}
+        if (!$subject instanceof Task) {
+            return false;
+        }
 
-		/**
-		 * @param string $attribute
-		 * @param mixed $subject
-		 * @param TokenInterface $token
-		 *
-		 * @return bool
-		 */
-		protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
-		{
-				$user = $token->getUser();
+        return true;
+    }
 
-				if (!$user instanceof User) {
-						return false;
-				}
+    /**
+     * @return array
+     */
+    static public function getPermissions(): array
+    {
+        return [
+            self::SET_RESPONSIBLE,
+        ];
+    }
 
-				switch ($attribute) {
-						case self::SET_RESPONSIBLE:
-								return $this->canSetResponsible($subject, $user);
-				}
+    /**
+     * @param string         $attribute
+     * @param mixed          $subject
+     * @param TokenInterface $token
+     *
+     * @return bool
+     */
+    protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
+    {
+        $user = $token->getUser();
 
-				throw new LogicException('This code should not be reached!');
-		}
+        if (!$user instanceof User) {
+            return false;
+        }
 
-		/**
-		 * @param Task $subject
-		 * @param User $user
-		 *
-		 * @return bool
-		 */
-		private function canSetResponsible(Task $subject, User $user): bool
-		{
-				if ($subject->getPerformer() instanceof User) {
-						if ($subject->getPerformer()->getId() === $user->getId()) {
-								return true;
-						}
-				}
+        switch ($attribute) {
+            case self::SET_RESPONSIBLE:
+                return $this->canSetResponsible($subject, $user);
+        }
 
-				return $this->hasAttribute($user, self::SET_RESPONSIBLE);
-		}
+        throw new LogicException('This code should not be reached!');
+    }
 
-		/**
-		 * @return array
-		 */
-		static public function getPermissions(): array
-		{
-				return [
-					self::SET_RESPONSIBLE,
-				];
-		}
+    /**
+     * @param Task $subject
+     * @param User $user
+     *
+     * @return bool
+     */
+    private function canSetResponsible(Task $subject, User $user): bool
+    {
+        if ($subject->getPerformer() instanceof User) {
+            if ($subject->getPerformer()->getId() === $user->getId()) {
+                return true;
+            }
+        }
 
-		static public function getName(): string
-		{
-				return 'Tasks';
-		}
+        return $this->hasAttribute($user, self::SET_RESPONSIBLE);
+    }
 }

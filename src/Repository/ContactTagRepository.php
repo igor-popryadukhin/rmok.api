@@ -15,35 +15,35 @@ use Src\Entity\ContactTag;
  */
 class ContactTagRepository extends ServiceEntityRepository
 {
-  public function __construct(ManagerRegistry $registry)
-  {
-    parent::__construct($registry, ContactTag::class);
-  }
-
-
-  /**
-   * @param string $q
-   *
-   * @param int    $offset
-   * @param int    $count
-   *
-   * @return Paginator
-   */
-  public function findTags(string $q = "", $offset = 0, $count = 100)
-  {
-    $qb = $this->createQueryBuilder("t");
-
-    if (!empty($q)) {
-      $qb = $qb
-        ->orWhere("t.name like :name")->setParameter("name", "%$q%");
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, ContactTag::class);
     }
 
-    $qb = $qb->setFirstResult($offset);
-    $qb = $qb->setMaxResults($count);
-    $qb = $qb->setLifetime(24 * 3600);
 
-    return new Paginator($qb->getQuery());
-  }
+    /**
+     * @param string $q
+     *
+     * @param int    $offset
+     * @param int    $count
+     *
+     * @return Paginator
+     */
+    public function findTags(string $q = "", $offset = 0, $count = 100)
+    {
+        $qb = $this->createQueryBuilder("t");
+
+        if (!empty($q)) {
+            $qb = $qb
+                ->orWhere("t.name like :name")->setParameter("name", "%$q%");
+        }
+
+        $qb = $qb->setFirstResult($offset);
+        $qb = $qb->setMaxResults($count);
+        $qb = $qb->setLifetime(24 * 3600);
+
+        return new Paginator($qb->getQuery());
+    }
 
     // /**
     //  * @return ContactTag[] Returns an array of ContactTag objects
