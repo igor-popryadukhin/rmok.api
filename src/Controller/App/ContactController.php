@@ -17,6 +17,7 @@ use Src\DBAL\RoleUseType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
+use Src\Entity\ContactHistory;
 use Src\Entity\ContactPhone;
 use Src\Entity\ContactTag;
 use Src\Entity\Project;
@@ -651,6 +652,7 @@ class ContactController extends AbstractController
      * @return Response
      * @throws BadRequestException
      * @throws ConflictException
+     * @throws UnprocessableEntity
      */
     public function transfer(
         Request $request,
@@ -736,6 +738,10 @@ class ContactController extends AbstractController
          */
         $target_user_iterator = $target_users->getIterator();
 
+        if($target_users->count() > $target_contacts->count()) {
+            throw new UnprocessableEntity("Logical parameters count error", "logical_parameters_count_error");
+        }
+
         /**
          * В цикле реализован механизм передачи контактов следующему пользователю.
          *
@@ -748,8 +754,20 @@ class ContactController extends AbstractController
                 $target_user_iterator->rewind();
             }
 
+            /**@var User $currentUser */
+            $currentUser = $target_user_iterator->current();
+
             // Устанавливаю нового владельца контакта.
-            $target_contact->setOwner($target_user_iterator->current());
+            $target_contact->setOwner($currentUser);
+
+            if((boolean) $request->get("transfer_history", true)) {
+                /**
+                 * @var ContactHistory $history
+                 */
+                foreach($target_contact->getHistory() as $history) {
+                    $history->setOwner($currentUser);
+                }
+            }
 
             // Опционально меняем проект контакта.
             if ($project instanceof Project) {
