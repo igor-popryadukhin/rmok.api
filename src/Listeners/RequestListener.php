@@ -9,6 +9,7 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 
 /**
  * Class RequestListener
+ *
  * @package Src\Listeners
  */
 class RequestListener implements EventSubscriberInterface
@@ -35,7 +36,7 @@ class RequestListener implements EventSubscriberInterface
             return;
         }
 
-         $locale = $request->headers->get("Language", "ru");
-         $request->setLocale($locale);
+        $locale = $request->headers->get("Language", "ru");
+        $request->setLocale($locale);
     }
 }

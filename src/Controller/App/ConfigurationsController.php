@@ -22,82 +22,82 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  */
 class ConfigurationsController extends AbstractController
 {
-		/**
-		 * @Route(
-		 *     path="/bpx",
-		 *     methods={"GET"}
-		 * )
-		 * @param NormalizerInterface $normalizer
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 */
-		public function getATEConfigurations(
-			NormalizerInterface $normalizer
-		)
-		{
-				$user = $this->getUser();
-				$pbxConfig = $user->getPbxConfig();
+    /**
+     * @Route(
+     *     path="/bpx",
+     *     methods={"GET"}
+     * )
+     * @param NormalizerInterface $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function getATEConfigurations(
+        NormalizerInterface $normalizer
+    )
+    {
+        $user = $this->getUser();
+        $pbxConfig = $user->getPbxConfig();
 
-				if (!$pbxConfig instanceof UserPBXConfig) {
-						$pbxConfig = new UserPBXConfig();
-						$pbxConfig->setDisplayName("");
-						$pbxConfig->setServer("");
-						$pbxConfig->setPort(0);
-						$pbxConfig->setLogin("");
-						$pbxConfig->setPassword("");
-				}
+        if (!$pbxConfig instanceof UserPBXConfig) {
+            $pbxConfig = new UserPBXConfig();
+            $pbxConfig->setDisplayName("");
+            $pbxConfig->setServer("");
+            $pbxConfig->setPort(0);
+            $pbxConfig->setLogin("");
+            $pbxConfig->setPassword("");
+        }
 
-				$ateConfigNormalized = $normalizer->normalize($pbxConfig, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"displayName",
-						"server",
-						"port",
-						"login",
-						"password"
-					]
-				]);
+        $ateConfigNormalized = $normalizer->normalize($pbxConfig, "json", [
+            AbstractNormalizer::ATTRIBUTES => [
+                "displayName",
+                "server",
+                "port",
+                "login",
+                "password"
+            ]
+        ]);
 
-				return $this->json($ateConfigNormalized);
-		}
+        return $this->json($ateConfigNormalized);
+    }
 
 
-		/**
-		 * @Route(
-		 *     path="/bpx",
-		 *     methods={"PUT"}
-		 * )
-		 * @param Request $request
-		 * @param EntityManagerInterface $manager
-		 *
-		 * @return Response
-		 */
-		public function putATEConfigurations(Request $request, EntityManagerInterface $manager): Response
-		{
-				/** @var User $currentUser */
-				$currentUser = $this->getUser();
+    /**
+     * @Route(
+     *     path="/bpx",
+     *     methods={"PUT"}
+     * )
+     * @param Request                $request
+     * @param EntityManagerInterface $manager
+     *
+     * @return Response
+     */
+    public function putATEConfigurations(Request $request, EntityManagerInterface $manager): Response
+    {
+        /** @var User $currentUser */
+        $currentUser = $this->getUser();
 
-				$ateConfig = $currentUser->getPbxConfig();
+        $ateConfig = $currentUser->getPbxConfig();
 
-				$isNew = false;
-				if (!$ateConfig instanceof UserPBXConfig) {
-						$ateConfig = new UserPBXConfig();
-						$ateConfig->setUser($currentUser);
-						$isNew = true;
-				}
+        $isNew = false;
+        if (!$ateConfig instanceof UserPBXConfig) {
+            $ateConfig = new UserPBXConfig();
+            $ateConfig->setUser($currentUser);
+            $isNew = true;
+        }
 
-				$ateConfig->setLogin($request->get("login"));
-				$ateConfig->setPassword($request->get("password"));
-				$ateConfig->setServer($request->get("server"));
-				$ateConfig->setPort($request->get("port"));
-				$ateConfig->setDisplayName($request->get("display_name"));
+        $ateConfig->setLogin($request->get("login"));
+        $ateConfig->setPassword($request->get("password"));
+        $ateConfig->setServer($request->get("server"));
+        $ateConfig->setPort($request->get("port"));
+        $ateConfig->setDisplayName($request->get("display_name"));
 
-				if ($isNew) {
-						$manager->persist($ateConfig);
-				}
+        if ($isNew) {
+            $manager->persist($ateConfig);
+        }
 
-				$manager->flush();
+        $manager->flush();
 
-				return new Response("", Response::HTTP_NO_CONTENT);
-		}
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
 }

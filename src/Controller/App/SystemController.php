@@ -5,7 +5,6 @@ namespace Src\Controller\App;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
-use Src\DBAL\StatsActivityType;
 use Src\Entity\Project;
 use Src\Entity\StatsActivity;
 use Src\Entity\UserGroup;
@@ -23,58 +22,58 @@ use Symfony\Component\Routing\Annotation\Route;
  */
 class SystemController extends AbstractController
 {
-		/**
-		 * @Route(
-		 *     path="/activity",
-		 *     methods={"PUT"}
-		 * )
-		 * @param Request                $request
-		 * @param EntityManagerInterface $entityManager
-		 *
-		 * @return Response
-		 * @throws NotFoundException
-		 */
-		public function activity(
-			Request $request,
-			StatsActivityRepository $statsActivityRepository,
-			EntityManagerInterface $entityManager
-		): Response
-		{
+    /**
+     * @Route(
+     *     path="/activity",
+     *     methods={"PUT"}
+     * )
+     * @param Request                $request
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     * @throws NotFoundException
+     */
+    public function activity(
+        Request $request,
+        StatsActivityRepository $statsActivityRepository,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
 
-				$stateActivity = null;
-				if ($request->request->has("id")) {
-						// Если есть ID мы намерены обновить запись
-						$stateActivity = $statsActivityRepository->find((int)$request->get("id", 0));
-						if (!$stateActivity instanceof StatsActivity) {
-								throw new NotFoundException("Not found", "not_found");
-						}
-						$stateActivity->setEndActionAt(new DateTime());
-						$entityManager->flush();
+        $stateActivity = null;
+        if ($request->request->has("id")) {
+            // Если есть ID мы намерены обновить запись
+            $stateActivity = $statsActivityRepository->find((int)$request->get("id", 0));
+            if (!$stateActivity instanceof StatsActivity) {
+                throw new NotFoundException("Not found", "not_found");
+            }
+            $stateActivity->setEndActionAt(new DateTime());
+            $entityManager->flush();
 
-						return new Response("", Response::HTTP_NO_CONTENT);
-				}
+            return new Response("", Response::HTTP_NO_CONTENT);
+        }
 
-				$stateActivity = new StatsActivity();
-				$stateActivity->setUser($this->getUser());
-				$stateActivity->setOrganization($this->getUser()->getOrganization());
+        $stateActivity = new StatsActivity();
+        $stateActivity->setUser($this->getUser());
+        $stateActivity->setOrganization($this->getUser()->getOrganization());
 
-				if ($this->getUser()->getProject() instanceof Project) {
-						$stateActivity->setProject($this->getUser()->getProject());
-				}
+        if ($this->getUser()->getProject() instanceof Project) {
+            $stateActivity->setProject($this->getUser()->getProject());
+        }
 
-				if ($this->getUser()->getGroup() instanceof UserGroup) {
-						$stateActivity->setGroup($this->getUser()->getGroup());
-				}
+        if ($this->getUser()->getGroup() instanceof UserGroup) {
+            $stateActivity->setGroup($this->getUser()->getGroup());
+        }
 
-				$stateActivity->setType($request->get("type"));
-				$stateActivity->setStartActionAt(new DateTime());
+        $stateActivity->setType($request->get("type"));
+        $stateActivity->setStartActionAt(new DateTime());
 
-				$entityManager->persist($stateActivity);
-				$entityManager->flush();
+        $entityManager->persist($stateActivity);
+        $entityManager->flush();
 
-				return $this->json([
-					"id" => $stateActivity->getId()
-				], Response::HTTP_CREATED);
-		}
+        return $this->json([
+            "id" => $stateActivity->getId()
+        ], Response::HTTP_CREATED);
+    }
 
 }

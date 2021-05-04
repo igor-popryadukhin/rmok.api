@@ -19,69 +19,70 @@ use Exception;
  */
 class DateTimeZoneType extends DateTimeType
 {
-		const TYPE_NAME = 'tz';
+    const TYPE_NAME = 'tz';
 
-		/**
-		 * @param array $fieldDeclaration
-		 * @param AbstractPlatform $platform
-		 * @return string
-		 */
-		public function getSQLDeclaration(array $fieldDeclaration, AbstractPlatform $platform)
-		{
-				return "VARCHAR(255)";
-		}
+    /**
+     * @param array            $fieldDeclaration
+     * @param AbstractPlatform $platform
+     *
+     * @return string
+     */
+    public function getSQLDeclaration(array $fieldDeclaration, AbstractPlatform $platform)
+    {
+        return "VARCHAR(255)";
+    }
 
-		/**
-		 * @param mixed            $value
-		 * @param AbstractPlatform $platform
-		 *
-		 * @return mixed|string|null
-		 * @throws ConversionException
-		 */
-		public function convertToDatabaseValue($value, AbstractPlatform $platform)
-		{
-				if ($value instanceof DateTimeZone) {
-						return $value->getName();
-				}
+    /**
+     * @param mixed            $value
+     * @param AbstractPlatform $platform
+     *
+     * @return mixed|string|null
+     * @throws ConversionException
+     */
+    public function convertToDatabaseValue($value, AbstractPlatform $platform)
+    {
+        if ($value instanceof DateTimeZone) {
+            return $value->getName();
+        }
 
-				return parent::convertToDatabaseValue($value, $platform);
-		}
+        return parent::convertToDatabaseValue($value, $platform);
+    }
 
-		/**
-		 * @param mixed            $value
-		 * @param AbstractPlatform $platform
-		 *
-		 * @return DateTime|DateTimeInterface|false|mixed|null
-		 * @throws ConversionException
-		 */
-		public function convertToPHPValue($value, AbstractPlatform $platform)
-		{
-				if ($value instanceof DateTimeZone) {
-						return $value ?? new DateTimeZone("Europe/London");
-				}
+    /**
+     * @param mixed            $value
+     * @param AbstractPlatform $platform
+     *
+     * @return DateTime|DateTimeInterface|false|mixed|null
+     * @throws ConversionException
+     */
+    public function convertToPHPValue($value, AbstractPlatform $platform)
+    {
+        if ($value instanceof DateTimeZone) {
+            return $value ?? new DateTimeZone("Europe/London");
+        }
 
-				if (empty($value)) {
-						return null;
-				}
+        if (empty($value)) {
+            return null;
+        }
 
-				try {
-						$converted = new DateTimeZone($value);
-				} catch (Exception $exception) {
-						throw ConversionException::conversionFailedFormat(
-							$value,
-							$this->getName(),
-							$platform->getDateTimeFormatString()
-						);
-				}
+        try {
+            $converted = new DateTimeZone($value);
+        } catch (Exception $exception) {
+            throw ConversionException::conversionFailedFormat(
+                $value,
+                $this->getName(),
+                $platform->getDateTimeFormatString()
+            );
+        }
 
-				return $converted;
-		}
+        return $converted;
+    }
 
-		/**
-		 * @return string
-		 */
-		public function getName()
-		{
-				return self::TYPE_NAME;
-		}
+    /**
+     * @return string
+     */
+    public function getName()
+    {
+        return self::TYPE_NAME;
+    }
 }

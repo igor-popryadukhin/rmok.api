@@ -3,6 +3,7 @@
 /.env.local
 /.env.local.php
 /.env.*.local
+/.env.*
 /config/open/secrets/prod/prod.decrypt.private.php
 /public/bundles/
 /src/.preload.php

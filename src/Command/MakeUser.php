@@ -15,6 +15,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Class MakeUser
+ *
  * @package App\Command
  */
 class MakeUser extends Command
@@ -44,22 +45,22 @@ class MakeUser extends Command
             ->addArgument("login", InputArgument::REQUIRED)
             ->addArgument("password", InputArgument::REQUIRED)
             ->addArgument(
-            	"role",
-				InputArgument::OPTIONAL,
-				sprintf("Роль пользователя в системе (по умолчанию %s)", RoleType::R_OPERATOR),
-				RoleType::R_OPERATOR
-			);
+                "role",
+                InputArgument::OPTIONAL,
+                sprintf("Роль пользователя в системе (по умолчанию %s)", RoleType::R_OPERATOR),
+                RoleType::R_OPERATOR
+            );
     }
 
-	/**
-	 * @param InputInterface $input
-	 * @param OutputInterface $output
-	 *
-	 * @return int
-	 * @throws Exception
-	 */
+    /**
+     * @param InputInterface  $input
+     * @param OutputInterface $output
+     *
+     * @return int
+     * @throws Exception
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
-	{
+    {
         $user = new User();
         $user->setLogin($input->getArgument("login"));
         $user->setPassword(password_hash($input->getArgument("password"), PASSWORD_BCRYPT));
@@ -67,8 +68,8 @@ class MakeUser extends Command
         $role = $input->getArgument("role");
 
         if (!in_array($role, RoleType::toArray())) {
-        	throw new Exception(sprintf("Роль %s не определена!", RoleType::R_OPERATOR));
-		}
+            throw new Exception(sprintf("Роль %s не определена!", RoleType::R_OPERATOR));
+        }
 
         $user->setRole($this->findRole($role));
 
@@ -87,7 +88,8 @@ class MakeUser extends Command
 
         } catch (Exception $exception) {
             switch ($exception->getErrorCode()) {
-                case 1062: {
+                case 1062:
+                {
                     $output->writeln([
                         "",
                         sprintf("  <error>Пользователь %s уже сущетвует!</error>", $user->getLogin()),
@@ -96,25 +98,26 @@ class MakeUser extends Command
                         "  "
                     ]);
                 }
-				default: {
-					$output->writeln([
-						sprintf("  <error>Пользователь %s уже сущетвует!</error>", $exception->getMessage()),
-					]);
-				}
+                default:
+                {
+                    $output->writeln([
+                        sprintf("  <error>Пользователь %s уже сущетвует!</error>", $exception->getMessage()),
+                    ]);
+                }
             }
         }
         return 0;
     }
 
-	/**
-	 * Поиск роли по идентификатору
-	 *
-	 * @param string $role
-	 *
-	 * @return mixed
-	 */
+    /**
+     * Поиск роли по идентификатору
+     *
+     * @param string $role
+     *
+     * @return mixed
+     */
     private function findRole(string $role)
-	{
-		return $this->entityManager->getRepository(UserRole::class)->find($role);
-	}
+    {
+        return $this->entityManager->getRepository(UserRole::class)->find($role);
+    }
 }

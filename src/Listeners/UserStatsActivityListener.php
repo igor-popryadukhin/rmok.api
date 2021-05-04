@@ -19,80 +19,80 @@ use Src\Entity\User;
  */
 class UserStatsActivityListener
 {
-		private $oldStatus;
-		private EntityManagerInterface $entityManager;
+    private $oldStatus;
+    private EntityManagerInterface $entityManager;
 
-		/**
-		 * UserListener constructor.
-		 *
-		 * @param EntityManagerInterface $entityManager
-		 */
-		public function __construct(EntityManagerInterface $entityManager)
-		{
-				$this->entityManager = $entityManager;
-		}
-
-		/**
-		 * @param $entity
-		 */
-    public function postLoad (User $entity)
-		{
-				$this->oldStatus = $entity->getStatus(); // Сохранить значение статуса до того как оно будет изменено !!!
+    /**
+     * UserListener constructor.
+     *
+     * @param EntityManagerInterface $entityManager
+     */
+    public function __construct(EntityManagerInterface $entityManager)
+    {
+        $this->entityManager = $entityManager;
     }
 
-		/**
-		 * @param $entity
-		 */
-    public function postUpdate (User $entity)
-		{
+    /**
+     * @param $entity
+     */
+    public function postLoad(User $entity)
+    {
+        $this->oldStatus = $entity->getStatus(); // Сохранить значение статуса до того как оно будет изменено !!!
+    }
 
-				// Если условие выполнится значит статус изменился.
-				if ($this->oldStatus !== $entity->getStatus()) {
+    /**
+     * @param $entity
+     */
+    public function postUpdate(User $entity)
+    {
 
-						// Если статус изменили и статус означает факт перерыва то создаём соответствующую запись в базе данных.
-						// Только оператор может измерять прибывание на перерыве
-						if ($entity->getStatus() === UserStatusType::COFFEE_BREAK and $entity->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+        // Если условие выполнится значит статус изменился.
+        if ($this->oldStatus !== $entity->getStatus()) {
 
-								// Начался перерыв
-								$statsActivity = new StatsActivity();
-								$statsActivity->setProject($entity->getProject());
-								$statsActivity->setGroup($entity->getGroup());
-								$statsActivity->setOrganization($entity->getOrganization());
-								$statsActivity->setUser($entity);
-								$statsActivity->setType(StatsActivityType::COFFEE_BREAK);
-								$statsActivity->setStartActionAt(new DateTime());
+            // Если статус изменили и статус означает факт перерыва то создаём соответствующую запись в базе данных.
+            // Только оператор может измерять прибывание на перерыве
+            if ($entity->getStatus() === UserStatusType::COFFEE_BREAK and $entity->getRole()->getUse() === RoleUseType::FOR_CALLS) {
 
-								$this->entityManager->persist($statsActivity);
-								$this->entityManager->flush();
+                // Начался перерыв
+                $statsActivity = new StatsActivity();
+                $statsActivity->setProject($entity->getProject());
+                $statsActivity->setGroup($entity->getGroup());
+                $statsActivity->setOrganization($entity->getOrganization());
+                $statsActivity->setUser($entity);
+                $statsActivity->setType(StatsActivityType::COFFEE_BREAK);
+                $statsActivity->setStartActionAt(new DateTime());
 
-						} else if ($entity->getStatus() === UserStatusType::AVAILABLE and $entity->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-								// Если это условие выполнено то это означает что пользователь установил статус UserStatusType::AVAILABLE
-								// Перерыв закончился
-								$statsActivity = $this->getLastActivity($entity);
+                $this->entityManager->persist($statsActivity);
+                $this->entityManager->flush();
 
-								if ($statsActivity instanceof StatsActivity) {
-										$statsActivity->setEndActionAt(new DateTime());
-										$this->entityManager->flush();
-								}
-						}
-				}
+            } else if ($entity->getStatus() === UserStatusType::AVAILABLE and $entity->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+                // Если это условие выполнено то это означает что пользователь установил статус UserStatusType::AVAILABLE
+                // Перерыв закончился
+                $statsActivity = $this->getLastActivity($entity);
+
+                if ($statsActivity instanceof StatsActivity) {
+                    $statsActivity->setEndActionAt(new DateTime());
+                    $this->entityManager->flush();
+                }
+            }
+        }
 
     }
 
-		/**
-		 * Вернёт сущность последнего действия текущего типа StatsActivityType::COFFEE_BREAK
-		 *
-		 * @return StatsActivity|null
-		 */
-    private function getLastActivity (User $user): ?StatsActivity
-		{
-    		return $this->entityManager
-					->getRepository(StatsActivity::class)
-					->findOneBy([
-						"type" => StatsActivityType::COFFEE_BREAK,
-						"user" => $user->getId(),
-						"organization" => $user->getOrganization(),
-						"end_action_at" => null //
-					]);
-		}
+    /**
+     * Вернёт сущность последнего действия текущего типа StatsActivityType::COFFEE_BREAK
+     *
+     * @return StatsActivity|null
+     */
+    private function getLastActivity(User $user): ?StatsActivity
+    {
+        return $this->entityManager
+            ->getRepository(StatsActivity::class)
+            ->findOneBy([
+                "type" => StatsActivityType::COFFEE_BREAK,
+                "user" => $user->getId(),
+                "organization" => $user->getOrganization(),
+                "end_action_at" => null //
+            ]);
+    }
 }

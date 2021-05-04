@@ -25,146 +25,146 @@ use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
 {
 
-		private ObjectNormalizer $normalizer;
+    private ObjectNormalizer $normalizer;
 
-		/**
-		 * RoleNormalizer constructor.
-		 *
-		 * @param ObjectNormalizer $normalizer
-		 */
-		public function __construct(ObjectNormalizer $normalizer)
-		{
-				$this->normalizer = $normalizer;
-		}
+    /**
+     * RoleNormalizer constructor.
+     *
+     * @param ObjectNormalizer $normalizer
+     */
+    public function __construct(ObjectNormalizer $normalizer)
+    {
+        $this->normalizer = $normalizer;
+    }
 
-		/**
-		 * @param User $object
-		 * @param string|null $format
-		 * @param array $context
-		 *
-		 * @return array|null
-		 */
-		public function normalize($object, string $format = null, array $context = []): ?array
-		{
+    /**
+     * @param User        $object
+     * @param string|null $format
+     * @param array       $context
+     *
+     * @return array|null
+     */
+    public function normalize($object, string $format = null, array $context = []): ?array
+    {
 
-				$normalized = [
-					"id" => $object->getId(),
-					"first_name" => $object->getFirstName(),
-					"last_name" => $object->getLastName(),
-					"middle_name" => $object->getMiddleName(),
-					"userpic" => $object->getUserpic(),
-					"login" => $object->getLogin(),
-					"email" => $object->getEmail(),
-					"phone" => $object->getPhone(),
-					"is_super_admin" => $object->isSuperAdmin(),
-					"status" => $object->getStatus(),
-					"contacts_count" => $object->getContactsCount(),
-					"is_locked" => $object->getLockedAt() instanceof DateTime,
-					"tz" => $object->getTz()
-				];
+        $normalized = [
+            "id" => $object->getId(),
+            "first_name" => $object->getFirstName(),
+            "last_name" => $object->getLastName(),
+            "middle_name" => $object->getMiddleName(),
+            "userpic" => $object->getUserpic(),
+            "login" => $object->getLogin(),
+            "email" => $object->getEmail(),
+            "phone" => $object->getPhone(),
+            "is_super_admin" => $object->isSuperAdmin(),
+            "status" => $object->getStatus(),
+            "contacts_count" => $object->getContactsCount(),
+            "is_locked" => $object->getLockedAt() instanceof DateTime,
+            "tz" => $object->getTz()
+        ];
 
-				$normalized["created_at"] = null;
-				if ($object->getCreatedAt() instanceof DateTime) {
-						$normalized["created_at"] = $object->getCreatedAt()->getTimestamp();
-				}
+        $normalized["created_at"] = null;
+        if ($object->getCreatedAt() instanceof DateTime) {
+            $normalized["created_at"] = $object->getCreatedAt()->getTimestamp();
+        }
 
-				// Проект
-				if (in_array("project", $context)) {
-						$normalized["project"] = null;
-						try {
-								if ($object->getProject() instanceof Project) {
-										$normalized["project"] = [
-											"id" => $object->getProject()->getId(),
-											"name" => $object->getProject()->getName()
-										];
-								}
-						} catch (Exception $exception) {
-								$normalized["project"] = null;
-						}
-				}
+        // Проект
+        if (in_array("project", $context)) {
+            $normalized["project"] = null;
+            try {
+                if ($object->getProject() instanceof Project) {
+                    $normalized["project"] = [
+                        "id" => $object->getProject()->getId(),
+                        "name" => $object->getProject()->getName()
+                    ];
+                }
+            } catch (Exception $exception) {
+                $normalized["project"] = null;
+            }
+        }
 
-				// Проекты
-				if (in_array("projects", $context)) {
-						$normalized["projects"] = null;
-						if ($object->getProjects() instanceof PersistentCollection) {
-								$normalized["projects"] = $object->getProjects()->map(function (Project $project) {
-										return [
-											"id" => $project->getId(),
-											"name" => $project->getName(),
-											"description" => $project->getDescription(),
-											"created_at" => $project->getCreatedAt(true)
-										];
-								});
-						}
-				}
+        // Проекты
+        if (in_array("projects", $context)) {
+            $normalized["projects"] = null;
+            if ($object->getProjects() instanceof PersistentCollection) {
+                $normalized["projects"] = $object->getProjects()->map(function (Project $project) {
+                    return [
+                        "id" => $project->getId(),
+                        "name" => $project->getName(),
+                        "description" => $project->getDescription(),
+                        "created_at" => $project->getCreatedAt(true)
+                    ];
+                });
+            }
+        }
 
-				// Организация
-				if (in_array("organization", $context)) {
-						$normalized["organization"] = null;
-						if ($object->getOrganization() instanceof Organization) {
-								$normalized["organization"] = [
-									"id" => $object->getOrganization()->getId(),
-									"name" => $object->getOrganization()->getName()
-								];
-						}
-				}
+        // Организация
+        if (in_array("organization", $context)) {
+            $normalized["organization"] = null;
+            if ($object->getOrganization() instanceof Organization) {
+                $normalized["organization"] = [
+                    "id" => $object->getOrganization()->getId(),
+                    "name" => $object->getOrganization()->getName()
+                ];
+            }
+        }
 
-				// Группа
-				if (in_array("group", $context)) {
-						$normalized["group"] = null;
-						try {
-								if ($object->getGroup() instanceof UserGroup) {
-										$normalized["group"] = [
-											"id" => $object->getGroup()->getId(),
-											"name" => $object->getGroup()->getName()
-										];
-								}
-						} catch (Exception $exception) {
-								$normalized["group"] = null;
-						}
-				}
+        // Группа
+        if (in_array("group", $context)) {
+            $normalized["group"] = null;
+            try {
+                if ($object->getGroup() instanceof UserGroup) {
+                    $normalized["group"] = [
+                        "id" => $object->getGroup()->getId(),
+                        "name" => $object->getGroup()->getName()
+                    ];
+                }
+            } catch (Exception $exception) {
+                $normalized["group"] = null;
+            }
+        }
 
-				// Роль
-				if (in_array("role", $context)) {
-						if ($object->getRole() instanceof UserRole) {
-								$normalized["role"] = [
-									"id" => $object->getRole()->getId(),
-									"name" => $object->getRole()->getName(),
-									"use" => $object->getRole()->getUse()
-								];
+        // Роль
+        if (in_array("role", $context)) {
+            if ($object->getRole() instanceof UserRole) {
+                $normalized["role"] = [
+                    "id" => $object->getRole()->getId(),
+                    "name" => $object->getRole()->getName(),
+                    "use" => $object->getRole()->getUse()
+                ];
 
-								if (in_array("role.permissions", $context)) {
-										$normalized["role"]["permissions"] = $object->getRole()->getPermissions()->map(function ($inner) {
-												return $inner->getName();
-										});
-								}
-						}
-				}
+                if (in_array("role.permissions", $context)) {
+                    $normalized["role"]["permissions"] = $object->getRole()->getPermissions()->map(function ($inner) {
+                        return $inner->getName();
+                    });
+                }
+            }
+        }
 
-				// Роль
-				if (in_array("pbx_config", $context)) {
-						$normalized["pbx_config"] = null;
-						if ($object->getPbxConfig() instanceof UserPBXConfig) {
-								$normalized["pbx_config"] = [
-									"server" => $object->getPbxConfig()->getServer(),
-									"port" => $object->getPbxConfig()->getPort(),
-									"display_name" => $object->getPbxConfig()->getDisplayName(),
-									"login" => $object->getPbxConfig()->getLogin(),
-									"password" => $object->getPbxConfig()->getPassword()
-								];
-						}
-				}
+        // Роль
+        if (in_array("pbx_config", $context)) {
+            $normalized["pbx_config"] = null;
+            if ($object->getPbxConfig() instanceof UserPBXConfig) {
+                $normalized["pbx_config"] = [
+                    "server" => $object->getPbxConfig()->getServer(),
+                    "port" => $object->getPbxConfig()->getPort(),
+                    "display_name" => $object->getPbxConfig()->getDisplayName(),
+                    "login" => $object->getPbxConfig()->getLogin(),
+                    "password" => $object->getPbxConfig()->getPassword()
+                ];
+            }
+        }
 
-				return $normalized;
-		}
+        return $normalized;
+    }
 
-		public function supportsNormalization($data, string $format = null, array $context = []): bool
-		{
-				return $data instanceof User;
-		}
+    public function supportsNormalization($data, string $format = null, array $context = []): bool
+    {
+        return $data instanceof User;
+    }
 
-		public function hasCacheableSupportsMethod(): bool
-		{
-				return true;
-		}
+    public function hasCacheableSupportsMethod(): bool
+    {
+        return true;
+    }
 }

@@ -12,6 +12,7 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
 
 /**
  * Class UserProvider
+ *
  * @package Src\Security\Admin
  */
 class UserProvider implements UserProviderInterface
@@ -20,6 +21,7 @@ class UserProvider implements UserProviderInterface
 
     /**
      * UserProvider constructor.
+     *
      * @param EntityManagerInterface $entityManager
      */
     public function __construct(EntityManagerInterface $entityManager)
@@ -33,11 +35,12 @@ class UserProvider implements UserProviderInterface
      */
     public function loadUserByUsername(string $username)
     {
-       return $this->entityManager->getRepository(User::class)->findOneBy(["login" => $username]);
+        return $this->entityManager->getRepository(User::class)->findOneBy(["login" => $username]);
     }
 
     /**
      * @param int $id
+     *
      * @return mixed
      */
     public function loadUserById(int $id)
@@ -50,7 +53,7 @@ class UserProvider implements UserProviderInterface
      */
     public function refreshUser(UserInterface $user)
     {
-        throw new Exception('TODO: fill in loadUserByUsername() inside '.__FILE__);
+        throw new Exception('TODO: fill in loadUserByUsername() inside ' . __FILE__);
     }
 
     /**

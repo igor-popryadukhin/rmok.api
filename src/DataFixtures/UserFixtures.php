@@ -37,11 +37,11 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
     }
 
 
-		public function getDependencies()
-		{
-				return [
-					OrganizationFixtures::class,
-					RoleFixtures::class
-				];
-		}
+    public function getDependencies()
+    {
+        return [
+            OrganizationFixtures::class,
+            RoleFixtures::class
+        ];
+    }
 }

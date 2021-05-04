@@ -23,10 +23,11 @@ class MimeTypeException extends Exception implements IHTTPStatus
 
     /**
      * NotFoundException constructor.
-     * @param $error_message
-     * @param $error_code
+     *
+     * @param       $error_message
+     * @param       $error_code
      * @param array $errors
-     * @param $previous
+     * @param       $previous
      */
     public function __construct($error_message = "Invalid file type mime", $error_code = "file_not_mime_type", $errors = [], $previous = null)
     {

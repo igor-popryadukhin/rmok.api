@@ -12,130 +12,131 @@ use Src\Repository\ContactRepository;
  * @ORM\Entity(repositoryClass=ContactRepository::class)
  * @ORM\Table(name="contacts", indexes={
  *     @ORM\Index(columns={"first_name", "last_name", "middle_name"}, flags={"fulltext"})}
- *	)
+ *    )
  */
 class Contact implements OrganizationFilterableInterface, ContactDeletedFilterableInterface
 {
-		/**
-		 * @ORM\Id
-		 * @ORM\GeneratedValue
-		 * @ORM\Column(type="bigint")
-		 */
-		private ?int $id;
+    /**
+     * @ORM\Id
+     * @ORM\GeneratedValue
+     * @ORM\Column(type="bigint")
+     */
+    private ?int $id;
 
-		/**
-		 * @var ArrayCollection|PersistentCollection
-		 * @ORM\OneToMany(targetEntity="ContactPhone", mappedBy="contact", orphanRemoval=true, cascade={"ALL"}, fetch="EXTRA_LAZY")
-		 */
-		private $phones;
+    /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany(targetEntity="ContactPhone", mappedBy="contact", orphanRemoval=true, cascade={"ALL"},
+     *                                             fetch="EXTRA_LAZY")
+     */
+    private $phones;
 
-		/**
-		 * @var ContactPhone|null
-		 * @ORM\OneToOne(targetEntity="ContactPhone", fetch="EXTRA_LAZY")
-		 * @ORM\JoinColumn (name="default_phone_id", referencedColumnName="id", onDelete="SET NULL")
-		 */
-		private ?ContactPhone $default_phone = null;
+    /**
+     * @var ContactPhone|null
+     * @ORM\OneToOne(targetEntity="ContactPhone", fetch="EXTRA_LAZY")
+     * @ORM\JoinColumn (name="default_phone_id", referencedColumnName="id", onDelete="SET NULL")
+     */
+    private ?ContactPhone $default_phone = null;
 
-		/**
-		 * @var ArrayCollection|PersistentCollection
-		 * @ORM\OneToMany(targetEntity="ContactEmail", mappedBy="contact", cascade={"ALL"}, fetch="EXTRA_LAZY")
-		 */
-		private $emails;
+    /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany(targetEntity="ContactEmail", mappedBy="contact", cascade={"ALL"}, fetch="EXTRA_LAZY")
+     */
+    private $emails;
 
-		/**
-		 * @var string|null
-		 * @ORM\Column(type="string")
-		 */
-		private ?string $first_name;
+    /**
+     * @var string|null
+     * @ORM\Column(type="string")
+     */
+    private ?string $first_name;
 
-		/**
-		 * @var string|null
-		 * @ORM\Column(type="string")
-		 */
-		private ?string $last_name;
+    /**
+     * @var string|null
+     * @ORM\Column(type="string")
+     */
+    private ?string $last_name;
 
-		/**
-		 * @var string|null
-		 * @ORM\Column(type="string", nullable=true)
-		 */
-		private ?string $middle_name;
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $middle_name;
 
-		/**
-		 * @var string|null
-		 * @ORM\Column(type="string", nullable=true)
-		 */
-		private ?string $city;
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $city;
 
-		/**
-		 * @var string|null
-		 * @ORM\Column(type="string", nullable=true)
-		 */
-		private ?string $region;
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $region;
 
-		/**
-		 * @var string|null
-		 * @ORM\Column(type="string", nullable=true)
-		 */
-		private ?string $address;
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $address;
 
-		/**
-		 * @var string|null
-		 * @ORM\Column(type="text", nullable=true)
-		 */
-		private ?string $notes;
+    /**
+     * @var string|null
+     * @ORM\Column(type="text", nullable=true)
+     */
+    private ?string $notes;
 
-		/**
-		 * @var ArrayCollection|PersistentCollection
-		 * @ORM\OneToMany(targetEntity="ContactHistory", mappedBy="contact", fetch="EXTRA_LAZY")
-		 */
-		private $history;
+    /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany(targetEntity="ContactHistory", mappedBy="contact", fetch="EXTRA_LAZY")
+     */
+    private $history;
 
-		/**
-		 * Владелец контакта
-		 *
-		 * @var User|null
-		 * @ORM\ManyToOne(targetEntity="User", inversedBy="contacts", fetch="LAZY")
-		 */
-		private ?User $owner;
+    /**
+     * Владелец контакта
+     *
+     * @var User|null
+     * @ORM\ManyToOne(targetEntity="User", inversedBy="contacts", fetch="LAZY")
+     */
+    private ?User $owner;
 
-		/**
-		 * @var ArrayCollection|PersistentCollection
-		 * @ORM\OneToMany(targetEntity="Task", mappedBy="contact", fetch="EXTRA_LAZY")
-		 */
-		private $tasks;
+    /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany(targetEntity="Task", mappedBy="contact", fetch="EXTRA_LAZY")
+     */
+    private $tasks;
 
-		/**
-		 * @var Project|null
-		 * @ORM\ManyToOne(targetEntity="Project", fetch="EXTRA_LAZY")
-		 * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
-		 */
-		private ?Project $project;
+    /**
+     * @var Project|null
+     * @ORM\ManyToOne(targetEntity="Project", fetch="EXTRA_LAZY")
+     * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
+     */
+    private ?Project $project;
 
-		/**
-		 * @var DateTime
-		 * @ORM\Column(type="datetime")
-		 */
-		private DateTime $created_at;
+    /**
+     * @var DateTime
+     * @ORM\Column(type="datetime")
+     */
+    private DateTime $created_at;
 
-		/**
-		 * @var Organization|null
-		 * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
-		 */
-		private ?Organization $organization;
+    /**
+     * @var Organization|null
+     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     */
+    private ?Organization $organization;
 
-		/**
-		 * True = означает, что контакт уже был использован
-		 *
-		 * @ORM\Column(type="boolean", options={"default": 0})
-		 */
-		private ?bool $used = false;
+    /**
+     * True = означает, что контакт уже был использован
+     *
+     * @ORM\Column(type="boolean", options={"default": 0})
+     */
+    private ?bool $used = false;
 
 
-		/**
-		 * @var string|null
-		 * @ORM\Column(type="string", nullable=true)
-		 */
-		private ?string $externalId;
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $externalId;
 
     /**
      * Смещение часового пояса UTC+/-{tz_offset}, в часах.
@@ -148,9 +149,9 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     private int $utc_offset = 0;
 
     /**
-		 * Дата и время последнего звонка
-		 * Не используется для EMail
-		 *
+     * Дата и время последнего звонка
+     * Не используется для EMail
+     *
      * @ORM\Column(type="datetime", nullable=true)
      */
     private ?DateTime $last_call_at = null;
@@ -164,295 +165,316 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
      */
     private ?DateTime $deleted_at;
 
-		/**
-		 * Последний установленный статус
-		 *
-		 * @var Status|null
-		 * @ORM\ManyToOne(targetEntity="Status", fetch="EAGER")
-		 */
-		private ?Status $last_status;
+    /**
+     * Последний установленный статус
+     *
+     * @var Status|null
+     * @ORM\ManyToOne(targetEntity="Status", fetch="EAGER")
+     */
+    private ?Status $last_status;
+
+    /**
+     * Теги контактов
+     *
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\ManyToMany(targetEntity="ContactTag", inversedBy="contact", cascade={"persist"})
+     * @ORM\JoinTable(name="contacts_to_tags",
+     *  joinColumns={@ORM\JoinColumn(name="contact_id", referencedColumnName="id")},
+     *  inverseJoinColumns={@ORM\JoinColumn(name="tag_id", referencedColumnName="id")}
+     *  )
+     */
+    private $tags;
 
 
-		/**
-		 * Contact constructor.
-		 */
-		public function __construct()
-		{
-				$this->phones = new ArrayCollection();
-				$this->emails = new ArrayCollection();
-				$this->history = new ArrayCollection();
-				$this->tasks = new ArrayCollection();
-				$this->created_at = new DateTime();
-		}
+    /**
+     * Contact constructor.
+     */
+    public function __construct()
+    {
+        $this->phones = new ArrayCollection();
+        $this->emails = new ArrayCollection();
+        $this->history = new ArrayCollection();
+        $this->tasks = new ArrayCollection();
+        $this->tags = new ArrayCollection();
+        $this->created_at = new DateTime();
+    }
 
-		/**
-		 * @return int|null
-		 */
-		public function getId(): ?int
-		{
-				return $this->id;
-		}
+    /**
+     * @return int|null
+     */
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
 
-		/**
-		 * @return ArrayCollection|PersistentCollection
-		 */
-		public function getPhones()
-		{
-				return $this->phones;
-		}
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getPhones()
+    {
+        return $this->phones;
+    }
 
-		/**
-		 * @param ArrayCollection|PersistentCollection $phones
-		 */
-		public function setPhones($phones): void
-		{
-				$this->phones = $phones;
-		}
+    /**
+     * @param ArrayCollection|PersistentCollection $phones
+     */
+    public function setPhones($phones): void
+    {
+        $this->phones = $phones;
+    }
 
-		/**
-		 * @return ArrayCollection|PersistentCollection
-		 */
-		public function getEmails()
-		{
-				return $this->emails;
-		}
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getEmails()
+    {
+        return $this->emails;
+    }
 
-		/**
-		 * @param ArrayCollection|PersistentCollection $emails
-		 */
-		public function setEmails($emails): void
-		{
-				$this->emails = $emails;
-		}
+    /**
+     * @param ArrayCollection|PersistentCollection $emails
+     */
+    public function setEmails($emails): void
+    {
+        $this->emails = $emails;
+    }
 
-		/**
-		 * @return string|null
-		 */
-		public function getFirstName(): ?string
-		{
-				return $this->first_name;
-		}
+    /**
+     * @return string|null
+     */
+    public function getFirstName(): ?string
+    {
+        return $this->first_name;
+    }
 
-		/**
-		 * @param string|null $first_name
-		 */
-		public function setFirstName(?string $first_name): void
-		{
-				$this->first_name = $first_name;
-		}
+    /**
+     * @param string|null $first_name
+     */
+    public function setFirstName(?string $first_name): void
+    {
+        $this->first_name = $first_name;
+    }
 
-		/**
-		 * @return string|null
-		 */
-		public function getLastName(): ?string
-		{
-				return $this->last_name;
-		}
+    /**
+     * @return string|null
+     */
+    public function getLastName(): ?string
+    {
+        return $this->last_name;
+    }
 
-		/**
-		 * @param string|null $last_name
-		 */
-		public function setLastName(?string $last_name): void
-		{
-				$this->last_name = $last_name;
-		}
+    /**
+     * @param string|null $last_name
+     */
+    public function setLastName(?string $last_name): void
+    {
+        $this->last_name = $last_name;
+    }
 
-		/**
-		 * @return string|null
-		 */
-		public function getMiddleName(): ?string
-		{
-				return $this->middle_name;
-		}
+    /**
+     * @return string|null
+     */
+    public function getMiddleName(): ?string
+    {
+        return $this->middle_name;
+    }
 
-		/**
-		 * @param string|null $middle_name
-		 */
-		public function setMiddleName(?string $middle_name): void
-		{
-				$this->middle_name = $middle_name;
-		}
+    /**
+     * @param string|null $middle_name
+     */
+    public function setMiddleName(?string $middle_name): void
+    {
+        $this->middle_name = $middle_name;
+    }
 
-		/**
-		 * @return string|null
-		 */
-		public function getCity(): ?string
-		{
-				return $this->city;
-		}
+    /**
+     * @return string|null
+     */
+    public function getCity(): ?string
+    {
+        return $this->city;
+    }
 
-		/**
-		 * @param string|null $city
-		 */
-		public function setCity(?string $city): void
-		{
-				$this->city = $city;
-		}
+    /**
+     * @param string|null $city
+     */
+    public function setCity(?string $city): void
+    {
+        $this->city = $city;
+    }
 
-		/**
-		 * @return string|null
-		 */
-		public function getRegion(): ?string
-		{
-				return $this->region;
-		}
+    /**
+     * @return string|null
+     */
+    public function getRegion(): ?string
+    {
+        return $this->region;
+    }
 
-		/**
-		 * @param string|null $region
-		 */
-		public function setRegion(?string $region): void
-		{
-				$this->region = $region;
-		}
+    /**
+     * @param string|null $region
+     */
+    public function setRegion(?string $region): void
+    {
+        $this->region = $region;
+    }
 
-		/**
-		 * @return string|null
-		 */
-		public function getAddress(): ?string
-		{
-				return $this->address;
-		}
+    /**
+     * @return string|null
+     */
+    public function getAddress(): ?string
+    {
+        return $this->address;
+    }
 
-		/**
-		 * @param string|null $address
-		 */
-		public function setAddress(?string $address): void
-		{
-				$this->address = $address;
-		}
+    /**
+     * @param string|null $address
+     */
+    public function setAddress(?string $address): void
+    {
+        $this->address = $address;
+    }
 
-		/**
-		 * @return string|null
-		 */
-		public function getNotes(): ?string
-		{
-				return $this->notes;
-		}
+    /**
+     * @return string|null
+     */
+    public function getNotes(): ?string
+    {
+        return $this->notes;
+    }
 
-		/**
-		 * @param string|null $notes
-		 */
-		public function setNotes(?string $notes): void
-		{
-				$this->notes = $notes;
-		}
+    /**
+     * @param string|null $notes
+     */
+    public function setNotes(?string $notes): void
+    {
+        $this->notes = $notes;
+    }
 
-		/**
-		 * @return string|null
-		 */
-		public function getExternalId(): ?string
-		{
-				return $this->externalId;
-		}
+    /**
+     * @return string|null
+     */
+    public function getExternalId(): ?string
+    {
+        return $this->externalId;
+    }
 
-		/**
-		 * @param string|null $notes
-		 */
-		public function setExternalId(?string $externalId): void
-		{
-				$this->externalId = $externalId;
-		}
+    /**
+     * @param string|null $notes
+     */
+    public function setExternalId(?string $externalId): void
+    {
+        $this->externalId = $externalId;
+    }
 
-		/**
-		 * @return ArrayCollection|PersistentCollection
-		 */
-		public function getHistory()
-		{
-				return $this->history;
-		}
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getHistory()
+    {
+        return $this->history;
+    }
 
-		/**
-		 * @return User|null
-		 */
-		public function getOwner(): ?User
-		{
-				return $this->owner;
-		}
+    /**
+     * @return User|null
+     */
+    public function getOwner(): ?User
+    {
+        return $this->owner;
+    }
 
-		/**
-		 * @param User|null $owner
-		 */
-		public function setOwner(?User $owner): void
-		{
-				$this->owner = $owner;
-		}
+    /**
+     * @param User|null $owner
+     */
+    public function setOwner(?User $owner): void
+    {
+        $this->owner = $owner;
+    }
 
-		/**
-		 * @return Project|null
-		 */
-		public function getProject(): ?Project
-		{
-				return $this->project;
-		}
+    /**
+     * @return Project|null
+     */
+    public function getProject(): ?Project
+    {
+        return $this->project;
+    }
 
-		/**
-		 * @param Project|null $project
-		 */
-		public function setProject(?Project $project): void
-		{
-				$this->project = $project;
-		}
+    /**
+     * @param Project|null $project
+     */
+    public function setProject(?Project $project): void
+    {
+        $this->project = $project;
+    }
 
-		/**
-		 * @return Organization|null
-		 */
-		public function getOrganization(): ?Organization
-		{
-				return $this->organization;
-		}
+    /**
+     * @return Organization|null
+     */
+    public function getOrganization(): ?Organization
+    {
+        return $this->organization;
+    }
 
-		/**
-		 * @param Organization|null $organization
-		 */
-		public function setOrganization(?Organization $organization): void
-		{
-				$this->organization = $organization;
-		}
+    /**
+     * @param Organization|null $organization
+     */
+    public function setOrganization(?Organization $organization): void
+    {
+        $this->organization = $organization;
+    }
 
-		/**
-		 * @return ContactPhone|null
-		 */
-		public function getDefaultPhone()
-		{
-				return $this->default_phone;
-		}
+    /**
+     * @return ContactPhone|null
+     */
+    public function getDefaultPhone()
+    {
+        return $this->default_phone;
+    }
 
-		/**
-		 * @param ContactPhone|null $default_phone
-		 */
-		public function setDefaultPhone(?ContactPhone $default_phone): void
-		{
-				$this->default_phone = $default_phone;
-		}
+    /**
+     * @param ContactPhone|null $default_phone
+     */
+    public function setDefaultPhone(?ContactPhone $default_phone): void
+    {
+        $this->default_phone = $default_phone;
+    }
 
-		/**
-		 * @param bool $timestamp
-		 *
-		 * @return DateTime|integer
-		 */
-		public function getCreatedAt(bool $timestamp = false)
-		{
-				if ($timestamp and $this->created_at instanceof DateTime) {
-						return $this->created_at->getTimestamp();
-				}
-				return $this->created_at;
-		}
+    /**
+     * @param bool $timestamp
+     *
+     * @return DateTime|integer
+     */
+    public function getCreatedAt(bool $timestamp = false)
+    {
+        if ($timestamp and $this->created_at instanceof DateTime) {
+            return $this->created_at->getTimestamp();
+        }
+        return $this->created_at;
+    }
 
-		/**
-		 * @return bool|null
-		 */
-		public function getUsed(): ?bool
-		{
-				return $this->used;
-		}
+    /**
+     * @param DateTime $created_at
+     */
+    public function setCreatedAt(DateTime $created_at): void
+    {
+        $this->created_at = $created_at;
+    }
 
-		/**
-		 * @param bool|null $used
-		 */
-		public function setUsed(?bool $used): void
-		{
-				$this->used = $used;
-		}
+    /**
+     * @return bool|null
+     */
+    public function getUsed(): ?bool
+    {
+        return $this->used;
+    }
+
+    /**
+     * @param bool|null $used
+     */
+    public function setUsed(?bool $used): void
+    {
+        $this->used = $used;
+    }
 
     /**
      * @return int
@@ -470,99 +492,137 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
         $this->utc_offset = $utc_offset;
     }
 
-		/**
-		 * @param DateTime $created_at
-		 */
-		public function setCreatedAt(DateTime $created_at): void
-		{
-				$this->created_at = $created_at;
-		}
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getTasks()
+    {
+        return $this->tasks;
+    }
 
-		/**
-		 * @return ArrayCollection|PersistentCollection
-		 */
-		public function getTasks()
-		{
-				return $this->tasks;
-		}
+    /**
+     * @param ArrayCollection|PersistentCollection $tasks
+     */
+    public function setTasks($tasks): void
+    {
+        $this->tasks = $tasks;
+    }
 
-		/**
-		 * @param ArrayCollection|PersistentCollection $tasks
-		 */
-		public function setTasks($tasks): void
-		{
-				$this->tasks = $tasks;
-		}
+    /**
+     * @return DateTime|integer|null
+     */
+    public function getLastCallAt(bool $timestamp = false)
+    {
+        if ($timestamp and $this->last_call_at instanceof DateTime) {
+            return $this->last_call_at->getTimestamp();
+        }
+        return $this->last_call_at;
+    }
 
-		/**
-		 * @return DateTime|integer|null
-		 */
-		public function getLastCallAt(bool $timestamp = false)
-		{
-				if ($timestamp and $this->last_call_at instanceof DateTime) {
-						return $this->last_call_at->getTimestamp();
-				}
-				return $this->last_call_at;
-		}
+    /**
+     * @param DateTime|null $last_call_at
+     */
+    public function setLastCallAt(?DateTime $last_call_at): void
+    {
+        $this->last_call_at = $last_call_at;
+    }
 
-		/**
-		 * @param DateTime|null $last_call_at
-		 */
-		public function setLastCallAt(?DateTime $last_call_at): void
-		{
-				$this->last_call_at = $last_call_at;
-		}
+    /**
+     * @return DateTime|integer|null
+     */
+    public function getDeletedAt(bool $timestamp = false)
+    {
+        if ($timestamp and $this->deleted_at instanceof DateTime) {
+            return $this->deleted_at->getTimestamp();
+        }
+        return $this->deleted_at;
+    }
 
-		/**
-		 * @return DateTime|integer|null
-		 */
-		public function getDeletedAt(bool $timestamp = false)
-		{
-				if ($timestamp and $this->deleted_at instanceof DateTime) {
-						return $this->deleted_at->getTimestamp();
-				}
-				return $this->deleted_at;
-		}
+    /**
+     * @param DateTime|null $deleted_at
+     */
+    public function setDeletedAt(?DateTime $deleted_at): void
+    {
+        $this->deleted_at = $deleted_at;
+    }
 
-		/**
-		 * @return bool
-		 */
-		public function isDeleted(): bool
-		{
-				return is_null($this->deleted_at);
-		}
+    /**
+     * @return bool
+     */
+    public function isDeleted(): bool
+    {
+        return is_null($this->deleted_at);
+    }
 
-		/**
-		 * @param DateTime|null $deleted_at
-		 */
-		public function setDeletedAt(?DateTime $deleted_at): void
-		{
-				$this->deleted_at = $deleted_at;
-		}
+    /**
+     * Типо удаляем контакт
+     * После выполнения, этого метода обязательно выполни flush
+     * Теперь для Doctrine этот контакт не существует!
+     */
+    public function delete(): void
+    {
+        $this->setDeletedAt(new DateTime());
+    }
 
-		/**
-		 * Типо удаляем контакт
-		 * После выполнения, этого метода обязательно выполни flush
-		 * Теперь для Doctrine этот контакт не существует!
-		 */
-		public function delete(): void
-		{
-				$this->setDeletedAt(new DateTime());
-		}
+    /**
+     * @return Status|null
+     */
+    public function getLastStatus(): ?Status
+    {
+        return $this->last_status;
+    }
 
-		/**
-		 * @return Status|null
-		 */
-		public function getLastStatus(): ?Status
-		{
-				return $this->last_status;
-		}
+    /**
+     * @param Status|null $last_status
+     */
+    public function setLastStatus(?Status $last_status): void
+    {
+        $this->last_status = $last_status;
+    }
 
-		/**
-		 * @param Status|null $last_status
-		 */
-		public function setLastStatus(?Status $last_status): void
-		{
-				$this->last_status = $last_status;
-		}
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getTags()
+    {
+        return $this->tags;
+    }
+
+    /**
+     * @param ArrayCollection $tags
+     *
+     * @return void
+     */
+    public function setTags(ArrayCollection $tags)
+    {
+        $this->tags = $tags;
+    }
+
+    /**
+     * @param ContactTag $tag
+     *
+     * @return $this
+     */
+    public function addTags(ContactTag $tag): self
+    {
+        if (!$this->tags->contains($tag)) {
+            $this->tags[] = $tag;
+        }
+
+        return $this;
+    }
+
+    /**
+     * @param ContactTag $tag
+     *
+     * @return $this
+     */
+    public function removeTags(ContactTag $tag): self
+    {
+        if ($this->tags->contains($tag)) {
+            $this->tags->removeElement($tag);
+        }
+
+        return $this;
+    }
 }

@@ -13,8 +13,8 @@ use Src\Validator\PropertyValidator\ConstraintInterface;
 class OpenApiGetProjectsScheme implements ConstraintInterface
 {
 
-		public function build(ConstraintBuilder $builder, $options = null)
-		{
+    public function build(ConstraintBuilder $builder, $options = null)
+    {
 
-		}
+    }
 }

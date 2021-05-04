@@ -22,78 +22,78 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  */
 class DatabaseController extends AbstractController
 {
-		/**
-		 * @Route(
-		 *     path="/countries/codes",
-		 *     methods={"GET"}
-		 * )
-		 * @return JsonResponse
-		 */
-		public function getCountryCodes()
-		{
-				$codes = file_get_contents($this->getParameter("app.project_dir") . "/static/country-codes.json");
-				return $this->json(json_decode($codes, true));
-		}
+    /**
+     * @Route(
+     *     path="/countries/codes",
+     *     methods={"GET"}
+     * )
+     * @return JsonResponse
+     */
+    public function getCountryCodes()
+    {
+        $codes = file_get_contents($this->getParameter("app.project_dir") . "/static/country-codes.json");
+        return $this->json(json_decode($codes, true));
+    }
 
 
-		/**
-		 *
-		 * Список всех статусов организации
-		 *
-		 * @Route(
-		 *     path="/statuses",
-		 *     methods={"GET"}
-		 * )
-		 *
-		 * @param Request               $request
-		 * @param StatusRepository      $statusRepository
-		 * @param StatusGroupRepository $statusGroupRepository
-		 * @param ContactRepository     $contactRepository
-		 * @param NormalizerInterface   $normalizer
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 */
-		public function getAllStatuses(
-			Request $request,
-			StatusRepository $statusRepository,
-			StatusGroupRepository $statusGroupRepository,
-			ContactRepository $contactRepository,
-			NormalizerInterface $normalizer
-		): JsonResponse
-		{
-				$project_id = 0;
-				if ($request->query->has("project_id")) {
-						$project_id = (integer)$request->get("project_id");
-				} else if ($request->query->has("contact_id")) {
-						// Опционально
-						$contact = $contactRepository->findOneBy(["id" => $request->get("contact_id", 0)]);
-						if ($contact instanceof Contact) {
-								if ($contact->getProject() instanceof Project) {
-										$project_id = $contact->getProject()->getId();
-								}
-						}
-				} else {
-						if ($this->getUser()->getProject() instanceof Project) {
-								$project_id = $this->getUser()->getProject()->getId();
-						}
-				}
+    /**
+     *
+     * Список всех статусов организации
+     *
+     * @Route(
+     *     path="/statuses",
+     *     methods={"GET"}
+     * )
+     *
+     * @param Request               $request
+     * @param StatusRepository      $statusRepository
+     * @param StatusGroupRepository $statusGroupRepository
+     * @param ContactRepository     $contactRepository
+     * @param NormalizerInterface   $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function getAllStatuses(
+        Request $request,
+        StatusRepository $statusRepository,
+        StatusGroupRepository $statusGroupRepository,
+        ContactRepository $contactRepository,
+        NormalizerInterface $normalizer
+    ): JsonResponse
+    {
+        $project_id = 0;
+        if ($request->query->has("project_id")) {
+            $project_id = (integer)$request->get("project_id");
+        } else if ($request->query->has("contact_id")) {
+            // Опционально
+            $contact = $contactRepository->findOneBy(["id" => $request->get("contact_id", 0)]);
+            if ($contact instanceof Contact) {
+                if ($contact->getProject() instanceof Project) {
+                    $project_id = $contact->getProject()->getId();
+                }
+            }
+        } else {
+            if ($this->getUser()->getProject() instanceof Project) {
+                $project_id = $this->getUser()->getProject()->getId();
+            }
+        }
 
-				if ((boolean)$request->get("group", false)) {
-						$statuses = $statusGroupRepository->findByProjectId($project_id);
-				} else {
-						$statuses = $statusRepository->findByProjectId($project_id);
-				}
+        if ((boolean)$request->get("group", false)) {
+            $statuses = $statusGroupRepository->findByProjectId($project_id);
+        } else {
+            $statuses = $statusRepository->findByProjectId($project_id);
+        }
 
-				$statusesNormalized = $normalizer->normalize($statuses, null, [
-					"group"
-				]);
+        $statusesNormalized = $normalizer->normalize($statuses, null, [
+            "group"
+        ]);
 
-				return $this->json([
-					"meta" => [
-						"type" => "array"
-					],
-					"data" => $statusesNormalized
-				]);
-		}
+        return $this->json([
+            "meta" => [
+                "type" => "array"
+            ],
+            "data" => $statusesNormalized
+        ]);
+    }
 }

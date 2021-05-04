@@ -23,21 +23,21 @@ use Src\Entity\OrganizationFilterableInterface;
  */
 class OrganizationFilter extends SQLFilter
 {
-		/**
-		 * @inheritDoc
-		 */
-		public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias)
-		{
-				// Check if the entity implements the LocalAware interface
-				if (!$targetEntity->reflClass->implementsInterface(OrganizationFilterableInterface::class)) {
-						return "";
-				}
+    /**
+     * @inheritDoc
+     */
+    public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias)
+    {
+        // Check if the entity implements the LocalAware interface
+        if (!$targetEntity->reflClass->implementsInterface(OrganizationFilterableInterface::class)) {
+            return "";
+        }
 
-				if (!$this->hasParameter("organization_id")) {
-						throw new LogicException("Further logic assumes that the parameter must be!");
-				}
+        if (!$this->hasParameter("organization_id")) {
+            throw new LogicException("Further logic assumes that the parameter must be!");
+        }
 
-				return sprintf('%s.organization_id = %s', $targetTableAlias, $this->getParameter("organization_id"));
-		}
+        return sprintf('%s.organization_id = %s', $targetTableAlias, $this->getParameter("organization_id"));
+    }
 
 }

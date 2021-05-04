@@ -4,6 +4,7 @@ namespace Src\Controller\App;
 
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
 use Exception;
@@ -16,7 +17,9 @@ use Src\DBAL\RoleUseType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
+use Src\Entity\ContactHistory;
 use Src\Entity\ContactPhone;
+use Src\Entity\ContactTag;
 use Src\Entity\Project;
 use Src\Entity\Task;
 use Src\Entity\User;
@@ -25,7 +28,8 @@ use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ContactPhoneRepository;
-use Src\Repository\ContactRepository as ContactRepositoryAlias;
+use Src\Repository\ContactRepository;
+use Src\Repository\ContactTagRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\UserRepository;
 use Src\Security\Voter\ContactVoter;
@@ -51,634 +55,752 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class ContactController extends AbstractController
 {
-		/**
-		 * @Route(
-		 *     methods={"GET"}
-		 * )
-		 * @param Request                $request
-		 * @param ContactRepositoryAlias $contactRepository
-		 * @param NormalizerInterface    $normalizer
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 */
-		public function getContacts(
-			Request $request,
-			ContactRepositoryAlias $contactRepository,
-			NormalizerInterface $normalizer
-		): JsonResponse
-		{
-				$currentUser = $this->getUser();
+    /**
+     * @Route(
+     *     methods={"GET"}
+     * )
+     * @param Request             $request
+     * @param ContactRepository   $contactRepository
+     * @param NormalizerInterface $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function getContacts(
+        Request $request,
+        ContactRepository $contactRepository,
+        NormalizerInterface $normalizer
+    ): JsonResponse
+    {
+        $currentUser = $this->getUser();
 
-				/* Модификация параметров */
+        /* Модификация параметров */
 
-				// Влияем на responsible_id и project_id
-				if ($currentUser->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
-						$responsible_id = $request->get("responsible_id", 0);
-						$project_id = $request->get("project_id", 0);
-				} else if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-						$responsible_id = $currentUser->getId(); // Только мои контакты
-						$project_id = 0;
-				} else {
-						throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
-				}
+        // Влияем на responsible_id и project_id
+        if ($currentUser->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
+            $responsible_id = $request->get("responsible_id", 0);
+            $project_id = $request->get("project_id", 0);
+        } else if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            $responsible_id = $currentUser->getId(); // Только мои контакты
+            $project_id = 0;
+        } else {
+            throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
+        }
 
-				$findContactOptions = [];
+        $findContactOptions = [];
 
-				if ($request->query->has("last_call_at")) {
-						$findContactOptions["last_call_at"] = boolval($request->get("last_call_at")); // yes или no
-				}
+        if ($request->query->has("last_call_at")) {
+            $findContactOptions["last_call_at"] = boolval($request->get("last_call_at")); // yes или no
+        }
 
-				$params = new ContactRepositoryFindContactsParams();
+        $params = new ContactRepositoryFindContactsParams();
 
-				if ($responsible_id) {
-						$params->users_ids[] = $responsible_id;
-				}
+        if ($responsible_id) {
+            $params->users_ids[] = $responsible_id;
+        }
 
-				if ($project_id) {
-						$params->project_ids[] = $project_id;
-				}
+        if ($project_id) {
+            $params->project_ids[] = $project_id;
+        }
 
-				if ($request->query->has("q")) {
-						$params->q = (string)$request->get("q");
-				}
+        if ($request->query->has("q")) {
+            $params->q = (string)$request->get("q");
+        }
 
-				if ($request->query->has("task")) {
-						$params->task = $request->get("task");
-				}
+        if ($request->query->has("task")) {
+            $params->task = $request->get("task");
+        }
 
-				if ($request->query->has("sort_by")) {
-						foreach ((array)$request->get("sort_by", []) as $orderBy => $value) {
-								switch ($orderBy) {
-										case "contact": {
-												$params->sort_by["c.last_name"] = strtoupper($value);
-												$params->sort_by["c.first_name"] = strtoupper($value);
-												break;
-										}
-										case "responsible": {
-												$params->sort_by["owner.last_name"] = strtoupper($value);
-												$params->sort_by["owner.first_name"] = strtoupper($value);
-												break;
-										}
-										case "project": {
-												$params->sort_by["project.name"] = strtoupper($value);
-												break;
-										}
-										case "last_call_at": {
-												$params->sort_by["c.last_call_at"] = strtoupper($value);
-												break;
-										}
-								}
-						}
-				}
+        if ($request->query->has("sort_by")) {
+            foreach ((array)$request->get("sort_by", []) as $orderBy => $value) {
+                switch ($orderBy) {
+                    case "contact":
+                    {
+                        $params->sort_by["c.last_name"] = strtoupper($value);
+                        $params->sort_by["c.first_name"] = strtoupper($value);
+                        break;
+                    }
+                    case "responsible":
+                    {
+                        $params->sort_by["owner.last_name"] = strtoupper($value);
+                        $params->sort_by["owner.first_name"] = strtoupper($value);
+                        break;
+                    }
+                    case "project":
+                    {
+                        $params->sort_by["project.name"] = strtoupper($value);
+                        break;
+                    }
+                    case "last_call_at":
+                    {
+                        $params->sort_by["c.last_call_at"] = strtoupper($value);
+                        break;
+                    }
+                }
+            }
+        }
 
-				if ($request->query->has("call_up")) {
-						$params->call_up = (boolean)$request->get("call_up", null);
-				}
+        if ($request->query->has("call_up")) {
+            $params->call_up = (boolean)$request->get("call_up", null);
+        }
 
-				if ($request->query->has("last_call_at")) {
-						$params->last_call_at = $request->get("last_call_at", null);
-				}
+        if ($request->query->has("last_call_at")) {
+            $params->last_call_at = $request->get("last_call_at", null);
+        }
 
-				if ($request->query->has("contact_created_at")) {
-						$params->created_at = Helper::unixtimeToDatePeriod($request->get("contact_created_at"));
-				}
+        if ($request->query->has("contact_created_at")) {
+            $params->created_at = Helper::unixtimeToDatePeriod($request->get("contact_created_at"));
+        }
 
+        if ($request->query->has("tag_ids")) {
+            $params->tags = Functions::explode(",", $request->get("tag_ids"), PHP_INT_MAX, ["trim", "intval"]);
+        }
 
-				$params->offset = (int)$request->get("offset", 0);
-				$params->count = (int)$request->get("count", 50);
+        $params->offset = (int)$request->get("offset", 0);
+        $params->count = (int)$request->get("count", 50);
 
-				$contacts = $contactRepository->findContacts($params);
+        $contacts = $contactRepository->findContacts($params);
 
         // Дополнительные поля в Response
-				$fields = Functions::explode(",", $request->get("fields", ""), PHP_INT_MAX, 'trim');
-				$contactsNormalized = $normalizer->normalize($contacts->getQuery()->getResult(), null, [
-					...$fields
-				]);
+        $fields = Functions::explode(",", $request->get("fields", ""), PHP_INT_MAX, 'trim');
+        $contactsNormalized = $normalizer->normalize($contacts->getQuery()->getResult(), null, [
+            ...$fields
+        ]);
 
-				return $this->json([
-					"meta" => [
-						"type" => "array",
-						"count" => $contacts->count()
-					],
-					"data" => $contactsNormalized
-				]);
-		}
+        return $this->json([
+            "meta" => [
+                "type" => "array",
+                "count" => $contacts->count()
+            ],
+            "data" => $contactsNormalized
+        ]);
+    }
 
-		/**
-		 * @Route(
-		 *     methods={"POST"}
-		 * )
-		 * @param Request $request
-		 * @param EntityManagerInterface $manager
-		 * @param LibPhoneNumber $libPhoneNumber
-		 * @param PropertyValidator $propertyValidator
-		 *
-		 * @return Response
-		 * @throws BadRequestException
-		 */
-		public function postContacts(
-			Request $request,
-			EntityManagerInterface $manager,
-			LibPhoneNumber $libPhoneNumber,
-			PropertyValidator $propertyValidator
-		): Response
-		{
-				// Проверяю входящие данные
-				$propertyValidator->validate($request->request->all(), ContactScheme::class);
-
-				$contact = new Contact();
-				$contact->setFirstName($request->get("first_name"));
-				$contact->setLastName($request->get("last_name"));
-				$contact->setMiddleName($request->get("middle_name"));
-				$contact->setNotes($request->get("notes"));
-				$contact->setCity($request->get("city"));
-				$contact->setRegion($request->get("region"));
-				$contact->setAddress($request->get("address"));
-
-				$contact->setOwner($this->getUser());
-				$contact->setOrganization($this->getUser()->getOrganization());
-				$contact->setProject($this->getUser()->getProject());
-
-				// Emails
-				$emails = $request->get("emails", []);
-				foreach ($emails as $item) {
-
-						$contactEmail = new ContactEmail();
-						$contactEmail->setValue($item["value"]);
-						$contactEmail->setLabel($item["label"]);
-						$contactEmail->setContact($contact);
-
-						$manager->persist($contactEmail);
-				}
-
-				// Phones
-				$phones = $request->get("phones", []);
-				foreach ($phones as $item) {
-
-						$number = $libPhoneNumber->parsePhoneNumber($item["raw"], $item["country_code"]);
-
-						$contactPhone = new ContactPhone();
-						$contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
-						$contactPhone->setCountryCode($item["country_code"]);
-						$contactPhone->setCountryCallingCode($number->getCountryCode());
-						$contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
-						$contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);
-						$contactPhone->setContact($contact);
-
-						$manager->persist($contactPhone);
-				}
-				$manager->persist($contact);
-				$manager->flush();
-
-				return $this->json([
-					"id" => $contact->getId()
-				], Response::HTTP_CREATED);
-		}
-
-
-		/**
-		 * @Route(
-		 *     path="/{contact_id}",
-		 *     methods={"PATCH"}
-		 * )
-		 * @param int                    $contact_id
-		 * @param Request                $request
-		 * @param EntityManagerInterface $manager
-		 * @param ContactRepositoryAlias $contactRepository
-		 * @param LibPhoneNumber         $libPhoneNumber
-		 * @param PropertyValidator      $propertyValidator
-		 *
-		 * @return Response
-		 * @throws BadRequestException
-		 */
-		public function patchContacts(
-			int $contact_id,
-			Request $request,
-			EntityManagerInterface $manager,
-			ContactRepositoryAlias $contactRepository,
-			LibPhoneNumber $libPhoneNumber,
-			PropertyValidator $propertyValidator
-		): Response
-		{
-				$propertyValidator->validate($request->request->all(), ContactScheme::class);
-
-				$contact = $contactRepository->find($contact_id);
-
-				$contact->setFirstName($request->get("first_name", $contact->getFirstName()));
-				$contact->setLastName($request->get("last_name", $contact->getLastName()));
-				$contact->setMiddleName($request->get("middle_name", $contact->getMiddleName()));
-				$contact->setNotes($request->get("notes", $contact->getNotes()));
-				$contact->setCity($request->get("city", $contact->getCity()));
-				$contact->setRegion($request->get("region", $contact->getRegion()));
-				$contact->setAddress($request->get("address", $contact->getRegion()));
-
-				// Emails
-				$emails = $request->get("emails", []);
-
-				if (count($emails) > 0) {
-						foreach ($contact->getEmails() as $value) {
-								$manager->remove($value);
-						}
-						$manager->flush();
-				}
-
-				foreach ($emails as $item) {
-
-						$contactEmail = new ContactEmail();
-						$contactEmail->setValue($item["value"]);
-						$contactEmail->setLabel($item["label"]);
-						$contactEmail->setContact($contact);
-
-						$manager->persist($contactEmail);
-				}
-
-				// Phones
-				$phones = $request->get("phones", []);
-
-				if (count($phones) > 0) {
-						foreach ($contact->getPhones() as $value) {
-								$manager->remove($value);
-						}
-						$manager->flush();
-				}
-
-				foreach ($phones as $item) {
-
-						$number = $libPhoneNumber->parsePhoneNumber($item["raw"], $item["country_code"]);
-
-						$contactPhone = new ContactPhone();
-						$contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
-						$contactPhone->setCountryCode($item["country_code"]);
-						$contactPhone->setCountryCallingCode($number->getCountryCode());
-						$contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
-						$contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);
-						$contactPhone->setContact($contact);
-
-						$manager->persist($contactPhone);
-				}
-				$manager->persist($contact);
-				$manager->flush();
-				return new Response("", Response::HTTP_CREATED);
-		}
-
-
-		/**
-		 * @Route(
-		 *     path="/{contact_id}/phone/{phone_number_id}/default",
-		 *     requirements={"contact_id": "\d+", "phone_number_id": "\d+"},
-		 *     methods={"PATCH"}
-		 * )
-		 * @param int                    $contact_id
-		 * @param int                    $phone_number_id
-		 * @param Request                $request
-		 * @param ContactRepositoryAlias $contactRepository
-		 * @param ContactPhoneRepository $contactPhoneRepository
-		 * @param EntityManagerInterface $manager
-		 * @param TranslatorInterface    $translator
-		 *
-		 * @return Response
-		 * @throws NotFoundException
-		 */
-		public function setDefaultPhoneNumber(
-			int $contact_id,
-			int $phone_number_id,
-			Request $request,
-			ContactRepositoryAlias $contactRepository,
-			ContactPhoneRepository $contactPhoneRepository,
-			EntityManagerInterface $manager,
-			TranslatorInterface $translator
-		): Response
-		{
-				$contact = $contactRepository->find($contact_id);
-
-				if (!$contact instanceof Contact) {
-						throw new NotFoundException($translator->trans("Contact not found.", [], null, $request->getLocale()), "contact_not_found");
-				}
-
-				$contactPhone = $contactPhoneRepository->find($phone_number_id);
-
-				if (!$contactPhone instanceof ContactPhone) {
-						throw new NotFoundException($translator->trans("The phone number was not found.", [], null, $request->getLocale()), "phone_number_not_found");
-				}
-
-				$contact->setDefaultPhone($contactPhone);
-
-				$manager->flush();
-
-				return new Response("", Response::HTTP_NO_CONTENT);
-		}
-
-
-		/**
-		 * @Route(
-		 *     path="/{id}",
-		 *     requirements={"id": "\d+"},
-		 *     methods={"GET"}
-		 * )
-		 * @param int                    $id
-		 * @param ContactRepositoryAlias $contactRepository
-		 * @param NormalizerInterface    $normalizer
-		 *
-		 * @param TimeZoneByPhone        $timeZoneByPhone
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 * @throws NotFoundException
-		 */
-		public function getById(
-			int $id,
-			ContactRepositoryAlias $contactRepository,
-			NormalizerInterface $normalizer,
-			TimeZoneByPhone $timeZoneByPhone
-		): JsonResponse
-		{
-				$contact = $contactRepository->find($id);
-
-				if (!$contact instanceof Contact) {
-						throw new NotFoundException("Contact not found", "contact_not_found");
-				}
-
-				$this->denyAccessUnlessGranted(ContactVoter::VIEW, $contact, "Этот контакт вам не принадлежит!");
-
-				$contactsNormalized = $normalizer->normalize($contact, "json", [
-					"phones", "emails", "last_status"
-				]);
-
-				// Вычисление временной зоны контакта по номеру телефона.
-				if (key_exists("phones", $contactsNormalized)) {
-						$phones = $contactsNormalized["phones"];
-						if ($phones instanceof ArrayCollection) {
-								if ($phones->count() > 0) {
-										$phone = $phones->first();
-										if (key_exists("raw", $phone)) {
-												$contactsNormalized["tz"] = $timeZoneByPhone->getTimeZoneByPhone($phone["raw"]);
-										}
-								}
-						}
-				}
-
-				return $this->json($contactsNormalized);
-		}
-
-
-		/**
-		 * @Route(
-		 *     path="/{number}",
-		 *     requirements={"number":
-		 *     "^(8|\+\d{1,3})(\d{10}|\s([0-9]{1,3})\s(\d{3}-\d{2}-\d{2})|(|\s+)\((\d+)\)(|\s)([0-9]{7}|\s(\d{3})\s(\d{4})))"},
-		 *     methods={"GET"}
-		 * )
-		 * @param string                 $number
-		 * @param ContactRepositoryAlias $contactRepository
-		 * @param NormalizerInterface    $normalizer
-		 * @param LibPhoneNumber         $libPhoneNumber
-		 *
-		 * @return JsonResponse
-		 * @throws BadRequestException
-		 * @throws ExceptionInterface
-		 * @throws NotFoundException
-		 * @throws NonUniqueResultException
-		 */
-		public function getByPhoneNumber(
-			string $number,
-			ContactRepositoryAlias $contactRepository,
-			NormalizerInterface $normalizer,
-			LibPhoneNumber $libPhoneNumber
-		): JsonResponse
-		{
-				if (!$libPhoneNumber->validate($number)) {
-						throw new BadRequestException('The phone number is incorrect', 'invalid_phone_number');
-				}
-				$phoneNumber = $libPhoneNumber->parsePhoneNumber($number);
-				$phoneUtils = $libPhoneNumber->getPhoneUtil();
-
-				$contact = $contactRepository->findByPhoneNumber(
-					$phoneUtils->format($phoneNumber, PhoneNumberFormat::E164)
-				);
-
-				if (!$contact instanceof Contact) {
-						throw new NotFoundException("Contact not found", "contact_not_found");
-				}
-
-				$contactsNormalized = $normalizer->normalize($contact, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"firstName",
-						"lastName",
-						"middleName",
-						"city",
-						"region",
-						"notes",
-						"defaultPhone" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
-						"phones" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
-						"emails" => ["id", "value", "type"],
-						"user" => ["id", "firstName", "lastName", "middleName"]
-					],
-
-					AbstractNormalizer::CALLBACKS => [
-						"value" => function ($inner, $outer) use ($libPhoneNumber) {
-
-								if ($outer instanceof ContactPhone) {
-										$phoneNumber = $libPhoneNumber->parsePhoneNumber($inner);
-										return $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::E164);
-								}
-
-								return $inner;
-						}
-					]
-				]);
-
-				return $this->json($contactsNormalized);
-		}
-
-
-		/**
-		 * @Route(
-		 *     path="/{id}",
-		 *     requirements={"id": "\d+"},
-		 *     methods={"DELETE"}
-		 * )
-		 * @param int                    $id
-		 * @param ContactRepositoryAlias $contactRepository
-		 * @param EntityManagerInterface $manager
-		 *
-		 * @return Response
-		 * @throws NotFoundException
+    /**
+     * @Route(
+     *     methods={"POST"}
+     * )
+     * @param Request                $request
+     * @param EntityManagerInterface $manager
+     * @param LibPhoneNumber         $libPhoneNumber
+     * @param PropertyValidator      $propertyValidator
+     * @param ContactTagRepository   $contactTagRepository
+     *
+     * @return Response
+     * @throws BadRequestException
      * @throws UnprocessableEntity
-		 */
-		public function delete(
-			int $id,
-			ContactRepositoryAlias $contactRepository,
-			EntityManagerInterface $manager
-		)
-		{
-				$this->denyAccessUnlessGranted(ContactVoter::DELETE, Contact::class);
+     */
+    public function postContacts(
+        Request $request,
+        EntityManagerInterface $manager,
+        LibPhoneNumber $libPhoneNumber,
+        PropertyValidator $propertyValidator,
+        ContactTagRepository $contactTagRepository
+    ): Response
+    {
+        // Проверяю входящие данные
+        $propertyValidator->validate($request->request->all(), ContactScheme::class);
 
-				$contact = $contactRepository->find($id);
+        $contact = new Contact();
+        $contact->setFirstName($request->get("first_name"));
+        $contact->setLastName($request->get("last_name"));
+        $contact->setMiddleName($request->get("middle_name"));
+        $contact->setNotes($request->get("notes"));
+        $contact->setCity($request->get("city"));
+        $contact->setRegion($request->get("region"));
+        $contact->setAddress($request->get("address"));
 
-				if (!$contact instanceof Contact) {
-						throw new NotFoundException("Contact not found", "contact_not_found");
-				}
+        $contact->setOwner($this->getUser());
+        $contact->setOrganization($this->getUser()->getOrganization());
+        $contact->setProject($this->getUser()->getProject());
 
-				$contact->setDeletedAt(new DateTime());
+        // Emails
+        $emails = $request->get("emails", []);
+        foreach ($emails as $item) {
+
+            $contactEmail = new ContactEmail();
+            $contactEmail->setValue($item["value"]);
+            $contactEmail->setLabel($item["label"]);
+            $contactEmail->setContact($contact);
+
+            $manager->persist($contactEmail);
+        }
+
+        // Phones
+        $phones = $request->get("phones", []);
+        $country_code = "RU";
+        foreach ($phones as $item) {
+            $number = $libPhoneNumber->parsePhoneNumber($item["value"], $country_code); // TODO: Region code optional
+
+            $contactPhone = new ContactPhone();
+            $contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
+            $contactPhone->setCountryCode($country_code);
+            $contactPhone->setCountryCallingCode($number->getCountryCode());
+            $contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
+            $contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);
+            $contactPhone->setContact($contact);
+
+            $manager->persist($contactPhone);
+        }
+
+        // Tags
+        $tags = $request->get("tags", []);
+        foreach ($tags as $item) {
+            if (!isset($item["id"]) || $item["id"] <= 0) {
+
+                // Проверка на уникальность. UNIQ в entity не добавить т.к. в разных
+                // организациях могут быть одинаковые имена.
+                if ($contactTagRepository->findOneBy(["name" => $item["name"]])) {
+                    throw new UnprocessableEntity("Tag \"{$item["name"]}\" not unique", "tag_not_unique");
+                }
+
+                // Создания новых тегов
+                $tags = new ContactTag();
+                $tags->setName($item["name"]);
+                $tags->setColor($item["color"]);
+                $tags->setOrganization($this->getUser()->getOrganization());
+                $manager->persist($tags);
+                $contact->addTags($tags);
+            } else {
+                // Привязка существующих тегов
+                $tags = $contactTagRepository->find($item["id"]);
+                if ($tags) {
+                    if ($tags instanceof ContactTag) {
+                        $manager->persist($tags);
+                        $contact->addTags($tags);
+                    }
+                }
+            }
+        }
 
         $manager->persist($contact);
         $manager->flush();
 
-			return new Response("", Response::HTTP_NO_CONTENT);
-		}
+        return $this->json([
+            "id" => $contact->getId()
+        ], Response::HTTP_CREATED);
+    }
 
 
-		/**
-		 * Выполнить передачу контактов по заданным параметрам.
-		 *
-		 * @Route(
-		 *     path="/transfer",
-		 *     methods={"POST"}
-		 * )
-		 *
-		 * @param Request                $request
-		 * @param ProjectRepository      $projectRepository
-		 * @param UserRepository         $userRepository
-		 * @param ContactRepositoryAlias $contactRepository
-		 * @param PropertyValidator      $propertyValidator
-		 * @param EntityManagerInterface $manager
-		 *
-		 * @return Response
-		 * @throws BadRequestException
-		 * @throws ConflictException
-		 */
-		public function transfer(
-			Request $request,
-			ProjectRepository $projectRepository,
-			UserRepository $userRepository,
-			ContactRepositoryAlias $contactRepository,
-			PropertyValidator $propertyValidator,
-			EntityManagerInterface $manager
-		)
-		{
-				$propertyValidator->validate($request->request->all(), ContactTransferScheme::class);
+    /**
+     * @Route(
+     *     path="/{contact_id}",
+     *     methods={"PATCH"}
+     * )
+     * @param int                    $contact_id
+     * @param Request                $request
+     * @param EntityManagerInterface $manager
+     * @param ContactRepository      $contactRepository
+     * @param LibPhoneNumber         $libPhoneNumber
+     * @param PropertyValidator      $propertyValidator
+     * @param ContactTagRepository   $contactTagRepository
+     *
+     * @return Response
+     * @throws BadRequestException
+     * @throws UnprocessableEntity
+     * @throws ConflictException|ConnectionException
+     */
+    public function patchContacts(
+        int $contact_id,
+        Request $request,
+        EntityManagerInterface $manager,
+        ContactRepository $contactRepository,
+        LibPhoneNumber $libPhoneNumber,
+        PropertyValidator $propertyValidator,
+        ContactTagRepository $contactTagRepository
+    ): Response
+    {
+        $propertyValidator->validate($request->request->all(), ContactScheme::class);
 
-				$target_users = new ArrayCollection($userRepository->findBy(["id" => $request->get("target_users")]));
+        // start transaction
+        $manager->getConnection()->beginTransaction();
 
-				if ($target_users->count() == 0) {
-						throw new ConflictException("The target users are not available.", "users_unavailable");
-				}
+        try {
+            $contact = $contactRepository->find($contact_id);
+
+            $contact->setFirstName($request->get("first_name", $contact->getFirstName()));
+            $contact->setLastName($request->get("last_name", $contact->getLastName()));
+            $contact->setMiddleName($request->get("middle_name", $contact->getMiddleName()));
+            $contact->setNotes($request->get("notes", $contact->getNotes()));
+            $contact->setCity($request->get("city", $contact->getCity()));
+            $contact->setRegion($request->get("region", $contact->getRegion()));
+            $contact->setAddress($request->get("address", $contact->getRegion()));
+
+            // Emails
+            $emails = $request->get("emails", []);
+
+            if (count($emails) > 0) {
+                foreach ($contact->getEmails() as $value) {
+                    $manager->remove($value);
+                }
+                $manager->flush();
+            }
+
+            foreach ($emails as $item) {
+
+                $contactEmail = new ContactEmail();
+                $contactEmail->setValue($item["value"]);
+                $contactEmail->setLabel($item["label"]);
+                $contactEmail->setContact($contact);
+
+                $manager->persist($contactEmail);
+            }
+
+            // Phones
+            $phones = $request->get("phones", []);
+            if (count($phones) > 0) {
+                foreach ($contact->getPhones() as $value) {
+                    $manager->remove($value);
+                }
+                $contact->setDefaultPhone(null);
+                $manager->flush();
+            }
+
+            $country_code = "RU"; // TODO: Region code optional
+            foreach ($phones as $item) {
+                $number = $libPhoneNumber->parsePhoneNumber($item["value"], $country_code);
+
+                $contactPhone = new ContactPhone();
+                $contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
+                $contactPhone->setCountryCode($country_code);
+                $contactPhone->setCountryCallingCode($number->getCountryCode());
+                $contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
+                $contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);
+                $contactPhone->setContact($contact);
+
+                $manager->persist($contactPhone);
+            }
+
+            // Tags
+            $tags = $request->get("tags", []);
+
+            if (count($tags) > 0) {
+                $isRemovedTag = false;
+                foreach ($contact->getTags() as $value) {
+                    $contact->removeTags($value);
+                    $isRemovedTag = true;
+                }
+                if ($isRemovedTag) {
+                    $manager->flush();
+                }
+            }
+
+            foreach ($tags as $item) {
+                if (!isset($item["id"]) || $item["id"] <= 0) {
+
+                    // Проверка на уникальность. UNIQ в entity не добавить т.к. в разных
+                    // организациях могут быть одинаковые имена.
+                    if ($contactTagRepository->findOneBy(["name" => $item["name"]])) {
+                        throw new UnprocessableEntity("Tag \"{$item["name"]}\" not unique", "tag_not_unique");
+                    }
+
+                    // При обновлении контакта могут быть созданы новые контакты
+                    $tags = new ContactTag();
+                    $tags->setName($item["name"]);
+                    $tags->setColor($item["color"]);
+                    $tags->setOrganization($this->getUser()->getOrganization());
+                    $manager->persist($tags);
+                    $contact->addTags($tags);
+                } else {
+                    // Привязка существующих тегов
+                    $tags = $contactTagRepository->find($item["id"]);
+                    if ($tags) {
+                        if ($tags instanceof ContactTag) {
+                            $tags->setColor($item["color"]);
+                            $manager->persist($tags);
+                            $contact->addTags($tags);
+                        }
+                    }
+                }
+            }
+
+            $manager->persist($contact);
+            $manager->flush();
+            $manager->getConnection()->commit();
+
+        } catch (ConnectionException $e) {
+            $manager->getConnection()->rollBack();
+            throw new ConflictException("Contact update error", "update_contacts_error");
+        }
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
 
 
-				if (count((array)$request->get("target_contacts", [])) > 0) {
-						// Если передали не пустой массив
-						$target_contacts = new ArrayCollection($contactRepository->findBy([
-							"id" => (array)$request->get("target_contacts", [])
-						]));
-				} else {
-						// Если передали пустой массив
-						$params = new ContactRepositoryFindContactsParams();
-						$params->count_amount = false; // Говорим, что нам не нужно считать количество возвращаемых элементов.
-						$params->count = 10000; // Физически не более 10 000 тыс. TODO: Могут быть проблемы, так как фактически будет создано 10000 тыс объектов.
+    /**
+     * @Route(
+     *     path="/{contact_id}/phone/{phone_number_id}/default",
+     *     requirements={"contact_id": "\d+", "phone_number_id": "\d+"},
+     *     methods={"PATCH"}
+     * )
+     * @param int                    $contact_id
+     * @param int                    $phone_number_id
+     * @param Request                $request
+     * @param ContactRepository      $contactRepository
+     * @param ContactPhoneRepository $contactPhoneRepository
+     * @param EntityManagerInterface $manager
+     * @param TranslatorInterface    $translator
+     *
+     * @return Response
+     * @throws NotFoundException
+     */
+    public function setDefaultPhoneNumber(
+        int $contact_id,
+        int $phone_number_id,
+        Request $request,
+        ContactRepository $contactRepository,
+        ContactPhoneRepository $contactPhoneRepository,
+        EntityManagerInterface $manager,
+        TranslatorInterface $translator
+    ): Response
+    {
+        $contact = $contactRepository->find($contact_id);
 
-						if ($request->request->has("filters")) {
-								$filters = $request->get("filters");
+        if (!$contact instanceof Contact) {
+            throw new NotFoundException($translator->trans("Contact not found.", [], null, $request->getLocale()), "contact_not_found");
+        }
 
-								if (isset($filters["tasks"])) {
-										$params->task = $filters["tasks"];
-								}
+        $contactPhone = $contactPhoneRepository->find($phone_number_id);
 
-								if (isset($filters["project_id"])) {
-										$params->project_ids[] = $filters["project_id"];
-								}
+        if (!$contactPhone instanceof ContactPhone) {
+            throw new NotFoundException($translator->trans("The phone number was not found.", [], null, $request->getLocale()), "phone_number_not_found");
+        }
 
-								if (isset($filters["responsible_id"])) {
-										$params->users_ids[] = $filters["responsible_id"];
-								}
+        $contact->setDefaultPhone($contactPhone);
 
-								if (isset($filters["last_call_at"])) {
-										$params->last_call_at = $filters["last_call_at"];
-								}
+        $manager->flush();
 
-								if (isset($filters["call_up"])) {
-										$params->call_up = $filters["call_up"];
-								}
-
-								if (isset($filters["contact_created_at"])) {
-										$params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
-								}
-						}
-
-						$target_contacts = new ArrayCollection($contactRepository->findContacts($params)->getQuery()->getResult());
-				}
-
-
-				if ($target_contacts->count() == 0) {
-						throw new ConflictException("The target contacts are not available.", "contacts_unavailable");
-				}
-
-				$project = null;
-				if ($request->request->has("target_project")) {
-						$project = $projectRepository->find($request->get("target_project", 0));
-						if (!$project instanceof Project) {
-								throw new ConflictException("Project unavailable", "project_unavailable");
-						}
-				}
-
-				$new_date_time = null;
-				if ($request->request->has("new_date")) {
-						$new_date_time = new DateTime();
-						$new_date_time->setTimestamp($request->get("new_date"));
-				}
-
-				/**
-				 * Итератор пользователей (получателей контактов)
-				 */
-				$target_user_iterator = $target_users->getIterator();
-
-				/**
-				 * В цикле реализован механизм передачи контактов следующему пользователю.
-				 * @var Contact $target_contact
-				 */
-				foreach ($target_contacts as $target_contact) {
-
-						if (!$target_user_iterator->current() instanceof User) {
-								// Перехожу в начало массива
-								$target_user_iterator->rewind();
-						}
-
-						// Устанавливаю нового владельца контакта.
-						$target_contact->setOwner($target_user_iterator->current());
-
-						// Опционально меняем проект контакта.
-						if ($project instanceof Project) {
-								$target_contact->setProject($project);
-								$target_contact->setLastCallAt(null);
-						} else {
-								// Механизм передачи задач закреплённых за контактом
-								$target_contact->getTasks()->forAll(function ($key, $task) use ($target_contact, $target_user_iterator) {
-
-										/** @var Task $task */
-										$task->setPerformer($target_user_iterator->current()); // Устанавливаю нового исполнителя.
-										$task->setContact($target_contact);
-										$task->setProject($target_contact->getProject()); // Текущий проект контакта передаём задаче.
-
-										return true;
-								});
-						}
-
-						// Если требуется установить новую дату создания контакта
-						if ($new_date_time instanceof DateTime) {
-								$target_contact->setCreatedAt($new_date_time);
-						}
-
-						$target_user_iterator->next();
-				}
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
 
 
-				try {
-						$manager->flush();
-				} catch (Exception $exception) {
-						throw new ConflictException("Something went wrong", "conflict");
-				}
+    /**
+     * @Route(
+     *     path="/{id}",
+     *     requirements={"id": "\d+"},
+     *     methods={"GET"}
+     * )
+     * @param int                 $id
+     * @param ContactRepository   $contactRepository
+     * @param NormalizerInterface $normalizer
+     *
+     * @param TimeZoneByPhone     $timeZoneByPhone
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     * @throws NotFoundException
+     */
+    public function getById(
+        int $id,
+        ContactRepository $contactRepository,
+        NormalizerInterface $normalizer,
+        TimeZoneByPhone $timeZoneByPhone
+    ): JsonResponse
+    {
+        $contact = $contactRepository->find($id);
 
-				return new Response("", Response::HTTP_NO_CONTENT);
-		}
+        if (!$contact instanceof Contact) {
+            throw new NotFoundException("Contact not found", "contact_not_found");
+        }
+
+        $this->denyAccessUnlessGranted(ContactVoter::VIEW, $contact, "Этот контакт вам не принадлежит!");
+
+        $contactsNormalized = $normalizer->normalize($contact, "json", [
+            "phones", "emails", "last_status", "tags"
+        ]);
+
+        // Вычисление временной зоны контакта по номеру телефона.
+        if (key_exists("phones", $contactsNormalized)) {
+            $phones = $contactsNormalized["phones"];
+            if ($phones instanceof ArrayCollection) {
+                if ($phones->count() > 0) {
+                    $phone = $phones->first();
+                    if (key_exists("raw", $phone)) {
+                        $contactsNormalized["tz"] = $timeZoneByPhone->getTimeZoneByPhone($phone["raw"]);
+                    }
+                }
+            }
+        }
+
+        return $this->json($contactsNormalized);
+    }
+
+
+    /**
+     * @Route(
+     *     path="/{number}",
+     *     requirements={"number":
+     *     "^(8|\+\d{1,3})(\d{10}|\s([0-9]{1,3})\s(\d{3}-\d{2}-\d{2})|(|\s+)\((\d+)\)(|\s)([0-9]{7}|\s(\d{3})\s(\d{4})))"},
+     *     methods={"GET"}
+     * )
+     * @param string              $number
+     * @param ContactRepository   $contactRepository
+     * @param NormalizerInterface $normalizer
+     * @param LibPhoneNumber      $libPhoneNumber
+     *
+     * @return JsonResponse
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws NotFoundException
+     * @throws NonUniqueResultException
+     */
+    public function getByPhoneNumber(
+        string $number,
+        ContactRepository $contactRepository,
+        NormalizerInterface $normalizer,
+        LibPhoneNumber $libPhoneNumber
+    ): JsonResponse
+    {
+        if (!$libPhoneNumber->validate($number)) {
+            throw new BadRequestException('The phone number is incorrect', 'invalid_phone_number');
+        }
+        $phoneNumber = $libPhoneNumber->parsePhoneNumber($number);
+        $phoneUtils = $libPhoneNumber->getPhoneUtil();
+
+        $contact = $contactRepository->findByPhoneNumber(
+            $phoneUtils->format($phoneNumber, PhoneNumberFormat::E164)
+        );
+
+        if (!$contact instanceof Contact) {
+            throw new NotFoundException("Contact not found", "contact_not_found");
+        }
+
+        $contactsNormalized = $normalizer->normalize($contact, "json", [
+            AbstractNormalizer::ATTRIBUTES => [
+                "id",
+                "firstName",
+                "lastName",
+                "middleName",
+                "city",
+                "region",
+                "notes",
+                "defaultPhone" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
+                "phones" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
+                "emails" => ["id", "value", "type"],
+                "user" => ["id", "firstName", "lastName", "middleName"]
+            ],
+
+            AbstractNormalizer::CALLBACKS => [
+                "value" => function ($inner, $outer) use ($libPhoneNumber) {
+
+                    if ($outer instanceof ContactPhone) {
+                        $phoneNumber = $libPhoneNumber->parsePhoneNumber($inner);
+                        return $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::E164);
+                    }
+
+                    return $inner;
+                }
+            ]
+        ]);
+
+        return $this->json($contactsNormalized);
+    }
+
+
+    /**
+     * @Route(
+     *     path="/{id}",
+     *     requirements={"id": "\d+"},
+     *     methods={"DELETE"}
+     * )
+     * @param int                    $id
+     * @param ContactRepository      $contactRepository
+     * @param EntityManagerInterface $manager
+     *
+     * @return Response
+     * @throws NotFoundException
+     * @throws UnprocessableEntity
+     */
+    public function delete(
+        int $id,
+        ContactRepository $contactRepository,
+        EntityManagerInterface $manager
+    )
+    {
+        $this->denyAccessUnlessGranted(ContactVoter::DELETE, Contact::class);
+
+        $contact = $contactRepository->find($id);
+
+        if (!$contact instanceof Contact) {
+            throw new NotFoundException("Contact not found", "contact_not_found");
+        }
+
+        $contact->setDeletedAt(new DateTime());
+
+        $manager->persist($contact);
+        $manager->flush();
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+
+    /**
+     * Выполнить передачу контактов по заданным параметрам.
+     *
+     * @Route(
+     *     path="/transfer",
+     *     methods={"POST"}
+     * )
+     *
+     * @param Request                $request
+     * @param ProjectRepository      $projectRepository
+     * @param UserRepository         $userRepository
+     * @param ContactRepository      $contactRepository
+     * @param PropertyValidator      $propertyValidator
+     * @param EntityManagerInterface $manager
+     *
+     * @return Response
+     * @throws BadRequestException
+     * @throws ConflictException
+     * @throws UnprocessableEntity
+     */
+    public function transfer(
+        Request $request,
+        ProjectRepository $projectRepository,
+        UserRepository $userRepository,
+        ContactRepository $contactRepository,
+        PropertyValidator $propertyValidator,
+        EntityManagerInterface $manager
+    )
+    {
+        $propertyValidator->validate($request->request->all(), ContactTransferScheme::class);
+
+        $target_users = new ArrayCollection($userRepository->findBy(["id" => $request->get("target_users")]));
+
+        if ($target_users->count() == 0) {
+            throw new ConflictException("The target users are not available.", "users_unavailable");
+        }
+
+
+        if (count((array)$request->get("target_contacts", [])) > 0) {
+            // Если передали не пустой массив
+            $target_contacts = new ArrayCollection($contactRepository->findBy([
+                "id" => (array)$request->get("target_contacts", [])
+            ]));
+        } else {
+            // Если передали пустой массив
+            $params = new ContactRepositoryFindContactsParams();
+            $params->count_amount = false; // Говорим, что нам не нужно считать количество возвращаемых элементов.
+            $params->count = 10000; // Физически не более 10 000 тыс. TODO: Могут быть проблемы, так как фактически будет создано 10000 тыс объектов.
+
+            if ($request->request->has("filters")) {
+                $filters = $request->get("filters");
+
+                if (isset($filters["tasks"])) {
+                    $params->task = $filters["tasks"];
+                }
+
+                if (isset($filters["project_id"])) {
+                    $params->project_ids[] = $filters["project_id"];
+                }
+
+                if (isset($filters["responsible_id"])) {
+                    $params->users_ids[] = $filters["responsible_id"];
+                }
+
+                if (isset($filters["last_call_at"])) {
+                    $params->last_call_at = $filters["last_call_at"];
+                }
+
+                if (isset($filters["call_up"])) {
+                    $params->call_up = $filters["call_up"];
+                }
+
+                if (isset($filters["contact_created_at"])) {
+                    $params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
+                }
+            }
+
+            $target_contacts = new ArrayCollection($contactRepository->findContacts($params)->getQuery()->getResult());
+        }
+
+
+        if ($target_contacts->count() == 0) {
+            throw new ConflictException("The target contacts are not available.", "contacts_unavailable");
+        }
+
+        $project = null;
+        if ($request->request->has("target_project")) {
+            $project = $projectRepository->find($request->get("target_project", 0));
+            if (!$project instanceof Project) {
+                throw new ConflictException("Project unavailable", "project_unavailable");
+            }
+        }
+
+        $new_date_time = null;
+        if ($request->request->has("new_date")) {
+            $new_date_time = new DateTime();
+            $new_date_time->setTimestamp($request->get("new_date"));
+        }
+
+        /**
+         * Итератор пользователей (получателей контактов)
+         */
+        $target_user_iterator = $target_users->getIterator();
+
+        if($target_users->count() > $target_contacts->count()) {
+            throw new UnprocessableEntity("Logical parameters count error", "logical_parameters_count_error");
+        }
+
+        /**
+         * В цикле реализован механизм передачи контактов следующему пользователю.
+         *
+         * @var Contact $target_contact
+         */
+        foreach ($target_contacts as $target_contact) {
+
+            if (!$target_user_iterator->current() instanceof User) {
+                // Перехожу в начало массива
+                $target_user_iterator->rewind();
+            }
+
+            /**@var User $currentUser */
+            $currentUser = $target_user_iterator->current();
+
+            // Устанавливаю нового владельца контакта.
+            $target_contact->setOwner($currentUser);
+
+            if((boolean) $request->get("transfer_history", true)) {
+                /**
+                 * @var ContactHistory $history
+                 */
+                foreach($target_contact->getHistory() as $history) {
+                    $history->setOwner($currentUser);
+                }
+            }
+
+            // Опционально меняем проект контакта.
+            if ($project instanceof Project) {
+                $target_contact->setProject($project);
+                $target_contact->setLastCallAt(null);
+            } else {
+                // Механизм передачи задач закреплённых за контактом
+                $target_contact->getTasks()->forAll(function ($key, $task) use ($target_contact, $target_user_iterator) {
+
+                    /** @var Task $task */
+                    $task->setPerformer($target_user_iterator->current()); // Устанавливаю нового исполнителя.
+                    $task->setContact($target_contact);
+                    $task->setProject($target_contact->getProject()); // Текущий проект контакта передаём задаче.
+
+                    return true;
+                });
+            }
+
+            // Если требуется установить новую дату создания контакта
+            if ($new_date_time instanceof DateTime) {
+                $target_contact->setCreatedAt($new_date_time);
+            }
+
+            $target_user_iterator->next();
+        }
+
+
+        try {
+            $manager->flush();
+        } catch (Exception $exception) {
+            throw new ConflictException("Something went wrong", "conflict");
+        }
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
 }

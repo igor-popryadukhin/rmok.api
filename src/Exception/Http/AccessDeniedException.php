@@ -7,6 +7,7 @@ use Exception;
 
 /**
  * Class AccessDeniedException
+ *
  * @package Src\Exception\Http
  */
 class AccessDeniedException extends Exception implements IHTTPStatus
@@ -16,12 +17,14 @@ class AccessDeniedException extends Exception implements IHTTPStatus
     private $error_message;
     private $error_code;
     private $errors;
+
     /**
      * NotFoundException constructor.
-     * @param $error_message
-     * @param $error_code
+     *
+     * @param       $error_message
+     * @param       $error_code
      * @param array $errors
-     * @param $previous
+     * @param       $previous
      */
     public function __construct($error_message, $error_code, $errors = [], $previous = null)
     {

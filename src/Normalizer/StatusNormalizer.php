@@ -19,64 +19,64 @@ use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 class StatusNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
 {
 
-		private Security $security;
+    private Security $security;
 
-		/**
-		 * GroupNormalizer constructor.
-		 *
-		 * @param Security $security
-		 */
-		public function __construct(Security $security)
-		{
-				$this->security = $security;
-		}
+    /**
+     * GroupNormalizer constructor.
+     *
+     * @param Security $security
+     */
+    public function __construct(Security $security)
+    {
+        $this->security = $security;
+    }
 
-		/**
-		 * @param Status $object
-		 * @param string|null $format
-		 * @param array $context
-		 *
-		 * @return array|null
-		 */
-		public function normalize($object, string $format = null, array $context = []): ?array
-		{
-				/** @var User $user */
-				$user = $this->security->getUser();
+    /**
+     * @param Status      $object
+     * @param string|null $format
+     * @param array       $context
+     *
+     * @return array|null
+     */
+    public function normalize($object, string $format = null, array $context = []): ?array
+    {
+        /** @var User $user */
+        $user = $this->security->getUser();
 
-				$normalized = [
-					"id" => $object->getId(),
-					"name" => $object->getName(),
-					"color" => $object->getGroup()->getColor(),
-				];
+        $normalized = [
+            "id" => $object->getId(),
+            "name" => $object->getName(),
+            "color" => $object->getGroup()->getColor(),
+        ];
 
-				// Организация
-				if (in_array("group", $context)) {
-						$normalized["group"] = null;
-						if ($object->getGroup() instanceof StatusGroup) {
-								$normalized["group"] = [
-									"id" => $object->getGroup()->getId(),
-									"name" => $object->getGroup()->getName()
-								];
-						}
-				}
+        // Организация
+        if (in_array("group", $context)) {
+            $normalized["group"] = null;
+            if ($object->getGroup() instanceof StatusGroup) {
+                $normalized["group"] = [
+                    "id" => $object->getGroup()->getId(),
+                    "name" => $object->getGroup()->getName()
+                ];
+            }
+        }
 
-				return $normalized;
-		}
+        return $normalized;
+    }
 
-		/**
-		 * @param mixed       $data
-		 * @param string|null $format
-		 * @param array       $context
-		 *
-		 * @return bool
-		 */
-		public function supportsNormalization($data, string $format = null, array $context = []): bool
-		{
-				return $data instanceof Status;
-		}
+    /**
+     * @param mixed       $data
+     * @param string|null $format
+     * @param array       $context
+     *
+     * @return bool
+     */
+    public function supportsNormalization($data, string $format = null, array $context = []): bool
+    {
+        return $data instanceof Status;
+    }
 
-		public function hasCacheableSupportsMethod(): bool
-		{
-				return true;
-		}
+    public function hasCacheableSupportsMethod(): bool
+    {
+        return true;
+    }
 }

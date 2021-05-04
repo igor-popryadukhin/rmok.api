@@ -13,56 +13,57 @@ use Src\Security\Voter\UserVoter;
 
 /**
  * Class RoleFixtures
+ *
  * @package Src\DataFixtures
  */
 class RoleFixtures extends Fixture
 {
     static public array $roles = [
-			[
-				"reference" => "role_administrator",
-				"name" => "Администратор",
-				"use" => RoleUseType::FOR_ADMINISTRATION,
-				"permissions" => [
-					UserVoter::CREATE,
-					UserVoter::EDIT,
-					UserVoter::DELETE,
-					ContactVoter::CREATE,
-					ContactVoter::VIEW,
-					ContactVoter::EDIT,
-					ContactVoter::DELETE,
-          ReportVoter::CREATE,
-          ReportVoter::VIEW_ANY_GROUP
-				]
-			],
-			[
-				"reference" => "role_team_leader",
-				"name" => "Руководитель группы",
-				"use" => RoleUseType::FOR_ADMINISTRATION,
-				"permissions" => [
-          ReportVoter::CREATE,
-          ReportVoter::VIEW_ANY_GROUP
-				]
-			],
-			[
-				"reference" => "role_leader_cc",
-				"name" => "Руководитель кц",
-				"use" => RoleUseType::FOR_ADMINISTRATION,
-				"permissions" => [
-					UserVoter::CREATE,
-					UserVoter::VIEW,
-					UserVoter::EDIT,
-					UserVoter::DELETE,
-				]
-			],
-			[
-				"reference" => "role_operator",
-				"name" => "Оператор",
-				"use" => RoleUseType::FOR_CALLS,
-				"permissions" => [
-					ContactVoter::VIEW
-				]
-			]
-		];
+        [
+            "reference" => "role_administrator",
+            "name" => "Администратор",
+            "use" => RoleUseType::FOR_ADMINISTRATION,
+            "permissions" => [
+                UserVoter::CREATE,
+                UserVoter::EDIT,
+                UserVoter::DELETE,
+                ContactVoter::CREATE,
+                ContactVoter::VIEW,
+                ContactVoter::EDIT,
+                ContactVoter::DELETE,
+                ReportVoter::CREATE,
+                ReportVoter::VIEW_ANY_GROUP
+            ]
+        ],
+        [
+            "reference" => "role_team_leader",
+            "name" => "Руководитель группы",
+            "use" => RoleUseType::FOR_ADMINISTRATION,
+            "permissions" => [
+                ReportVoter::CREATE,
+                ReportVoter::VIEW_ANY_GROUP
+            ]
+        ],
+        [
+            "reference" => "role_leader_cc",
+            "name" => "Руководитель кц",
+            "use" => RoleUseType::FOR_ADMINISTRATION,
+            "permissions" => [
+                UserVoter::CREATE,
+                UserVoter::VIEW,
+                UserVoter::EDIT,
+                UserVoter::DELETE,
+            ]
+        ],
+        [
+            "reference" => "role_operator",
+            "name" => "Оператор",
+            "use" => RoleUseType::FOR_CALLS,
+            "permissions" => [
+                ContactVoter::VIEW
+            ]
+        ]
+    ];
 
     /**
      * @param ObjectManager $manager
@@ -70,18 +71,18 @@ class RoleFixtures extends Fixture
     public function load(ObjectManager $manager)
     {
         foreach (self::$roles as $role_item) {
-						$role = new UserRole();
-						$role->setName($role_item['name']);
-						$role->setUse($role_item['use']);
+            $role = new UserRole();
+            $role->setName($role_item['name']);
+            $role->setUse($role_item['use']);
 
-						foreach ($role_item['permissions'] as $permissions_name) {
-								$role->getPermissions()->add(new Permission($permissions_name, $role));
-						}
+            foreach ($role_item['permissions'] as $permissions_name) {
+                $role->getPermissions()->add(new Permission($permissions_name, $role));
+            }
 
-						$this->setReference($role_item['reference'], $role);
+            $this->setReference($role_item['reference'], $role);
 
-						$manager->persist($role);
-				}
+            $manager->persist($role);
+        }
         $manager->flush();
     }
 }

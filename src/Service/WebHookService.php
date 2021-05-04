@@ -7,14 +7,17 @@
  */
 
 namespace Src\Service;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
+
 use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
 class WebHookService
 {
     /** @var HttpClientInterface */
     private $client;
 
-    public function __construct() {
+    public function __construct()
+    {
 
         $this->client = HttpClient::create();
     }
@@ -24,16 +27,16 @@ class WebHookService
      * @param string $url
      * @param array  $params
      */
-    public function sendContactHistory($url,$params)
+    public function sendContactHistory($url, $params)
     {
         $response = $this->client->request(
             'POST',
             $url,
             [
                 'headers' => [
-                    'Content-Type'=>'application/json'
+                    'Content-Type' => 'application/json'
                 ],
-                'json' =>$params
+                'json' => $params
             ]
         );
     }

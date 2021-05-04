@@ -24,8 +24,8 @@ class ContactDeletedFilter extends SQLFilter
             return "";
         }
 
-				// Проверка на удаление
-				// TODO: Возможно не кроссплатформенно!
+        // Проверка на удаление
+        // TODO: Возможно не кроссплатформенно!
         return sprintf('%s.deleted_at IS NULL', $targetTableAlias);
     }
 

@@ -18,63 +18,63 @@ use Doctrine\DBAL\Types\DateTimeType;
  * Относительно текущего часового пояса, который имеет переданный экземпляр DateTime.
  *
  * @package Src\DQL
- * @see https://www.doctrine-project.org/projects/doctrine-orm/en/latest/cookbook/working-with-datetime.html
+ * @see     https://www.doctrine-project.org/projects/doctrine-orm/en/latest/cookbook/working-with-datetime.html
  */
 class UTCDateTimeType extends DateTimeType
 {
-		/**
-		 * @var DateTimeZone
-		 */
-		private static DateTimeZone $utc;
+    /**
+     * @var DateTimeZone
+     */
+    private static DateTimeZone $utc;
 
-		/**
-		 * @param mixed            $value
-		 * @param AbstractPlatform $platform
-		 *
-		 * @return mixed|string|null
-		 * @throws ConversionException
-		 */
-		public function convertToDatabaseValue($value, AbstractPlatform $platform)
-		{
-				if ($value instanceof DateTime) {
-						$value->setTimezone(self::getUtc());
-				}
+    /**
+     * @param mixed            $value
+     * @param AbstractPlatform $platform
+     *
+     * @return mixed|string|null
+     * @throws ConversionException
+     */
+    public function convertToDatabaseValue($value, AbstractPlatform $platform)
+    {
+        if ($value instanceof DateTime) {
+            $value->setTimezone(self::getUtc());
+        }
 
-				return parent::convertToDatabaseValue($value, $platform);
-		}
+        return parent::convertToDatabaseValue($value, $platform);
+    }
 
-		/**
-		 * @param mixed            $value
-		 * @param AbstractPlatform $platform
-		 *
-		 * @return DateTime|DateTimeInterface|false|mixed|null
-		 * @throws ConversionException
-		 */
-		public function convertToPHPValue($value, AbstractPlatform $platform)
-		{
-				if (null === $value || $value instanceof DateTime) {
-						return $value;
-				}
+    private static function getUtc(): DateTimeZone
+    {
+        return self::$utc ?? self::$utc = new DateTimeZone('UTC');
+    }
 
-				$converted = DateTime::createFromFormat(
-					$platform->getDateTimeFormatString(),
-					$value,
-					self::getUtc()
-				);
+    /**
+     * @param mixed            $value
+     * @param AbstractPlatform $platform
+     *
+     * @return DateTime|DateTimeInterface|false|mixed|null
+     * @throws ConversionException
+     */
+    public function convertToPHPValue($value, AbstractPlatform $platform)
+    {
+        if (null === $value || $value instanceof DateTime) {
+            return $value;
+        }
 
-				if (!$converted) {
-						throw ConversionException::conversionFailedFormat(
-							$value,
-							$this->getName(),
-							$platform->getDateTimeFormatString()
-						);
-				}
+        $converted = DateTime::createFromFormat(
+            $platform->getDateTimeFormatString(),
+            $value,
+            self::getUtc()
+        );
 
-				return $converted;
-		}
+        if (!$converted) {
+            throw ConversionException::conversionFailedFormat(
+                $value,
+                $this->getName(),
+                $platform->getDateTimeFormatString()
+            );
+        }
 
-		private static function getUtc(): DateTimeZone
-		{
-				return self::$utc ?? self::$utc = new DateTimeZone('UTC');
-		}
+        return $converted;
+    }
 }
