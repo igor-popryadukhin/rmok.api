@@ -4,7 +4,7 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 и этот проект придерживается [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Неизданный] - 2021-04-19
+## [Неизданный] - 2021-05-04
 
 ### Добавлено
 - Контроллер `Src\Controller\App\ContactImportController` для импорта контактов из файла в формате xlsx [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
@@ -18,6 +18,9 @@
 ### Изменено
 - В Методе контроллера `\Src\Controller\App\ContactExportController::exportContacts` изменён механизм поиска целевых контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - В Методе репозитория `\Src\Repository\ContactRepository::getContactsToExport` изменён механизм фильтрации [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- В Сущности `Src\Entity\User` добавлено поле `?DateTime $last_login` [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- В Методе контроллера `Src\Controller\App\AccountController::authorization` добавлено запись в БД времени входа [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- В Нормализаторе `Src\Normalizer\UserNormalizer` добавлен ключ "last_login" [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
 
 ### Исправлено
 - Ошибка при формировании статистики по последним вызовам [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
