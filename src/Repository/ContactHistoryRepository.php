@@ -222,6 +222,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
     public function findAllCall(array $params = []): Paginator
     {
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
+        $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
@@ -243,6 +244,12 @@ class ContactHistoryRepository extends ServiceEntityRepository
         if ($owner_id > 0) {
             $qbMain = $qbMain->andWhere("owner.id = :owner_id");
             $qbMain = $qbMain->setParameter("owner_id", $owner_id);
+        }
+
+        // Создатель исторической записи
+        if ($creator_id > 0) {
+            $qbMain = $qbMain->andWhere("ch.creator = :creator_id");
+            $qbMain = $qbMain->setParameter("creator_id", $creator_id);
         }
 
         if ($status_id > 0) {

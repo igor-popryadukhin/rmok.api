@@ -9,11 +9,23 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Class AppBaseController
+ *
+ * @package Src\Tests
+ */
 class AppBaseController extends WebTestCase
 {
     public static KernelBrowser $client;
     static string $access_token = "";
 
+    /**
+     * AppBaseController constructor.
+     *
+     * @param null   $name
+     * @param array  $data
+     * @param string $dataName
+     */
     public function __construct($name = null, array $data = [], $dataName = '')
     {
         parent::__construct($name, $data, $dataName);

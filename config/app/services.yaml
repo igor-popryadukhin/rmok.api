@@ -72,6 +72,10 @@ services:
         entity: Src\Entity\ContactHistory
         lazy: true
       - name: 'doctrine.orm.entity_listener'
+        event: 'preUpdate'
+        entity: Src\Entity\ContactHistory
+        lazy: true
+      - name: 'doctrine.orm.entity_listener'
         event: 'postUpdate'
         entity: Src\Entity\ContactHistory
         lazy: true
@@ -108,3 +112,4 @@ services:
   # Статистика
   src.service.statistic:
     class: Src\Service\Statistic
+    public: true
