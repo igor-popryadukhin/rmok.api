@@ -97,6 +97,10 @@ class ContactTransferScheme implements ConstraintInterface
             ])
         ]);
 
+        $builder->add("transfer_history", [
+            new Assert\Optional()
+        ]);
+
     }
 
 
