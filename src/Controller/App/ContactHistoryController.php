@@ -60,10 +60,6 @@ class ContactHistoryController extends AbstractController
         $criteria["contact"] = $contact_id;
         $orderBy["id"] = "DESC";
 
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            $criteria["owner"] = $this->getUser()->getId();
-        }
-
         $contactHistories = $contactHistoryRepository->findBy(
             $criteria,
             $orderBy,
@@ -204,7 +200,8 @@ class ContactHistoryController extends AbstractController
         $contactHistory->setDirection($request->get("direction"));
         $contactHistory->setTarget($request->get("target"));
         $contactHistory->setComment($request->get("comment"));
-        $contactHistory->setOwner($this->getUser()); // Тот кто пришёл, того и тапки. ))
+        $contactHistory->setOwner($this->getUser()); // Владелец записи.
+        $contactHistory->setCreator($this->getUser()); // Создатель записи.
         $contactHistory->setAudioRecordingId($request->get("audio_record_id"));
         $contactHistory->setOrganization($contact->getOrganization());
         $contactHistory->setProject($contact->getProject()); // Устанавливаю проект контакта

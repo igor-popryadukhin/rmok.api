@@ -4,7 +4,7 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 и этот проект придерживается [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Неизданный] - 2021-04-19
+## [Неизданный]
 
 ### Добавлено
 - Контроллер `Src\Controller\App\ContactImportController` для импорта контактов из файла в формате xlsx [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
@@ -14,6 +14,7 @@
 - Свойство `\Src\Entity\Contact::$last_status` отражающее фактически последний статус [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Полнотекстовый поиск контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Установка тегов для контактов [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- Добавлено новое свойство `\Src\Entity\ContactHistory::$creator` отражающее создателя истории [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ### Изменено
 - В Методе контроллера `\Src\Controller\App\ContactExportController::exportContacts` изменён механизм поиска целевых контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
@@ -24,6 +25,7 @@
 - Ошибка при фильтрации контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Автоматизированная установка временной зоны пользователя [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Ошибка при получении количества прозвоненных клиентов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Повторное выполнение "автозадач", при изменении истории [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ## [v1.0.2] - 2021-04-20
 

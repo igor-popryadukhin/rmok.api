@@ -197,13 +197,6 @@ class ReportController extends AbstractController
     private function constraints(): array
     {
         return [
-            "history_page" => [ // NOTE: нигде используется!
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Positive()
-                    ]
-                ])
-            ],
             "history_sort_by" => [
                 new Assert\Optional([
                     "constraints" => []
@@ -223,7 +216,7 @@ class ReportController extends AbstractController
             "owner_id" => [
                 new Assert\Optional([
                     "constraints" => [
-                        new Assert\Positive()
+                        new Assert\PositiveOrZero()
                     ]
                 ])
             ],
