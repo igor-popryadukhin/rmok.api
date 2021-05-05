@@ -4,6 +4,7 @@
 namespace Src\Controller\App;
 
 
+use DateTime;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Jose\Component\Core\AlgorithmManager;
@@ -81,6 +82,9 @@ class AccountController extends AbstractController
             // make refresh token
             $refresh_token = $this->makeRefreshToken($access_token);
             $user->setRefreshToken($refresh_token);
+
+            // Пишем дату входа
+            $user->setLastLogin(new DateTime());
 
             $this->em->flush();
 

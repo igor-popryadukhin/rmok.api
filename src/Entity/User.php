@@ -186,6 +186,13 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      */
     private ?DateTimeZone $tz = null;
 
+    /**
+     * Время входа пользователя
+     *
+     * @var DateTime|null
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private ?DateTime $last_login;
 
     /**
      * User constructor.
@@ -617,5 +624,26 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     public function setTz(?DateTimeZone $tz): void
     {
         $this->tz = $tz;
+    }
+
+    /**
+     * @param bool $unixtime
+     *
+     * @return DateTime|int|null
+     */
+    public function getLastLogin(bool $unixtime = false)
+    {
+        if ($unixtime and $this->last_login instanceof DateTime) {
+            return $this->last_login->getTimestamp();
+        }
+        return $this->last_login;
+    }
+
+    /**
+     * @param DateTime|null $last_login
+     */
+    public function setLastLogin(?DateTime $last_login): void
+    {
+        $this->last_login = $last_login;
     }
 }
