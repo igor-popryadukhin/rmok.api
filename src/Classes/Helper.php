@@ -53,4 +53,21 @@ class Helper
 
         return new DatePeriod($start, new DateInterval($interval_spec), $end);
     }
+
+    /**
+     * Период текущего дня
+     *
+     * @return DatePeriod
+     */
+    static function periodOfTheCurrentDay(): DatePeriod
+    {
+        $start = new DateTime();
+        $end = clone $start;
+
+        return new DatePeriod(
+            $start->setTime(0, 0, 0),
+            new DateInterval("P1D"),
+            $end->setTime(23, 59, 59)
+        );
+    }
 }
