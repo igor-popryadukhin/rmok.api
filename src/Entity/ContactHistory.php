@@ -8,7 +8,11 @@ use Src\Repository\ContactHistoryRepository;
 
 /**
  * @ORM\Entity(repositoryClass=ContactHistoryRepository::class)
- * @ORM\Table(name="contacts_history")
+ * @ORM\Table(name="contacts_history", indexes={
+ *     @ORM\Index(
+ *      columns={"created_at"}
+ *     )
+ * })
  */
 class ContactHistory implements OrganizationFilterableInterface
 {

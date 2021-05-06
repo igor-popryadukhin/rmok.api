@@ -15,6 +15,7 @@
 - Полнотекстовый поиск контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Установка тегов для контактов [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
 - Добавлено новое свойство `\Src\Entity\ContactHistory::$creator` отражающее создателя истории [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Независимый метод для получения количества совершённых звонков [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ### Изменено
 - В Методе контроллера `\Src\Controller\App\ContactExportController::exportContacts` изменён механизм поиска целевых контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).

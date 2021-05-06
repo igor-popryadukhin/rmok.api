@@ -36,12 +36,12 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Class ReportController
+ * Class StatisticsController
  *
  * @package Src\Controller\App
- * @Route("/reports")
+ * @Route("/statistics")
  */
-class ReportController extends AbstractController
+class StatisticsController extends AbstractController
 {
     /**
      * @Route(
@@ -65,62 +65,12 @@ class ReportController extends AbstractController
     {
         $propertyValidator->validate($request->query->all(), $this->constraints());
 
-        // Преобразование TIMESTAMP в DateTime
-        $dateStart = new DateTime();
-        $dateEnd = new DateTime();
-        switch ($dateString = $request->get("date", "today")) {
-            case "today":
-            {
-                // Сегодня
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "yesterday":
-            {
-                // Вчера
-                $dateStart->sub(new DateInterval("P1D"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->sub(new DateInterval("P1D"));
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "this_week":
-            {
-                // Эта неделя
-                $dateStart->sub(new DateInterval("P1W"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "last_week":
-            {
-                // На прошлой неделе
-                $dateStart->sub(new DateInterval("P2W"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->sub(new DateInterval("P1W"));
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "month":
-            {
-                // Месяц
-                $dateStart->sub(new DateInterval("P1M"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            default:
-            {
-                [$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
-                $dateStart->setTimestamp($timestampStart);
-                $dateEnd->setTimestamp($timestampEnd);
-                $dateEnd->setTime(23, 59, 59);
-            }
-        }
 
         // $dateRange диапазон времени
-        $period = new DatePeriod($dateStart, new DateInterval("P1D"), $dateEnd);
+        $period = Helper::periodOfTheCurrentDay(); // Период текущего дня.
+        if ($request->query->has("date_period")) {
+            $period = Helper::unixtimeToDatePeriod($request->get("date_period"));
+        }
 
         $contactCreatedAt = null;
         if ($request->query->has("contact_created_at")) {
@@ -132,9 +82,9 @@ class ReportController extends AbstractController
 
         $ownerId = $request->get("owner_id", 0);
         $groupId = $request->get("group_id", 0);
-        $statusId = $request->get("status_id", 0);
+        $statusId = (integer)$request->get("status_id", 0);
 
-        // Pie chart
+        // Данные диаграммы.
         $pie = $statistic->pieCalls([
             "period" => $period,
             "group_id" => $groupId,
@@ -158,15 +108,6 @@ class ReportController extends AbstractController
             $pieColors[] = $item["status_color"];
         }
 
-        // Всего сделано звонков
-        $totalCalls = $statistic->totalCallsCount([
-            "period" => $period,
-            "group_id" => $groupId,
-            "owner_id" => $ownerId,
-            "status_id" => $statusId,
-            "contact_created_at" => $contactCreatedAt,
-        ]);
-
         // Всего клиентов прозвонено
         $totalClients = $statistic->totalCallClients([
             "period" => $period,
@@ -177,7 +118,6 @@ class ReportController extends AbstractController
         ]);
 
         return $this->json([
-            "total_calls" => $totalCalls,               // Общее количество звонков
             "total_clients" => $totalClients,           // Всего клиентов
             "pie_chart" => [                            // Круговая диаграмма
                 "labels" => $pieLabels,
@@ -186,153 +126,6 @@ class ReportController extends AbstractController
             ],
             "pie_data" => $pie,                                                    // Полные данные пирога, могут понадобится для других нужд.
         ]);
-    }
-
-    /**
-     * Схема для проверки параметров запроса
-     * Опциональные параметры
-     *
-     * @return Assert\Optional[][]
-     */
-    private function constraints(): array
-    {
-        return [
-            "history_sort_by" => [
-                new Assert\Optional([
-                    "constraints" => []
-                ])
-            ],
-            "history_sort_direction" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Choice([
-                            "choices" => ["asc", "desc"],
-                            "multiple" => false,
-                            "min" => 1
-                        ])
-                    ]
-                ])
-            ],
-            "owner_id" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\PositiveOrZero()
-                    ]
-                ])
-            ],
-            "group_id" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Positive()
-                    ]
-                ])
-            ],
-            "contact_created_at" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Positive()
-                    ]
-                ])
-            ],
-            "status_id" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Positive()
-                    ]
-                ])
-            ],
-            "date" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Callback([
-                            "callback" => function ($object, ExecutionContextInterface $context) {
-                                $choices = ["today", "yesterday", "this_week", "last_week", "month"];
-
-                                if (preg_match("/\d+,\d+$/m", $object) == 1) {
-                                    return;
-                                } elseif (in_array($object, $choices)) {
-                                    return;
-                                }
-
-                                array_push($choices, "\d+,\d+");
-
-                                $context
-                                    ->buildViolation("Invalid parameter value, only allowed: params")
-                                    ->setParameter("params", join(" | ", $choices))
-                                    ->addViolation();
-                            }
-                        ])
-                    ]
-                ])
-            ],
-            "type" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Choice([
-                            "choices" => ["all", "last"],
-                            "multiple" => false
-                        ])
-                    ]
-                ])
-            ],
-            "offset" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\PositiveOrZero()
-                    ]
-                ])
-            ],
-            "count" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Positive()
-                    ]
-                ])
-            ]
-        ];
-    }
-
-    /**
-     * Данный метод валидирует и модифицирует входящие group_id и owner_id в зависимости от разрешений пользователя
-     *
-     * @param Request $request
-     *
-     */
-    private function resolveRequest(Request $request): void
-    {
-        $params = $request->query->all(); // используем 'request' а не 'query' т.к. 'query' достаёт параметы из URL'a а не из тела запроса (в нашем случае JSON)
-
-        /* раздел модификации ownerId и groupId */
-
-        // NOTE: используем 'isset' вместо 'array_key_exists' т.к. если в теле JSON-запроса передать {"owner_id":null} то значение $ownerId будет = 0 а не NULL как в случае с использованием 'array_key_exists'
-        // Подробней: https://stackoverflow.com/questions/3210935/whats-the-difference-between-isset-and-array-key-exists/3210982
-        $ownerId = isset($params['owner_id']) ? $params['owner_id'] : 0; // предполагаем что пользователь обладает всеми правами и может получить отчёт по произвольному owner_id, если это не так ниже ограничиваем это значение
-
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
-            if ($this->isGranted(ReportVoter::VIEW_ANY_GROUP, new ContactHistory())) { // NOTE: a fake empty ContactHistory entity just to pass the call of ReportVoter::supports() method
-                $groupId = isset($params['group_id']) ? $params['group_id'] : 0; // позволяем запросить по любому значению group_id (если задан, разумеется)
-            } else {
-                $groupId = 0;
-                if ($this->getUser()->getGroup() instanceof UserGroup) {
-                    $groupId = $this->getUser()->getGroup()->getId(); // если нет пермишена на запрос отчёта по произваольной group_id то разрешаем запрашивать любые отчёты только В СВОЕЙ группе
-                }
-            }
-
-        } else if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            $groupId = 0; // Оператор не имеет право влиять на параметр $groupId
-            $ownerId = $this->getUser()->getId(); // Оператор видит только свои отчёты
-        } else {
-            throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
-        }
-        // устанавливаем значения
-        $params['owner_id'] = $ownerId;
-        $params['group_id'] = $groupId;
-
-
-        /* раздел для модификации остальных параметров */
-        /* реализовать при необходимости */
-
-        $request->query->replace($params);
     }
 
     /**
@@ -360,62 +153,10 @@ class ReportController extends AbstractController
     {
         $propertyValidator->validate($request->query->all(), $this->constraints());
 
-        // Преобразование TIMESTAMP в DateTime
-        $dateStart = new DateTime();
-        $dateEnd = new DateTime();
-        switch ($dateString = $request->get("date", "today")) {
-            case "today":
-            {
-                // Сегодня
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "yesterday":
-            {
-                // Вчера
-                $dateStart->sub(new DateInterval("P1D"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->sub(new DateInterval("P1D"));
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "this_week":
-            {
-                // Эта неделя
-                $dateStart->sub(new DateInterval("P1W"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "last_week":
-            {
-                // На прошлой неделе
-                $dateStart->sub(new DateInterval("P2W"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->sub(new DateInterval("P1W"));
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "month":
-            {
-                // Месяц
-                $dateStart->sub(new DateInterval("P1M"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            default:
-            {
-                [$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
-                $dateStart->setTimestamp($timestampStart);
-                $dateEnd->setTimestamp($timestampEnd);
-                $dateEnd->setTime(23, 59, 59);
-            }
+        $period = Helper::periodOfTheCurrentDay(); // Период текущего дня.
+        if ($request->query->has("date_period")) {
+            $period = Helper::unixtimeToDatePeriod($request->get("date_period"));
         }
-
-        // $dateRange диапазон времени
-        $period = new DatePeriod($dateStart, new DateInterval("P1D"), $dateEnd);
 
         $orderBy = [];
         if ($request->query->has("history_sort_by")) {
@@ -433,6 +174,7 @@ class ReportController extends AbstractController
         $this->resolveRequest($request);
 
         $ownerId = $request->get("owner_id", 0);
+        $creatorId = $request->get("creator_id", 0);
         $groupId = $request->get("group_id", 0);
         $statusId = $request->get("status_id", 0);
 
@@ -462,6 +204,7 @@ class ReportController extends AbstractController
                 "period" => $period,
                 "group_id" => $groupId,
                 "owner_id" => $ownerId,
+                "creator_id" => $creatorId,
                 "status_id" => $statusId,
                 "order_by" => $orderBy,
                 "contact_created_at" => $contactCreatedAt,
@@ -517,80 +260,33 @@ class ReportController extends AbstractController
      *     path="/call-count",
      *     methods={"GET"}
      *   )
-     * @param Request                  $request
-     * @param ContactHistoryRepository $contactHistoryRepository
+     * @param Request   $request
+     * @param Statistic $statistic
      *
      * @return JsonResponse
+     * @throws Exception
      */
     public function callCount(
         Request $request,
-        ContactHistoryRepository $contactHistoryRepository
+        Statistic $statistic
     ): JsonResponse
     {
-        // $propertyValidator->validate($request->query->all(), $this->constraints());
-
-        // Преобразование TIMESTAMP в DateTime
-        $dateStart = new DateTime();
-        $dateEnd = new DateTime();
-        switch ($dateString = $request->get("date", "today")) {
-            case "today":
-            {
-                // Сегодня
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "yesterday":
-            {
-                // Вчера
-                $dateStart->sub(new DateInterval("P1D"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->sub(new DateInterval("P1D"));
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "this_week":
-            {
-                // Эта неделя
-                $dateStart->sub(new DateInterval("P1W"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "last_week":
-            {
-                // На прошлой неделе
-                $dateStart->sub(new DateInterval("P2W"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->sub(new DateInterval("P1W"));
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "month":
-            {
-                // Месяц
-                $dateStart->sub(new DateInterval("P1M"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            default:
-            {
-                [$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
-                $dateStart->setTimestamp($timestampStart);
-                $dateEnd->setTimestamp($timestampEnd);
-                $dateEnd->setTime(23, 59, 59);
-            }
+        if ($request->query->has("date_period")) {
+            $period = Helper::unixtimeToDatePeriod($request->get("date_period"));
+        } else {
+            $period = Helper::periodOfTheCurrentDay(); // Период текущего дня.
         }
 
-        // $dateRange диапазон времени
-        $dateRange = new DateRange($dateStart, $dateEnd);
+        $user_ids = [];
+        if ($request->query->has("user_ids")) {
+            $user_ids = Functions::explode(",", $request->get("user_ids"), PHP_INT_MAX, ["trim", "intval"]);
+        }
 
-        // модификация параметров реквеста в зависимости от разных условий
-        // $this->resolveRequest($request);
+        $group_ids = [];
+        if ($request->query->has("group_ids")) {
+            $group_ids = Functions::explode(",", $request->get("group_ids"), PHP_INT_MAX, ["trim", "intval"]);
+        }
 
-        $target_users = $request->get("target_users", []);
-        $target_groups = $request->get("target_groups", []);
 
         $tag_ids = [];
         if ($request->query->has("tag_ids")) {
@@ -600,12 +296,12 @@ class ReportController extends AbstractController
             }
         }
 
-        $contactHistoryResult = $contactHistoryRepository->callCount(
-            (array)$target_users,
-            (array)$target_groups,
-            (array)$tag_ids,
-            $dateRange
-        );
+        $contactHistoryResult = $statistic->bars([
+            "user_ids" => $user_ids,
+            "group_ids" => $group_ids,
+            "tag_ids" => $tag_ids,
+            "period" => $period,
+        ]);
 
         // Простенький нормализатор.
         $contactHistoryResult = array_map(function ($item) {
@@ -863,6 +559,219 @@ class ReportController extends AbstractController
             ],
             "data" => $newCollection
         ]);
+    }
+
+    /**
+     * Количество совершённых звонков
+     *
+     * @Route(
+     *     path="/total-calls",
+     *     methods={"GET"}
+     *   )
+     * @param Request   $request
+     * @param Statistic $statistic
+     *
+     * @return JsonResponse
+     * @throws NoResultException
+     * @throws NonUniqueResultException
+     */
+    public function totalCalls(
+        Request $request,
+        Statistic $statistic
+    ): JsonResponse
+    {
+        $tag_ids = [];
+        if ($request->query->has("tag_ids")) {
+            $tag_ids_str = $request->get("tag_ids", false);
+            if ($tag_ids_str) {
+                $tag_ids = Functions::explode(",", $tag_ids_str, PHP_INT_MAX, ["trim", "intval"]);
+            }
+        }
+
+        if ($request->query->has("date_period")) {
+            $period = Helper::unixtimeToDatePeriod($request->get("date_period"));
+        } else {
+            $period = Helper::periodOfTheCurrentDay();
+        }
+
+        $contactCreatedAt = null;
+        if ($request->query->has("contact_created_at")) {
+            $contactCreatedAt = $request->get("contact_created_at", false);
+            if ($contactCreatedAt) {
+                $contactCreatedAt = Helper::unixtimeToDatePeriod($contactCreatedAt);
+            }
+        }
+
+        $groupId = $request->get("group_id", 0);
+
+        $creatorId = $request->get("creator_id", 0);
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            $creatorId = $this->getUser()->getId();
+        }
+
+        $statusId = (integer)$request->get("status_id", 0);
+
+        return $this->json([
+            "count" => $statistic->totalCallsCount([
+                "period" => $period,
+                "group_id" => $groupId,
+                "creator_id" => $creatorId,
+                "status_id" => $statusId,
+                "tag_ids" => $tag_ids,
+                "contact_created_at" => $contactCreatedAt,
+            ])
+        ]);
+    }
+
+    /**
+     * Схема для проверки параметров запроса
+     * Опциональные параметры
+     *
+     * @return Assert\Optional[][]
+     */
+    private function constraints(): array
+    {
+        return [
+            "history_sort_by" => [
+                new Assert\Optional([
+                    "constraints" => []
+                ])
+            ],
+            "history_sort_direction" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Choice([
+                            "choices" => ["asc", "desc"],
+                            "multiple" => false,
+                            "min" => 1
+                        ])
+                    ]
+                ])
+            ],
+            "owner_id" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\PositiveOrZero()
+                    ]
+                ])
+            ],
+            "creator_id" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\PositiveOrZero()
+                    ]
+                ])
+            ],
+            "group_id" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Positive()
+                    ]
+                ])
+            ],
+            "contact_created_at" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Positive()
+                    ]
+                ])
+            ],
+            "status_id" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Positive()
+                    ]
+                ])
+            ],
+            "date_period" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Callback([
+                            "callback" => function ($object, ExecutionContextInterface $context) {
+
+                                if (preg_match("/\d+,\d+$/s", $object) == 1) {
+                                    return;
+                                } else if (preg_match("/\d+$/s", $object) == 1) {
+                                    return;
+                                }
+
+                                $context
+                                    ->buildViolation("Invalid parameter value, only allowed: params")
+                                    ->setParameter("params", "\d+,\d+|\d+ pattern")
+                                    ->addViolation();
+                            }
+                        ])
+                    ]
+                ])
+            ],
+            "type" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Choice([
+                            "choices" => ["all", "last"],
+                            "multiple" => false
+                        ])
+                    ]
+                ])
+            ],
+            "offset" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\PositiveOrZero()
+                    ]
+                ])
+            ],
+            "count" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Positive()
+                    ]
+                ])
+            ]
+        ];
+    }
+
+    /**
+     * Данный метод валидирует и модифицирует входящие group_id и owner_id в зависимости от разрешений пользователя
+     *
+     * @param Request $request
+     *
+     */
+    private function resolveRequest(Request $request): void
+    {
+        $params = $request->query->all(); // используем 'request' а не 'query' т.к. 'query' достаёт параметы из URL'a а не из тела запроса (в нашем случае JSON)
+
+        /* раздел модификации ownerId и groupId */
+
+        // NOTE: используем 'isset' вместо 'array_key_exists' т.к. если в теле JSON-запроса передать {"owner_id":null} то значение $ownerId будет = 0 а не NULL как в случае с использованием 'array_key_exists'
+        // Подробней: https://stackoverflow.com/questions/3210935/whats-the-difference-between-isset-and-array-key-exists/3210982
+        $ownerId = isset($params['owner_id']) ? $params['owner_id'] : 0; // предполагаем что пользователь обладает всеми правами и может получить отчёт по произвольному owner_id, если это не так ниже ограничиваем это значение
+
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
+            if ($this->isGranted(ReportVoter::VIEW_ANY_GROUP, new ContactHistory())) { // NOTE: a fake empty ContactHistory entity just to pass the call of ReportVoter::supports() method
+                $groupId = isset($params['group_id']) ? $params['group_id'] : 0; // позволяем запросить по любому значению group_id (если задан, разумеется)
+            } else {
+                $groupId = 0;
+                if ($this->getUser()->getGroup() instanceof UserGroup) {
+                    $groupId = $this->getUser()->getGroup()->getId(); // если нет пермишена на запрос отчёта по произваольной group_id то разрешаем запрашивать любые отчёты только В СВОЕЙ группе
+                }
+            }
+
+        } else if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            $groupId = 0; // Оператор не имеет право влиять на параметр $groupId
+            $ownerId = $this->getUser()->getId(); // Оператор видит только свои отчёты
+        } else {
+            throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
+        }
+        // устанавливаем значения
+        $params['owner_id'] = $ownerId;
+        $params['group_id'] = $groupId;
+
+
+        /* раздел для модификации остальных параметров */
+        /* реализовать при необходимости */
+
+        $request->query->replace($params);
     }
 
 //		/**
