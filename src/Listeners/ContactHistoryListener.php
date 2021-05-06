@@ -92,6 +92,12 @@ class ContactHistoryListener
         }
     }
 
+    /**
+     * @param                $action
+     * @param ContactHistory $contactHistory
+     *
+     * @throws Exception
+     */
     private function executeAction($action, ContactHistory $contactHistory)
     {
         if (!key_exists("type", $action)) {
@@ -166,6 +172,10 @@ class ContactHistoryListener
         $this->entityManager->flush();
     }
 
+    /**
+     * @param                $data
+     * @param ContactHistory $contactHistory
+     */
     private function sendEmail($data, ContactHistory $contactHistory)
     {
 
@@ -240,21 +250,6 @@ class ContactHistoryListener
      */
     public function postUpdate(ContactHistory $contactHistory)
     {
-        /*
-         * todo:
-         * 	Имейте в виду, что если выполнить серию обновлений
-         * 	То повторно будут выполнены все доступные действия.
-         */
-        if ($contactHistory->getStatus() instanceof Status) {
-            foreach ($contactHistory->getStatus()->getActions() as $action) {
-                try {
-                    $this->executeAction($action, $contactHistory);
-                } catch (Exception $exception) {
-                    $this->logger->critical($exception->getMessage());
-                }
-            }
-        }
-
         if ($contactHistory->getStatus() instanceof Status) {
             try {
                 $contact = $contactHistory->getContact();
@@ -295,23 +290,25 @@ class ContactHistoryListener
     }
 
     /**
-     * Сравнение двух объектов класса Status
+     * Будет выполняться каждый раз, перед обновлением сущности ContactHistory
      *
-     * В случае идентичности, метод вернёт истину
-     *
-     * @param Status|null $a
-     * @param Status|null $b
-     *
-     * @return bool
+     * @param ContactHistory $contactHistory
      */
-    private function compareStatusEntity(?Status $a, ?Status $b): bool
+    public function preUpdate (ContactHistory $contactHistory)
     {
-        if (!($a instanceof Status) and !($b instanceof Status)) {
-            return false;
-        }
+        // Выполнение действий (единожды)
+        if ($contactHistory->getStatus() instanceof Status and !$contactHistory->isExecutiveAction()) {
+            // Флаг выставленный в true не позволит повторно выполнить действия.
+            $contactHistory->setExecutiveAction(true);
 
-        return $a->getName() === $a->getName() &&
-            $a->getActions() === $a->getActions() &&
-            $a->getId() === $a->getId();
+            // Коллекция действий для выполнения.
+            foreach ($contactHistory->getStatus()->getActions() as $action) {
+                try {
+                    $this->executeAction($action, $contactHistory);
+                } catch (Exception $exception) {
+                    $this->logger->critical($exception->getMessage());
+                }
+            }
+        }
     }
 }

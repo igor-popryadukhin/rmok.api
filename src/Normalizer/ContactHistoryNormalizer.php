@@ -68,6 +68,20 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
             "created_at" => $object->getCreatedAt()
         ];
 
+
+        // Создатель исторической записи
+        $normalized["creator"] = null;
+        try {
+            if ($object->getCreator() instanceof User) {
+                $normalized["creator"]["id"] = $object->getCreator()->getId();
+                $normalized["creator"]["first_name"] = $object->getCreator()->getFirstName();
+                $normalized["creator"]["last_name"] = $object->getCreator()->getLastName();
+                $normalized["creator"]["middle_name"] = $object->getCreator()->getMiddleName();
+            }
+        } catch (Exception $exception) {
+            $normalized["creator"] = null;
+        }
+
         if ($this->hasContextOption("status")) {
             $status = $object->getStatus();
 

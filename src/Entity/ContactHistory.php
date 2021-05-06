@@ -105,26 +105,34 @@ class ContactHistory implements OrganizationFilterableInterface
      * Владелец истории (пользователь системы)
      *
      * @var User|null
-     * @ORM\ManyToOne(targetEntity="User", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="User")
      */
     private ?User $owner;
 
     /**
+     * Создатель записи (пользователь системы)
+     *
+     * @var User|null
+     * @ORM\ManyToOne(targetEntity="User")
+     */
+    private ?User $creator;
+
+    /**
      * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="Organization")
      */
     private ?Organization $organization;
 
     /**
      * @var Project|null
-     * @ORM\ManyToOne(targetEntity="Project", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="Project")
      */
     private ?Project $project;
 
     /**
      * Статус
      *
-     * @ORM\ManyToOne(targetEntity="Status", fetch="EAGER")
+     * @ORM\ManyToOne(targetEntity="Status")
      */
     private ?Status $status = null;
 
@@ -165,6 +173,14 @@ class ContactHistory implements OrganizationFilterableInterface
      * @ORM\Column(type="string", length=36, nullable=true)
      */
     private ?string $audio_recording_id;
+
+    /**
+     * Действие выполнено.
+     * Для исключения повторного выполнения действий.
+     *
+     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
+     */
+    private bool $executive_action = false;
 
     /**
      * ContactHistory constructor.
@@ -491,6 +507,38 @@ class ContactHistory implements OrganizationFilterableInterface
     public function setProject(?Project $project): void
     {
         $this->project = $project;
+    }
+
+    /**
+     * @return User|null
+     */
+    public function getCreator(): ?User
+    {
+        return $this->creator;
+    }
+
+    /**
+     * @param User|null $creator
+     */
+    public function setCreator(?User $creator): void
+    {
+        $this->creator = $creator;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isExecutiveAction(): bool
+    {
+        return $this->executive_action;
+    }
+
+    /**
+     * @param bool $executive_action
+     */
+    public function setExecutiveAction(bool $executive_action): void
+    {
+        $this->executive_action = $executive_action;
     }
 
 }
