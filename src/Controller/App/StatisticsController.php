@@ -6,6 +6,7 @@ use DateInterval;
 use DatePeriod;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Exception;
@@ -544,6 +545,281 @@ class StatisticsController extends AbstractController
                     unset($newCollection[$keyOuter]["activity"][$k]["count_call"]);
                 }
             }
+        }
+
+        return $this->json([
+            "meta" => [
+                "type" => "array",
+                // Это все доступные типы действий
+                "types" => array_map(function ($e) use ($translator) {
+                    return [
+                        "title" => $translator->trans($e),
+                        "type" => $e
+                    ];
+                }, $StatsActivityType)
+            ],
+            "data" => $newCollection
+        ]);
+    }
+
+    /**
+     * Статистика несанкционированные перерывы
+     *
+     * @Route(
+     *     path="/unauthorized-breaks",
+     *     methods={"GET"}
+     *   )
+     * @param Request $request
+     * @param StatsActivityRepository $statsActivityRepository
+     * @param TranslatorInterface $translator
+     *
+     * @param EntityManagerInterface $em
+     * @return JsonResponse
+     * @throws Exception
+     */
+    public function unauthorizedBreaks(
+        Request $request,
+        StatsActivityRepository $statsActivityRepository,
+        TranslatorInterface $translator
+    ): JsonResponse
+    {
+
+        // $propertyValidator->validate($request->query->all(), $this->constraints());
+
+        // Преобразование TIMESTAMP в DateTime
+        $dateStart = new DateTime();
+        $dateEnd = new DateTime();
+        switch ($dateString = $request->get("date", "today")) {
+            case "today":
+                {
+                    // Сегодня
+                    $dateStart->setTime(0, 0);
+                    $dateEnd->setTime(23, 59, 59);
+                    break;
+                }
+            case "yesterday":
+                {
+                    // Вчера
+                    $dateStart->sub(new DateInterval("P1D"));
+                    $dateStart->setTime(0, 0);
+                    $dateEnd->sub(new DateInterval("P1D"));
+                    $dateEnd->setTime(23, 59, 59);
+                    break;
+                }
+            case "this_week":
+                {
+                    // Эта неделя
+                    $dateStart->sub(new DateInterval("P1W"));
+                    $dateStart->setTime(0, 0);
+                    $dateEnd->setTime(23, 59, 59);
+                    break;
+                }
+            case "last_week":
+                {
+                    // На прошлой неделе
+                    $dateStart->sub(new DateInterval("P2W"));
+                    $dateStart->setTime(0, 0);
+                    $dateEnd->sub(new DateInterval("P1W"));
+                    $dateEnd->setTime(23, 59, 59);
+                    break;
+                }
+            case "month":
+                {
+                    // Месяц
+                    $dateStart->sub(new DateInterval("P1M"));
+                    $dateStart->setTime(0, 0);
+                    $dateEnd->setTime(23, 59, 59);
+                    break;
+                }
+            default:
+                {
+                    [$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
+                    $dateStart->setTimestamp($timestampStart);
+                    $dateEnd->setTimestamp($timestampEnd);
+                    $dateEnd->setTime(23, 59, 59);
+                }
+        }
+
+        if (is_array($request->get("target_users", []))) {
+            $target_users = $request->get("target_users", []);
+        } else {
+            $target_users[] = $request->get("target_users");
+        }
+
+        if (is_array($request->get("target_groups", []))) {
+            $target_groups = $request->get("target_groups", []);
+        } else {
+            $target_groups[] = $request->get("target_groups");
+        }
+
+        if (is_array($request->get("target_actions", StatsActivityType::toArray()))) {
+            $target_actions = $request->get("target_actions", StatsActivityType::toArray());
+        } else {
+            $target_actions[] = $request->get("target_actions");
+        }
+
+        // Опциональный параметр для вывода времени простоя оператора
+        $notWorkTimeOptional = $request->query->getBoolean("not_work_time");
+
+        $contactHistoryResult = $statsActivityRepository->getByDatePeriod(
+            new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd),
+            $target_users,
+            $target_groups,
+            $target_actions,
+            true,
+            180
+        );
+
+        // Приведение типа
+        $collection = new ArrayCollection(array_map(function ($item) {
+            // Преобразование строкового значение в тип integer
+            $item["seconds"] = (integer)$item["seconds"];
+            $item["unauthorized_seconds"] = (integer)$item["unauthorized_seconds"];
+
+            return $item;
+        }, $contactHistoryResult));
+
+        // Итератор
+        $collectionIterator = $collection->getIterator();
+
+        // Группировка массива
+        $newCollection = []; // Новая коллекция
+        while (true) {
+            $current = $collectionIterator->current();
+
+            if (is_null($current)) {
+                break;
+            }
+
+            $found = false;
+            // Попытка найти пользователя в новой коллекции
+            foreach ($newCollection as $key => $item) {
+                if ($item["user_id"] === $current["user_id"]) {
+                    $newCollection[$key]["activity"][] = [
+                        "title" => $translator->trans($current["type"]),
+                        "type" => $current["type"],
+                        "seconds" => $current["seconds"],
+                        "unauthorized_seconds" => $current["unauthorized_seconds"],
+                        "count_call" => $current["count_call"]
+                    ];
+                    $found = true; // Пользователь найден и сгруппирован
+
+                }
+            }
+
+            // Если на предыдущем не нашли, добавляем текущий элемент
+            if (!$found) {
+                $type = $current["type"];
+                $seconds = $current["seconds"];
+                $unauthorized_seconds = $current["unauthorized_seconds"];
+                $countCall = $current["count_call"];
+
+                // Удалить ненужные ключи
+                unset($current["type"]);
+                unset($current["seconds"]);
+                unset($current["unauthorized_seconds"]);
+                unset($current["count_call"]);
+
+                $newCollection[] = array_merge(["activity" => [
+                    [
+                        "title" => $translator->trans($type),
+                        "type" => $type,
+                        "seconds" => $seconds,
+                        "unauthorized_seconds" => $unauthorized_seconds,
+                        "count_call" => $countCall
+                    ]
+                ]], $current);
+
+
+            }
+
+            $collectionIterator->next();
+        }
+
+        // Заполнение пустых значений
+        foreach ($newCollection as $keyOuter => $itemOuter) {
+
+            // Здесь в цикле я перебираю все типы действий в массиве $newCollection
+            foreach (StatsActivityType::toArray() as $type) {
+                $found = false;
+                foreach ($newCollection[$keyOuter]["activity"] as $keyInner => $itemInner) {
+                    if ($newCollection[$keyOuter]["activity"][$keyInner]["type"] == $type) {
+                        $found = true;
+                    }
+                }
+
+                if (!$found) {
+                    // Если найти не удалось, заполняю нулевым значением для симметрии
+                    // Но только в случае если это действительно требуется
+                    if (in_array($type, $target_actions))
+                        $newCollection[$keyOuter]["activity"][] = [
+                            "type" => $type, // Тип действия
+                            "seconds" => 0, // Что-бы график не ломался
+                            "unauthorized_seconds" => 0 // Что-бы график не ломался
+                        ];
+                }
+            }
+        }
+
+        $StatsActivityType = StatsActivityType::toArray();
+
+        // Заполняем вычисляемое значение "Несанкционированные перерывы"
+        if ($notWorkTimeOptional) {
+            $sumCountCall = 0;
+            $allSeconds = 0;
+            $unauthorizedSeconds = 0;
+            foreach ($newCollection as $keyOuter => $itemOuter) {
+                foreach ($newCollection[$keyOuter]["activity"] as $keyInner => $itemInner) {
+                    if (array_key_exists("count_call", $itemInner)) {
+                        // Сумма всех звонков
+                        $sumCountCall += (integer)$itemInner["count_call"];
+                        // Сумма всех секунд по типам
+                        $allSeconds += (integer)$itemInner["seconds"];
+                        $unauthorizedSeconds += (integer)$itemInner["unauthorized_seconds"];
+                    }
+                }
+
+                $newCollection[$keyOuter]["activity"][] = [
+                    "title" => $translator->trans(StatsActivityType::UNAUTHORIZED_INTERRUPTIONS),
+                    "type" => StatsActivityType::UNAUTHORIZED_INTERRUPTIONS, // Тип действия
+                    "seconds" => (integer)round($allSeconds / $sumCountCall),
+                    "unauthorized_seconds" => 0//(integer)round($unauthorizedSeconds / $sumCountCall),
+
+                ];
+
+                // Обнуляем счетчик
+                $allSeconds = 0;
+                $sumCountCall = 0;
+
+//								// Убираем ключ count_call из других типов действий
+//								foreach ($newCollection[$keyOuter]["activity"] as $k => $val) {
+//										unset($newCollection[$keyOuter]["activity"][$k]["count_call"]);
+//								}
+            }
+            // Добавляем описание в meta
+            array_push($StatsActivityType, "unauthorized_interruptions");
+
+        } else {
+            foreach ($newCollection as $keyOuter => $itemOuter) {
+
+                $prevDiff = 0;
+                foreach ($newCollection[$keyOuter]["activity"] as $k => $val) {
+
+                    if($k == 0) {
+                        $prevDiff .= $newCollection[$keyOuter]["activity"][$k]["unauthorized_seconds"];
+                    }
+
+                    unset($newCollection[$keyOuter]["activity"][$k]["count_call"]);
+                }
+
+                $newCollection[$keyOuter]["activity"][] = [
+                    "title" => 'unauthorized_breaks',
+                    "type" => 'unauthorized_breaks', // Тип действия
+                    "seconds" => $prevDiff
+                ];
+            }
+            // Добавляем описание в meta
+            array_push($StatsActivityType, "unauthorized_breaks");
         }
 
         return $this->json([

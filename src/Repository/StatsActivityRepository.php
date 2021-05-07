@@ -35,9 +35,19 @@ class StatsActivityRepository extends ServiceEntityRepository
      * @param array      $targetGroups Целевые группы по которым будет показан результат (массив идентификаторов).
      * @param array      $types        Типы действий (массив типов).
      *
+     * @param bool $withUnauthorizedBreaks
+     * @param int $unauthorizedBreaksPossibleSeconds
      * @return array|int|string
      */
-    public function getByDatePeriod(DatePeriod $datePeriod, array $targetUsers = [], array $targetGroups = [], array $types = [])
+    public function getByDatePeriod(
+        DatePeriod $datePeriod,
+        array $targetUsers = [],
+        array $targetGroups = [],
+        array $types = [],
+        $withUnauthorizedBreaks = false,
+        int $unauthorizedBreaksPossibleSeconds = 180,
+        int $dayChangeSeconds = 28800
+    )
     {
         $qb = $this->createQueryBuilder("sa");
         $qb = $qb->leftJoin("sa.user", "user");
@@ -47,6 +57,18 @@ class StatsActivityRepository extends ServiceEntityRepository
         $qb = $qb->addSelect("user.last_name");
         $qb = $qb->addSelect("sa.type");
         $qb = $qb->addSelect("SUM(TIMESTAMPDIFF(SECOND, sa.start_action_at, sa.end_action_at)) AS seconds");
+
+        if($withUnauthorizedBreaks) {
+            $qb = $qb->addSelect("SUM(
+                  IF(
+                      (IFNULL(sa.previous_diff,0) > :day_seconds OR IFNULL(sa.previous_diff,0) < :possible_seconds),
+                      0,
+                      IFNULL(sa.previous_diff,0) - :possible_seconds
+                  )
+            ) AS unauthorized_seconds")
+                ->setParameter("day_seconds", $dayChangeSeconds)
+                ->setParameter("possible_seconds", $unauthorizedBreaksPossibleSeconds);
+        }
 
         // Количество звонков по каждому типу
         $qb = $qb->addSelect("COUNT(sa.type) AS count_call");
