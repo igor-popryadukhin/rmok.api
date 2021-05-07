@@ -5,7 +5,10 @@ namespace Src\Service;
 
 use DatePeriod;
 use Doctrine\ORM as ORM;
+use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use InvalidArgumentException;
+use Src\Classes\DateRange;
 use Src\DBAL\ContactHistoryType;
 use Src\Entity as Entity;
 
@@ -17,6 +20,7 @@ use Src\Entity as Entity;
 class Statistic
 {
     private ORM\EntityManagerInterface $entityManager;
+    private ORM\Query\Expr $expr;
 
     /**
      * Statistic constructor.
@@ -26,6 +30,7 @@ class Statistic
     public function __construct(ORM\EntityManagerInterface $entityManager)
     {
         $this->entityManager = $entityManager;
+        $this->expr = $entityManager->getExpressionBuilder();
     }
 
     /**
@@ -319,6 +324,88 @@ class Statistic
         $qb = $qb->setMaxResults($count);
 
         return new Paginator($qb->getQuery());
+    }
+
+    /**
+     * Отчет по количеству вызовов
+     *
+     * @param array $params
+     *
+     * @return array|int|string
+     */
+    public function bars(array $params = [])
+    {
+        $user_ids = key_exists("user_ids", $params) ? (array)$params["user_ids"] : [];
+        $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
+        $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
+        $period = key_exists("period", $params) ? $params["period"] : null;
+
+        // Искусственное ограничение
+        if (count($user_ids) > 1000) {
+            throw new InvalidArgumentException("Maximum number of items in \"user_ids\" = 1000");
+        }
+
+        // Искусственное ограничение
+        if (count($group_ids) > 10) {
+            throw new InvalidArgumentException("Maximum number of items in \"group_ids\" = 1000");
+        }
+
+        $qbMain = $this->entityManager
+            ->createQueryBuilder()
+            ->from(Entity\ContactHistory::class, "ch")
+            ->leftJoin("ch.contact", "contact")
+            ->leftJoin("ch.owner", "owner")
+            ->addGroupBy("ch.owner")
+            ->select($this->expr->countDistinct("owner.id"))
+            ->addSelect("owner.first_name")
+            ->addSelect("owner.last_name")
+            ->addSelect("owner.middle_name")
+            ->addSelect("owner.userpic")
+            ->addSelect("count(ch) as total");
+
+
+        if (count($user_ids) > 0) {
+            $qbMain = $qbMain
+                ->andWhere($qbMain
+                    ->expr()
+                    ->in("ch.owner", ":target_users"))
+                ->setParameter("target_users", $user_ids);
+        }
+
+        // Группы
+        if (count($group_ids) > 0) {
+            $qbMain = $qbMain
+                ->andWhere($qbMain
+                    ->expr()
+                    ->in("owner.group", ":target_groups"))
+                ->setParameter("target_groups", $group_ids);
+        }
+
+        // Теги
+        if (count($tag_ids) > 0) {
+            $qbMain = $qbMain
+                ->leftJoin("contact.tags", "contact_tags")
+                ->andWhere($qbMain
+                    ->expr()
+                    ->in("contact_tags.id", ":tag_ids"))
+                ->setParameter("tag_ids", $tag_ids);
+        }
+
+        // Период времени, за который требуется выбрать данные
+        if ($period instanceof DatePeriod) {
+            $qbMain = $qbMain
+                ->andWhere($qbMain
+                    ->expr()
+                    ->between("ch.created_at", ":start_created_at", ":end_created_at"))
+                ->setParameter("start_created_at", $period->getStartDate())
+                ->setParameter("end_created_at", $period->getEndDate());
+        }
+
+        return $qbMain
+            ->orderBy("total", "DESC") // Сортирую от большего к меньшему
+            ->getQuery()
+            ->enableResultCache(60)
+            ->getResult(AbstractQuery::HYDRATE_ARRAY);
     }
 
     /**

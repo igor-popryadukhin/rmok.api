@@ -174,6 +174,7 @@ class StatisticsController extends AbstractController
         $this->resolveRequest($request);
 
         $ownerId = $request->get("owner_id", 0);
+        $creatorId = $request->get("creator_id", 0);
         $groupId = $request->get("group_id", 0);
         $statusId = $request->get("status_id", 0);
 
@@ -203,6 +204,7 @@ class StatisticsController extends AbstractController
                 "period" => $period,
                 "group_id" => $groupId,
                 "owner_id" => $ownerId,
+                "creator_id" => $creatorId,
                 "status_id" => $statusId,
                 "order_by" => $orderBy,
                 "contact_created_at" => $contactCreatedAt,
@@ -258,80 +260,33 @@ class StatisticsController extends AbstractController
      *     path="/call-count",
      *     methods={"GET"}
      *   )
-     * @param Request                  $request
-     * @param ContactHistoryRepository $contactHistoryRepository
+     * @param Request   $request
+     * @param Statistic $statistic
      *
      * @return JsonResponse
+     * @throws Exception
      */
     public function callCount(
         Request $request,
-        ContactHistoryRepository $contactHistoryRepository
+        Statistic $statistic
     ): JsonResponse
     {
-        // $propertyValidator->validate($request->query->all(), $this->constraints());
-
-        // Преобразование TIMESTAMP в DateTime
-        $dateStart = new DateTime();
-        $dateEnd = new DateTime();
-        switch ($dateString = $request->get("date", "today")) {
-            case "today":
-            {
-                // Сегодня
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "yesterday":
-            {
-                // Вчера
-                $dateStart->sub(new DateInterval("P1D"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->sub(new DateInterval("P1D"));
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "this_week":
-            {
-                // Эта неделя
-                $dateStart->sub(new DateInterval("P1W"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "last_week":
-            {
-                // На прошлой неделе
-                $dateStart->sub(new DateInterval("P2W"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->sub(new DateInterval("P1W"));
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "month":
-            {
-                // Месяц
-                $dateStart->sub(new DateInterval("P1M"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            default:
-            {
-                [$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
-                $dateStart->setTimestamp($timestampStart);
-                $dateEnd->setTimestamp($timestampEnd);
-                $dateEnd->setTime(23, 59, 59);
-            }
+        if ($request->query->has("date_period")) {
+            $period = Helper::unixtimeToDatePeriod($request->get("date_period"));
+        } else {
+            $period = Helper::periodOfTheCurrentDay(); // Период текущего дня.
         }
 
-        // $dateRange диапазон времени
-        $dateRange = new DateRange($dateStart, $dateEnd);
+        $user_ids = [];
+        if ($request->query->has("user_ids")) {
+            $user_ids = Functions::explode(",", $request->get("user_ids"), PHP_INT_MAX, ["trim", "intval"]);
+        }
 
-        // модификация параметров реквеста в зависимости от разных условий
-        // $this->resolveRequest($request);
+        $group_ids = [];
+        if ($request->query->has("group_ids")) {
+            $group_ids = Functions::explode(",", $request->get("group_ids"), PHP_INT_MAX, ["trim", "intval"]);
+        }
 
-        $target_users = $request->get("target_users", []);
-        $target_groups = $request->get("target_groups", []);
 
         $tag_ids = [];
         if ($request->query->has("tag_ids")) {
@@ -341,12 +296,12 @@ class StatisticsController extends AbstractController
             }
         }
 
-        $contactHistoryResult = $contactHistoryRepository->callCount(
-            (array)$target_users,
-            (array)$target_groups,
-            (array)$tag_ids,
-            $dateRange
-        );
+        $contactHistoryResult = $statistic->bars([
+            "user_ids" => $user_ids,
+            "group_ids" => $group_ids,
+            "tag_ids" => $tag_ids,
+            "period" => $period,
+        ]);
 
         // Простенький нормализатор.
         $contactHistoryResult = array_map(function ($item) {
@@ -648,7 +603,12 @@ class StatisticsController extends AbstractController
         }
 
         $groupId = $request->get("group_id", 0);
+
         $creatorId = $request->get("creator_id", 0);
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            $creatorId = $this->getUser()->getId();
+        }
+
         $statusId = (integer)$request->get("status_id", 0);
 
         return $this->json([
@@ -689,6 +649,13 @@ class StatisticsController extends AbstractController
                 ])
             ],
             "owner_id" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\PositiveOrZero()
+                    ]
+                ])
+            ],
+            "creator_id" => [
                 new Assert\Optional([
                     "constraints" => [
                         new Assert\PositiveOrZero()
