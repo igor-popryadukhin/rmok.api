@@ -12,7 +12,12 @@ use Symfony\Component\Validator\Constraints as Assert;
  * Статистика деятельности пользователя
  *
  * @ORM\Entity(repositoryClass=StatsActivityRepository::class)
- * @ORM\Table(name="stats_activities")
+ * @ORM\Table(name="stats_activities", indexes={
+ *      @ORM\Index(name="search_index_type", columns={"type"}),
+ *      @ORM\Index(name="search_index_start_action_at", columns={"start_action_at"}),
+ *      @ORM\Index(name="search_index_end_action_at", columns={"end_action_at"}),
+ *      @ORM\Index(name="search_index_previous_diff", columns={"previous_diff"})
+ * })
  */
 class StatsActivity
 {
@@ -79,6 +84,14 @@ class StatsActivity
      * @ORM\Column(type="datetime", nullable=true)
      */
     private ?DateTime $end_action_at;
+
+    /**
+     * Разница в секундах от предпредыдущего действия
+     *
+     * @see https://www.nikolaposa.in.rs/blog/2019/07/01/stop-using-datetime/
+     * @ORM\Column(type="integer", nullable=true)
+     */
+    private $previous_diff;
 
     /**
      * @return int|null
@@ -224,6 +237,18 @@ class StatsActivity
     public function setUser(?User $user)
     {
         $this->user = $user;
+        return $this;
+    }
+
+    public function getPreviousDiff(): ?int
+    {
+        return $this->previousDiff;
+    }
+
+    public function setPreviousDiff(?int $previousDiff): self
+    {
+        $this->previousDiff = $previousDiff;
+
         return $this;
     }
 }
