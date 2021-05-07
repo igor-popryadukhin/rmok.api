@@ -73,6 +73,12 @@ class Project implements OrganizationFilterableInterface
     private $statuses;
 
     /**
+     * @var string|null
+     * @ORM\Column(type="text", nullable=true)
+     */
+    private ?string $scenario;
+
+    /**
      * Project constructor.
      */
     public function __construct()
@@ -204,5 +210,21 @@ class Project implements OrganizationFilterableInterface
     public function setUsers($users): void
     {
         $this->users = $users;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getScenario(): ?string
+    {
+        return $this->scenario;
+    }
+
+    /**
+     * @param string|null $scenario
+     */
+    public function setScenario(?string $scenario): void
+    {
+        $this->scenario = $scenario;
     }
 }

@@ -46,6 +46,7 @@ class ProjectNormalizer implements ContextAwareNormalizerInterface
             "id" => $object->getId(),
             "name" => $object->getName(),
             "description" => $object->getDescription(),
+            "scenario" => $object->getScenario(),
         ];
 
         if (in_array("members", $context)) {

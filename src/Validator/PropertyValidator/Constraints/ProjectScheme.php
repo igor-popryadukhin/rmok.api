@@ -59,5 +59,12 @@ class ProjectScheme implements ConstraintInterface
             new Assert\Type("array"),
             new Assert\Count(["min" => 1]),
         ]);
+        $builder->add("scenario", [
+            new Assert\Optional([
+                "constraints" => [
+                    new Assert\Type(["type" => "string"]),
+                ]
+            ])
+        ]);
     }
 }
