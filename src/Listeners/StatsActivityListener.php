@@ -37,29 +37,21 @@ class StatsActivityListener
      */
     public function prePersist(StatsActivity $activity)
     {
-        /* if ($activity instanceof StatsActivity) {
 
-            if ($activity->getType() == StatsActivityType::SPEAKING_TIME) {
+        if ($activity instanceof StatsActivity &&
+            $activity->getType() == StatsActivityType::SPEAKING_TIME) {
 
-                
-                $prevActivity = $this->getPreviousActivity($activity);
+            $prevActivity = $this->getPreviousActivity($activity);
 
-                if($prevActivity instanceof StatsActivity) {
-                    $activity->setType(StatsActivityType::SPEAKING_TIME);
-                    //$time =
-                    $activity->setPreviousDiff(1000);
-                    //$activity->setPreviousDiff(
-                        //$activity->getStartActionAt()->getTimestamp() - $prevActivity->getEndActionAt()->getTimestamp()
-                    //);
-                    $this->entityManager->persist($activity);
-                } else {
-                    $activity->setPreviousDiff(3);
-                    //$this->entityManager->persist($activity);
-                }
-
+            if($prevActivity instanceof StatsActivity) {
+                $activity->setPreviousDiff(
+                    $activity->getStartActionAt() - $prevActivity->getEndActionAt()
+                );
+            } else {
+                $activity->setPreviousDiff(0);
             }
 
-        } */
+        }
 
     }
 
@@ -72,21 +64,18 @@ class StatsActivityListener
     private function getPreviousActivity(StatsActivity $activity)
     {
 
-        return $this->entityManager
-            ->getRepository(StatsActivity::class)
-            ->findOneBy([
-                "type" => StatsActivityType::SPEAKING_TIME,
-                "user" => $activity->getUser()->getId(),
-                "organization" => $activity->getUser()->getOrganization(),
-            ]);
-        /*
-        return $this->entityManager
-            ->getRepository(StatsActivity::class)
-            ->findOneBy([
-                "type" => StatsActivityType::SPEAKING_TIME,
-                "user" => $activity->getUser(),
-                "end_action_at" => '<' . $activity->getStartActionAt()->getTimestamp()
-            ],['end_action_at' => 'DESC']); */
+        $query = $this->entityManager->createQuery(
+            'SELECT p
+                FROM Src\Entity\StatsActivity p
+                WHERE 
+                    p.user=:user AND p.type=:type AND p.end_action_at<:start_action_at
+                ORDER BY p.end_action_at DESC'
+        )->setParameter('user', $activity->getUser())
+            ->setParameter('start_action_at', new DateTime($activity->getStartActionAt()))
+            ->setParameter('type', 1)
+            ->setMaxResults(1);
+
+        return $query->getOneOrNullResult();
 
     }
 }
