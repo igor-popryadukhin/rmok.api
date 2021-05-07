@@ -242,12 +242,12 @@ class StatsActivity
 
     public function getPreviousDiff(): ?int
     {
-        return $this->previousDiff;
+        return $this->previous_diff;
     }
 
-    public function setPreviousDiff(?int $previousDiff): self
+    public function setPreviousDiff(?int $previous_diff): self
     {
-        $this->previousDiff = $previousDiff;
+        $this->previous_diff = $previous_diff;
 
         return $this;
     }

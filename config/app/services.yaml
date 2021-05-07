@@ -92,7 +92,7 @@ services:
         entity: Src\Entity\User
         lazy: true
 
-  # Измерение времени перерыва
+  # Устанавливает время в секундах от последнего звонка
   Src\Listeners\StatsActivityListener:
     tags:
     - name: 'doctrine.orm.entity_listener'
