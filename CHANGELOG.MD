@@ -17,6 +17,7 @@
 - Добавлено новое свойство `\Src\Entity\ContactHistory::$creator` отражающее создателя истории [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Добавлен Exercise/HTMLPurifierBundle для санации XSS при работе с WYSIWYG [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
 - Независимый метод для получения количества совершённых звонков [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Content-Disposition attachment; filename="filename" для того, что бы браузер открывал диалог "сохранить файл как" [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ### Изменено
 - В Методе контроллера `\Src\Controller\App\ContactExportController::exportContacts` изменён механизм поиска целевых контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).

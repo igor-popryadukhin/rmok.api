@@ -367,7 +367,9 @@ class ContactHistoryController extends AbstractController
     ): BinaryFileResponse
     {
         if ($fileCache->isStored($file_name)) {
-            return new BinaryFileResponse($fileCache->getFile($file_name));
+            return new BinaryFileResponse($fileCache->getFile($file_name), Response::HTTP_OK, [
+                "Content-Disposition" => "attachment; filename=\"$file_name\""
+            ]);
         } else {
             throw new NotFoundException("Audio file not found in cache ", "audio_not_found");
         }
