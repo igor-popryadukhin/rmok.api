@@ -86,12 +86,12 @@ class StatsActivity
     private ?DateTime $end_action_at;
 
     /**
-     * Разница в секундах от предпредыдущего действия
+     * Разница в секундах от предыдущего действия
      *
      * @see https://www.nikolaposa.in.rs/blog/2019/07/01/stop-using-datetime/
-     * @ORM\Column(type="integer", nullable=true)
+     * @ORM\Column(type="integer", nullable=true, options={"default": 0})
      */
-    private $previous_diff;
+    private int $previous_diff = 0;
 
     /**
      * @return int|null
@@ -178,11 +178,13 @@ class StatsActivity
     }
 
     /**
+     * @param bool $timestamp
+     *
      * @return DateTime|int|null
      */
     public function getStartActionAt(bool $timestamp = false)
     {
-        if ($this->start_action_at instanceof DateTimeInterface) {
+        if ($timestamp && $this->start_action_at instanceof DateTimeInterface) {
             return $this->start_action_at->getTimestamp();
         }
         return $this->start_action_at;
@@ -200,11 +202,13 @@ class StatsActivity
     }
 
     /**
+     * @param bool $timestamp
+     *
      * @return DateTime|int|null
      */
-    public function getEndActionAt()
+    public function getEndActionAt(bool $timestamp = false)
     {
-        if ($this->end_action_at instanceof DateTimeInterface) {
+        if ($timestamp && $this->end_action_at instanceof DateTimeInterface) {
             return $this->end_action_at->getTimestamp();
         }
         return $this->end_action_at;
@@ -245,7 +249,7 @@ class StatsActivity
         return $this->previous_diff;
     }
 
-    public function setPreviousDiff(?int $previous_diff): self
+    public function setPreviousDiff(int $previous_diff): self
     {
         $this->previous_diff = $previous_diff;
 

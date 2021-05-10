@@ -5,7 +5,9 @@ namespace Src\Listeners;
 
 
 use DateTime;
+use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\NonUniqueResultException;
 use Src\DBAL\RoleUseType;
 use Src\DBAL\StatsActivityType;
 use Src\DBAL\UserStatusType;
@@ -33,49 +35,57 @@ class StatsActivityListener
 
     /**
      * @param StatsActivity $activity
-     * @throws \Doctrine\DBAL\ConnectionException
+     *
+     * @throws NonUniqueResultException
      */
     public function prePersist(StatsActivity $activity)
     {
+        $types = [
+            StatsActivityType::SPEAKING_TIME,
+            StatsActivityType::HEARS_BEEPS
+        ];
 
-        if ($activity instanceof StatsActivity &&
-            $activity->getType() == StatsActivityType::SPEAKING_TIME) {
+        if ($activity instanceof StatsActivity && in_array($activity->getType(), $types)) {
 
             $prevActivity = $this->getPreviousActivity($activity);
 
             if($prevActivity instanceof StatsActivity) {
                 $activity->setPreviousDiff(
-                    $activity->getStartActionAt() - $prevActivity->getEndActionAt()
+                    $activity->getStartActionAt(true) - $prevActivity->getEndActionAt(true)
                 );
             } else {
                 $activity->setPreviousDiff(0);
             }
-
         }
-
     }
 
     /**
-     * Вернёт сущность предыдущего действия типа StatsActivityType::SPEAKING_TIME
+     * Вернёт сущность предыдущего действия типа StatsActivityType::SPEAKING_TIME и StatsActivityType::HEARS_BEEPS
      *
      * @param StatsActivity $activity
+     *
      * @return StatsActivity|null
+     * @throws NonUniqueResultException
      */
     private function getPreviousActivity(StatsActivity $activity)
     {
-
-        $query = $this->entityManager->createQuery(
-            'SELECT p
-                FROM Src\Entity\StatsActivity p
-                WHERE 
-                    p.user=:user AND p.type=:type AND p.end_action_at<:start_action_at
-                ORDER BY p.end_action_at DESC'
-        )->setParameter('user', $activity->getUser())
-            ->setParameter('start_action_at', new DateTime($activity->getStartActionAt()))
-            ->setParameter('type', 1)
-            ->setMaxResults(1);
-
-        return $query->getOneOrNullResult();
-
+        return $this->entityManager->createQueryBuilder()
+            ->select("sa")
+            ->from(StatsActivity::class, "sa")
+            ->andWhere("sa.user = :user_id")
+            ->andWhere($this->entityManager->getExpressionBuilder()->in("sa.type", ":types"))
+            ->andWhere("sa.end_action_at < :start_action_at")
+            ->setParameters([
+                "user_id" => $activity->getUser()->getId(),
+                "start_action_at" => $activity->getStartActionAt(),
+                "types" => [
+                    StatsActivityType::convert(StatsActivityType::SPEAKING_TIME),
+                    StatsActivityType::convert(StatsActivityType::HEARS_BEEPS)
+                ]
+            ])
+            ->addOrderBy("sa.start_action_at", "DESC")
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 }
