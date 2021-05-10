@@ -68,7 +68,7 @@ class ContactHistoryController extends AbstractController
         );
 
         $contactHistoriesNormalized = $normalizer->normalize($contactHistories, null, [
-            "status", "transform"
+            "status", "transform", "contact"
         ]);
 
         return $this->json([
