@@ -46,7 +46,7 @@ class UpdateStatsPreviousDiff extends Command
 
         $conn = $this->entityManager->getConnection();
         $sql = 'SELECT COUNT(id) as `count`          
-            FROM stats_activities WHERE type=1 AND previous_diff IS NULL';
+            FROM stats_activities WHERE `type` in (1, 2) AND previous_diff IS NULL';
 
         $stmt = $conn->prepare($sql);
         $stmt->execute();
@@ -72,7 +72,7 @@ class UpdateStatsPreviousDiff extends Command
                                                                  ORDER BY end_action_at DESC
                                                                  LIMIT 1))) , 0) diff_prev
             
-            FROM stats_activities sa WHERE type=1 AND previous_diff IS NULL ORDER BY start_action_at ASC LIMIT 20
+            FROM stats_activities sa WHERE `type` in (1, 2)AND previous_diff IS NULL ORDER BY start_action_at ASC LIMIT 20
             ';
 
             $stmt2 = $conn2->prepare($sql);
