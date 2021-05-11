@@ -760,20 +760,21 @@ class ContactController extends AbstractController
             // Устанавливаю нового владельца контакта.
             $target_contact->setOwner($currentUser);
 
-            if((boolean) $request->get("transfer_history", true)) {
-                /**
-                 * @var ContactHistory $history
-                 */
-                foreach($target_contact->getHistory() as $history) {
-                    $history->setOwner($currentUser);
-                }
-            }
-
             // Опционально меняем проект контакта.
             if ($project instanceof Project) {
                 $target_contact->setProject($project);
                 $target_contact->setLastCallAt(null);
             } else {
+
+                if((boolean) $request->get("transfer_history", true)) {
+                    /**
+                     * @var ContactHistory $history
+                     */
+                    foreach($target_contact->getHistory() as $history) {
+                        $history->setOwner($currentUser);
+                    }
+                }
+
                 // Механизм передачи задач закреплённых за контактом
                 $target_contact->getTasks()->forAll(function ($key, $task) use ($target_contact, $target_user_iterator) {
 
