@@ -174,7 +174,7 @@ class ContactTagController extends AbstractController
             // Если передали пустой массив
             $params = new ContactRepositoryFindContactsParams();
             $params->count_amount = false; // Говорим, что нам не нужно считать количество возвращаемых элементов.
-            $params->count = 1000; // Физически не более 1 000 тыс. TODO: Могут быть проблемы, так как фактически будет создано 1 000 тыс объектов.
+            $params->count = 10000; // Физически не более 10 000 тыс. TODO: Могут быть проблемы, так как фактически будет создано 10 000 тыс объектов.
 
             // Фильтры для скрытых записей.
             if ($request->request->has("filters")) {
