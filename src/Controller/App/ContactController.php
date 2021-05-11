@@ -383,6 +383,8 @@ class ContactController extends AbstractController
                 if ($isRemovedTag) {
                     $manager->flush();
                 }
+            } else {
+                $contact->getTags()->clear();
             }
 
             foreach ($tags as $item) {
