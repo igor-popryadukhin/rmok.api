@@ -62,6 +62,10 @@ class ContactHistoryController extends AbstractController
         if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
             // Контакты только текущего оператора
             $criteria["owner"] = $this->getUser()->getId();
+
+            if ($this->getUser()->getProject() instanceof Project) {
+                $criteria["project"] = $this->getUser()->getProject()->getId();
+            }
         }
 
         $orderBy["id"] = "DESC";
