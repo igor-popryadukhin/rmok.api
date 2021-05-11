@@ -802,6 +802,8 @@ class ContactController extends AbstractController
             throw new ConflictException("Something went wrong", "conflict");
         }
 
-        return new Response("", Response::HTTP_NO_CONTENT);
+        return $this->json([
+            "count" => $target_contacts->count()
+        ]);
     }
 }
