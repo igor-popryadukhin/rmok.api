@@ -111,10 +111,8 @@ class ContactImportController extends AbstractController
 
                     foreach ($phones as $phone) {
                         $importData["phones"][] = [
-                            "country_code" => "RU",
-                            "country_calling_code" => "7",
                             "label" => "Частный",
-                            "raw" => $phone
+                            "value" => $phone
                         ];
                     }
 
@@ -136,11 +134,11 @@ class ContactImportController extends AbstractController
 
                     foreach ($importData["phones"] as $item) {
 
-                        $number = $libPhoneNumber->parsePhoneNumber($item["raw"], $item["country_code"]);
+                        $number = $libPhoneNumber->parsePhoneNumber($item["value"], "RU");
 
                         $contactPhone = new ContactPhone();
                         $contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
-                        $contactPhone->setCountryCode($item["country_code"]);
+                        $contactPhone->setCountryCode("RU");
                         $contactPhone->setCountryCallingCode($number->getCountryCode());
                         $contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
                         $contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);

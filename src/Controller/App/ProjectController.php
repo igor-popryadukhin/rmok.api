@@ -4,6 +4,7 @@ namespace Src\Controller\App;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
+use HTMLPurifier;
 use Src\Classes\AbstractController;
 use Src\DBAL\RoleUseType;
 use Src\Entity\Organization;
@@ -157,6 +158,7 @@ class ProjectController extends AbstractController
      * @param UserRepository         $userRepository
      * @param PropertyValidator      $propertyValidator
      * @param EntityManagerInterface $entityManager
+     * @param HTMLPurifier           $htmlPurifier
      *
      * @return Response
      * @throws BadRequestException
@@ -167,7 +169,8 @@ class ProjectController extends AbstractController
         OrganizationRepository $organizationRepository,
         UserRepository $userRepository,
         PropertyValidator $propertyValidator,
-        EntityManagerInterface $entityManager
+        EntityManagerInterface $entityManager,
+        HTMLPurifier $htmlPurifier
     )
     {
         $propertyValidator->validate($request->request->all(), ProjectScheme::class);
@@ -223,6 +226,9 @@ class ProjectController extends AbstractController
         }
         $project->setStatuses($statuses);
 
+        // HTMLPurifier чистим от XSS, но теги от WYSIWYG работают
+        $project->setScenario($htmlPurifier->purify($request->get("scenario")));
+
         $propertyValidator->validateEntity($project);
 
         $entityManager->persist($project);
@@ -245,6 +251,7 @@ class ProjectController extends AbstractController
      * @param StatusGroupRepository  $statusGroupRepository
      * @param PropertyValidator      $propertyValidator
      * @param EntityManagerInterface $entityManager
+     * @param HTMLPurifier           $htmlPurifier
      *
      * @return Response
      * @throws BadRequestException
@@ -257,13 +264,16 @@ class ProjectController extends AbstractController
         StatusRepository $statusRepository,
         StatusGroupRepository $statusGroupRepository,
         PropertyValidator $propertyValidator,
-        EntityManagerInterface $entityManager
+        EntityManagerInterface $entityManager,
+        HTMLPurifier $htmlPurifier
     ): Response
     {
         $propertyValidator->validate($request->request->all(), ProjectScheme::class);
 
         $project = $projectRepository->find($project_id);
         $project->setName($request->get("name"));
+
+        $project->setScenario($htmlPurifier->purify($request->get("scenario")));
 
         $newMembers = new ArrayCollection();
         foreach ($request->get("members", []) as $member_id) {

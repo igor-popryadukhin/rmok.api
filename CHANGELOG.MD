@@ -15,6 +15,9 @@
 - Полнотекстовый поиск контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Установка тегов для контактов [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
 - Добавлено новое свойство `\Src\Entity\ContactHistory::$creator` отражающее создателя истории [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Добавлен Exercise/HTMLPurifierBundle для санации XSS при работе с WYSIWYG [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- Независимый метод для получения количества совершённых звонков [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Content-Disposition attachment; filename="filename" для того, что бы браузер открывал диалог "сохранить файл как" [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ### Изменено
 - В Методе контроллера `\Src\Controller\App\ContactExportController::exportContacts` изменён механизм поиска целевых контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
@@ -22,6 +25,9 @@
 - В Сущности `Src\Entity\User` добавлено поле `?DateTime $last_login` [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
 - В Методе контроллера `Src\Controller\App\AccountController::authorization` добавлено запись в БД времени входа [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
 - В Нормализаторе `Src\Normalizer\UserNormalizer` добавлен ключ "last_login" [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- В Сущности `Src\Entity\Project` добавлено поле `?string $scenario` [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- В `Src\Controller\App\ProjectController`, `Src\Normalizer\ProjectNormalizer`, `Src\Validator\PropertyValidator\Constraints\ProjectScheme`
+  добавленные изменения для работы с полем `?string $scenario` [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
 
 ### Исправлено
 - Ошибка при формировании статистики по последним вызовам [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).

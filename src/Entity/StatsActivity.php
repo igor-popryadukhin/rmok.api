@@ -12,7 +12,12 @@ use Symfony\Component\Validator\Constraints as Assert;
  * Статистика деятельности пользователя
  *
  * @ORM\Entity(repositoryClass=StatsActivityRepository::class)
- * @ORM\Table(name="stats_activities")
+ * @ORM\Table(name="stats_activities", indexes={
+ *      @ORM\Index(name="search_index_type", columns={"type"}),
+ *      @ORM\Index(name="search_index_start_action_at", columns={"start_action_at"}),
+ *      @ORM\Index(name="search_index_end_action_at", columns={"end_action_at"}),
+ *      @ORM\Index(name="search_index_previous_diff", columns={"previous_diff"})
+ * })
  */
 class StatsActivity
 {
@@ -79,6 +84,14 @@ class StatsActivity
      * @ORM\Column(type="datetime", nullable=true)
      */
     private ?DateTime $end_action_at;
+
+    /**
+     * Разница в секундах от предыдущего действия
+     *
+     * @see https://www.nikolaposa.in.rs/blog/2019/07/01/stop-using-datetime/
+     * @ORM\Column(type="integer", nullable=true, options={"default": 0})
+     */
+    private int $previous_diff = 0;
 
     /**
      * @return int|null
@@ -165,11 +178,13 @@ class StatsActivity
     }
 
     /**
+     * @param bool $timestamp
+     *
      * @return DateTime|int|null
      */
     public function getStartActionAt(bool $timestamp = false)
     {
-        if ($this->start_action_at instanceof DateTimeInterface) {
+        if ($timestamp && $this->start_action_at instanceof DateTimeInterface) {
             return $this->start_action_at->getTimestamp();
         }
         return $this->start_action_at;
@@ -187,11 +202,13 @@ class StatsActivity
     }
 
     /**
+     * @param bool $timestamp
+     *
      * @return DateTime|int|null
      */
-    public function getEndActionAt()
+    public function getEndActionAt(bool $timestamp = false)
     {
-        if ($this->end_action_at instanceof DateTimeInterface) {
+        if ($timestamp && $this->end_action_at instanceof DateTimeInterface) {
             return $this->end_action_at->getTimestamp();
         }
         return $this->end_action_at;
@@ -224,6 +241,18 @@ class StatsActivity
     public function setUser(?User $user)
     {
         $this->user = $user;
+        return $this;
+    }
+
+    public function getPreviousDiff(): ?int
+    {
+        return $this->previous_diff;
+    }
+
+    public function setPreviousDiff(int $previous_diff): self
+    {
+        $this->previous_diff = $previous_diff;
+
         return $this;
     }
 }
