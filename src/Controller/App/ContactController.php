@@ -757,10 +757,6 @@ class ContactController extends AbstractController
             /**@var User $currentUser */
             $currentUser = $target_user_iterator->current();
 
-            if ($currentUser->getId() === $target_contact->getOwner()->getId()) {
-                throw new ConflictException("You cannot transfer your objects to yourself.", "transfer_conflict");
-            }
-
             // Устанавливаю нового владельца контакта.
             $target_contact->setOwner($currentUser);
 
