@@ -231,7 +231,9 @@ class ContactTagController extends AbstractController
             throw new UnprocessableEntity("Something went wrong while installing tags.", "conflict");
         }
 
-        return new Response("", Response::HTTP_NO_CONTENT);
+        return $this->json([
+            "count" => $target_contacts->count() // Установлено тегов
+        ]);
     }
 
 }
