@@ -212,7 +212,7 @@ class ContactController extends AbstractController
 
         $contact->setOwner($this->getUser());
         $contact->setOrganization($this->getUser()->getOrganization());
-        $contact->setProject($this->getUser()->getProject());
+        $contact->setProject(null); // Новый контакт без проекта
 
         // Emails
         $emails = $request->get("emails", []);
@@ -757,6 +757,10 @@ class ContactController extends AbstractController
             /**@var User $currentUser */
             $currentUser = $target_user_iterator->current();
 
+            if ($currentUser->getId() === $target_contact->getOwner()->getId()) {
+                throw new ConflictException("You cannot transfer your objects to yourself.", "transfer_conflict");
+            }
+
             // Устанавливаю нового владельца контакта.
             $target_contact->setOwner($currentUser);
 
@@ -766,13 +770,12 @@ class ContactController extends AbstractController
                 $target_contact->setLastCallAt(null);
             } else {
 
-                if((boolean) $request->get("transfer_history", true)) {
-                    /**
-                     * @var ContactHistory $history
-                     */
-                    foreach($target_contact->getHistory() as $history) {
-                        $history->setOwner($currentUser);
-                    }
+                /**
+                 * Установка нового владельца истории
+                 * @var ContactHistory $history
+                 */
+                foreach($target_contact->getHistory() as $history) {
+                    $history->setOwner($currentUser);
                 }
 
                 // Механизм передачи задач закреплённых за контактом
@@ -795,15 +798,14 @@ class ContactController extends AbstractController
             $target_user_iterator->next();
         }
 
-
         try {
             $manager->flush();
         } catch (Exception $exception) {
-            throw new ConflictException("Something went wrong", "conflict");
+            throw new ConflictException("Something went wrong", "transfer_conflict");
         }
 
         return $this->json([
-            "count" => $target_contacts->count()
+            "count" => $target_contacts->count() // Количество переданных контактов
         ]);
     }
 }
