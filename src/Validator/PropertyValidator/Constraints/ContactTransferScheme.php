@@ -75,7 +75,7 @@ class ContactTransferScheme implements ConstraintInterface
 
         $builder->add("target_users", [
             new Assert\Type("array"),
-            new Assert\Count(["min" => 1, "max" => 1000]),
+            new Assert\Count(["min" => 1, "max" => 100]),
             new Assert\All([
                 new Assert\Positive()
             ])
@@ -83,7 +83,7 @@ class ContactTransferScheme implements ConstraintInterface
 
         $builder->add("target_contacts", [
             new Assert\Type("array"),
-            new Assert\Count(["max" => 1000]),
+            new Assert\Count(["max" => 10000]),
             new Assert\All([
                 new Assert\Positive()
             ])
