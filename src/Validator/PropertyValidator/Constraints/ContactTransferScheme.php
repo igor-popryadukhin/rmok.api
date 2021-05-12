@@ -35,6 +35,15 @@ class ContactTransferScheme implements ConstraintInterface
                             ]
                         ])
                     ],
+                    "tag_ids" => [
+                        new Assert\Optional([
+                            "constraints" => [
+                                new Assert\Regex([
+                                    "pattern" => "/^\d+|\d+/"
+                                ])
+                            ]
+                        ])
+                    ],
                     "project_id" => [
                         new Assert\Optional([
                             new Assert\Positive()

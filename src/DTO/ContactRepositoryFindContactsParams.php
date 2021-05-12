@@ -139,4 +139,11 @@ class ContactRepositoryFindContactsParams
      * @var int
      */
     public int $hydration_mode = AbstractQuery::HYDRATE_OBJECT;
+
+    /**
+     * Идентификаторы тегов
+     *
+     * @var mixed
+     */
+    public array $tag_ids = [];
 }
