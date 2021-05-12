@@ -99,14 +99,14 @@ class ContactImportController extends AbstractController
                     $phones = explode(",", $row["C"]);
 
                     $importData = [
-                        "first_name" => !empty($fio[0]) ? $fio[0] : "",
-                        "last_name" => !empty($fio[1]) ? $fio[1] : "",
-                        "middle_name" => !empty($fio[2]) ? $fio[2] : "",
+                        "first_name" => $fio[0] ?? null,
+                        "last_name" => $fio[1] ?? null,
+                        "middle_name" => $fio[2] ?? null,
                         "phones" => [],
-                        "notes" => $row["D"],
-                        "city" => $row["F"],
+                        "notes" => $row["D"] ?? null,
+                        "city" => $row["F"] ?? null,
                         "address" => null,
-                        "region" => $row["E"]
+                        "region" => $row["E"] ?? null
                     ];
 
                     foreach ($phones as $phone) {

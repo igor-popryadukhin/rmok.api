@@ -58,6 +58,16 @@ class ContactHistoryController extends AbstractController
     public function getHistory(int $contact_id, Request $request, ContactHistoryRepository $contactHistoryRepository, NormalizerInterface $normalizer): JsonResponse
     {
         $criteria["contact"] = $contact_id;
+
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            // Контакты только текущего оператора
+            $criteria["owner"] = $this->getUser()->getId();
+
+            if ($this->getUser()->getProject() instanceof Project) {
+                $criteria["project"] = $this->getUser()->getProject()->getId();
+            }
+        }
+
         $orderBy["id"] = "DESC";
 
         $contactHistories = $contactHistoryRepository->findBy(

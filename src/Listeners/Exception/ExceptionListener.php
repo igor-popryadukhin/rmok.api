@@ -37,8 +37,10 @@ class ExceptionListener implements EventSubscriberInterface
     {
         $this->translator = $translator;
         $this->request = $requestStack->getCurrentRequest();
-        $this->headers = array_merge($this->headers, [
-            "Access-Control-Allow-Origin" => "*"
+        $this->headers = array_merge($this->request->headers->all(), [
+            "Access-Control-Allow-Credentials" => "true",
+            "Access-Control-Allow-Origin" => "https://develop.rmok.online",
+            "Access-Control-Expose-Headers" => "link"
         ]);
     }
 

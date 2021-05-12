@@ -212,7 +212,7 @@ class ContactController extends AbstractController
 
         $contact->setOwner($this->getUser());
         $contact->setOrganization($this->getUser()->getOrganization());
-        $contact->setProject($this->getUser()->getProject());
+        $contact->setProject(null); // Новый контакт без проекта
 
         // Emails
         $emails = $request->get("emails", []);
@@ -383,6 +383,8 @@ class ContactController extends AbstractController
                 if ($isRemovedTag) {
                     $manager->flush();
                 }
+            } else {
+                $contact->getTags()->clear();
             }
 
             foreach ($tags as $item) {
@@ -506,7 +508,7 @@ class ContactController extends AbstractController
         $this->denyAccessUnlessGranted(ContactVoter::VIEW, $contact, "Этот контакт вам не принадлежит!");
 
         $contactsNormalized = $normalizer->normalize($contact, "json", [
-            "phones", "emails", "last_status", "tags", "responsible"
+            "phones", "emails", "last_status", "tags", "responsible", "project"
         ]);
 
         // Вычисление временной зоны контакта по номеру телефона.
@@ -760,20 +762,20 @@ class ContactController extends AbstractController
             // Устанавливаю нового владельца контакта.
             $target_contact->setOwner($currentUser);
 
-            if((boolean) $request->get("transfer_history", true)) {
-                /**
-                 * @var ContactHistory $history
-                 */
-                foreach($target_contact->getHistory() as $history) {
-                    $history->setOwner($currentUser);
-                }
-            }
-
             // Опционально меняем проект контакта.
             if ($project instanceof Project) {
                 $target_contact->setProject($project);
                 $target_contact->setLastCallAt(null);
             } else {
+
+                /**
+                 * Установка нового владельца истории
+                 * @var ContactHistory $history
+                 */
+                foreach($target_contact->getHistory() as $history) {
+                    $history->setOwner($currentUser);
+                }
+
                 // Механизм передачи задач закреплённых за контактом
                 $target_contact->getTasks()->forAll(function ($key, $task) use ($target_contact, $target_user_iterator) {
 
@@ -794,13 +796,14 @@ class ContactController extends AbstractController
             $target_user_iterator->next();
         }
 
-
         try {
             $manager->flush();
         } catch (Exception $exception) {
-            throw new ConflictException("Something went wrong", "conflict");
+            throw new ConflictException("Something went wrong", "transfer_conflict");
         }
 
-        return new Response("", Response::HTTP_NO_CONTENT);
+        return $this->json([
+            "count" => $target_contacts->count() // Количество переданных контактов
+        ]);
     }
 }

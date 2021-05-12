@@ -81,7 +81,7 @@ class StatisticsController extends AbstractController
         // модификация параметров реквеста в зависимости от разных условий
         $this->resolveRequest($request);
 
-        $ownerId = $request->get("owner_id", 0);
+        $creatorId = $request->get("creator_id", 0);
         $groupId = $request->get("group_id", 0);
         $statusId = (integer)$request->get("status_id", 0);
 
@@ -89,7 +89,7 @@ class StatisticsController extends AbstractController
         $pie = $statistic->pieCalls([
             "period" => $period,
             "group_id" => $groupId,
-            "owner_id" => $ownerId,
+            "creator_id" => $creatorId,
             "status_id" => $statusId,
             "contact_created_at" => $contactCreatedAt,
         ]);
@@ -113,7 +113,7 @@ class StatisticsController extends AbstractController
         $totalClients = $statistic->totalCallClients([
             "period" => $period,
             "group_id" => $groupId,
-            "owner_id" => $ownerId,
+            "creator_id" => $creatorId,
             "status_id" => $statusId,
             "contact_created_at" => $contactCreatedAt,
         ]);
@@ -174,7 +174,6 @@ class StatisticsController extends AbstractController
         // модификация параметров реквеста в зависимости от разных условий
         $this->resolveRequest($request);
 
-        $ownerId = $request->get("owner_id", 0);
         $creatorId = $request->get("creator_id", 0);
         $groupId = $request->get("group_id", 0);
         $statusId = $request->get("status_id", 0);
@@ -189,7 +188,7 @@ class StatisticsController extends AbstractController
             $contactHistoriesResult = $statistic->lastCalls([
                 "period" => $period,
                 "group_id" => $groupId,
-                "owner_id" => $ownerId,
+                "creator_id" => $creatorId,
                 "status_id" => $statusId,
                 "order_by" => $orderBy,
                 "contact_created_at" => $contactCreatedAt,
@@ -204,7 +203,6 @@ class StatisticsController extends AbstractController
             $contactHistoriesResult = $contactHistoryRepository->findAllCall([
                 "period" => $period,
                 "group_id" => $groupId,
-                "owner_id" => $ownerId,
                 "creator_id" => $creatorId,
                 "status_id" => $statusId,
                 "order_by" => $orderBy,
@@ -1017,11 +1015,8 @@ class StatisticsController extends AbstractController
     {
         $params = $request->query->all(); // используем 'request' а не 'query' т.к. 'query' достаёт параметы из URL'a а не из тела запроса (в нашем случае JSON)
 
-        /* раздел модификации ownerId и groupId */
 
-        // NOTE: используем 'isset' вместо 'array_key_exists' т.к. если в теле JSON-запроса передать {"owner_id":null} то значение $ownerId будет = 0 а не NULL как в случае с использованием 'array_key_exists'
-        // Подробней: https://stackoverflow.com/questions/3210935/whats-the-difference-between-isset-and-array-key-exists/3210982
-        $ownerId = isset($params['owner_id']) ? $params['owner_id'] : 0; // предполагаем что пользователь обладает всеми правами и может получить отчёт по произвольному owner_id, если это не так ниже ограничиваем это значение
+        $creatorId = $params['creator_id'] ?? 0; // предполагаем что пользователь обладает всеми правами и может получить отчёт по произвольному owner_id, если это не так ниже ограничиваем это значение
 
         if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
             if ($this->isGranted(ReportVoter::VIEW_ANY_GROUP, new ContactHistory())) { // NOTE: a fake empty ContactHistory entity just to pass the call of ReportVoter::supports() method
@@ -1035,12 +1030,12 @@ class StatisticsController extends AbstractController
 
         } else if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
             $groupId = 0; // Оператор не имеет право влиять на параметр $groupId
-            $ownerId = $this->getUser()->getId(); // Оператор видит только свои отчёты
+            $creatorId = $this->getUser()->getId(); // Оператор видит только свои отчёты
         } else {
             throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
         }
         // устанавливаем значения
-        $params['owner_id'] = $ownerId;
+        $params['creator_id'] = $creatorId;
         $params['group_id'] = $groupId;
 
 
@@ -1049,48 +1044,4 @@ class StatisticsController extends AbstractController
 
         $request->query->replace($params);
     }
-
-//		/**
-//		 *
-//		 * Метод для получения количества часов (секунд) рабочих дней за интервал
-//		 * с учетом 5-ти дневной раб неделе.
-//		 *
-//		 * @TODO Нужно сделать учет гос. праздников
-//		 *
-//		 * @param DateTime $begin
-//		 * @param DateTime $end
-//		 * @param string   $timeFormat
-//		 *
-//		 * @return float|int
-//		 */
-//		private function getWorkingTimesByPeriod(\DateTime $begin, \DateTime $end, $timeFormat = 'seconds')
-//		{
-//
-//				// @TODO Нужно брать рабочее время из настроек юзера
-//				$workTimeBegin = [9, 0]; // 9:00
-//				$workTimeEnd = [18, 0]; // 18:00
-//				// Обед 1 час
-//				$dinnerTime = 1;
-//
-//				$workDayBegin = $begin->setTime(...$workTimeBegin);
-//				$workDayEnd = $end->setTime(...$workTimeEnd);
-//
-//				// Всего полных дней, на количество рабочих часов
-//				$hoursDelta = $begin->diff($end)->days * ($workDayBegin->diff($workDayEnd)->h - $dinnerTime);
-//
-//				// Учитываем выходные дни, без праздников
-//				$period = new DatePeriod($begin, new DateInterval('P1D'), $end);
-//				$weekend = [];
-//				foreach ($period as $day) {
-//						if ($day->format('N') == 6 || $day->format('N') == 7) {
-//								$weekend[] = $day;
-//						}
-//				}
-//
-//				$hoursDelta -= count($weekend) * ($workDayBegin->diff($workDayEnd)->h - $dinnerTime);
-//				// @TODO Нужно отрефакторить на переключение форматов
-//				$hoursDelta = $timeFormat === 'seconds' ? $hoursDelta * 3600 : $hoursDelta;
-//
-//				return $hoursDelta;
-//		}
 }

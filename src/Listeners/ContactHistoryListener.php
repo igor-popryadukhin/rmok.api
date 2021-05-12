@@ -78,16 +78,14 @@ class ContactHistoryListener
                  * Сохраняю статистику звонка.
                  *
                  */
-                $this->entityManager->getConnection()->beginTransaction();
-
                 $this->speakingTime($contactHistory); // Время в разговоре
                 $this->hearsBeeps($contactHistory); // Время прослушивания гудков
-
-                $this->entityManager->getConnection()->commit();
-                $this->entityManager->flush();
             } catch (Exception $exception) {
-                $this->entityManager->getConnection()->rollBack();
-                throw new Exception("Не удалось записать данные в базу данных.");
+                $this->logger->critical($exception->getMessage(), [
+                    "code" => $exception->getCode(),
+                    "file" => $exception->getFile(),
+                    "line" => $exception->getLine()
+                ]);
             }
         }
     }
@@ -169,7 +167,6 @@ class ContactHistoryListener
         $task->setPlannedFor($plannedFor);
 
         $this->entityManager->persist($task);
-        $this->entityManager->flush();
     }
 
     /**
@@ -282,10 +279,10 @@ class ContactHistoryListener
             }
 
             // Установить последний статус из истории
-            if ($contactHistory->getContact() instanceof Contact) {
-                $contactHistory->getContact()->setLastStatus($contactHistory->getStatus());
-                $this->entityManager->flush();
-            }
+//            if ($contactHistory->getContact() instanceof Contact) {
+//                $contactHistory->getContact()->setLastStatus($contactHistory->getStatus());
+//                $this->entityManager->flush();
+//            }
         }
     }
 
