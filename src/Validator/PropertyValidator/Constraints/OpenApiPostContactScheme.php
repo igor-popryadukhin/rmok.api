@@ -68,6 +68,9 @@ class OpenApiPostContactScheme implements ConstraintInterface
             ->add("notes", [
                 new Assert\Optional()
             ])
+            ->add("tags", [
+                new Assert\Optional()
+            ])
             ->add("address", [
                 new Assert\Optional()
             ]);
