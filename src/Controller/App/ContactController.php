@@ -696,6 +696,10 @@ class ContactController extends AbstractController
                     $params->project_ids[] = $filters["project_id"];
                 }
 
+                if (isset($filters["tag_ids"])) {
+                    $params->tag_ids = Functions::explode(",", $filters["tag_ids"], 1000, ["trim", "intval"]);
+                }
+
                 if (isset($filters["responsible_id"])) {
                     $params->users_ids[] = $filters["responsible_id"];
                 }
