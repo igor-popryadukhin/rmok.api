@@ -35,6 +35,7 @@
 - Автоматизированная установка временной зоны пользователя [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Ошибка при получении количества прозвоненных клиентов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Повторное выполнение "автозадач", при изменении истории [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Ошибка при фильтрации пользователя по проектам [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 
 ## [v1.0.2] - 2021-04-20
 
