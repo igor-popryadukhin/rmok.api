@@ -18,6 +18,7 @@ use Src\Entity\Project;
 use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
+use Src\Repository\ContactTagRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\UserRepository;
 use Src\Service\LibPhoneNumber;
@@ -58,6 +59,8 @@ class ContactsController extends AbstractController
      * @param EntityManagerInterface $manager
      * @param LibPhoneNumber         $libPhoneNumber
      *
+     * @param ContactTagRepository   $contactTagRepository
+     *
      * @return Response
      * @throws BadRequestException
      * @throws ConflictException
@@ -70,7 +73,8 @@ class ContactsController extends AbstractController
         LoggerInterface $logger,
         TranslatorInterface $translator,
         EntityManagerInterface $manager,
-        LibPhoneNumber $libPhoneNumber
+        LibPhoneNumber $libPhoneNumber,
+        ContactTagRepository $contactTagRepository
 
     )
     {
@@ -187,24 +191,33 @@ class ContactsController extends AbstractController
             $manager->persist($contactPhone);
         }
         $contact->setDefaultPhone($defaultPhone);
-        $manager->persist($contact);
 
         // Теги
         if ($request->request->has("tags")) {
             foreach ($request->get("tags", []) as $item) {
-                $contactTag = new ContactTag();
-                $contactTag->setName($item);
-                $contactTag->setColor('#' . str_pad(dechex(mt_rand(0, 0xFFFFFF)), 6, '0', STR_PAD_LEFT));
-                $contactTag->setOrganization($organization);
-                $contactTag->setContact($contact);
 
-                $contact->addTags($contactTag);
+                $oldTag = $contactTagRepository->findOneBy([
+                    "name" => $item
+                ]);
 
-                $manager->persist($contactTag);
+                if ($oldTag instanceof ContactTag) {
+                    $contact->addTags($oldTag);
+                } else {
+                    $contactTag = new ContactTag();
+                    $contactTag->setName($item);
+                    $contactTag->setColor('#' . str_pad(dechex(mt_rand(0, 0xFFFFFF)), 6, '0', STR_PAD_LEFT));
+                    $contactTag->setOrganization($organization);
+                    $contactTag->setContact($contact);
+
+                    $contact->addTags($contactTag);
+
+                    $manager->persist($contactTag);
+                }
             }
         }
 
         try {
+            $manager->persist($contact);
             $manager->flush();
         } catch (Exception $exception) {
             throw new ConflictException(
