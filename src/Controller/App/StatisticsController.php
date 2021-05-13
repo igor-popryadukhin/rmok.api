@@ -84,6 +84,7 @@ class StatisticsController extends AbstractController
         $creatorId = $request->get("creator_id", 0);
         $groupId = $request->get("group_id", 0);
         $statusId = (integer)$request->get("status_id", 0);
+        $projectId = (integer)$request->get("project_id", 0);
 
         // Данные диаграммы.
         $pie = $statistic->pieCalls([
@@ -91,6 +92,7 @@ class StatisticsController extends AbstractController
             "group_id" => $groupId,
             "creator_id" => $creatorId,
             "status_id" => $statusId,
+            "project_id" => $projectId,
             "contact_created_at" => $contactCreatedAt,
         ]);
 

@@ -430,6 +430,7 @@ class Statistic
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
+        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $period = key_exists("period", $params) ? $params["period"] : null;
 
         $qb = $this->entityManager
@@ -459,11 +460,19 @@ class Statistic
             $qb = $qb->setParameter("creator_id", $creator_id);
         }
 
+        // Группа
         if ($group_id > 0) {
             $qb = $qb
                 ->leftJoin("$alias.owner", "owner")
                 ->andWhere("owner.group = :group_id")
                 ->setParameter("group_id", $group_id);
+        }
+
+        // Проект
+        if ($project_id > 0) {
+            $qb = $qb
+                ->andWhere("$alias.project = :project_id")
+                ->setParameter("project_id", $project_id);
         }
 
         return $qb

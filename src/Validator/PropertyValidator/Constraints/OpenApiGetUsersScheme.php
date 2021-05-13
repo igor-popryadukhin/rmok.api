@@ -27,5 +27,8 @@ class OpenApiGetUsersScheme implements ConstraintInterface
         } else {
             $builder->add("project_id", [new Assert\Optional()]);
         }
+
+        $builder->add("offset", [new Assert\Optional()]);
+        $builder->add("count", [new Assert\Optional()]);
     }
 }

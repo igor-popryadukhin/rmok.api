@@ -103,9 +103,9 @@ class UserRepository extends ServiceEntityRepository
                 ->setParameter("group_id", $group_id);
         }
 
-
         if ($project_id > 0) {
-            $qb = $qb->andWhere("u.group = :project_id")
+            $qb = $qb->leftJoin("u.projects", "projects");
+            $qb = $qb->andWhere("projects.id = :project_id")
                 ->setParameter("project_id", $project_id);
         }
 

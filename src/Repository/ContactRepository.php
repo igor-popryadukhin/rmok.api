@@ -144,11 +144,11 @@ class ContactRepository extends ServiceEntityRepository
         }
 
         // Выбрать все контакты, которые содержат указанные теги
-        if (!empty($params->tags)) {
+        if (count($params->tag_ids) > 0) {
             $qb = $qb
                 ->leftJoin("c.tags", "tags")
                 ->andWhere($qb->expr()->in("tags.id", ":tags"))
-                ->setParameter("tags", $params->tags);
+                ->setParameter("tags", $params->tag_ids);
         }
 
         // Сортировка
