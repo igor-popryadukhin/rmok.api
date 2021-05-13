@@ -213,7 +213,15 @@ class ContactController extends AbstractController
 
         $contact->setOwner($this->getUser());
         $contact->setOrganization($this->getUser()->getOrganization());
-        $contact->setProject(null); // Новый контакт без проекта
+
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            // Когда оператор создаёт контакт, что мало вероятно
+            // Он создаёт контакт в текущем проекте.
+            $contact->setProject($this->getUser()->getProject());
+        } else {
+            // Все остальные (администраторы) без проекта
+            $contact->setProject(null); // Новый контакт без проекта
+        }
 
         // Emails
         $emails = $request->get("emails", []);
