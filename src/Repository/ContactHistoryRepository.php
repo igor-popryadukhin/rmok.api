@@ -225,6 +225,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : 0;
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
+        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
         $period = key_exists("period", $params) ? $params["period"] : null;
         $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
@@ -253,9 +254,16 @@ class ContactHistoryRepository extends ServiceEntityRepository
             $qbMain = $qbMain->setParameter("creator_id", $creator_id);
         }
 
+        // Статус
         if ($status_id > 0) {
             $qbMain = $qbMain->andWhere("ch.status = :status_id");
             $qbMain = $qbMain->setParameter("status_id", $status_id);
+        }
+
+        // Проект
+        if ($project_id > 0) {
+            $qbMain = $qbMain->andWhere("ch.project = :project_id");
+            $qbMain = $qbMain->setParameter("project_id", $project_id);
         }
 
         // Основной запроса

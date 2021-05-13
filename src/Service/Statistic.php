@@ -161,6 +161,7 @@ class Statistic
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
+        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
         $period = key_exists("period", $params) ? $params["period"] : null;
 
@@ -209,6 +210,12 @@ class Statistic
             $qb = $qb->setParameter("status_id", $status_id);
         }
 
+        // По проектам
+        if ($project_id > 0) {
+            $qb = $qb->andWhere("ch.project = :project_id");
+            $qb = $qb->setParameter("project_id", $project_id);
+        }
+
         return (int)$qb
             ->select($qb->expr()->countDistinct("ch.id"))
             ->getQuery()
@@ -242,6 +249,7 @@ class Statistic
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : 0;
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
+        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
         $period = key_exists("period", $params) ? $params["period"] : null;
         $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
@@ -256,12 +264,14 @@ class Statistic
         $qbCh2 = $qbCh2->leftJoin("ch2.owner", "owner2");
         $qbCh2 = $qbCh2->leftJoin("ch2.contact", "contact2");
         $qbCh2 = $qbCh2->addGroupBy("contact2.id");
-        $qbCh2 = $qbCh2->andWhere("ch2.type = :type");
-        $qbCh2 = $qbCh2
-            ->andWhere($qbCh2
-                ->expr()
-                ->between("ch2.created_at", ":start_created_at", ":end_created_at")
-            );
+
+        if ($period instanceof DatePeriod) {
+            $qbCh2 = $qbCh2
+                ->andWhere($qbCh2
+                    ->expr()
+                    ->between("ch2.created_at", ":start_created_at", ":end_created_at")
+                );
+        }
 
         if ($owner_id > 0) {
             $qbCh2 = $qbCh2->andWhere("ch2.owner = :owner_id");
@@ -282,8 +292,14 @@ class Statistic
                 );
         }
 
+        // Статус
         if ($status_id > 0) {
             $qbCh2 = $qbCh2->andWhere("contact2.last_status = :status_id");
+        }
+
+        // Проект
+        if ($project_id > 0) {
+            $qbCh2 = $qbCh2->andWhere("ch2.project = :project_id");
         }
 
         if ($contact_created_at instanceof DatePeriod) {
@@ -301,8 +317,6 @@ class Statistic
 
         $qb = $qb->leftJoin("ch.contact", "contact");
         $qb = $qb->andWhere($qb->expr()->in("ch.id", $qbCh2->getDQL()));
-
-        $qb = $qb->setParameter("type", ContactHistoryType::convert(ContactHistoryType::CALL));
 
         if ($period instanceof DatePeriod) {
             $qb = $qb->setParameter("start_created_at", $period->getStartDate());
@@ -323,12 +337,17 @@ class Statistic
             $qb = $qb->setParameter("creator_id", $creator_id);
         }
 
-        if ($group_ids > 0) {
+        if (count($group_ids) > 0) {
             $qb = $qb->setParameter("group_ids", $group_ids);
         }
 
         if ($status_id > 0) {
             $qb = $qb->setParameter("status_id", $status_id);
+        }
+
+        // Проект
+        if ($project_id > 0) {
+            $qb = $qb->setParameter("project_id", $project_id);
         }
 
         foreach ($order_by as $field => $order) {

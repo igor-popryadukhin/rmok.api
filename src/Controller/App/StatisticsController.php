@@ -188,6 +188,7 @@ class StatisticsController extends AbstractController
 
         $creatorId = $request->get("creator_id", 0);
         $statusId = $request->get("status_id", 0);
+        $projectId = $request->get("project_id", 0);
 
         // В зависимости от передаваемого параметра type меняется результат ответа
         // type = 'last' - Результат по последним вызовам
@@ -201,6 +202,7 @@ class StatisticsController extends AbstractController
                 "group_ids" => $groupIds,
                 "creator_id" => $creatorId,
                 "status_id" => $statusId,
+                "project_id" => $projectId,
                 "order_by" => $orderBy,
                 "contact_created_at" => $contactCreatedAt,
                 "offset" => $request->get("offset", 0),
@@ -216,6 +218,7 @@ class StatisticsController extends AbstractController
                 "group_ids" => $groupIds, /// TODO: BUG
                 "creator_id" => $creatorId,
                 "status_id" => $statusId,
+                "project_id" => $projectId,
                 "order_by" => $orderBy,
                 "contact_created_at" => $contactCreatedAt,
                 "offset" => $request->get("offset", 0),
@@ -895,6 +898,7 @@ class StatisticsController extends AbstractController
         }
 
         $statusId = (integer)$request->get("status_id", 0);
+        $projectId = (integer)$request->get("project_id", 0);
 
         return $this->json([
             "count" => $statistic->totalCallsCount([
@@ -902,6 +906,7 @@ class StatisticsController extends AbstractController
                 "group_id" => $groupId,
                 "creator_id" => $creatorId,
                 "status_id" => $statusId,
+                "project_id" => $projectId,
                 "tag_ids" => $tag_ids,
                 "contact_created_at" => $contactCreatedAt,
             ])
@@ -941,6 +946,13 @@ class StatisticsController extends AbstractController
                 ])
             ],
             "creator_id" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\PositiveOrZero()
+                    ]
+                ])
+            ],
+            "project_id" => [
                 new Assert\Optional([
                     "constraints" => [
                         new Assert\PositiveOrZero()
