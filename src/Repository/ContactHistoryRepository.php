@@ -223,7 +223,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
     {
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
-        $group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
+        $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : 0;
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
         $period = key_exists("period", $params) ? $params["period"] : null;
@@ -236,9 +236,10 @@ class ContactHistoryRepository extends ServiceEntityRepository
         $qbMain = $qbMain->leftJoin("ch.contact", "contact");
         $qbMain = $qbMain->leftJoin("ch.owner", "owner")->addSelect("owner");
 
-        if ($group_id > 0) {
-            $qbMain = $qbMain->andWhere("owner.group = :group_id");
-            $qbMain = $qbMain->setParameter("group_id", $group_id);
+        if (count($group_ids) > 0) {
+            $qbMain = $qbMain
+                ->andWhere("owner.group = :group_ids");
+            $qbMain = $qbMain->setParameter("group_ids", $group_ids);
         }
 
         if ($owner_id > 0) {
