@@ -609,4 +609,29 @@ class ContactHistoryRepository extends ServiceEntityRepository
     {
         return $this->lastQueryCount;
     }
+
+    /**
+     * @param int $contact_id   Идентификатор контакта.
+     * @param int $old_owner_id Идентификатор текущего владельца контакта.
+     * @param int $new_owner_id Идентификатор нового владельца контакта.
+     *
+     * @return int|mixed|string
+     */
+    public function transferToUser(int $contact_id, int $old_owner_id, int $new_owner_id)
+    {
+        $qb = $this->createQueryBuilder("ch");
+
+        return $qb
+            ->update()
+            ->set("ch.owner", ":new_owner_id")
+            ->andWhere("ch.contact = :contact_id")
+            ->andWhere("ch.owner = :old_owner_id")
+            ->setParameters([
+                "contact_id" => $contact_id,
+                "old_owner_id" => $old_owner_id,
+                "new_owner_id" => $new_owner_id
+            ])
+            ->getQuery()
+            ->execute();
+    }
 }

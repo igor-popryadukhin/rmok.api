@@ -27,6 +27,7 @@ use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
+use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\ContactTagRepository;
@@ -82,7 +83,7 @@ class ContactController extends AbstractController
             $project_id = $request->get("project_id", 0);
         } else if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
             $responsible_id = $currentUser->getId(); // Только мои контакты
-            $project_id = 0;
+            $project_id = $currentUser->getProject()->getId(); // Оператор должен видеть контакты текущего проекта
         } else {
             throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
         }
@@ -644,12 +645,13 @@ class ContactController extends AbstractController
      *     methods={"POST"}
      * )
      *
-     * @param Request                $request
-     * @param ProjectRepository      $projectRepository
-     * @param UserRepository         $userRepository
-     * @param ContactRepository      $contactRepository
-     * @param PropertyValidator      $propertyValidator
-     * @param EntityManagerInterface $manager
+     * @param Request                  $request
+     * @param ProjectRepository        $projectRepository
+     * @param UserRepository           $userRepository
+     * @param ContactRepository        $contactRepository
+     * @param PropertyValidator        $propertyValidator
+     * @param ContactHistoryRepository $contactHistoryRepository
+     * @param EntityManagerInterface   $manager
      *
      * @return Response
      * @throws BadRequestException
@@ -662,6 +664,7 @@ class ContactController extends AbstractController
         UserRepository $userRepository,
         ContactRepository $contactRepository,
         PropertyValidator $propertyValidator,
+        ContactHistoryRepository $contactHistoryRepository,
         EntityManagerInterface $manager
     )
     {
@@ -748,6 +751,8 @@ class ContactController extends AbstractController
             throw new UnprocessableEntity("Logical parameters count error", "logical_parameters_count_error");
         }
 
+        $manager->getConnection()->beginTransaction();
+
         /**
          * В цикле реализован механизм передачи контактов следующему пользователю.
          *
@@ -760,25 +765,23 @@ class ContactController extends AbstractController
                 $target_user_iterator->rewind();
             }
 
-            /**@var User $currentUser */
-            $currentUser = $target_user_iterator->current();
+            /**@var User $targetUser */
+            $targetUser = $target_user_iterator->current();
 
             // Устанавливаю нового владельца контакта.
-            $target_contact->setOwner($currentUser);
+            $target_contact->setOwner($targetUser);
 
             // Опционально меняем проект контакта.
             if ($project instanceof Project) {
                 $target_contact->setProject($project);
                 $target_contact->setLastCallAt(null);
             } else {
-
-                /**
-                 * Установка нового владельца истории
-                 * @var ContactHistory $history
-                 */
-                foreach($target_contact->getHistory() as $history) {
-                    $history->setOwner($currentUser);
-                }
+                // Передача истории
+                $contactHistoryRepository->transferToUser(
+                    $target_contact->getId(),
+                    $target_contact->getOwner()->getId(),
+                    $targetUser->getId()
+                );
 
                 // Механизм передачи задач закреплённых за контактом
                 $target_contact->getTasks()->forAll(function ($key, $task) use ($target_contact, $target_user_iterator) {
@@ -802,7 +805,9 @@ class ContactController extends AbstractController
 
         try {
             $manager->flush();
+            $manager->getConnection()->commit();
         } catch (Exception $exception) {
+            $manager->getConnection()->rollBack();
             throw new ConflictException("Something went wrong", "transfer_conflict");
         }
 

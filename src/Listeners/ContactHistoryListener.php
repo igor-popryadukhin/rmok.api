@@ -52,25 +52,10 @@ class ContactHistoryListener
     /**
      * @param ContactHistory $contactHistory
      *
-     * @throws ConnectionException
-     * @throws Exception
      */
     public function prePersist(ContactHistory $contactHistory)
     {
-        if ($contactHistory->getStatus() instanceof Status) {
-            foreach ($contactHistory->getStatus()->getActions() as $action) {
-                try {
-                    $this->executeAction($action, $contactHistory);
-                } catch (Exception $exception) {
-                    $this->logger->critical($exception->getMessage());
-                }
-            }
-
-            // Установить последний статус
-            if ($contactHistory->getContact() instanceof Contact) {
-                $contactHistory->getContact()->setLastStatus($contactHistory->getStatus());
-            }
-        }
+        $this->statusProcessing($contactHistory);
 
         if ($contactHistory->getType() === ContactHistoryType::CALL) {
             try {
@@ -87,6 +72,116 @@ class ContactHistoryListener
                     "line" => $exception->getLine()
                 ]);
             }
+        }
+    }
+
+    /**
+     * @param $entity
+     */
+    public function postPersist(ContactHistory $entity)
+    {
+        // TODO: Implement logic
+    }
+
+    /**
+     * @param $entity
+     */
+    public function postLoad(ContactHistory $entity)
+    {
+        $this->oldStatus = $entity->getStatus();
+    }
+
+    /**
+     * Данный метод будет вызываться каждый раз, когда изменяется сущность.
+     *
+     * @param $contactHistory
+     */
+    public function postUpdate(ContactHistory $contactHistory)
+    {
+        $this->statusProcessing($contactHistory);
+    }
+
+    /**
+     * Будет выполняться каждый раз, перед обновлением сущности ContactHistory
+     *
+     * @param ContactHistory $contactHistory
+     */
+    public function preUpdate (ContactHistory $contactHistory)
+    {
+
+    }
+
+    /**
+     * @param ContactHistory $contactHistory
+     */
+    private function statusProcessing (ContactHistory $contactHistory)
+    {
+        // Все дальнейшие действия при наличии статуса
+        if ($contactHistory->getStatus() instanceof Status) {
+
+            if (!$contactHistory->isExecutiveWebhook()) {
+                // Выполни вызов конечной точки
+                $this->callWebhook($contactHistory);
+            }
+
+            // Установить последний статус
+            if ($contactHistory->getContact() instanceof Contact) {
+                $contactHistory->getContact()->setLastStatus($contactHistory->getStatus());
+            }
+
+            // Выполнение действий (единожды)
+            if ($contactHistory->isExecutiveAction() === false) {
+                // Флаг выставленный в true не позволит повторно выполнить действия.
+                $contactHistory->setExecutiveAction(true);
+                $this->entityManager->persist($contactHistory);
+
+                // Коллекция действий для выполнения.
+                foreach ($contactHistory->getStatus()->getActions() as $action) {
+                    try {
+                        $this->executeAction($action, $contactHistory);
+                    } catch (Exception $exception) {
+                        $this->logger->critical($exception->getMessage());
+                    }
+                }
+            }
+
+            $this->entityManager->flush();
+        }
+    }
+
+    /**
+     * @param ContactHistory $contactHistory
+     */
+    private function callWebhook (ContactHistory $contactHistory)
+    {
+        try {
+            $contact = $contactHistory->getContact();
+            $url = $contact->getProject()->getOrganization()->getWebHookFirst();
+
+            // На случай если конечная точка не установлена
+            if (!empty($url)) {
+                $data =
+                    [
+                        'type' => $contactHistory->getType(),
+                        'lead' => [
+                            'external_id' => $contact->getExternalId()
+                        ],
+                        'call' => [
+                            'session_start_time' => $contactHistory->getSessionStartTime(), //->getTimestamp(),
+                            'session_end_time' => $contactHistory->getSessionEndTime(),   //->getTimestamp(),
+                            'start_time' => $contactHistory->getCallStartTime(),    //->getTimestamp(),
+                            'end_time' => $contactHistory->getCallEndTime(),      //->getTimestamp(),
+                            'direction' => $contactHistory->getDirection(),
+                            'status' => $contactHistory->getStatus()->getName(),
+                            'comment' => $contactHistory->getComment()
+                        ]
+                    ];
+
+                $whService = new WebHookService();
+                $whService->sendContactHistory($url, $data);
+            }
+        } catch (Exception $exception) {
+            $this->logger->critical($exception->getMessage(), $data);
         }
     }
 
@@ -224,89 +319,5 @@ class ContactHistoryListener
         $stats_activity->setEndActionAt($endActionAt); // Обрати внимание, что сюда нужно писать время когда клиент снял трубку!
 
         $this->entityManager->persist($stats_activity);
-    }
-
-    /**
-     * @param $entity
-     */
-    public function postPersist(ContactHistory $entity)
-    {
-        // TODO: Implement logic
-    }
-
-    /**
-     * @param $entity
-     */
-    public function postLoad(ContactHistory $entity)
-    {
-        $this->oldStatus = $entity->getStatus();
-    }
-
-    /**
-     * @param $contactHistory
-     */
-    public function postUpdate(ContactHistory $contactHistory)
-    {
-        if ($contactHistory->getStatus() instanceof Status) {
-            try {
-                $contact = $contactHistory->getContact();
-                $url = $contact->getProject()->getOrganization()->getWebHookFirst();
-
-                // На случай если конечная точка не установлена
-                if (!empty($url)) {
-                    $data =
-                        [
-                            'type' => $contactHistory->getType(),
-                            'lead' => [
-                                'external_id' => $contact->getExternalId()
-                            ],
-                            'call' => [
-                                'session_start_time' => $contactHistory->getSessionStartTime(), //->getTimestamp(),
-                                'session_end_time' => $contactHistory->getSessionEndTime(),   //->getTimestamp(),
-                                'start_time' => $contactHistory->getCallStartTime(),    //->getTimestamp(),
-                                'end_time' => $contactHistory->getCallEndTime(),      //->getTimestamp(),
-                                'direction' => $contactHistory->getDirection(),
-                                'status' => $contactHistory->getStatus()->getName(),
-                                'comment' => $contactHistory->getComment()
-                            ]
-                        ];
-
-                    $whService = new WebHookService();
-                    $whService->sendContactHistory($url, $data);
-                }
-            } catch (Exception $exception) {
-                $this->logger->critical($exception->getMessage(), $data);
-            }
-
-            // Установить последний статус из истории
-//            if ($contactHistory->getContact() instanceof Contact) {
-//                $contactHistory->getContact()->setLastStatus($contactHistory->getStatus());
-//                $this->entityManager->flush();
-//            }
-        }
-    }
-
-    /**
-     * Будет выполняться каждый раз, перед обновлением сущности ContactHistory
-     *
-     * @param ContactHistory $contactHistory
-     */
-    public function preUpdate (ContactHistory $contactHistory)
-    {
-        // Выполнение действий (единожды)
-        if ($contactHistory->getStatus() instanceof Status and $contactHistory->isExecutiveAction() === false) {
-            // Флаг выставленный в true не позволит повторно выполнить действия.
-            $contactHistory->setExecutiveAction(true);
-
-            // Коллекция действий для выполнения.
-            foreach ($contactHistory->getStatus()->getActions() as $action) {
-                try {
-                    $this->executeAction($action, $contactHistory);
-                    $this->entityManager->flush();
-                } catch (Exception $exception) {
-                    $this->logger->critical($exception->getMessage());
-                }
-            }
-        }
     }
 }
