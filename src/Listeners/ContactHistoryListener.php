@@ -294,7 +294,7 @@ class ContactHistoryListener
     public function preUpdate (ContactHistory $contactHistory)
     {
         // Выполнение действий (единожды)
-        if ($contactHistory->getStatus() instanceof Status and !$contactHistory->isExecutiveAction()) {
+        if ($contactHistory->getStatus() instanceof Status and $contactHistory->isExecutiveAction() === false) {
             // Флаг выставленный в true не позволит повторно выполнить действия.
             $contactHistory->setExecutiveAction(true);
 
@@ -302,6 +302,7 @@ class ContactHistoryListener
             foreach ($contactHistory->getStatus()->getActions() as $action) {
                 try {
                     $this->executeAction($action, $contactHistory);
+                    $this->entityManager->flush();
                 } catch (Exception $exception) {
                     $this->logger->critical($exception->getMessage());
                 }
