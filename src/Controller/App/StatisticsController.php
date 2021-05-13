@@ -213,7 +213,7 @@ class StatisticsController extends AbstractController
             // В результате получим массив с двумя ключами count и items
             $contactHistoriesResult = $contactHistoryRepository->findAllCall([
                 "period" => $period,
-                "group_id" => $groupId,
+                "group_ids" => $groupIds, /// TODO: BUG
                 "creator_id" => $creatorId,
                 "status_id" => $statusId,
                 "order_by" => $orderBy,
