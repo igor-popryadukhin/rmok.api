@@ -153,7 +153,7 @@ class ContactController extends AbstractController
         }
 
         if ($request->query->has("tag_ids")) {
-            $params->tags = Functions::explode(",", $request->get("tag_ids"), PHP_INT_MAX, ["trim", "intval"]);
+            $params->tag_ids = Functions::explode(",", $request->get("tag_ids"), PHP_INT_MAX, ["trim", "intval"]);
         }
 
         $params->offset = (int)$request->get("offset", 0);
