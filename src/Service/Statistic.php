@@ -159,7 +159,7 @@ class Statistic
     public function totalCallsCount(array $params = []): int
     {
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
-        $group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
+        $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
@@ -198,10 +198,10 @@ class Statistic
         }
 
         // По группам
-        if ($group_id > 0) {
+        if (count($group_ids) > 0) {
             $qb = $qb->leftJoin("ch.owner", "owner");
-            $qb = $qb->andWhere("owner.group = :group_id");
-            $qb = $qb->setParameter("group_id", $group_id);
+            $qb = $qb->andWhere($this->expr->in("owner.group", ":group_ids"));
+            $qb = $qb->setParameter("group_ids", $group_ids);
         }
 
         // По статусам
@@ -454,7 +454,7 @@ class Statistic
     {
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
-        $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : 0;
+        $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $period = key_exists("period", $params) ? $params["period"] : null;
 

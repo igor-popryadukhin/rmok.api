@@ -122,6 +122,7 @@ class StatisticsController extends AbstractController
             "group_ids" => $groupIds,
             "creator_id" => $creatorId,
             "status_id" => $statusId,
+            "project_id" => $projectId,
             "contact_created_at" => $contactCreatedAt,
         ]);
 
@@ -890,7 +891,11 @@ class StatisticsController extends AbstractController
             }
         }
 
-        $groupId = $request->get("group_id", 0);
+        $groupIds = [];
+        if ($request->query->has("group_ids")) {
+            $groupIds = Functions::explode(",", $request->get("group_ids"), 100, ["trim", "intval"]);
+        }
+
 
         $creatorId = $request->get("creator_id", 0);
         if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
@@ -903,7 +908,7 @@ class StatisticsController extends AbstractController
         return $this->json([
             "count" => $statistic->totalCallsCount([
                 "period" => $period,
-                "group_id" => $groupId,
+                "group_ids" => $groupIds,
                 "creator_id" => $creatorId,
                 "status_id" => $statusId,
                 "project_id" => $projectId,
