@@ -8,7 +8,6 @@ use Doctrine\ORM as ORM;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use InvalidArgumentException;
-use Src\Classes\DateRange;
 use Src\DBAL\ContactHistoryType;
 use Src\Entity as Entity;
 
@@ -160,8 +159,9 @@ class Statistic
     public function totalCallsCount(array $params = []): int
     {
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
-        $group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
+        $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
+        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
         $period = key_exists("period", $params) ? $params["period"] : null;
 
@@ -198,16 +198,22 @@ class Statistic
         }
 
         // По группам
-        if ($group_id > 0) {
+        if (count($group_ids) > 0) {
             $qb = $qb->leftJoin("ch.owner", "owner");
-            $qb = $qb->andWhere("owner.group = :group_id");
-            $qb = $qb->setParameter("group_id", $group_id);
+            $qb = $qb->andWhere($this->expr->in("owner.group", ":group_ids"));
+            $qb = $qb->setParameter("group_ids", $group_ids);
         }
 
         // По статусам
         if ($status_id > 0) {
             $qb = $qb->andWhere("ch.status = :status_id");
             $qb = $qb->setParameter("status_id", $status_id);
+        }
+
+        // По проектам
+        if ($project_id > 0) {
+            $qb = $qb->andWhere("ch.project = :project_id");
+            $qb = $qb->setParameter("project_id", $project_id);
         }
 
         return (int)$qb
@@ -241,8 +247,9 @@ class Statistic
     {
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
-        $group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
+        $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : 0;
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
+        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
         $period = key_exists("period", $params) ? $params["period"] : null;
         $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
@@ -257,12 +264,14 @@ class Statistic
         $qbCh2 = $qbCh2->leftJoin("ch2.owner", "owner2");
         $qbCh2 = $qbCh2->leftJoin("ch2.contact", "contact2");
         $qbCh2 = $qbCh2->addGroupBy("contact2.id");
-        $qbCh2 = $qbCh2->andWhere("ch2.type = :type");
-        $qbCh2 = $qbCh2
-            ->andWhere($qbCh2
-                ->expr()
-                ->between("ch2.created_at", ":start_created_at", ":end_created_at")
-            );
+
+        if ($period instanceof DatePeriod) {
+            $qbCh2 = $qbCh2
+                ->andWhere($qbCh2
+                    ->expr()
+                    ->between("ch2.created_at", ":start_created_at", ":end_created_at")
+                );
+        }
 
         if ($owner_id > 0) {
             $qbCh2 = $qbCh2->andWhere("ch2.owner = :owner_id");
@@ -272,12 +281,25 @@ class Statistic
             $qbCh2 = $qbCh2->andWhere("ch2.creator = :creator_id");
         }
 
-        if ($group_id > 0) {
-            $qbCh2 = $qbCh2->andWhere("owner2.group = :group_id");
+        // Группы
+        if (count($group_ids) > 0) {
+            $qbCh2 = $qbCh2
+                ->andWhere(
+                    $this
+                        ->entityManager
+                        ->getExpressionBuilder()
+                        ->in("owner2.group", ":group_ids")
+                );
         }
 
+        // Статус
         if ($status_id > 0) {
             $qbCh2 = $qbCh2->andWhere("contact2.last_status = :status_id");
+        }
+
+        // Проект
+        if ($project_id > 0) {
+            $qbCh2 = $qbCh2->andWhere("ch2.project = :project_id");
         }
 
         if ($contact_created_at instanceof DatePeriod) {
@@ -295,8 +317,6 @@ class Statistic
 
         $qb = $qb->leftJoin("ch.contact", "contact");
         $qb = $qb->andWhere($qb->expr()->in("ch.id", $qbCh2->getDQL()));
-
-        $qb = $qb->setParameter("type", ContactHistoryType::convert(ContactHistoryType::CALL));
 
         if ($period instanceof DatePeriod) {
             $qb = $qb->setParameter("start_created_at", $period->getStartDate());
@@ -317,12 +337,17 @@ class Statistic
             $qb = $qb->setParameter("creator_id", $creator_id);
         }
 
-        if ($group_id > 0) {
-            $qb = $qb->setParameter("group_id", $group_id);
+        if (count($group_ids) > 0) {
+            $qb = $qb->setParameter("group_ids", $group_ids);
         }
 
         if ($status_id > 0) {
             $qb = $qb->setParameter("status_id", $status_id);
+        }
+
+        // Проект
+        if ($project_id > 0) {
+            $qb = $qb->setParameter("project_id", $project_id);
         }
 
         foreach ($order_by as $field => $order) {
@@ -429,7 +454,7 @@ class Statistic
     {
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
-        $group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
+        $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $period = key_exists("period", $params) ? $params["period"] : null;
 
@@ -460,12 +485,14 @@ class Statistic
             $qb = $qb->setParameter("creator_id", $creator_id);
         }
 
-        // Группа
-        if ($group_id > 0) {
+        // Группы
+        if (count($group_ids) > 0) {
             $qb = $qb
                 ->leftJoin("$alias.owner", "owner")
-                ->andWhere("owner.group = :group_id")
-                ->setParameter("group_id", $group_id);
+                ->andWhere($this->entityManager
+                    ->getExpressionBuilder()
+                    ->in("owner.group", ":group_ids"))
+                ->setParameter("group_ids", $group_ids);
         }
 
         // Проект

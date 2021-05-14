@@ -25,8 +25,10 @@ use Src\Entity\Task;
 use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
+use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
+use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\ContactTagRepository;
@@ -82,7 +84,7 @@ class ContactController extends AbstractController
             $project_id = $request->get("project_id", 0);
         } else if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
             $responsible_id = $currentUser->getId(); // Только мои контакты
-            $project_id = 0;
+            $project_id = $currentUser->getProject()->getId(); // Оператор должен видеть контакты текущего проекта
         } else {
             throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
         }
@@ -212,7 +214,15 @@ class ContactController extends AbstractController
 
         $contact->setOwner($this->getUser());
         $contact->setOrganization($this->getUser()->getOrganization());
-        $contact->setProject(null); // Новый контакт без проекта
+
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            // Когда оператор создаёт контакт, что мало вероятно
+            // Он создаёт контакт в текущем проекте.
+            $contact->setProject($this->getUser()->getProject());
+        } else {
+            // Все остальные (администраторы) без проекта
+            $contact->setProject(null); // Новый контакт без проекта
+        }
 
         // Emails
         $emails = $request->get("emails", []);
@@ -644,17 +654,19 @@ class ContactController extends AbstractController
      *     methods={"POST"}
      * )
      *
-     * @param Request                $request
-     * @param ProjectRepository      $projectRepository
-     * @param UserRepository         $userRepository
-     * @param ContactRepository      $contactRepository
-     * @param PropertyValidator      $propertyValidator
-     * @param EntityManagerInterface $manager
+     * @param Request                  $request
+     * @param ProjectRepository        $projectRepository
+     * @param UserRepository           $userRepository
+     * @param ContactRepository        $contactRepository
+     * @param PropertyValidator        $propertyValidator
+     * @param ContactHistoryRepository $contactHistoryRepository
+     * @param EntityManagerInterface   $manager
      *
      * @return Response
      * @throws BadRequestException
      * @throws ConflictException
      * @throws UnprocessableEntity
+     * @throws ForbiddenException
      */
     public function transfer(
         Request $request,
@@ -662,6 +674,7 @@ class ContactController extends AbstractController
         UserRepository $userRepository,
         ContactRepository $contactRepository,
         PropertyValidator $propertyValidator,
+        ContactHistoryRepository $contactHistoryRepository,
         EntityManagerInterface $manager
     )
     {
@@ -685,36 +698,39 @@ class ContactController extends AbstractController
             $params->count_amount = false; // Говорим, что нам не нужно считать количество возвращаемых элементов.
             $params->count = 10000; // Физически не более 10 000 тыс. TODO: Могут быть проблемы, так как фактически будет создано 10000 тыс объектов.
 
-            if ($request->request->has("filters")) {
-                $filters = $request->get("filters");
+            $filters = $request->get("filters", []);
 
-                if (isset($filters["tasks"])) {
-                    $params->task = $filters["tasks"];
-                }
+            // Если нет параметров, запрещаем передачу.
+            if (empty($filters)) {
+                throw new ForbiddenException("It is forbidden to perform this operation without installed filters.");
+            }
 
-                if (isset($filters["project_id"])) {
-                    $params->project_ids[] = $filters["project_id"];
-                }
+            if (isset($filters["tasks"])) {
+                $params->task = $filters["tasks"];
+            }
 
-                if (isset($filters["tag_ids"])) {
-                    $params->tag_ids = Functions::explode(",", $filters["tag_ids"], 1000, ["trim", "intval"]);
-                }
+            if (isset($filters["project_id"])) {
+                $params->project_ids[] = $filters["project_id"];
+            }
 
-                if (isset($filters["responsible_id"])) {
-                    $params->users_ids[] = $filters["responsible_id"];
-                }
+            if (isset($filters["tag_ids"])) {
+                $params->tag_ids = Functions::explode(",", $filters["tag_ids"], 1000, ["trim", "intval"]);
+            }
 
-                if (isset($filters["last_call_at"])) {
-                    $params->last_call_at = $filters["last_call_at"];
-                }
+            if (isset($filters["responsible_id"])) {
+                $params->users_ids[] = $filters["responsible_id"];
+            }
 
-                if (isset($filters["call_up"])) {
-                    $params->call_up = $filters["call_up"];
-                }
+            if (isset($filters["last_call_at"])) {
+                $params->last_call_at = $filters["last_call_at"];
+            }
 
-                if (isset($filters["contact_created_at"])) {
-                    $params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
-                }
+            if (isset($filters["call_up"])) {
+                $params->call_up = $filters["call_up"];
+            }
+
+            if (isset($filters["contact_created_at"])) {
+                $params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
             }
 
             $target_contacts = new ArrayCollection($contactRepository->findContacts($params)->getQuery()->getResult());
@@ -748,6 +764,8 @@ class ContactController extends AbstractController
             throw new UnprocessableEntity("Logical parameters count error", "logical_parameters_count_error");
         }
 
+        $manager->getConnection()->beginTransaction();
+
         /**
          * В цикле реализован механизм передачи контактов следующему пользователю.
          *
@@ -760,25 +778,23 @@ class ContactController extends AbstractController
                 $target_user_iterator->rewind();
             }
 
-            /**@var User $currentUser */
-            $currentUser = $target_user_iterator->current();
+            /**@var User $targetUser */
+            $targetUser = $target_user_iterator->current();
 
             // Устанавливаю нового владельца контакта.
-            $target_contact->setOwner($currentUser);
+            $target_contact->setOwner($targetUser);
 
             // Опционально меняем проект контакта.
             if ($project instanceof Project) {
                 $target_contact->setProject($project);
                 $target_contact->setLastCallAt(null);
             } else {
-
-                /**
-                 * Установка нового владельца истории
-                 * @var ContactHistory $history
-                 */
-                foreach($target_contact->getHistory() as $history) {
-                    $history->setOwner($currentUser);
-                }
+                // Передача истории
+                $contactHistoryRepository->transferToUser(
+                    $target_contact->getId(),
+                    $target_contact->getOwner()->getId(),
+                    $targetUser->getId()
+                );
 
                 // Механизм передачи задач закреплённых за контактом
                 $target_contact->getTasks()->forAll(function ($key, $task) use ($target_contact, $target_user_iterator) {
@@ -802,7 +818,9 @@ class ContactController extends AbstractController
 
         try {
             $manager->flush();
+            $manager->getConnection()->commit();
         } catch (Exception $exception) {
+            $manager->getConnection()->rollBack();
             throw new ConflictException("Something went wrong", "transfer_conflict");
         }
 

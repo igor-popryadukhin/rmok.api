@@ -13,6 +13,7 @@ use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
@@ -32,17 +33,24 @@ class ExceptionListener implements EventSubscriberInterface
      *
      * @param TranslatorInterface $translator
      * @param RequestStack        $requestStack
+     * @param KernelInterface     $kernel
      */
-    public function __construct(TranslatorInterface $translator, RequestStack $requestStack)
+    public function __construct(TranslatorInterface $translator, RequestStack $requestStack, KernelInterface $kernel)
     {
         $this->translator = $translator;
         $this->request = $requestStack->getCurrentRequest();
-        $this->headers = array_merge($this->request->headers->all(), [
-            "Access-Control-Allow-Origin" => "*" // !!!! НЕ ТРОГАТЬ НИКОГДА !!!!
-//            "Access-Control-Allow-Credentials" => "true",
-//            "Access-Control-Allow-Origin" => "https://develop.rmok.online",
-//            "Access-Control-Expose-Headers" => "link"
-        ]);
+
+        if ($kernel->getEnvironment() == "dev") {
+            $this->headers = array_merge($this->request->headers->all(), [
+                "Access-Control-Allow-Credentials" => "true",
+                "Access-Control-Allow-Origin" => $_ENV["CORS_ALLOW_ORIGIN"] ?? "*",
+                "Access-Control-Expose-Headers" => "link"
+            ]);
+        }else {
+            $this->headers = array_merge($this->request->headers->all(), [
+                "Access-Control-Allow-Origin" => $_ENV["CORS_ALLOW_ORIGIN"] ?? "*"
+            ]);
+        }
     }
 
     /**

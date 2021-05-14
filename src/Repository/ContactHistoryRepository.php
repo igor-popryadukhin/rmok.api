@@ -223,8 +223,9 @@ class ContactHistoryRepository extends ServiceEntityRepository
     {
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
-        $group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
+        $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : 0;
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
+        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
         $period = key_exists("period", $params) ? $params["period"] : null;
         $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
@@ -236,9 +237,10 @@ class ContactHistoryRepository extends ServiceEntityRepository
         $qbMain = $qbMain->leftJoin("ch.contact", "contact");
         $qbMain = $qbMain->leftJoin("ch.owner", "owner")->addSelect("owner");
 
-        if ($group_id > 0) {
-            $qbMain = $qbMain->andWhere("owner.group = :group_id");
-            $qbMain = $qbMain->setParameter("group_id", $group_id);
+        if (count($group_ids) > 0) {
+            $qbMain = $qbMain
+                ->andWhere("owner.group = :group_ids");
+            $qbMain = $qbMain->setParameter("group_ids", $group_ids);
         }
 
         if ($owner_id > 0) {
@@ -252,9 +254,16 @@ class ContactHistoryRepository extends ServiceEntityRepository
             $qbMain = $qbMain->setParameter("creator_id", $creator_id);
         }
 
+        // Статус
         if ($status_id > 0) {
             $qbMain = $qbMain->andWhere("ch.status = :status_id");
             $qbMain = $qbMain->setParameter("status_id", $status_id);
+        }
+
+        // Проект
+        if ($project_id > 0) {
+            $qbMain = $qbMain->andWhere("ch.project = :project_id");
+            $qbMain = $qbMain->setParameter("project_id", $project_id);
         }
 
         // Основной запроса
@@ -608,5 +617,30 @@ class ContactHistoryRepository extends ServiceEntityRepository
     public function getLastQueryCount(): int
     {
         return $this->lastQueryCount;
+    }
+
+    /**
+     * @param int $contact_id   Идентификатор контакта.
+     * @param int $old_owner_id Идентификатор текущего владельца контакта.
+     * @param int $new_owner_id Идентификатор нового владельца контакта.
+     *
+     * @return int|mixed|string
+     */
+    public function transferToUser(int $contact_id, int $old_owner_id, int $new_owner_id)
+    {
+        $qb = $this->createQueryBuilder("ch");
+
+        return $qb
+            ->update()
+            ->set("ch.owner", ":new_owner_id")
+            ->andWhere("ch.contact = :contact_id")
+            ->andWhere("ch.owner = :old_owner_id")
+            ->setParameters([
+                "contact_id" => $contact_id,
+                "old_owner_id" => $old_owner_id,
+                "new_owner_id" => $new_owner_id
+            ])
+            ->getQuery()
+            ->execute();
     }
 }

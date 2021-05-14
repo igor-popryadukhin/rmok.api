@@ -187,6 +187,14 @@ class ContactHistory implements OrganizationFilterableInterface
     private bool $executive_action = false;
 
     /**
+     * Флаг исполненного веб-хук.
+     * Что-бы не выполнять повторный вызов конечной точки.
+     *
+     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
+     */
+    private bool $executive_webhook = false;
+
+    /**
      * ContactHistory constructor.
      */
     public function __construct()
@@ -543,6 +551,22 @@ class ContactHistory implements OrganizationFilterableInterface
     public function setExecutiveAction(bool $executive_action): void
     {
         $this->executive_action = $executive_action;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isExecutiveWebhook(): bool
+    {
+        return $this->executive_webhook;
+    }
+
+    /**
+     * @param bool $executive_webhook
+     */
+    public function setExecutiveWebhook(bool $executive_webhook): void
+    {
+        $this->executive_webhook = $executive_webhook;
     }
 
 }

@@ -82,14 +82,19 @@ class StatisticsController extends AbstractController
         $this->resolveRequest($request);
 
         $creatorId = $request->get("creator_id", 0);
-        $groupId = $request->get("group_id", 0);
+
+        $groupIds = [];
+        if ($request->query->has("group_ids")) {
+            $groupIds = Functions::explode(",", $request->get("group_ids"), 100, ["trim", "intval"]);
+        }
+
         $statusId = (integer)$request->get("status_id", 0);
         $projectId = (integer)$request->get("project_id", 0);
 
         // Данные диаграммы.
         $pie = $statistic->pieCalls([
             "period" => $period,
-            "group_id" => $groupId,
+            "group_ids" => $groupIds,
             "creator_id" => $creatorId,
             "status_id" => $statusId,
             "project_id" => $projectId,
@@ -114,9 +119,10 @@ class StatisticsController extends AbstractController
         // Всего клиентов прозвонено
         $totalClients = $statistic->totalCallClients([
             "period" => $period,
-            "group_id" => $groupId,
+            "group_ids" => $groupIds,
             "creator_id" => $creatorId,
             "status_id" => $statusId,
+            "project_id" => $projectId,
             "contact_created_at" => $contactCreatedAt,
         ]);
 
@@ -176,9 +182,14 @@ class StatisticsController extends AbstractController
         // модификация параметров реквеста в зависимости от разных условий
         $this->resolveRequest($request);
 
+        $groupIds = [];
+        if ($request->query->has("group_ids")) {
+            $groupIds = Functions::explode(",", $request->get("group_ids"), 100, ["trim", "intval"]);
+        }
+
         $creatorId = $request->get("creator_id", 0);
-        $groupId = $request->get("group_id", 0);
         $statusId = $request->get("status_id", 0);
+        $projectId = $request->get("project_id", 0);
 
         // В зависимости от передаваемого параметра type меняется результат ответа
         // type = 'last' - Результат по последним вызовам
@@ -189,9 +200,10 @@ class StatisticsController extends AbstractController
             // В результате получим массив с двумя ключами count и items
             $contactHistoriesResult = $statistic->lastCalls([
                 "period" => $period,
-                "group_id" => $groupId,
+                "group_ids" => $groupIds,
                 "creator_id" => $creatorId,
                 "status_id" => $statusId,
+                "project_id" => $projectId,
                 "order_by" => $orderBy,
                 "contact_created_at" => $contactCreatedAt,
                 "offset" => $request->get("offset", 0),
@@ -204,9 +216,10 @@ class StatisticsController extends AbstractController
             // В результате получим массив с двумя ключами count и items
             $contactHistoriesResult = $contactHistoryRepository->findAllCall([
                 "period" => $period,
-                "group_id" => $groupId,
+                "group_ids" => $groupIds, /// TODO: BUG
                 "creator_id" => $creatorId,
                 "status_id" => $statusId,
+                "project_id" => $projectId,
                 "order_by" => $orderBy,
                 "contact_created_at" => $contactCreatedAt,
                 "offset" => $request->get("offset", 0),
@@ -878,7 +891,11 @@ class StatisticsController extends AbstractController
             }
         }
 
-        $groupId = $request->get("group_id", 0);
+        $groupIds = [];
+        if ($request->query->has("group_ids")) {
+            $groupIds = Functions::explode(",", $request->get("group_ids"), 100, ["trim", "intval"]);
+        }
+
 
         $creatorId = $request->get("creator_id", 0);
         if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
@@ -886,13 +903,15 @@ class StatisticsController extends AbstractController
         }
 
         $statusId = (integer)$request->get("status_id", 0);
+        $projectId = (integer)$request->get("project_id", 0);
 
         return $this->json([
             "count" => $statistic->totalCallsCount([
                 "period" => $period,
-                "group_id" => $groupId,
+                "group_ids" => $groupIds,
                 "creator_id" => $creatorId,
                 "status_id" => $statusId,
+                "project_id" => $projectId,
                 "tag_ids" => $tag_ids,
                 "contact_created_at" => $contactCreatedAt,
             ])
@@ -938,12 +957,15 @@ class StatisticsController extends AbstractController
                     ]
                 ])
             ],
-            "group_id" => [
+            "project_id" => [
                 new Assert\Optional([
                     "constraints" => [
-                        new Assert\Positive()
+                        new Assert\PositiveOrZero()
                     ]
                 ])
+            ],
+            "group_ids" => [
+                new Assert\Optional()
             ],
             "contact_created_at" => [
                 new Assert\Optional([
