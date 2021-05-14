@@ -44,6 +44,7 @@ class StatsActivityRepository extends ServiceEntityRepository
         array $targetUsers = [],
         array $targetGroups = [],
         array $types = [],
+        int $project_id = 0,
         $withUnauthorizedBreaks = false,
         int $unauthorizedBreaksPossibleSeconds = 180,
         int $dayChangeSeconds = 28800
@@ -102,6 +103,13 @@ class StatsActivityRepository extends ServiceEntityRepository
                 ->setParameter("types", array_map(function ($t) {
                     return StatsActivityType::convert($t);
                 }, $types));
+        }
+
+        // Фильтрация по проекту
+        if ($project_id != 0) {
+            $qb = $qb
+                ->andWhere("sa.project=:project_id")
+                ->setParameter("project_id", $project_id);
         }
 
         $qb = $qb->addGroupBy("user.id");

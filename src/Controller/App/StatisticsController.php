@@ -184,7 +184,11 @@ class StatisticsController extends AbstractController
 
         $groupIds = [];
         if ($request->query->has("group_ids")) {
-            $groupIds = Functions::explode(",", $request->get("group_ids"), 100, ["trim", "intval"]);
+            if (is_array($request->get("group_ids"))) {
+                $groupIds = $request->get("group_ids", []);
+            } else {
+                $groupIds = Functions::explode(",", $request->get("group_ids"), 100, ["trim", "intval"]);
+            }
         }
 
         $creatorId = $request->get("creator_id", 0);
@@ -229,7 +233,6 @@ class StatisticsController extends AbstractController
 
         // Коллекция статистики, набор объектов класса ContactHistory
         $items = new ArrayCollection($contactHistoriesResult->getQuery()->getResult());
-
         // Исключаю элементы без объекта класса Status
         $items_filtered = $items->filter(function (ContactHistory $element) {
             return $element->getStatus() instanceof Status;
@@ -301,6 +304,7 @@ class StatisticsController extends AbstractController
             $group_ids = Functions::explode(",", $request->get("group_ids"), PHP_INT_MAX, ["trim", "intval"]);
         }
 
+        $project_id = $request->get("project_id", 0);
 
         $tag_ids = [];
         if ($request->query->has("tag_ids")) {
@@ -313,6 +317,7 @@ class StatisticsController extends AbstractController
         $contactHistoryResult = $statistic->bars([
             "user_ids" => $user_ids,
             "group_ids" => $group_ids,
+            "project_id" => $project_id,
             "tag_ids" => $tag_ids,
             "period" => $period,
         ]);
@@ -427,6 +432,12 @@ class StatisticsController extends AbstractController
             $target_actions[] = $request->get("target_actions");
         }
 
+        if ($request->get("project_id") != null) {
+            $project_id = $request->get("project_id");
+        } else {
+            $project_id = 0;
+        }
+
         // Опциональный параметр для вывода времени простоя оператора
         $notWorkTimeOptional = $request->query->getBoolean("not_work_time");
 
@@ -434,7 +445,8 @@ class StatisticsController extends AbstractController
             new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd),
             $target_users,
             $target_groups,
-            $target_actions
+            $target_actions,
+            $project_id
         );
 
         // Приведение типа
@@ -671,6 +683,12 @@ class StatisticsController extends AbstractController
             $target_actions[] = $request->get("target_actions");
         }
 
+        if ($request->get("project_id") != null) {
+            $project_id = $request->get("project_id");
+        } else {
+            $project_id = 0;
+        }
+
         // Опциональный параметр для вывода времени простоя оператора
         $notWorkTimeOptional = $request->query->getBoolean("not_work_time");
 
@@ -679,6 +697,7 @@ class StatisticsController extends AbstractController
             $target_users,
             $target_groups,
             $target_actions,
+            $project_id,
             true,
             180
         );
