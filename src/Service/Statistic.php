@@ -257,95 +257,18 @@ class Statistic
         $offset = key_exists("offset", $params) ? (int)$params["offset"] : 0;
         $count = key_exists("count", $params) ? (int)$params["count"] : 100;
 
-        $qbCh2 = $this->entityManager
-            ->createQueryBuilder()
-            ->from(Entity\ContactHistory::class, "ch2");
-
-        $qbCh2 = $qbCh2->select($qbCh2->expr()->max("ch2.id"));
-        $qbCh2 = $qbCh2->leftJoin("ch2.owner", "owner2");
-        $qbCh2 = $qbCh2->leftJoin("ch2.contact", "contact2");
-        $qbCh2 = $qbCh2->addGroupBy("contact2.id");
-        $qbCh2 = $qbCh2->andWhere("ch2.type = :type");
-        $qbCh2 = $qbCh2
-            ->andWhere($qbCh2
-                ->expr()
-                ->between("ch2.created_at", ":start_created_at", ":end_created_at")
-            );
-
-        if ($owner_id > 0) {
-            $qbCh2 = $qbCh2->andWhere("ch2.owner = :owner_id");
-        }
-
-        if ($creator_id > 0) {
-            $qbCh2 = $qbCh2->andWhere("ch2.creator = :creator_id");
-        }
-
-        // Группы
-        if (count($group_ids) > 0) {
-            $qbCh2 = $qbCh2
-                ->andWhere($qbCh2
-                    ->expr()
-                    ->in("owner2.group", ":group_ids"));
-        }
-
-        // Статус
-        if ($status_id > 0) {
-            $qbCh2 = $qbCh2->andWhere("contact2.last_status = :status_id");
-        }
-
-        // Проект
-        if ($project_id > 0) {
-            $qbCh2 = $qbCh2->andWhere("ch2.project = :project_id");
-        }
-
-        if ($contact_created_at instanceof DatePeriod) {
-            $qbCh2 = $qbCh2
-                ->andWhere($qbCh2
-                    ->expr()
-                    ->between("contact2.created_at", ":contact_start_created_at", ":contact_end_created_at")
-                );
-        }
-
         $qb = $this->entityManager
             ->createQueryBuilder()
             ->select("ch")
             ->from(Entity\ContactHistory::class, "ch");
 
-        $qb = $qb->leftJoin("ch.contact", "contact");
-        $qb = $qb->andWhere($qb->expr()->in("ch.id", $qbCh2->getDQL()));
-
-        $qb = $qb->setParameter("type", ContactHistoryType::convert(ContactHistoryType::CALL));
-
-        if ($period instanceof DatePeriod) {
-            $qb = $qb->setParameter("start_created_at", $period->getStartDate());
-            $qb = $qb->setParameter("end_created_at", $period->getEndDate());
-        }
-
-        // По дате создания контакта
-        if ($contact_created_at instanceof DatePeriod) {
-            $qb = $qb->setParameter("contact_start_created_at", $contact_created_at->getStartDate());
-            $qb = $qb->setParameter("contact_end_created_at", $contact_created_at->getEndDate());
-        }
-
-        if ($owner_id > 0) {
-            $qb = $qb->setParameter("owner_id", $owner_id);
-        }
-
-        if ($creator_id > 0) {
-            $qb = $qb->setParameter("creator_id", $creator_id);
-        }
-
-        if (count($group_ids) > 0) {
-            $qb = $qb->setParameter("group_ids", $group_ids);
-        }
+        $lchQuery = $this->lastCallHistoryIds("lch_ss", $params);
+        $qb = $qb->andWhere($qb->expr()->in("ch.id", $lchQuery->getDQL()));
+        $qb = $qb->setParameters($lchQuery->getParameters());
 
         if ($status_id > 0) {
-            $qb = $qb->setParameter("status_id", $status_id);
-        }
-
-        // Проект
-        if ($project_id > 0) {
-            $qb = $qb->setParameter("project_id", $project_id);
+            $qb = $qb->andWhere("ch.status = :status_id")
+                ->setParameter("status_id", $status_id);
         }
 
         foreach ($order_by as $field => $order) {
