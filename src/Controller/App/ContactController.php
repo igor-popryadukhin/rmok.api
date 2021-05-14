@@ -665,8 +665,9 @@ class ContactController extends AbstractController
      * @return Response
      * @throws BadRequestException
      * @throws ConflictException
-     * @throws UnprocessableEntity
+     * @throws ConnectionException
      * @throws ForbiddenException
+     * @throws UnprocessableEntity
      */
     public function transfer(
         Request $request,

@@ -8,6 +8,7 @@ use Doctrine\ORM as ORM;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use InvalidArgumentException;
+use Src\Classes\DateRange;
 use Src\DBAL\ContactHistoryType;
 use Src\Entity as Entity;
 
@@ -247,7 +248,7 @@ class Statistic
     {
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
-        $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : 0;
+        $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
@@ -264,14 +265,12 @@ class Statistic
         $qbCh2 = $qbCh2->leftJoin("ch2.owner", "owner2");
         $qbCh2 = $qbCh2->leftJoin("ch2.contact", "contact2");
         $qbCh2 = $qbCh2->addGroupBy("contact2.id");
-
-        if ($period instanceof DatePeriod) {
-            $qbCh2 = $qbCh2
-                ->andWhere($qbCh2
-                    ->expr()
-                    ->between("ch2.created_at", ":start_created_at", ":end_created_at")
-                );
-        }
+        $qbCh2 = $qbCh2->andWhere("ch2.type = :type");
+        $qbCh2 = $qbCh2
+            ->andWhere($qbCh2
+                ->expr()
+                ->between("ch2.created_at", ":start_created_at", ":end_created_at")
+            );
 
         if ($owner_id > 0) {
             $qbCh2 = $qbCh2->andWhere("ch2.owner = :owner_id");
@@ -284,12 +283,9 @@ class Statistic
         // Группы
         if (count($group_ids) > 0) {
             $qbCh2 = $qbCh2
-                ->andWhere(
-                    $this
-                        ->entityManager
-                        ->getExpressionBuilder()
-                        ->in("owner2.group", ":group_ids")
-                );
+                ->andWhere($qbCh2
+                    ->expr()
+                    ->in("owner2.group", ":group_ids"));
         }
 
         // Статус
@@ -317,6 +313,8 @@ class Statistic
 
         $qb = $qb->leftJoin("ch.contact", "contact");
         $qb = $qb->andWhere($qb->expr()->in("ch.id", $qbCh2->getDQL()));
+
+        $qb = $qb->setParameter("type", ContactHistoryType::convert(ContactHistoryType::CALL));
 
         if ($period instanceof DatePeriod) {
             $qb = $qb->setParameter("start_created_at", $period->getStartDate());
@@ -373,6 +371,7 @@ class Statistic
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
         $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
         $period = key_exists("period", $params) ? $params["period"] : null;
+        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
 
         // Искусственное ограничение
         if (count($user_ids) > 1000) {
@@ -413,6 +412,12 @@ class Statistic
                     ->expr()
                     ->in("owner.group", ":target_groups"))
                 ->setParameter("target_groups", $group_ids);
+        }
+
+        // По проектам
+        if ($project_id > 0) {
+            $qbMain = $qbMain->andWhere("ch.project = :project_id");
+            $qbMain = $qbMain->setParameter("project_id", $project_id);
         }
 
         // Теги
