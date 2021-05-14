@@ -25,6 +25,7 @@ use Src\Entity\Task;
 use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
+use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ContactHistoryRepository;
@@ -665,6 +666,7 @@ class ContactController extends AbstractController
      * @throws BadRequestException
      * @throws ConflictException
      * @throws UnprocessableEntity
+     * @throws ForbiddenException
      */
     public function transfer(
         Request $request,
@@ -696,36 +698,39 @@ class ContactController extends AbstractController
             $params->count_amount = false; // Говорим, что нам не нужно считать количество возвращаемых элементов.
             $params->count = 10000; // Физически не более 10 000 тыс. TODO: Могут быть проблемы, так как фактически будет создано 10000 тыс объектов.
 
-            if ($request->request->has("filters")) {
-                $filters = $request->get("filters");
+            $filters = $request->get("filters", []);
 
-                if (isset($filters["tasks"])) {
-                    $params->task = $filters["tasks"];
-                }
+            // Если нет параметров, запрещаем передачу.
+            if (empty($filters)) {
+                throw new ForbiddenException("It is forbidden to perform this operation without installed filters.");
+            }
 
-                if (isset($filters["project_id"])) {
-                    $params->project_ids[] = $filters["project_id"];
-                }
+            if (isset($filters["tasks"])) {
+                $params->task = $filters["tasks"];
+            }
 
-                if (isset($filters["tag_ids"])) {
-                    $params->tag_ids = Functions::explode(",", $filters["tag_ids"], 1000, ["trim", "intval"]);
-                }
+            if (isset($filters["project_id"])) {
+                $params->project_ids[] = $filters["project_id"];
+            }
 
-                if (isset($filters["responsible_id"])) {
-                    $params->users_ids[] = $filters["responsible_id"];
-                }
+            if (isset($filters["tag_ids"])) {
+                $params->tag_ids = Functions::explode(",", $filters["tag_ids"], 1000, ["trim", "intval"]);
+            }
 
-                if (isset($filters["last_call_at"])) {
-                    $params->last_call_at = $filters["last_call_at"];
-                }
+            if (isset($filters["responsible_id"])) {
+                $params->users_ids[] = $filters["responsible_id"];
+            }
 
-                if (isset($filters["call_up"])) {
-                    $params->call_up = $filters["call_up"];
-                }
+            if (isset($filters["last_call_at"])) {
+                $params->last_call_at = $filters["last_call_at"];
+            }
 
-                if (isset($filters["contact_created_at"])) {
-                    $params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
-                }
+            if (isset($filters["call_up"])) {
+                $params->call_up = $filters["call_up"];
+            }
+
+            if (isset($filters["contact_created_at"])) {
+                $params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
             }
 
             $target_contacts = new ArrayCollection($contactRepository->findContacts($params)->getQuery()->getResult());
