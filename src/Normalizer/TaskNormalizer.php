@@ -8,6 +8,7 @@ use DateTime;
 use Exception;
 use Src\DBAL\TaskStateType;
 use Src\Entity\Contact;
+use Src\Entity\ContactHistory;
 use Src\Entity\Status;
 use Src\Entity\Task;
 use Src\Entity\User;
@@ -57,8 +58,15 @@ class TaskNormalizer implements ContextAwareNormalizerInterface
                             if (in_array("last_status", $context["contact"])) {
                                 $normalized["contact"]["last_status"] = null;
                                 if ($object->getContact() instanceof Contact) {
-                                    if ($object->getContact()->getLastStatus() instanceof Status) {
-                                        $normalized["contact"]["last_status"] = $object->getContact()->getLastStatus();
+                                    $lastHistory = $object->getContact()->getHistory()->last();
+
+                                    $lastStatus = null;
+                                    if ($lastHistory instanceof ContactHistory) {
+                                        $lastStatus = $lastHistory->getStatus();
+                                    }
+
+                                    if ($lastStatus instanceof Status) {
+                                        $normalized["contact"]["last_status"] = $lastStatus;
                                     }
                                 }
                             }
