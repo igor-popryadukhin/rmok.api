@@ -19,32 +19,29 @@ class UserRoleRepository extends ServiceEntityRepository
         parent::__construct($registry, UserRole::class);
     }
 
-    // /**
-    //  * @return UserRole[] Returns an array of UserRole objects
-    //  */
+
+    /**
+     * @param int $organization_id
+     *
+     * @param int $offset
+     * @param int $count
+     *
+     * @return int|mixed|string
+     */
     /*
-    public function findByExampleField($value)
+     * [AlexZ] TODO: закомментировал т.к. никогде не используется
+    public function findByOrganizationId(int $organization_id, $offset = 0, $count = 1000)
     {
-        return $this->createQueryBuilder('u')
-            ->andWhere('u.exampleField = :val')
-            ->setParameter('val', $value)
-            ->orderBy('u.id', 'ASC')
-            ->setMaxResults(10)
-            ->getQuery()
-            ->getResult()
-        ;
+            return $this->createQueryBuilder("r")
+                ->andWhere("r.organization = :organization_id")
+                ->setParameter("organization_id", $organization_id)
+                ->setFirstResult($offset)
+                ->setMaxResults($count)
+                ->setLifetime(3600)
+                ->getQuery()
+                ->getResult();
     }
     */
 
-    /*
-    public function findOneBySomeField($value): ?UserRole
-    {
-        return $this->createQueryBuilder('u')
-            ->andWhere('u.exampleField = :val')
-            ->setParameter('val', $value)
-            ->getQuery()
-            ->getOneOrNullResult()
-        ;
-    }
-    */
+
 }

@@ -3,6 +3,7 @@
 
 namespace Src\Security;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Exception\Http\UnauthorizedException;
 use Src\Service\JWT;
@@ -19,6 +20,7 @@ use Symfony\Component\Security\Guard\Token\PostAuthenticationGuardToken;
 
 /**
  * Class Authenticator
+ *
  * @package Src\Security\Admin
  */
 class Authenticator implements AuthenticatorInterface
@@ -26,55 +28,23 @@ class Authenticator implements AuthenticatorInterface
     private string $code_error = "user_unauthorized";
     private string $message_error = "";
     private JWT $jwt;
+    private EntityManagerInterface $entityManager;
 
     /**
      * Authenticator constructor.
-     * @param JWT $JWT
+     *
+     * @param JWT                    $JWT
+     * @param EntityManagerInterface $entityManager
      */
-    public function __construct(JWT $JWT)
+    public function __construct(JWT $JWT, EntityManagerInterface $entityManager)
     {
+        $this->entityManager = $entityManager;
         $this->jwt = $JWT;
     }
 
     /**
-     * @param string $token
-     * @return bool
-     */
-    public function verification(string $token): bool
-    {
-        try {
-            $verifierResult = $this->jwt->verification($token);
-
-            if ($verifierResult) {
-                $payload = $this->jwt->extractPayload($token);
-                if (time() < $payload["nbf"]) {
-                    $this->code_error = "token_not_before";
-                    $this->message_error = "Access denied: Token is relevant, but did not start its action";
-                    return false;
-                }
-
-                if (time() > $payload["exp"]) {
-                    $this->code_error = "token_time_expired";
-                    $this->message_error = "The access token expired";
-                    return false;
-                }
-
-                return true;
-            } else {
-                $this->code_error = "token_failed_authentication";
-                $this->message_error = "Access denied: Token failed authentication";
-                return false;
-            }
-
-        } catch (Exception $exception) {
-            $this->code_error = "token_is_not_correct";
-            $this->message_error = "The access token is not correct";
-            return false;
-        }
-    }
-
-    /**
      * @param Request $request
+     *
      * @return bool|void
      */
     public function supports(Request $request)
@@ -82,9 +52,9 @@ class Authenticator implements AuthenticatorInterface
         return true;
     }
 
-
     /**
      * @param Request $request
+     *
      * @return array|bool
      */
     public function getCredentials(Request $request)
@@ -101,8 +71,9 @@ class Authenticator implements AuthenticatorInterface
     }
 
     /**
-     * @param mixed $credentials
+     * @param mixed                 $credentials
      * @param UserProviderInterface $userProvider
+     *
      * @return UserInterface
      * @throws UnauthorizedException
      */
@@ -117,8 +88,9 @@ class Authenticator implements AuthenticatorInterface
     }
 
     /**
-     * @param mixed $credentials
+     * @param mixed         $credentials
      * @param UserInterface $user
+     *
      * @return bool
      * @throws UnauthorizedException
      */
@@ -138,8 +110,61 @@ class Authenticator implements AuthenticatorInterface
     }
 
     /**
-     * @param Request $request
+     * @param string $token
+     *
+     * @return bool
+     */
+    public function verification(string $token): bool
+    {
+        try {
+            $verifierResult = $this->jwt->verification($token);
+
+            if ($verifierResult) {
+                $payload = $this->jwt->extractPayload($token);
+
+                if (!key_exists('organization_id', $payload)) {
+                    $this->code_error = "invalid_payload";
+                    $this->message_error = "Invalid payload in access token";
+                    return false;
+                }
+
+                if (time() < $payload["nbf"]) {
+                    $this->code_error = "token_not_before";
+                    $this->message_error = "Access denied: Token is relevant, but did not start its action";
+                    return false;
+                }
+
+                if (time() > $payload["exp"]) {
+                    $this->code_error = "token_time_expired";
+                    $this->message_error = "The access token expired";
+                    return false;
+                }
+
+                // Включаю фильтр и устанавливаю параметры
+                // organization_id = идентификатор организация
+                $this->entityManager
+                    ->getFilters()
+                    ->enable("organization")
+                    ->setParameter("organization_id", (string)$payload['organization_id']);
+
+                return true;
+            } else {
+                $this->code_error = "token_failed_authentication";
+                $this->message_error = "Access denied: Token failed authentication";
+                return false;
+            }
+
+        } catch (Exception $exception) {
+            $this->code_error = "token_is_not_correct";
+            $this->message_error = "The access token is not correct";
+            return false;
+        }
+    }
+
+    /**
+     * @param Request                 $request
      * @param AuthenticationException $exception
+     *
      * @return JsonResponse
      */
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception)
@@ -178,7 +203,8 @@ class Authenticator implements AuthenticatorInterface
 
     /**
      * @param UserInterface $user
-     * @param string $providerKey
+     * @param string        $providerKey
+     *
      * @return GuardTokenInterface|void
      */
     public function createAuthenticatedToken(UserInterface $user, string $providerKey)

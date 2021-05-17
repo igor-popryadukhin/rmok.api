@@ -4,6 +4,90 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 и этот проект придерживается [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.0.3] - 2021-05-17
+
+### Добавлено
+- Контроллер `Src\Controller\App\ContactImportController` для импорта контактов из файла в формате xlsx [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- Контроллер `Src\Controller\App\ContactExportController` для экспорта контактов в формате xlsx (csv) [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- Исключение `Src\Exception\Http\MimeTypeException` для ошибок в импортируемых файлах [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- Сервис `Src\Service\ExportService` для экспорта файлов в формате xlsx (csv)  [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- Свойство `\Src\Entity\Contact::$last_status` отражающее фактически последний статус [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Полнотекстовый поиск контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Установка тегов для контактов [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- Добавлено новое свойство `\Src\Entity\ContactHistory::$creator` отражающее создателя истории [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Добавлен Exercise/HTMLPurifierBundle для санации XSS при работе с WYSIWYG [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- Независимый метод для получения количества совершённых звонков [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Content-Disposition attachment; filename="filename" для того, что бы браузер открывал диалог "сохранить файл как" [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+
+### Изменено
+- В Методе контроллера `\Src\Controller\App\ContactExportController::exportContacts` изменён механизм поиска целевых контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- В Методе репозитория `\Src\Repository\ContactRepository::getContactsToExport` изменён механизм фильтрации [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- В Сущности `Src\Entity\User` добавлено поле `?DateTime $last_login` [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- В Методе контроллера `Src\Controller\App\AccountController::authorization` добавлено запись в БД времени входа [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- В Нормализаторе `Src\Normalizer\UserNormalizer` добавлен ключ "last_login" [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- В Сущности `Src\Entity\Project` добавлено поле `?string $scenario` [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+- В `Src\Controller\App\ProjectController`, `Src\Normalizer\ProjectNormalizer`, `Src\Validator\PropertyValidator\Constraints\ProjectScheme`
+  добавленные изменения для работы с полем `?string $scenario` [@ruslan.saipov](https://gitlab.com/ruslan.saipov).
+
+### Исправлено
+- Ошибка при формировании статистики по последним вызовам [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Ошибка при фильтрации контактов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Автоматизированная установка временной зоны пользователя [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Ошибка при получении количества прозвоненных клиентов [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Повторное выполнение "автозадач", при изменении истории [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Ошибка при фильтрации пользователя по проектам [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+
+## [v1.0.2] - 2021-04-20
+
+### Добавлено
+- Сущность `\Src\Entity\StatsActivity` для учёта активности пользователя [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Репозиторий `\Src\Repository\StatsActivityRepository` для сущности `\Src\Entity\StatsActivity` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Тип данных `\Src\DBAL\StatsActivityType` для сущности `\Src\Entity\StatsActivity` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Добавлен слушатель `\Src\Listeners\UserStatsActivityListener` для измерения времени прибывания на перерыве [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Новый тип данных `\Src\DBAL\StatsActivityType::COFFEE_BREAK`, время прибывания на перерыве [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Перевод некоторых фраз [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin). 
+- Метод получения статистики занятости пользователя `\Src\Repository\StatsActivityRepository::getByDatePeriod` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin). 
+- API метод `GET /reports/stats-activity HTTP/1.1` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin). 
+- UTCDateTimeType который даст гарантии что в базу данных дата будет записана в UTC [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin). 
+
+### Изменено
+- `\Src\Listeners\ContactHistoryListener` добавлено 2 метода для сохранения статистики активности [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Ноябрь 2018 г. Изменения в .env и способы обновления [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+
+### Исправлено
+- Неверный учёт времени прослушивания гудков [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Неверное получение количества контактов если использовался фильтр по наличию или отсутствию задач [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Не удалять дату и время последнего звонка при передаче контакта [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- При создании записи истории звонка, в качестве владельца использовать текущего пользователя [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- При передаче контактов из проекта в проект обнулять дату последнего прозвона [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- При создании задачи с типом 'Позвонить' устанавливать текущий проект контакта, для которого создаётся задача [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+
+## [v1.0.1] - 2021-03-17
+
+### Добавлено
+- [Избирательный подход для проверки прав пользователей](https://gitlab.com/iprus74/rmok/-/issues/32).
+- Метод удаления пользователя системы.
+- Новый `DevToolVoter.php` некоторые разрешения для разработчика.
+- Возможность просмотра количества контактов у пользователя (статическое значение).
+- Консольная команда `user:contact:calculate-count` для выполнения подсчёта контактов.
+- Метод получения задачи используя идентификатор `HTTP: GET /tasks/1`.
+- Метод удаления задач используя идентификатор `HTTP: DELETE /tasks/1,2,3,4,...` удалить сразу несколько или `HTTP: DELETE /tasks/1` только одну задачу.
+- Кастомный нормализатор `Src\Normalizer\TaskNormalizer` для сущности `Src\Entity\Task`.
+- Кастомный нормализатор `Src\Normalizer\OrganizationNormalizer` для сущности `Src\Entity\Organization`.
+- Добавил методы в `Src\Entity\User::delete`, `Src\Entity\Contact::delete`
+- Добавил свойство `Src\Entity\User::$deleted_at` для определения факта удаления пользователя
+
+## Исправлено
+- Ошибки в валидаторе `PropertyValidator`.
+- Каскадное удаление контакта и его номеров (история контакта не удаляется).
+- Исключить удаленных (с флагом is_locked) пользователей из выборки.
+- Фильтр `src\SQLFilter\UserIsDeletedFilter.php:31` `return sprintf('%s.deleted_at IS NULL', $targetTableAlias);`
+
+## Изменено
+- В сущности `Src\Entity\Task` переименовано свойство `с $task->user в $task->performer`.
+- Конфигурацию `orm.filters` с `config\app\packages\doctrine.yaml` перенёс в общую конфигурации в `config\common\packages\doctrine.yaml` теперь она доступна для всех ядер.
+- Переименовал `src\Entity\UserIsLockedFilterableInterface.php` в `src\Entity\UserIsDeletedFilterableInterface.php`
+
 ## [0.0.1] - 2021-01-26
 
 ### Добавлено

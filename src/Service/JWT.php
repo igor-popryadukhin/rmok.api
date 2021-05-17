@@ -25,11 +25,12 @@ class JWT
     private JWSVerifier $jwsVerifier;
     private JWSSerializerManager $serializerManager;
 
-	/**
-	 * JWT constructor.
-	 * @param string $jwt_key
-	 * @param int $jwt_exp
-	 */
+    /**
+     * JWT constructor.
+     *
+     * @param string $jwt_key
+     * @param int    $jwt_exp
+     */
     public function __construct(string $jwt_key, int $jwt_exp = 3600)
     {
         $this->jwt_key = $jwt_key;
@@ -39,11 +40,12 @@ class JWT
         $this->serializerManager = new JWSSerializerManager([new CompactSerializer()]);
     }
 
-	/**
-	 * @param array $payload
-	 * @param int $jwt_exp
-	 * @return string
-	 */
+    /**
+     * @param array $payload
+     * @param int   $jwt_exp
+     *
+     * @return string
+     */
     public function makeAccessToken(array $payload, int $jwt_exp = 0)
     {
         $iat = time();
@@ -72,7 +74,21 @@ class JWT
     }
 
     /**
+     * @param $payload
+     *
+     * @return JWK
+     */
+    private function makeJWK($payload)
+    {
+        return new JWK([
+            "kty" => "oct",
+            "k" => base64_encode($this->jwt_key . $payload),
+        ]);
+    }
+
+    /**
      * @param string $token
+     *
      * @return bool
      */
     public function verification(string $token): bool
@@ -104,18 +120,6 @@ class JWT
             // todo: Write to log
             return false;
         }
-    }
-
-    /**
-     * @param $payload
-     * @return JWK
-     */
-    private function makeJWK($payload)
-    {
-        return new JWK([
-            "kty" => "oct",
-            "k" => base64_encode($this->jwt_key . $payload),
-        ]);
     }
 
     /**
@@ -157,6 +161,7 @@ class JWT
 
     /**
      * @param string $token
+     *
      * @return null
      * @throws Exception
      */

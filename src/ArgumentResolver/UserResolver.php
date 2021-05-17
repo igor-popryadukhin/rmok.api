@@ -12,16 +12,18 @@ use Symfony\Component\Security\Core\Security;
 
 /**
  * Class UserResolver
+ *
  * @package Src\ArgumentResolver
  */
 class UserResolver implements ArgumentValueResolverInterface
 {
     private Security $security;
 
-	/**
-	 * UserResolver constructor.
-	 * @param Security $security
-	 */
+    /**
+     * UserResolver constructor.
+     *
+     * @param Security $security
+     */
     public function __construct(Security $security)
     {
         $this->security = $security;

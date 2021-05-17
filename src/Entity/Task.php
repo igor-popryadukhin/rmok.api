@@ -10,7 +10,7 @@ use Src\Repository\TaskRepository;
  * @ORM\Entity(repositoryClass=TaskRepository::class)
  * @ORM\Table(name="tasks")
  */
-class Task
+class Task implements OrganizationFilterableInterface
 {
     /**
      * @ORM\Id
@@ -38,10 +38,10 @@ class Task
     private ?DateTime $planned_for;
 
     /**
-     * @var bool
-     * @ORM\Column(type="boolean")
+     * @var string
+     * @ORM\Column(type="task_state_type", options={"default": "0"})
      */
-    private bool $done = false;
+    private ?string $state;
 
     /**
      * @var DateTime|null
@@ -50,10 +50,18 @@ class Task
     private ?DateTime $created_at;
 
     /**
-     * @var User|null
-     * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
+     * @var DateTime|null
+     * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?User $user;
+    private ?DateTime $updated_at = null;
+
+    /**
+     * Владелец задачи
+     *
+     * @var User|null
+     * @ORM\ManyToOne(targetEntity="User", inversedBy="tasks", fetch="LAZY")
+     */
+    private ?User $performer;
 
     /**
      * @var User|null
@@ -63,15 +71,21 @@ class Task
 
     /**
      * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
+     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
      */
-    private ?Organization $organization = null;
+    private ?Organization $organization;
 
-	/**
-	 * @var Contact|null
-	 * @ORM\ManyToOne(targetEntity="Contact", fetch="EXTRA_LAZY")
-	 */
-	private ?Contact $contact = null;
+    /**
+     * @var Contact|null
+     * @ORM\ManyToOne(targetEntity="Contact", inversedBy="tasks", fetch="LAZY")
+     */
+    private ?Contact $contact = null;
+
+    /**
+     * @var Project|null
+     * @ORM\ManyToOne(targetEntity="Project", fetch="LAZY")
+     */
+    private ?Project $project = null;
 
     /**
      * Task constructor.
@@ -92,17 +106,17 @@ class Task
     /**
      * @return User|null
      */
-    public function getUser(): ?User
+    public function getPerformer(): ?User
     {
-        return $this->user;
+        return $this->performer;
     }
 
     /**
-     * @param User|null $user
+     * @param User|null $performer
      */
-    public function setUser(?User $user): void
+    public function setPerformer(?User $performer): void
     {
-        $this->user = $user;
+        $this->performer = $performer;
     }
 
     /**
@@ -121,107 +135,148 @@ class Task
         $this->organization = $organization;
     }
 
-	/**
-	 * @return string|null
-	 */
-	public function getType(): ?string
-	{
-		return $this->type;
-	}
+    /**
+     * @return string|null
+     */
+    public function getType(): ?string
+    {
+        return $this->type;
+    }
 
-	/**
-	 * @param string|null $type
-	 */
-	public function setType(?string $type): void
-	{
-		$this->type = $type;
-	}
+    /**
+     * @param string|null $type
+     */
+    public function setType(?string $type): void
+    {
+        $this->type = $type;
+    }
 
-	/**
-	 * @return string|null
-	 */
-	public function getDescription(): ?string
-	{
-		return $this->description;
-	}
+    /**
+     * @return string|null
+     */
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
 
-	/**
-	 * @param string|null $description
-	 */
-	public function setDescription(?string $description): void
-	{
-		$this->description = $description;
-	}
+    /**
+     * @param string|null $description
+     */
+    public function setDescription(?string $description): void
+    {
+        $this->description = $description;
+    }
 
-	/**
-	 * @return DateTime|null
-	 */
-	public function getPlannedFor(): ?DateTime
-	{
-		return $this->planned_for;
-	}
+    /**
+     * @return DateTime|integer
+     */
+    public function getPlannedFor($timestamp = false)
+    {
+        if ($timestamp and $this->planned_for instanceof DateTime) {
+            return $this->planned_for->getTimestamp();
+        }
+        return $this->planned_for;
+    }
 
-	/**
-	 * @param DateTime|null $planned_for
-	 */
-	public function setPlannedFor(?DateTime $planned_for): void
-	{
-		$this->planned_for = $planned_for;
-	}
+    /**
+     * @param DateTime|null $planned_for
+     */
+    public function setPlannedFor(?DateTime $planned_for): void
+    {
+        $this->planned_for = $planned_for;
+    }
 
-	/**
-	 * @return bool
-	 */
-	public function isDone(): bool
-	{
-		return $this->done;
-	}
+    /**
+     * @return string|null
+     */
+    public function getState(): ?string
+    {
+        return $this->state;
+    }
 
-	/**
-	 * @param bool $done
-	 */
-	public function setDone(bool $done): void
-	{
-		$this->done = $done;
-	}
+    /**
+     * @param string $state
+     */
+    public function setState(string $state): void
+    {
+        $this->state = $state;
+    }
 
-	/**
-	 * @return User|null
-	 */
-	public function getAuthor(): ?User
-	{
-		return $this->author;
-	}
+    /**
+     * @return User|null
+     */
+    public function getAuthor(): ?User
+    {
+        return $this->author;
+    }
 
-	/**
-	 * @param User|null $author
-	 */
-	public function setAuthor(?User $author): void
-	{
-		$this->author = $author;
-	}
+    /**
+     * @param User|null $author
+     */
+    public function setAuthor(?User $author): void
+    {
+        $this->author = $author;
+    }
 
-	/**
-	 * @return DateTime|null
-	 */
-	public function getCreatedAt(): ?DateTime
-	{
-		return $this->created_at;
-	}
+    /**
+     * @return DateTime|integer
+     */
+    public function getCreatedAt($timestamp = false)
+    {
+        if ($timestamp and $this->created_at instanceof DateTime) {
+            return $this->created_at->getTimestamp();
+        }
+        return $this->created_at;
+    }
 
-	/**
-	 * @return Contact|null
-	 */
-	public function getContact(): ?Contact
-	{
-		return $this->contact;
-	}
+    /**
+     * @return Contact|null
+     */
+    public function getContact(): ?Contact
+    {
+        return $this->contact;
+    }
 
-	/**
-	 * @param Contact|null $contact
-	 */
-	public function setContact(?Contact $contact): void
-	{
-		$this->contact = $contact;
-	}
+    /**
+     * @param Contact|null $contact
+     */
+    public function setContact(?Contact $contact): void
+    {
+        $this->contact = $contact;
+    }
+
+    /**
+     * @return DateTime|integer
+     */
+    public function getUpdatedAt(bool $timestamp = false)
+    {
+        if ($timestamp and $this->updated_at instanceof DateTime) {
+            return $this->updated_at->getTimestamp();
+        }
+        return $this->updated_at;
+    }
+
+    /**
+     * @param DateTime|null $updated_at
+     */
+    public function setUpdatedAt(?DateTime $updated_at): void
+    {
+        $this->updated_at = $updated_at;
+    }
+
+    /**
+     * @return Project|null
+     */
+    public function getProject(): ?Project
+    {
+        return $this->project;
+    }
+
+    /**
+     * @param Project|null $project
+     */
+    public function setProject(?Project $project): void
+    {
+        $this->project = $project;
+    }
 }

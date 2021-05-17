@@ -2,7 +2,6 @@
 
 namespace Src\Controller\App;
 
-use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\DBAL\RoleType;
@@ -39,447 +38,362 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class OrganizationController extends AbstractController
 {
-		/**
-		 * @Route(methods={"GET"})
-		 * @param Request $request
-		 * @param OrganizationRepository $organizationRepository
-		 * @param NormalizerInterface $normalizer
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 */
-		public function find(
-			Request $request,
-			OrganizationRepository $organizationRepository,
-			NormalizerInterface $normalizer
-		): JsonResponse
-		{
+    /**
+     * @Route(methods={"GET"})
+     * @param Request                $request
+     * @param OrganizationRepository $organizationRepository
+     * @param NormalizerInterface    $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function find(
+        Request $request,
+        OrganizationRepository $organizationRepository,
+        NormalizerInterface $normalizer
+    ): JsonResponse
+    {
 
-				$organizations = $organizationRepository->findOrganizations(
-					$request->get("q", ""),
-					[],
-					$request->get("offset", 0),
-					$request->get("count", 100)
-				);
-				$lastQueryCount = $organizationRepository->getLastQueryCount();
-				$organizationsNormalized = $normalizer->normalize($organizations, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"name",
-						"cpp",
-						"inn",
-						"sphereActivity",
-						"email",
-						"phone",
-						"city",
-						"region",
-						"address",
-						"description",
-						"responsible" => [
-							"id",
-							"firstName",
-							"lastName"
-						]
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
-				]);
-				return $this->json([
-					"meta" => [
-						"type" => "array",
-						"count" => $lastQueryCount
-					],
-					"data" => $organizationsNormalized
-				]);
-		}
+        $organizations = $organizationRepository->findOrganizations(
+            $request->get("q", ""),
+            [],
+            $request->get("offset", 0),
+            $request->get("count", 100)
+        );
+        $lastQueryCount = $organizationRepository->getLastQueryCount();
+
+        // Нормализую данные
+        $organizationsNormalized = $normalizer->normalize($organizations, null, ["responsible.full"]); // more option are "responsible.short", "tags", "site"
+
+        return $this->json([
+            "meta" => [
+                "type" => "array",
+                "count" => $lastQueryCount
+            ],
+            "data" => $organizationsNormalized
+        ]);
+    }
 
 
-		/**
-		 * @Route(
-		 *     path="/{id}",
-		 *     requirements={"id": "\d+"},
-		 *     methods={"GET"}
-		 *     )
-		 * @param int $id
-		 * @param OrganizationRepository $organizationRepository
-		 * @param NormalizerInterface $normalizer
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 * @throws NotFoundException
-		 */
-		public function getById(
-			int $id,
-			OrganizationRepository $organizationRepository,
-			NormalizerInterface $normalizer
-		): JsonResponse
-		{
-				$organization = $organizationRepository->find($id);
-
-				if (!$organization instanceof Organization) {
-						throw new NotFoundException("Organization not found", "organization_not_found");
-				}
-
-				$organizationNormalized = $normalizer->normalize($organization, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"name",
-						"cpp",
-						"inn",
-						"sphereActivity",
-						"site",
-						"email",
-						"phone",
-						"city",
-						"region",
-						"address",
-						"description",
-						"responsible" => [
-							"id",
-							"firstName",
-							"lastName"
-						],
-						"tags" => [
-							"id",
-							"name"
-						],
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
-				]);
-				return $this->json($organizationNormalized);
-		}
+    /**
+     * @Route(
+     *     path="/{id}",
+     *     requirements={"id": "\d+"},
+     *     methods={"GET"}
+     *     )
+     * @param int                    $id
+     * @param OrganizationRepository $organizationRepository
+     * @param NormalizerInterface    $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     * @throws NotFoundException
+     */
+    public function getById(
+        int $id,
+        OrganizationRepository $organizationRepository,
+        NormalizerInterface $normalizer
+    ): JsonResponse
+    {
+        $organization = $organizationRepository->find($id);
+        if (!$organization instanceof Organization) {
+            throw new NotFoundException("Organization not found", "organization_not_found");
+        }
+        $organizationNormalized = $normalizer->normalize($organization, null, ["responsible.full", "tags", "site"]); // one more option is "responsible.short"
+        return $this->json($organizationNormalized);
+    }
 
 
-		/**
-		 * @Route(
-		 *     path="/my",
-		 *     methods={"GET"}
-		 *     )
-		 * @param NormalizerInterface $normalizer
-		 * @param User $currentUser
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 * @throws NotFoundException
-		 */
-		public function getMyOrganization(
-			NormalizerInterface $normalizer,
-			User $currentUser
-		)
-		{
-				$organization = $currentUser->getOrganization();
-
-				if (!$organization instanceof Organization) {
-						throw new NotFoundException("Organization not found", "organization_not_found");
-				}
-
-				$organizationNormalized = $normalizer->normalize($organization, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"name",
-						"cpp",
-						"inn",
-						"sphereActivity",
-						"site",
-						"email",
-						"phone",
-						"responsible" => [
-							"id",
-							"firstName",
-							"lastName"
-						],
-						"tags" => [
-							"id",
-							"name"
-						]
-					],
-					AbstractNormalizer::CALLBACKS => [
-						"createdAt" => function ($inner) {
-								if ($inner instanceof DateTime) {
-										return $inner->getTimestamp();
-								}
-								return $inner;
-						}
-					]
-				]);
-				return $this->json($organizationNormalized);
-		}
+    /**
+     * @Route(
+     *     path="/my",
+     *     methods={"GET"}
+     *     )
+     * @param NormalizerInterface $normalizer
+     * @param User                $currentUser
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     * @throws NotFoundException
+     */
+    public function getMyOrganization(
+        NormalizerInterface $normalizer,
+        User $currentUser
+    )
+    {
+        $organization = $currentUser->getOrganization();
+        if (!$organization instanceof Organization) {
+            throw new NotFoundException("Organization not found", "organization_not_found");
+        }
+        $organizationNormalized = $normalizer->normalize($organization, null, ["responsible.full", "tags", "site"]); // one more option is "responsible.short"
+        return $this->json($organizationNormalized);
+    }
 
 
-		/**
-		 * @Route(
-		 *     methods={"POST"}
-		 * )
-		 * @param Request $request
-		 * @param UserRepository $userRepository
-		 * @param OrganizationTagRepository $organizationTagRepository
-		 * @param EntityManagerInterface $manager
-		 * @param PropertyValidator $propertyValidator
-		 * @param ValidatorInterface $validator
-		 *
-		 * @return Response
-		 * @throws BadRequestException
-		 * @throws ConflictException
-		 */
-		public function post(
-			Request $request,
-			UserRepository $userRepository,
-			OrganizationTagRepository $organizationTagRepository,
-			EntityManagerInterface $manager,
-			PropertyValidator $propertyValidator,
-			ValidatorInterface $validator
-		): Response
-		{
-				$propertyValidator->validate($request->request->all(), OrganizationScheme::class, null, true);
+    /**
+     * @Route(
+     *     methods={"POST"}
+     * )
+     * @param Request                   $request
+     * @param UserRepository            $userRepository
+     * @param OrganizationTagRepository $organizationTagRepository
+     * @param EntityManagerInterface    $manager
+     * @param PropertyValidator         $propertyValidator
+     * @param ValidatorInterface        $validator
+     *
+     * @return Response
+     * @throws BadRequestException
+     * @throws ConflictException
+     */
+    public function create(
+        Request $request,
+        UserRepository $userRepository,
+        OrganizationTagRepository $organizationTagRepository,
+        EntityManagerInterface $manager,
+        PropertyValidator $propertyValidator,
+        ValidatorInterface $validator
+    ): Response
+    {
+        $propertyValidator->validate($request->request->all(), OrganizationScheme::class);
 
-				$organization = new Organization();
-				$organization->setName($request->get("name"));
-				$organization->setInn($request->get("inn"));
-				$organization->setCpp($request->get("cpp"));
-				$organization->setSphereActivity($request->get("sphere_activity"));
-				$organization->setSite($request->get("site"));
+        $organization = new Organization();
+        $organization->setName($request->get("name"));
+        $organization->setInn($request->get("inn"));
+        $organization->setCpp($request->get("cpp"));
+        $organization->setSphereActivity($request->get("sphere_activity"));
+        $organization->setSite($request->get("site"));
 
-				if ($request->request->has("responsible")) {
-						$organization->setResponsible($userRepository->find($request->get("responsible")));
-				}
+        if ($request->request->has("responsible")) {
+            $organization->setResponsible($userRepository->find($request->get("responsible")));
+        }
 
-				$organization->setPhone($request->get("phone"));
-				$organization->setEmail($request->get("email"));
-				$organization->setCity($request->get("city"));
-				$organization->setRegion($request->get("region"));
-				$organization->setAddress($request->get("address"));
-				$organization->setDescription($request->get("description"));
+        $organization->setPhone($request->get("phone"));
+        $organization->setEmail($request->get("email"));
+        $organization->setCity($request->get("city"));
+        $organization->setRegion($request->get("region"));
+        $organization->setAddress($request->get("address"));
+        $organization->setDescription($request->get("description"));
 
-				// Tags
-				foreach ($request->get("tags", []) as $item) {
-						if (is_numeric($item)) {
-								$tag = $organizationTagRepository->find($item);
-								$organization->addTag($tag);
-						} else {
-								$tag = new OrganizationTag();
-								$tag->setName($item);
-						}
+        // Tags
+        foreach ($request->get("tags", []) as $item) {
+            if (is_numeric($item)) {
+                $tag = $organizationTagRepository->find($item);
+                $organization->addTag($tag);
+            } else {
+                $tag = new OrganizationTag();
+                $tag->setName($item);
+            }
 
-						if ($tag instanceof OrganizationTag) {
-								$organization->addTag($tag);
-								$tag->setOrganization($organization);
-						}
-				}
+            if ($tag instanceof OrganizationTag) {
+                $organization->addTag($tag);
+                $tag->setOrganization($organization);
+            }
+        }
 
-				$violations = $validator->validate($organization);
+        $violations = $validator->validate($organization);
 
-				if (count($violations) > 0) {
-						$errors = [];
-						foreach ($violations as $violation) {
-								$errors[] = [
-									"property_name" => $violation->getPropertyPath(),
-									"message" => $violation->getMessage(),
-									"code" => $violation->getCode()
-								];
-						}
-						throw new ConflictException("Компанию сохранить не удалось", "conflict", $errors);
-				}
+        if (count($violations) > 0) {
+            $errors = [];
+            foreach ($violations as $violation) {
+                $errors[] = [
+                    "property_name" => $violation->getPropertyPath(),
+                    "message" => $violation->getMessage(),
+                    "code" => $violation->getCode()
+                ];
+            }
+            throw new ConflictException("Компанию сохранить не удалось", "conflict", $errors);
+        }
 
-				$manager->persist($organization);
-				$manager->flush();
+        $manager->persist($organization);
+        $manager->flush();
 
-				return new Response("", Response::HTTP_CREATED);
-		}
-
-
-		/**
-		 * @Route(
-		 *     path="/{id}",
-		 *     requirements={"id": "\d+"},
-		 *     methods={"PUT"}
-		 * )
-		 * @param int $id
-		 * @param Request $request
-		 * @param UserRepository $userRepository
-		 * @param OrganizationRepository $organizationRepository
-		 * @param OrganizationTagRepository $organizationTagRepository
-		 * @param EntityManagerInterface $manager
-		 * @param PropertyValidator $propertyValidator
-		 *
-		 * @return Response
-		 * @throws BadRequestException
-		 * @throws NotFoundException
-		 */
-		public function put(
-			int $id,
-			Request $request,
-			UserRepository $userRepository,
-			OrganizationRepository $organizationRepository,
-			OrganizationTagRepository $organizationTagRepository,
-			EntityManagerInterface $manager,
-			PropertyValidator $propertyValidator
-		): Response
-		{
-				$propertyValidator->validate($request->request->all(), OrganizationScheme::class, null, true);
-
-				$organization = $organizationRepository->find($id);
-
-				if (!$organization instanceof Organization) {
-						throw new NotFoundException("Organization not found.", "organization_not_found");
-				}
-
-				$organization->setName($request->get("name"));
-				$organization->setInn($request->get("inn"));
-				$organization->setCpp($request->get("cpp"));
-				$organization->setSphereActivity($request->get("sphere_activity", null));
-				$organization->setSite($request->get("site"));
-				$organization->setResponsible($userRepository->find($request->get("responsible", 0)));
-				$organization->setEmail($request->get("email"));
-				$organization->setPhone($request->get("phone"));
-				$organization->setCity($request->get("city"));
-				$organization->setRegion($request->get("region"));
-				$organization->setAddress($request->get("address"));
-				$organization->setDescription($request->get("description"));
-
-				// Tags
-				$organization->getTags()->clear();
-				foreach ($request->get("tags", []) as $item) {
-						if (is_numeric($item)) {
-								$tag = $organizationTagRepository->find($item);
-						} else {
-								$tag = new OrganizationTag();
-								$tag->setName($item);
-								$tag->setOrganization($organization);
-								$manager->persist($tag);
-						}
-
-						if ($tag instanceof OrganizationTag) {
-								$organization->addTag($tag);
-								$manager->persist($organization);
-						}
-				}
-
-				$manager->persist($organization);
-				$manager->flush();
-
-				return new Response("", Response::HTTP_NO_CONTENT);
-		}
+        return $this->json([
+            "id" => $organization->getId()
+        ], Response::HTTP_CREATED
+        );
+    }
 
 
-		/**
-		 * @Route(
-		 *     path="/{id}",
-		 *     methods={"DELETE"}
-		 *     )
-		 * @param int $id
-		 * @param OrganizationRepository $organizationRepository
-		 * @param EntityManagerInterface $manager
-		 *
-		 * @return Response
-		 * @throws NotFoundException
-		 */
-		public function delete(
-			int $id,
-			OrganizationRepository $organizationRepository,
-			EntityManagerInterface $manager
-		)
-		{
-				$organization = $organizationRepository->find($id);
+    /**
+     * @Route(
+     *     path="/{id}",
+     *     requirements={"id": "\d+"},
+     *     methods={"PUT"}
+     * )
+     * @param int                       $id
+     * @param Request                   $request
+     * @param UserRepository            $userRepository
+     * @param OrganizationRepository    $organizationRepository
+     * @param OrganizationTagRepository $organizationTagRepository
+     * @param EntityManagerInterface    $manager
+     * @param PropertyValidator         $propertyValidator
+     *
+     * @return Response
+     * @throws BadRequestException
+     * @throws NotFoundException
+     */
+    public function put(
+        int $id,
+        Request $request,
+        UserRepository $userRepository,
+        OrganizationRepository $organizationRepository,
+        OrganizationTagRepository $organizationTagRepository,
+        EntityManagerInterface $manager,
+        PropertyValidator $propertyValidator
+    ): Response
+    {
+        $propertyValidator->validate($request->request->all(), OrganizationScheme::class);
 
-				if (!$organization instanceof Organization) {
-						throw new NotFoundException("Organization not found.");
-				}
+        $organization = $organizationRepository->find($id);
 
-				$manager->remove($organization);
-				$manager->flush();
-				return new Response("", Response::HTTP_NO_CONTENT);
-		}
+        if (!$organization instanceof Organization) {
+            throw new NotFoundException("Organization not found.", "organization_not_found");
+        }
 
+        $organization->setName($request->get("name"));
+        $organization->setInn($request->get("inn"));
+        $organization->setCpp($request->get("cpp"));
+        $organization->setSphereActivity($request->get("sphere_activity", null));
+        $organization->setSite($request->get("site"));
+        $organization->setResponsible($userRepository->find($request->get("responsible", 0)));
+        $organization->setEmail($request->get("email"));
+        $organization->setPhone($request->get("phone"));
+        $organization->setCity($request->get("city"));
+        $organization->setRegion($request->get("region"));
+        $organization->setAddress($request->get("address"));
+        $organization->setDescription($request->get("description"));
 
-		/**
-		 * @Route(
-		 *     path="/tags",
-		 *     methods={"GET"}
-		 * )
-		 * @param NormalizerInterface $normalizer
-		 * @param OrganizationRepository $organizationRepository
-		 * @param User $currentUser
-		 * @param UserRole $currentUserRole
-		 *
-		 * @return JsonResponse
-		 * @throws ExceptionInterface
-		 */
-		public function getTags(
-			NormalizerInterface $normalizer,
-			User $currentUser,
-			UserRole $currentUserRole
-		)
-		{
-				$tags = new ArrayCollection();
-				if (in_array($currentUserRole->getId(), [
-					RoleType::R_LEADER_CC,
-					RoleType::R_OPERATOR,
-					RoleType::R_TEAM_LEADER
-				])) {
-						$tags = $currentUser->getOrganization()->getTags();
-				}
+        // Tags
+        $organization->getTags()->clear();
+        foreach ($request->get("tags", []) as $item) {
+            if (is_numeric($item)) {
+                $tag = $organizationTagRepository->find($item);
+            } else {
+                $tag = new OrganizationTag();
+                $tag->setName($item);
+                $tag->setOrganization($organization);
+                $manager->persist($tag);
+            }
 
-				$tagsNormalized = $normalizer->normalize($tags, "json", [
-					AbstractNormalizer::ATTRIBUTES => [
-						"id",
-						"name"
-					]
-				]);
+            if ($tag instanceof OrganizationTag) {
+                $organization->addTag($tag);
+                $manager->persist($organization);
+            }
+        }
 
-				return $this->json($tagsNormalized);
-		}
+        $manager->persist($organization);
+        $manager->flush();
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
 
 
-		/**
-		 * @Route(
-		 *     path="/access-token/generate",
-		 *     methods={"GET"}
-		 * )
-		 * @param Request $request
-		 * @param TranslatorInterface $translator
-		 * @param User $currentUser
-		 * @param UserRole $currentUserRole
-		 * @param JWT $JWT
-		 *
-		 * @return Response
-		 * @throws ForbiddenException
-		 */
-		public function generatePersonalAccessToken(
-			Request $request,
-			TranslatorInterface $translator,
-			User $currentUser,
-			UserRole $currentUserRole,
-			JWT $JWT
-		)
-		{
-				if (!$currentUserRole->isLeaderCC()) {
-						throw new ForbiddenException(
-							$translator->trans("You are not authorized to perform this action.", [], null, $request->getLocale())
-						);
-				}
+    /**
+     * @Route(
+     *     path="/{id}",
+     *     methods={"DELETE"}
+     *     )
+     * @param int                    $id
+     * @param OrganizationRepository $organizationRepository
+     * @param EntityManagerInterface $manager
+     *
+     * @return Response
+     * @throws NotFoundException
+     */
+    public function delete(
+        int $id,
+        OrganizationRepository $organizationRepository,
+        EntityManagerInterface $manager
+    )
+    {
+        $organization = $organizationRepository->find($id);
 
-				$organization = $currentUser->getOrganization();
+        if (!$organization instanceof Organization) {
+            throw new NotFoundException("Organization not found.");
+        }
 
-				$expires_in = 31536000; // 1 Год
-				$access_token = $JWT->makeAccessToken(["organization_id" => $organization->getId()], $expires_in);
+        $manager->remove($organization);
+        $manager->flush();
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
 
-				return $this->json([
-					"access_token" => $access_token,
-					"expires_in" => $expires_in,
-					"token_type" => "Bearer"
-				]);
-		}
+
+    /**
+     * @Route(
+     *     path="/tags",
+     *     methods={"GET"}
+     * )
+     * @param NormalizerInterface    $normalizer
+     * @param OrganizationRepository $organizationRepository
+     * @param User                   $currentUser
+     * @param UserRole               $currentUserRole
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function getTags(
+        NormalizerInterface $normalizer,
+        User $currentUser,
+        UserRole $currentUserRole
+    )
+    {
+        $tags = new ArrayCollection();
+        if (in_array($currentUserRole->getId(), [
+            RoleType::R_LEADER_CC,
+            RoleType::R_OPERATOR,
+            RoleType::R_TEAM_LEADER
+        ])) {
+            $tags = $currentUser->getOrganization()->getTags();
+        }
+
+        $tagsNormalized = $normalizer->normalize($tags, "json", [
+            AbstractNormalizer::ATTRIBUTES => [
+                "id",
+                "name"
+            ]
+        ]);
+
+        return $this->json($tagsNormalized);
+    }
+
+
+    /**
+     * @Route(
+     *     path="/access-token/generate",
+     *     methods={"GET"}
+     * )
+     * @param Request             $request
+     * @param TranslatorInterface $translator
+     * @param User                $currentUser
+     * @param UserRole            $currentUserRole
+     * @param JWT                 $JWT
+     *
+     * @return Response
+     * @throws ForbiddenException
+     */
+    public function generatePersonalAccessToken(
+        Request $request,
+        TranslatorInterface $translator,
+        User $currentUser,
+        UserRole $currentUserRole,
+        JWT $JWT
+    ): Response
+    {
+//				if (!$currentUserRole->isLeaderCC()) {
+//						throw new ForbiddenException(
+//							$translator->trans("You are not authorized to perform this action.", [], null, $request->getLocale())
+//						);
+//				}
+
+        $organization = $currentUser->getOrganization();
+
+        $expires_in = 31536000; // 1 Год
+        $access_token = $JWT->makeAccessToken(["organization_id" => $organization->getId()], $expires_in);
+
+        return $this->json([
+            "access_token" => $access_token,
+            "expires_in" => $expires_in,
+            "token_type" => "Bearer"
+        ]);
+    }
 }

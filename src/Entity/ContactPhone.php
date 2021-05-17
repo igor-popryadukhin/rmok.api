@@ -37,11 +37,11 @@ class ContactPhone
      */
     private ?string $raw;
 
-	/**
-	 * @var string|null
-	 * @ORM\Column(type="string", length=50)
-	 */
-	private ?string $international;
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", length=50)
+     */
+    private ?string $international;
 
     /**
      * @var string|null
@@ -52,7 +52,6 @@ class ContactPhone
     /**
      * @var Contact|null
      * @ORM\ManyToOne(targetEntity="Contact", cascade={"persist"}, inversedBy="phones")
-     * @ORM\JoinColumn(name="contact_id", onDelete="CASCADE")
      */
     private ?Contact $contact;
 
@@ -144,19 +143,19 @@ class ContactPhone
         $this->country_calling_code = $country_calling_code;
     }
 
-	/**
-	 * @return string|null
-	 */
-	public function getInternational(): ?string
-	{
-		return $this->international;
-	}
+    /**
+     * @return string|null
+     */
+    public function getInternational(): ?string
+    {
+        return $this->international;
+    }
 
-	/**
-	 * @param string|null $international
-	 */
-	public function setInternational(?string $international): void
-	{
-		$this->international = $international;
-	}
+    /**
+     * @param string|null $international
+     */
+    public function setInternational(?string $international): void
+    {
+        $this->international = $international;
+    }
 }

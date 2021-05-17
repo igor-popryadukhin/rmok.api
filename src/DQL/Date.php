@@ -12,32 +12,35 @@ use Doctrine\ORM\Query\SqlWalker;
 
 /**
  * Class Date
+ *
  * @package Src\DQL
  */
 class Date extends FunctionNode
 {
-	public $date;
+    public $date;
 
-	/**
-	 * @param SqlWalker $sqlWalker
-	 * @return string
-	 */
-	public function getSql(SqlWalker $sqlWalker)
-	{
-		return "DATE(" . $sqlWalker->walkArithmeticPrimary($this->date) . ")";
-	}
+    /**
+     * @param SqlWalker $sqlWalker
+     *
+     * @return string
+     */
+    public function getSql(SqlWalker $sqlWalker)
+    {
+        return "DATE(" . $sqlWalker->walkArithmeticPrimary($this->date) . ")";
+    }
 
-	/**
-	 * @param Parser $parser
-	 * @throws QueryException
-	 */
-	public function parse(Parser $parser)
-	{
-		$parser->match(Lexer::T_IDENTIFIER);
-		$parser->match(Lexer::T_OPEN_PARENTHESIS);
+    /**
+     * @param Parser $parser
+     *
+     * @throws QueryException
+     */
+    public function parse(Parser $parser)
+    {
+        $parser->match(Lexer::T_IDENTIFIER);
+        $parser->match(Lexer::T_OPEN_PARENTHESIS);
 
-		$this->date = $parser->ArithmeticPrimary();
+        $this->date = $parser->ArithmeticPrimary();
 
-		$parser->match(Lexer::T_CLOSE_PARENTHESIS);
-	}
+        $parser->match(Lexer::T_CLOSE_PARENTHESIS);
+    }
 }

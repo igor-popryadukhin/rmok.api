@@ -2,21 +2,23 @@
 
 namespace Src\Entity;
 
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
-use Src\DBAL\RoleType;
+use Doctrine\ORM\PersistentCollection;
 use Src\Repository\UserRoleRepository;
 
 /**
  * @ORM\Entity(repositoryClass=UserRoleRepository::class)
  * @ORM\Table(name="users_roles")
  */
-class UserRole
+class UserRole implements OrganizationFilterableInterface
 {
     /**
      * @ORM\Id
-     * @ORM\Column(type="role")
+     * @ORM\GeneratedValue
+     * @ORM\Column(type="integer")
      */
-    private string $id;
+    private ?int $id;
 
     /**
      * @var string|null
@@ -25,15 +27,42 @@ class UserRole
     private ?string $name;
 
     /**
-     * @var array|null
-     * @ORM\Column(type="array")
+     * @var Organization|null
+     * @ORM\ManyToOne(targetEntity="Organization", inversedBy="roles", fetch="LAZY")
      */
-    private ?array $attributes = [];
+    private ?Organization $organization;
 
     /**
-     * @return string|null
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany(targetEntity="Permission", mappedBy="role", cascade="ALL", fetch="EXTRA_LAZY")
      */
-    public function getId(): ?string
+    private $permissions;
+
+    /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany(targetEntity="User", mappedBy="role", cascade="ALL", fetch="EXTRA_LAZY")
+     */
+    private $users;
+
+    /**
+     * @var string|null
+     * @ORM\Column(name ="`use`", type="role_use", nullable=true)
+     */
+    private ?string $use;
+
+    /**
+     * UserRole constructor.
+     */
+    public function __construct()
+    {
+        $this->users = new ArrayCollection();
+        $this->permissions = new ArrayCollection();
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getId(): ?int
     {
         return $this->id;
     }
@@ -55,71 +84,67 @@ class UserRole
     }
 
     /**
-     * @return array|null
+     * @return ArrayCollection|PersistentCollection
      */
-    public function getAttributes(): ?array
+    public function getPermissions()
     {
-        return $this->attributes;
+        return $this->permissions;
     }
 
     /**
-     * @param array|null $attributes
+     * @param ArrayCollection $permissions
      */
-    public function setAttributes(?array $attributes): void
+    public function setPermissions($permissions): void
     {
-        $this->attributes = $attributes;
+        $this->permissions = $permissions;
     }
 
     /**
-     * @param string $id
+     * @return ArrayCollection|PersistentCollection
      */
-    public function setId(string $id): void
+    public function getUsers()
     {
-        $this->id = $id;
+        return $this->users;
     }
 
     /**
-     * This is an assistant for determining belonging to certain minorities.
-     *
-     * Will return true if this is the operator
-     * @return bool
+     * @param ArrayCollection|PersistentCollection $users
      */
-    public function isOperator(): bool
+    public function setUsers($users): void
     {
-        return $this->id == RoleType::R_OPERATOR;
+        $this->users = $users;
     }
 
     /**
-     * This is an assistant for determining belonging to certain minorities.
-     *
-     * Will return true if this is the head of the group
-     * @return bool
+     * @return string|null
      */
-    public function isTeamLeader(): bool
+    public function getUse(): ?string
     {
-        return $this->id == RoleType::R_TEAM_LEADER;
+        return $this->use;
     }
 
     /**
-     * This is an assistant for determining belonging to certain minorities.
-     *
-     * Will return true if this is the head of the call center
-     * @return bool
+     * @param string|null $use
      */
-    public function isLeaderCC(): bool
+    public function setUse(?string $use): void
     {
-        return $this->id == RoleType::R_LEADER_CC;
+        $this->use = $use;
     }
 
     /**
-     * This is an assistant for determining belonging to certain minorities.
-     *
-     * Will return true if this is the administrator
-     * @return bool
+     * @return Organization|null
      */
-    public function isAdmin(): bool
+    public function getOrganization(): ?Organization
     {
-        return $this->id == RoleType::R_ADMIN;
+        return $this->organization;
+    }
+
+    /**
+     * @param Organization|null $organization
+     */
+    public function setOrganization(?Organization $organization): void
+    {
+        $this->organization = $organization;
     }
 
 }

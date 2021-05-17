@@ -25,10 +25,11 @@ class UnprocessableEntity extends Exception implements IHTTPStatus
 
     /**
      * NotFoundException constructor.
-     * @param $error_message
-     * @param $error_code
+     *
+     * @param       $error_message
+     * @param       $error_code
      * @param array $errors
-     * @param $previous
+     * @param       $previous
      */
     public function __construct($error_message = "Unprocessable Entity", $error_code = "unprocessable_entity", $errors = [], $previous = null)
     {

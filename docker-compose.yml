@@ -4,10 +4,6 @@ networks:
   api:
 
 volumes:
-  # Внимание! Это сделано для того что бы докер не тупил.
-  # Мы не планируем пробрасывать папки vendor и var на хост.
-  symfony_vendor:
-  symfony_var:
   symfony_var_cache_audio:
 
 services:
@@ -16,17 +12,13 @@ services:
     container_name: rmok.app
     restart: always
     image: rmok/app:latest
-    build:
-      context: .
-      dockerfile: ./docker/php/dev/Dockerfile
+    build: ./docker/php
     volumes:
       - .:/www
-      - symfony_vendor:/www/vendor # Внимание! Это сделано для того что бы докер не тупил.
-      - symfony_var:/www/var # Внимание! Это сделано для того что бы докер не тупил.
       - symfony_var_cache_audio:/www/var/cache/app/audio
       - ./var/logs:/www/var/logs
       - ./media:/www/media
-      - ./docker/php/dev/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
+      - ./docker/php/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
     depends_on:
       - db
     networks:
@@ -47,8 +39,6 @@ services:
       - 3306
     networks:
       - api
-    volumes:
-      - ./docker/mysql/FIAS:/FIAS
     environment:
       MYSQL_ROOT_PASSWORD: 7jH8wj2Aqkpc2C29sA7w
       MYSQL_DATABASE: rmok
@@ -57,9 +47,7 @@ services:
   nginx-app:
     container_name: rmok.nginx-app
     restart: always
-    build:
-      context: .
-      dockerfile: docker/nginx/dev/app/Dockerfile
+    build: docker/nginx/app
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
     ports:
@@ -76,9 +64,7 @@ services:
   nginx-open:
     container_name: rmok.nginx-open
     restart: always
-    build:
-      context: docker/nginx/dev/open
-      dockerfile: Dockerfile
+    build: docker/nginx/open
     ports:
       - 8902:80
     depends_on:

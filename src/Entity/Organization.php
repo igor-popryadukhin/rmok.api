@@ -2,6 +2,7 @@
 
 namespace Src\Entity;
 
+use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
@@ -11,8 +12,10 @@ use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 /**
  * @ORM\Entity(repositoryClass=OrganizationRepository::class)
  * @ORM\Table(name="organizations")
- * @UniqueEntity(fields={"email"}, errorPath="email", message="The company with the specified email address already exists.")
- * @UniqueEntity(fields={"phone"}, errorPath="phone", message="The company with the specified phone number already exists.")
+ * @UniqueEntity(fields={"email"}, errorPath="email", message="The company with the specified email address already
+ *                                 exists.")
+ * @UniqueEntity(fields={"phone"}, errorPath="phone", message="The company with the specified phone number already
+ *                                 exists.")
  */
 class Organization
 {
@@ -58,6 +61,12 @@ class Organization
     private $tags;
 
     /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany (targetEntity="Project", mappedBy="organization", fetch="EXTRA_LAZY")
+     */
+    private $projects;
+
+    /**
      * @var string|null
      * @ORM\Column(type="string", unique=true, nullable=true)
      */
@@ -70,44 +79,57 @@ class Organization
     private ?string $email;
 
     /**
-	 * Ответственный
-	 *
+     * Ответственный
+     *
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
      */
     private ?User $responsible;
 
-	/**
-	 * @ORM\Column(type="string", length=255, nullable=true)
-	 */
-	private ?string $city;
+    /**
+     * @ORM\Column(type="string", length=255, nullable=true)
+     */
+    private ?string $city;
 
-	/**
-	 * @ORM\Column(type="string", length=255, nullable=true)
-	 */
-	private ?string $address;
+    /**
+     * @ORM\Column(type="string", length=255, nullable=true)
+     */
+    private ?string $address;
 
-	/**
-	 * @ORM\Column(type="string", length=255, nullable=true)
-	 */
-	private ?string $region;
+    /**
+     * @ORM\Column(type="string", length=255, nullable=true)
+     */
+    private ?string $region;
 
-	/**
-	 * @ORM\Column(type="text", nullable=true)
-	 */
-	private ?string $description;
+    /**
+     * @ORM\Column(type="text", nullable=true)
+     */
+    private ?string $description;
 
-	/**
-	 * Для удаления
-	 *
-	 * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
-	 */
-	private ?bool $to_remove = false;
+    /**
+     * Для удаления
+     *
+     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
+     */
+    private ?bool $to_remove = false;
 
     /**
      * @ORM\Column(type="string", length=255, nullable=true)
      */
     private ?string $webHookFirst = null;
+
+    /**
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private ?DateTime $created_at;
+
+    /**
+     * Ответственный
+     *
+     * @var PersistentCollection|ArrayCollection
+     * @ORM\OneToMany(targetEntity="UserRole", mappedBy="organization", fetch="EXTRA_LAZY")
+     */
+    private $roles;
 
 
     /**
@@ -116,6 +138,9 @@ class Organization
     public function __construct()
     {
         $this->tags = new ArrayCollection();
+        $this->projects = new ArrayCollection();
+        $this->roles = new ArrayCollection();
+        $this->created_at = new DateTime();
     }
 
     public function getId(): ?int
@@ -147,9 +172,9 @@ class Organization
         return $this->webHookFirst;
     }
 
-		/**
-		 * @param string|null $webHookFirst
-		 */
+    /**
+     * @param string|null $webHookFirst
+     */
     public function setWebHookFirst(?string $webHookFirst): void
     {
         $this->webHookFirst = $webHookFirst;
@@ -229,6 +254,7 @@ class Organization
 
     /**
      * @param OrganizationTag $tag
+     *
      * @return void
      */
     public function addTag(OrganizationTag $tag)
@@ -258,16 +284,23 @@ class Organization
      * @return string|null
      */
     public function getEmail(): ?string
-	{
+    {
         return $this->email;
     }
 
+    /**
+     * @param string|null $email
+     */
+    public function setEmail(?string $email): void
+    {
+        $this->email = $email;
+    }
 
     /**
      * @return string|null
      */
     public function getPhone(): ?string
-	{
+    {
         return $this->phone;
     }
 
@@ -279,93 +312,136 @@ class Organization
         $this->phone = $phone;
     }
 
-	/**
-	 * @param string|null $email
-	 */
-    public function setEmail(?string $email): void
+    /**
+     * @return string|null
+     */
+    public function getCity(): ?string
     {
-        $this->email = $email;
+        return $this->city;
     }
 
-	/**
-	 * @return string|null
-	 */
-	public function getCity(): ?string
-	{
-		return $this->city;
-	}
+    /**
+     * @param string|null $city
+     */
+    public function setCity(?string $city): void
+    {
+        $this->city = $city;
+    }
 
-	/**
-	 * @param string|null $city
-	 */
-	public function setCity(?string $city): void
-	{
-		$this->city = $city;
-	}
+    /**
+     * @return string|null
+     */
+    public function getAddress(): ?string
+    {
+        return $this->address;
+    }
 
-	/**
-	 * @return string|null
-	 */
-	public function getAddress(): ?string
-	{
-		return $this->address;
-	}
+    /**
+     * @param string|null $address
+     */
+    public function setAddress(?string $address): void
+    {
+        $this->address = $address;
+    }
 
-	/**
-	 * @param string|null $address
-	 */
-	public function setAddress(?string $address): void
-	{
-		$this->address = $address;
-	}
+    /**
+     * @return string|null
+     */
+    public function getRegion(): ?string
+    {
+        return $this->region;
+    }
 
-	/**
-	 * @return string|null
-	 */
-	public function getRegion(): ?string
-	{
-		return $this->region;
-	}
+    /**
+     * @param string|null $region
+     */
+    public function setRegion(?string $region): void
+    {
+        $this->region = $region;
+    }
 
-	/**
-	 * @param string|null $region
-	 */
-	public function setRegion(?string $region): void
-	{
-		$this->region = $region;
-	}
+    /**
+     * @return string|null
+     */
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
 
-	/**
-	 * @return string|null
-	 */
-	public function getDescription(): ?string
-	{
-		return $this->description;
-	}
+    /**
+     * @param string|null $description
+     */
+    public function setDescription(?string $description): void
+    {
+        $this->description = $description;
+    }
 
-	/**
-	 * @param string|null $description
-	 */
-	public function setDescription(?string $description): void
-	{
-		$this->description = $description;
-	}
+    /**
+     * @return bool|null
+     */
+    public function getToRemove(): ?bool
+    {
+        return $this->to_remove;
+    }
 
-	/**
-	 * @return bool|null
-	 */
-	public function getToRemove(): ?bool
-	{
-		return $this->to_remove;
-	}
+    /**
+     * @param bool|null $to_remove
+     */
+    public function setToRemove(?bool $to_remove): void
+    {
+        $this->to_remove = $to_remove;
+    }
 
-	/**
-	 * @param bool|null $to_remove
-	 */
-	public function setToRemove(?bool $to_remove): void
-	{
-		$this->to_remove = $to_remove;
-	}
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getProjects()
+    {
+        return $this->projects;
+    }
+
+    /**
+     * @param ArrayCollection|PersistentCollection $projects
+     */
+    public function setProjects($projects): void
+    {
+        $this->projects = $projects;
+    }
+
+    /**
+     * @return DateTime|integer
+     */
+    public function getCreatedAt($unixtime = false)
+    {
+        if ($unixtime and $this->created_at instanceof DateTime) {
+            return $this->created_at->getTimestamp();
+        }
+        return $this->created_at;
+    }
+
+    /**
+     * @param DateTime|null $created_at
+     */
+    public function setCreatedAt(?DateTime $created_at): void
+    {
+        $this->created_at = $created_at;
+    }
+
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getRoles()
+    {
+        return $this->roles;
+    }
+
+    /**
+     * @param ArrayCollection|PersistentCollection $roles
+     */
+    public function setRoles($roles): void
+    {
+        $this->roles = $roles;
+    }
 
 
 }

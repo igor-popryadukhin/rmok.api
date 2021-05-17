@@ -11,12 +11,13 @@ use Symfony\Component\Validator\ConstraintValidator;
 
 /**
  * Class ConstraintPhoneNumber
+ *
  * @package Src\Validator
  */
 class ConstraintPhoneNumberValidator extends ConstraintValidator
 {
     /**
-     * @param mixed $value
+     * @param mixed      $value
      * @param Constraint $constraint
      */
     public function validate($value, Constraint $constraint)
@@ -29,9 +30,11 @@ class ConstraintPhoneNumberValidator extends ConstraintValidator
     /**
      * @param string $text
      * @param string $defaultRegion
+     *
      * @return bool
      */
-    private function ValidatePhoneNumber(string $text, $defaultRegion = "RU"): bool {
+    private function ValidatePhoneNumber(string $text, $defaultRegion = "RU"): bool
+    {
         $util = PhoneNumberUtil::getInstance();
         try {
             return $util->isValidNumber($util->parse($text, $defaultRegion));

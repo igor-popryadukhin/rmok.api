@@ -9,7 +9,7 @@ use Src\Repository\UserGroupRepository;
  * @ORM\Entity(repositoryClass=UserGroupRepository::class)
  * @ORM\Table(name="users_group")
  */
-class UserGroup
+class UserGroup implements OrganizationFilterableInterface
 {
     /**
      * @ORM\Id
@@ -27,7 +27,7 @@ class UserGroup
     /**
      * @var User|null
      * @ORM\ManyToOne (targetEntity="User", fetch="EXTRA_LAZY")
-		 * @ORM\JoinColumn(name="team_leader_id", referencedColumnName="id", onDelete="SET NULL")
+     * @ORM\JoinColumn(name="team_leader_id", referencedColumnName="id", onDelete="SET NULL")
      */
     private ?User $team_leader;
 
@@ -36,7 +36,7 @@ class UserGroup
      * @var Organization|null
      * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
      */
-    private ?Organization $organization = null;
+    private ?Organization $organization;
 
     /**
      * @return int|null

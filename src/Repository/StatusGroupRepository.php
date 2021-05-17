@@ -14,37 +14,31 @@ use Src\Entity\StatusGroup;
  */
 class StatusGroupRepository extends ServiceEntityRepository
 {
+    /**
+     * StatusGroupRepository constructor.
+     *
+     * @param ManagerRegistry $registry
+     */
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, StatusGroup::class);
     }
 
-    // /**
-    //  * @return StatusGroup[] Returns an array of StatusGroup objects
-    //  */
-    /*
-    public function findByExampleField($value)
+    /**
+     * Найти все статусы использую идентификатор проекта.
+     *
+     * @param int $project_id Идентификатор проекта.
+     *
+     * @return StatusGroup[] Returns an array of Status objects
+     */
+    public function findByProjectId(int $project_id)
     {
-        return $this->createQueryBuilder('s')
-            ->andWhere('s.exampleField = :val')
-            ->setParameter('val', $value)
-            ->orderBy('s.id', 'ASC')
-            ->setMaxResults(10)
+        return $this->createQueryBuilder("sg")
+            ->leftJoin("sg.statuses", "statuses")
+            ->andWhere("sg.project = :project_id")
+            ->setParameter("project_id", $project_id)
             ->getQuery()
-            ->getResult()
-        ;
+            ->setLifetime(30 * 86400) // 30 * 86400 = 30 суток
+            ->getResult();
     }
-    */
-
-    /*
-    public function findOneBySomeField($value): ?StatusGroup
-    {
-        return $this->createQueryBuilder('s')
-            ->andWhere('s.exampleField = :val')
-            ->setParameter('val', $value)
-            ->getQuery()
-            ->getOneOrNullResult()
-        ;
-    }
-    */
 }

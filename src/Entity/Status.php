@@ -3,95 +3,134 @@
 namespace Src\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use InvalidArgumentException;
-use Src\DBAL\StatusActionType;
 use Src\Repository\StatusRepository;
 
 /**
  * @ORM\Entity(repositoryClass=StatusRepository::class)
  * @ORM\Table(name="statuses")
  */
-class Status
+class Status implements OrganizationFilterableInterface
 {
-	/**
-	 * @ORM\Id
-	 * @ORM\GeneratedValue
-	 * @ORM\Column(type="integer")
-	 */
-	private ?int $id;
+    /**
+     * @ORM\Id
+     * @ORM\GeneratedValue
+     * @ORM\Column(type="integer")
+     */
+    private ?int $id;
 
-	/**
-	 * @ORM\Column(type="string", length=100)
-	 */
-	private ?string $name;
+    /**
+     * @ORM\Column(type="string", length=100)
+     */
+    private ?string $name;
 
-	/**
-	 * @ORM\Column(type="status_action", nullable=true)
-	 */
-	private ?string $action = null;
+    /**
+     * @ORM\Column(type="json", nullable=true)
+     */
+    private array $actions = [];
 
-	/**
-	 * @var StatusGroup|null
-	 * @ORM\ManyToOne(targetEntity="StatusGroup", inversedBy="statuses", fetch="EXTRA_LAZY")
-	 */
-	private ?StatusGroup $group = null;
+    /**
+     * @var Project|null
+     * @ORM\ManyToOne(targetEntity="Project", inversedBy="statuses", fetch="EAGER")
+     */
+    private ?Project $project;
 
-	/**
-	 * @return int|null
-	 */
-	public function getId(): ?int
-	{
-		return $this->id;
-	}
+    /**
+     * @var StatusGroup|null
+     * @ORM\ManyToOne(targetEntity="StatusGroup", inversedBy="statuses", fetch="EAGER")
+     */
+    private ?StatusGroup $group = null;
 
-	/**
-	 * @return string|null
-	 */
-	public function getName(): ?string
-	{
-		return $this->name;
-	}
+    /**
+     * @var Organization|null
+     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     */
+    private ?Organization $organization;
 
-	/**
-	 * @param string|null $name
-	 */
-	public function setName(?string $name): void
-	{
-		$this->name = $name;
-	}
+    /**
+     * @return int|null
+     */
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
 
-	/**
-	 * @return StatusGroup|null
-	 */
-	public function getGroup(): ?StatusGroup
-	{
-		return $this->group;
-	}
+    /**
+     * @return string|null
+     */
+    public function getName(): ?string
+    {
+        return $this->name;
+    }
 
-	/**
-	 * @param StatusGroup|null $group
-	 */
-	public function setGroup(?StatusGroup $group): void
-	{
-		$this->group = $group;
-	}
+    /**
+     * @param string|null $name
+     */
+    public function setName(?string $name): void
+    {
+        $this->name = $name;
+    }
 
-	/**
-	 * @return string|null
-	 */
-	public function getAction(): ?string
-	{
-		return $this->action;
-	}
+    /**
+     * @return StatusGroup|null
+     */
+    public function getGroup(): ?StatusGroup
+    {
+        return $this->group;
+    }
 
-	/**
-	 * @param string|null $action
-	 */
-	public function setAction(?string $action): void
-	{
-		if (!in_array($action, StatusActionType::toArray())) {
-			throw new InvalidArgumentException("Неверное значение аргумента, допустимы следующие значения: " . join(" | ", StatusActionType::toArray()));
-		}
-		$this->action = $action;
-	}
+    /**
+     * @param StatusGroup|null $group
+     */
+    public function setGroup(?StatusGroup $group): void
+    {
+        $this->group = $group;
+    }
+
+    /**
+     * @return array
+     */
+    public function getActions()
+    {
+        return $this->actions;
+    }
+
+    /**
+     * @param string|null $actions
+     */
+    public function setActions($actions): void
+    {
+        $this->actions = $actions;
+    }
+
+    /**
+     * @return Organization|null
+     */
+    public function getOrganization(): ?Organization
+    {
+        return $this->organization;
+    }
+
+    /**
+     * @param Organization|null $organization
+     */
+    public function setOrganization(?Organization $organization): void
+    {
+        $this->organization = $organization;
+    }
+
+    /**
+     * @return Project|null
+     */
+    public function getProject(): ?Project
+    {
+        return $this->project;
+    }
+
+    /**
+     * @param Project|null $project
+     */
+    public function setProject(?Project $project): void
+    {
+        $this->project = $project;
+    }
 }

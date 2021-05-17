@@ -8,6 +8,7 @@ use Symfony\Component\Validator\Constraint;
 
 /**
  * Class ConstraintPhoneNumber
+ *
  * @package Src\Validator
  * @Annotation
  */

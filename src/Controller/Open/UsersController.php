@@ -3,29 +3,26 @@
 namespace Src\Controller\Open;
 
 
-use DateTime;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Src\Repository\OrganizationRepository;
-use Src\Repository\UserRepository;
-use Src\Repository\ProjectRepository;
+use Monolog\Handler\RotatingFileHandler;
+use Monolog\Logger;
+use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
-use Src\Entity\UserRole;
+use Src\DBAL\RoleUseType;
 use Src\Exception\Http\BadRequestException;
+use Src\Repository\ProjectRepository;
+use Src\Repository\UserRepository;
 use Src\Validator\PropertyValidator\Constraints\OpenApiGetUsersScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
-use Monolog\Handler\RotatingFileHandler;
-use Monolog\Logger;
-use Psr\Log\LoggerInterface;
+use Symfony\Component\Serializer\Exception\ExceptionInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Src\Classes\ObjectResult;
 
 /**
  * Class UsersController
+ *
  * @package Src\Controller\Open
  * @Route("/users")
  */
@@ -42,25 +39,23 @@ class UsersController extends AbstractController
     private $logger;
 
 
-
-
-
     /**
      * @Route(methods={"GET"})
-     * @param Request $request
-     * @param PropertyValidator $requestValidator
-     * @param OrganizationRepository $organizationRepository,
-     * @param ProjectRepository $projectRepository,
-     * @param UserRepository $userRepository,
-     * @param LoggerInterface $logger,
+     * @param Request             $request
+     * @param PropertyValidator   $requestValidator
+     * @param ProjectRepository   $projectRepository
+     * @param UserRepository      $userRepository
+     * @param LoggerInterface     $logger
      * @param NormalizerInterface $normalizer
+     * @param TranslatorInterface $translator
+     *
      * @return JsonResponse
      * @throws BadRequestException
+     * @throws ExceptionInterface
      */
     public function getUsers(
         Request $request,
         PropertyValidator $requestValidator,
-        OrganizationRepository $organizationRepository,
         ProjectRepository $projectRepository,
         UserRepository $userRepository,
         LoggerInterface $logger,
@@ -69,17 +64,17 @@ class UsersController extends AbstractController
 
     )
     {
-        $organization   = $this->getCurrentOrganization();
+        $organization = $this->getCurrentOrganization();
         $this->logger = $logger;
         $rotatingFileHandler = new RotatingFileHandler(
-            $this->getParameter("app.logs_openapi_dir").'open/log/'.$organization->getName().'_Organization/OpenApi.log',
+            $this->getParameter("app.logs_openapi_dir") . 'open/log/' . $organization->getName() . '_Organization/OpenApi.log',
             0,
             Logger::INFO, true, 0666
         );
         $rotatingFileHandler->setFilenameFormat('{date}-{filename}', 'Y/m/d');
         $this->logger->pushHandler($rotatingFileHandler);
         $this->logger->info(
-            'Method  - getUsers '.
+            'Method  - getUsers ' .
             'Request - ' . json_encode($request->query->all())
         );
 
@@ -87,9 +82,7 @@ class UsersController extends AbstractController
         $violations = $requestValidator->validate(
             $request->query->all(),
             OpenApiGetUsersScheme::class,
-            null,
-            false,
-            $all
+            ['variant' => $all]
         );
 
         if (count($violations) > 0) {
@@ -101,15 +94,15 @@ class UsersController extends AbstractController
             }
         }
 
-        $projectId      = $request->get("project_id");
-        if($all == false){
+        $projectId = $request->get("project_id", 0);
+        if ($all == false) {
             $project = $projectRepository->findOneBy(
                 [
-                    'id'          =>$projectId,
-                    'organization'=>$organization
+                    'id' => $projectId,
+                    'organization' => $organization
                 ]
             );
-            if (empty($project)){
+            if (empty($project)) {
                 $this->errors[] = ["error" => 'selected Project does not exist'];
             }
         }
@@ -117,7 +110,7 @@ class UsersController extends AbstractController
         if (count($this->errors) > 0) {
             $this->logger->error(
                 'Response - ' .
-                'Status -'.'400'.
+                'Status -' . '400' .
                 json_encode($this->errors)
             );
             throw new BadRequestException(
@@ -127,65 +120,27 @@ class UsersController extends AbstractController
             );
         }
 
-        if($all){
-            $usersObjectResult = $userRepository->findUsers(
-                '',
-                array(
-                    'r_operator'
-                ),
-                0,
-                $organization->getId()
-            );
+        if ($all) {
+            $usersObjectResult = $userRepository->findUsers([
+                "offset" => $request->get("offset", 0),
+                "count" => $request->get("count", 1000),
+            ]);
 
-        }else{
-
-
-            $usersObjectResult = $userRepository->findUsersByProject(
-                $projectId,
-                array(
-                    'role'=>'r_operator'
-                )
-            );
+        } else {
+            $usersObjectResult = $userRepository->findUsers([
+                "project_id" => $projectId,
+                "role_use" => RoleUseType::FOR_CALLS,
+                "offset" => $request->get("offset", 0),
+                "count" => $request->get("count", 1000),
+            ]);
         }
 
 
         $usersNormalized = $normalizer->normalize($usersObjectResult->getData(), "json", [
-            AbstractNormalizer::ATTRIBUTES => [
-                "id",
-                "login",
-                "email",
-                "firstName",
-                "lastName",
-                "middleName",
-                "role",
-                "createdAt",
-                "lockedAt",
-                "isLocked"
-            ],
-            AbstractNormalizer::CALLBACKS => [
-                "createdAt" => function ($inner) {
-                    if ($inner instanceof DateTime) {
-                        return $inner->getTimestamp();
-                    }
-                    return $inner;
-                },
-                "role" => function ($inner) {
-
-                    if ($inner instanceof UserRole) {
-                        return $inner->getName();
-                    }
-                },
-                "lockedAt" => function ($inner) {
-                    if ($inner instanceof DateTime) {
-                        return $inner->getTimestamp();
-                    }
-                    return $inner;
-                }
-            ]
+            "role"
         ]);
 
-
-        $response =  $this->json([
+        $response = $this->json([
             "meta" => [
                 "type" => "array",
                 "count" => $usersObjectResult->getCount()
@@ -195,15 +150,13 @@ class UsersController extends AbstractController
 
         $this->logger->info(
             'Response - ' .
-            'Status - '.'200'.
+            'Status - ' . '200' .
             $response
         );
 
 
         return $response;
     }
-
-
 
 
 }

@@ -4,56 +4,63 @@ namespace Src\DataFixtures;
 
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
-use Src\DBAL\RoleType;
+use Src\DBAL\RoleUseType;
+use Src\Entity\Permission;
 use Src\Entity\UserRole;
 use Src\Security\Voter\ContactVoter;
+use Src\Security\Voter\ReportVoter;
 use Src\Security\Voter\UserVoter;
 
 /**
  * Class RoleFixtures
+ *
  * @package Src\DataFixtures
  */
 class RoleFixtures extends Fixture
 {
     static public array $roles = [
         [
-            "reference" => RoleType::R_ADMIN,
-            "id" => RoleType::R_ADMIN,
+            "reference" => "role_administrator",
             "name" => "Администратор",
-            "attributes" => [
+            "use" => RoleUseType::FOR_ADMINISTRATION,
+            "permissions" => [
                 UserVoter::CREATE,
-                UserVoter::UPDATE,
+                UserVoter::EDIT,
                 UserVoter::DELETE,
                 ContactVoter::CREATE,
-                ContactVoter::READ,
-                ContactVoter::UPDATE,
+                ContactVoter::VIEW,
+                ContactVoter::EDIT,
                 ContactVoter::DELETE,
+                ReportVoter::CREATE,
+                ReportVoter::VIEW_ANY_GROUP
             ]
         ],
         [
-            "reference" => RoleType::R_TEAM_LEADER,
-            "id" => RoleType::R_TEAM_LEADER,
+            "reference" => "role_team_leader",
             "name" => "Руководитель группы",
-            "attributes" => [
+            "use" => RoleUseType::FOR_ADMINISTRATION,
+            "permissions" => [
+                ReportVoter::CREATE,
+                ReportVoter::VIEW_ANY_GROUP
             ]
         ],
         [
-            "reference" => RoleType::R_LEADER_CC,
-            "id" => RoleType::R_LEADER_CC,
+            "reference" => "role_leader_cc",
             "name" => "Руководитель кц",
-            "attributes" => [
+            "use" => RoleUseType::FOR_ADMINISTRATION,
+            "permissions" => [
                 UserVoter::CREATE,
-                UserVoter::READ,
-                UserVoter::UPDATE,
+                UserVoter::VIEW,
+                UserVoter::EDIT,
                 UserVoter::DELETE,
             ]
         ],
         [
-            "reference" => RoleType::R_OPERATOR,
-            "id" => RoleType::R_OPERATOR,
+            "reference" => "role_operator",
             "name" => "Оператор",
-            "attributes" => [
-                ContactVoter::READ
+            "use" => RoleUseType::FOR_CALLS,
+            "permissions" => [
+                ContactVoter::VIEW
             ]
         ]
     ];
@@ -65,9 +72,12 @@ class RoleFixtures extends Fixture
     {
         foreach (self::$roles as $role_item) {
             $role = new UserRole();
-            $role->setId($role_item['id']);
             $role->setName($role_item['name']);
-            $role->setAttributes($role_item['attributes']);
+            $role->setUse($role_item['use']);
+
+            foreach ($role_item['permissions'] as $permissions_name) {
+                $role->getPermissions()->add(new Permission($permissions_name, $role));
+            }
 
             $this->setReference($role_item['reference'], $role);
 

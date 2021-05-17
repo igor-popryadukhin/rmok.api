@@ -20,14 +20,14 @@ use Symfony\Component\Validator\Constraints as Assert;
 class UserPBXConfig
 {
     /**
-		 * @Assert\NotBlank
+     * @Assert\NotBlank
      * @ORM\Id
      * @ORM\OneToOne (targetEntity="User", inversedBy="pbx_config", fetch="EXTRA_LAZY")
      */
     private ?User $user;
 
     /**
-		 * @Assert\NotBlank
+     * @Assert\NotBlank
      * @var string|null
      * @ORM\Column(type="string")
      */
@@ -46,14 +46,14 @@ class UserPBXConfig
     private ?string $display_name;
 
     /**
-		 * @Assert\NotBlank()
+     * @Assert\NotBlank()
      * @var string|null
      * @ORM\Column(type="string")
      */
     private ?string $login;
 
     /**
-		 * @Assert\NotBlank
+     * @Assert\NotBlank
      * @var string|null
      * @ORM\Column(type="string")
      */

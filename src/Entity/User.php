@@ -3,6 +3,7 @@
 namespace Src\Entity;
 
 use DateTime;
+use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
@@ -15,11 +16,14 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * @ORM\Entity(repositoryClass=UserRepository::class)
  * @ORM\Table(name="users")
- * @UniqueEntity(fields={"login"}, errorPath="login",message="The user with the specified login is already registered.")
- * @UniqueEntity(fields={"email"}, errorPath="email", message="The user with the specified email is already registered.")
- * @UniqueEntity(fields={"phone"}, errorPath="phone", message="The user with the specified number is already registered.")
+ * @UniqueEntity(fields={"login"}, errorPath="login",message="The user with the specified login is already
+ *                                 registered.")
+ * @UniqueEntity(fields={"email"}, errorPath="email", message="The user with the specified email is already
+ *                                 registered.")
+ * @UniqueEntity(fields={"phone"}, errorPath="phone", message="The user with the specified number is already
+ *                                 registered.")
  */
-class User implements UserInterface
+class User implements UserInterface, OrganizationFilterableInterface, UserIsDeletedFilterableInterface
 {
     /**
      * @ORM\Id
@@ -78,12 +82,6 @@ class User implements UserInterface
     private ?string $userpic;
 
     /**
-     * @var array|null
-     * @ORM\Column(type="array")
-     */
-    private ?array $attributes = [];
-
-    /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
@@ -98,7 +96,7 @@ class User implements UserInterface
     /**
      * @var UserGroup|null
      * @ORM\ManyToOne(targetEntity="UserGroup", fetch="EXTRA_LAZY")
-		 * @ORM\JoinColumn(name="group_id", referencedColumnName="id", onDelete="SET NULL")
+     * @ORM\JoinColumn(name="group_id", referencedColumnName="id", onDelete="SET NULL")
      */
     private ?UserGroup $group = null;
 
@@ -108,47 +106,93 @@ class User implements UserInterface
     private ?UserPBXConfig $pbx_config;
 
     /**
-     * @ORM\ManyToOne(targetEntity="UserRole", fetch="EXTRA_LAZY")
+     * @ORM\ManyToOne(targetEntity="UserRole", inversedBy="users", fetch="EAGER")
      */
-    private $role;
+    private ?UserRole $role;
 
     /**
      * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
+     * @ORM\Cache("READ_ONLY")
+     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
      */
-    private ?Organization $organization = null;
+    private ?Organization $organization;
 
     /**
      * @var ArrayCollection|PersistentCollection
      * @ORM\ManyToMany(targetEntity="Project", mappedBy="members", fetch="EXTRA_LAZY")
-     * @ORM\JoinTable(name="projects_to_users",
-     *     joinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id")},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="project_id", referencedColumnName="id")}
-     *  )
      */
     private $projects;
 
     /**
-     * @ORM\ManyToOne (targetEntity="Project", fetch="EXTRA_LAZY")
+     * Текущий проект пользователя
+     *
+     * @ORM\ManyToOne (targetEntity="Project", inversedBy="users", fetch="LAZY")
+     * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
      */
     private ?Project $project;
 
 
     /**
-     * @var DateTime
+     * @var DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
     private ?DateTime $locked_at;
 
     /**
+     * @ORM\Column(type="user_status")
+     */
+    private ?string $status = UserStatusType::COFFEE_BREAK;
+
+    /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany (targetEntity="Contact", mappedBy="responsible", cascade={"persist"}, orphanRemoval=true,
+     *                fetch="EXTRA_LAZY")
+     */
+    private $contacts;
+
+    /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany  (targetEntity="Task", mappedBy="performer", cascade={"persist"}, orphanRemoval=true,
+     *                 fetch="EXTRA_LAZY")
+     */
+    private $tasks;
+
+    /**
+     * Количество контактов
+     * Это значение статическое, нет магии, заполни его!!!
+     * @ORM\Column(type="integer", nullable=true, options={"default": 0})
+     */
+    private int $contacts_count = 0;
+
+    /**
      * @ORM\Column(type="boolean")
      */
-    private ?bool $isLocked = false;
+    private ?bool $super_admin = false;
 
-		/**
-		 * @ORM\Column(type="user_status")
-		 */
-		private ?string $status = UserStatusType::COFFEE_BREAK;
+    /**
+     * Время удаления пользователя, одновременно и флаг - удалён или нет
+     * Фактического удаления не должно происходить!
+     *
+     * @var DateTime|null
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private ?DateTime $deleted_at;
+
+    /**
+     * Временная зона пользователя.
+     *
+     * @var DateTimeZone|null
+     * @ORM\Column(type="tz", nullable=true)
+     */
+    private ?DateTimeZone $tz = null;
+
+    /**
+     * Время входа пользователя
+     *
+     * @var DateTime|null
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private ?DateTime $last_login;
 
     /**
      * User constructor.
@@ -156,6 +200,8 @@ class User implements UserInterface
     public function __construct()
     {
         $this->created_at = new DateTime();
+        $this->contacts = new ArrayCollection();
+        $this->tasks = new ArrayCollection();
     }
 
     /**
@@ -311,22 +357,6 @@ class User implements UserInterface
     }
 
     /**
-     * @return array|null
-     */
-    public function getAttributes(): ?array
-    {
-        return $this->attributes ?? [];
-    }
-
-    /**
-     * @param array $attributes
-     */
-    public function setAttributes(array $attributes): void
-    {
-        $this->attributes = $attributes;
-    }
-
-    /**
      * @return string|null
      */
     public function getRefreshToken(): ?string
@@ -343,18 +373,26 @@ class User implements UserInterface
     }
 
     /**
-     * @return DateTime
+     * @param bool $unixtime
+     *
+     * @return DateTime|integer|null
      */
-    public function getCreatedAt(): DateTime
+    public function getCreatedAt(bool $unixtime = false)
     {
+        if ($unixtime and $this->created_at instanceof DateTime) {
+            return $this->created_at->getTimestamp();
+        }
         return $this->created_at;
     }
 
     /**
-     * @return DateTime||null
+     * @return DateTime|int|null
      */
-    public function getLockedAt()
+    public function getLockedAt(bool $unixtime = false)
     {
+        if ($unixtime and $this->locked_at instanceof DateTime) {
+            return $this->locked_at->getTimestamp();
+        }
         return $this->locked_at;
     }
 
@@ -364,22 +402,6 @@ class User implements UserInterface
     public function setLockedAt($lockedAt): void
     {
         $this->locked_at = $lockedAt;
-    }
-
-    /**
-     * @return bool|null
-     */
-    public function getIsLocked(): ?bool
-    {
-        return $this->isLocked;
-    }
-
-    /**
-     * @param bool|null $isNew
-     */
-    public function setIsLocked(?bool $isLocked): void
-    {
-        $this->isLocked = $isLocked;
     }
 
     public function getRoles()
@@ -421,7 +443,7 @@ class User implements UserInterface
     /**
      * @return mixed
      */
-    public function getRole(): ?UserRole
+    public function getRole()
     {
         return $this->role;
     }
@@ -482,19 +504,146 @@ class User implements UserInterface
         $this->project = $project;
     }
 
-		/**
-		 * @return string|null
-		 */
-		public function getStatus(): ?string
-		{
-				return $this->status;
-		}
+    /**
+     * @return string|null
+     */
+    public function getStatus(): ?string
+    {
+        return $this->status;
+    }
 
-		/**
-		 * @param string|null $status
-		 */
-		public function setStatus(?string $status): void
-		{
-				$this->status = $status;
-		}
+    /**
+     * @param string|null $status
+     */
+    public function setStatus(?string $status): void
+    {
+        $this->status = $status;
+    }
+
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getContacts()
+    {
+        return $this->contacts;
+    }
+
+    /**
+     * @param ArrayCollection|PersistentCollection $contacts
+     */
+    public function setContacts($contacts): void
+    {
+        $this->contacts = $contacts;
+    }
+
+    /**
+     * @return int
+     */
+    public function getContactsCount(): int
+    {
+        return $this->contacts_count;
+    }
+
+    /**
+     * @param int $contacts_count
+     */
+    public function setContactsCount(int $contacts_count): void
+    {
+        $this->contacts_count = $contacts_count;
+    }
+
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getTasks()
+    {
+        return $this->tasks;
+    }
+
+    /**
+     * @param ArrayCollection|PersistentCollection $tasks
+     */
+    public function setTasks($tasks): void
+    {
+        $this->tasks = $tasks;
+    }
+
+    /**
+     * @return bool|null
+     */
+    public function isSuperAdmin(): ?bool
+    {
+        return $this->super_admin;
+    }
+
+    /**
+     * @param bool|null $super_admin
+     */
+    public function setSuperAdmin(bool $super_admin): void
+    {
+        $this->super_admin = $super_admin;
+    }
+
+    /**
+     * @return DateTime|null
+     */
+    public function isDeletedAt(): ?DateTime
+    {
+        return $this->deleted_at;
+    }
+
+    /**
+     * Удаление пользователя.
+     * Фактически будет выставлена дата удаления.
+     * Не забудь выполнить flush.
+     */
+    public function delete(): void
+    {
+        $this->setDeletedAt(new DateTime());
+    }
+
+    /**
+     * @param DateTime|null $deleted_at
+     */
+    public function setDeletedAt(?DateTime $deleted_at): void
+    {
+        $this->deleted_at = $deleted_at;
+    }
+
+    /**
+     * @return DateTimeZone|null
+     */
+    public function getTz(): ?DateTimeZone
+    {
+        return $this->tz;
+    }
+
+    /**
+     * @param DateTimeZone|null $tz
+     */
+    public function setTz(?DateTimeZone $tz): void
+    {
+        $this->tz = $tz;
+    }
+
+    /**
+     * @param bool $unixtime
+     *
+     * @return DateTime|int|null
+     */
+    public function getLastLogin(bool $unixtime = false)
+    {
+        if ($unixtime and $this->last_login instanceof DateTime) {
+            return $this->last_login->getTimestamp();
+        }
+        return $this->last_login;
+    }
+
+    /**
+     * @param DateTime|null $last_login
+     */
+    public function setLastLogin(?DateTime $last_login): void
+    {
+        $this->last_login = $last_login;
+    }
 }

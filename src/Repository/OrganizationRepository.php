@@ -25,9 +25,10 @@ class OrganizationRepository extends ServiceEntityRepository
 
     /**
      * @param string $q
-     * @param array $tags
-     * @param int $offset
-     * @param int $count
+     * @param array  $tags
+     * @param int    $offset
+     * @param int    $count
+     *
      * @return int|mixed|string
      */
     public function findOrganizations(string $q = '', array $tags = [], int $offset = 0, int $count = 100)

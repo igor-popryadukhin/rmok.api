@@ -7,19 +7,20 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
 use Src\Repository\ProjectRepository;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * @ORM\Entity(repositoryClass=ProjectRepository::class)
  * @ORM\Table(name="projects")
  */
-class Project
+class Project implements OrganizationFilterableInterface
 {
     /**
      * @ORM\Id
      * @ORM\GeneratedValue
      * @ORM\Column(type="bigint")
      */
-    private int $id;
+    private ?int $id;
 
     /**
      * @var string|null
@@ -31,7 +32,7 @@ class Project
      * @var string|null
      * @ORM\Column(type="text", nullable=true)
      */
-    private ?string $comment;
+    private ?string $description;
 
     /**
      * @var DateTime|null
@@ -40,34 +41,51 @@ class Project
     private ?DateTime $created_at;
 
     /**
+     * Участники проекта
+     *
      * @var ArrayCollection|PersistentCollection
      * @ORM\ManyToMany(targetEntity="User", inversedBy="projects", fetch="EXTRA_LAZY")
-     * @ORM\JoinTable(name="projects_to_users",
-     *     joinColumns={@ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="CASCADE")},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id", onDelete="CASCADE")}
-     *  )
+     * @ORM\JoinTable(name="projects_to_users")
      */
     private $members;
 
     /**
-     * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     * Пользователи находящиеся непосредственно в проекте
+     *
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany (targetEntity="User", mappedBy="project", fetch="EXTRA_LAZY")
      */
-    private ?Organization $organization = null;
+    private $users;
 
-	/**
-	 * @var ArrayCollection|PersistentCollection
-	 * @ORM\OneToMany (targetEntity="StatusGroup", mappedBy="project", cascade="ALL", fetch="LAZY")
-	 */
-	private $statuses;
+    /**
+     * @var Organization|null
+     * @Assert\NotBlank()
+     * @ORM\ManyToOne(targetEntity="Organization", inversedBy="projects", fetch="LAZY")
+     */
+    private ?Organization $organization;
 
-	/**
+    /**
+     * Статусы проекта
+     *
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany (targetEntity="StatusGroup", mappedBy="project", cascade="ALL", fetch="EXTRA_LAZY")
+     */
+    private $statuses;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="text", nullable=true)
+     */
+    private ?string $scenario;
+
+    /**
      * Project constructor.
      */
     public function __construct()
     {
         $this->statuses = new ArrayCollection();
         $this->members = new ArrayCollection();
+        $this->users = new ArrayCollection();
         $this->created_at = new DateTime();
     }
 
@@ -80,10 +98,13 @@ class Project
     }
 
     /**
-     * @return DateTime|null
+     * @return DateTime|integer
      */
-    public function getCreatedAt(): ?DateTime
+    public function getCreatedAt($timestamp = false)
     {
+        if ($timestamp and $this->created_at instanceof DateTime) {
+            return $this->created_at->getTimestamp();
+        }
         return $this->created_at;
     }
 
@@ -114,17 +135,17 @@ class Project
     /**
      * @return string|null
      */
-    public function getComment(): ?string
+    public function getDescription(): ?string
     {
-        return $this->comment;
+        return $this->description;
     }
 
     /**
-     * @param string|null $comment
+     * @param string|null $description
      */
-    public function setComment(?string $comment): void
+    public function setDescription(?string $description): void
     {
-        $this->comment = $comment;
+        $this->description = $description;
     }
 
     /**
@@ -159,19 +180,51 @@ class Project
         $this->members = $members;
     }
 
-		/**
-		 * @return ArrayCollection|PersistentCollection
-		 */
-		public function getStatuses()
-		{
-				return $this->statuses;
-		}
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getStatuses()
+    {
+        return $this->statuses;
+    }
 
-		/**
-		 * @param ArrayCollection|PersistentCollection $statuses
-		 */
-		public function setStatuses($statuses): void
-		{
-				$this->statuses = $statuses;
-		}
+    /**
+     * @param ArrayCollection|PersistentCollection $statuses
+     */
+    public function setStatuses($statuses): void
+    {
+        $this->statuses = $statuses;
+    }
+
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getUsers()
+    {
+        return $this->users;
+    }
+
+    /**
+     * @param ArrayCollection|PersistentCollection $users
+     */
+    public function setUsers($users): void
+    {
+        $this->users = $users;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getScenario(): ?string
+    {
+        return $this->scenario;
+    }
+
+    /**
+     * @param string|null $scenario
+     */
+    public function setScenario(?string $scenario): void
+    {
+        $this->scenario = $scenario;
+    }
 }

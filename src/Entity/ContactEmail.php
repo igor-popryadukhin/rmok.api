@@ -33,7 +33,6 @@ class ContactEmail
     /**
      * @var Contact|null
      * @ORM\ManyToOne(targetEntity="Contact", cascade={"persist"}, inversedBy="emails")
-     * @ORM\JoinColumn(name="contact_id", onDelete="CASCADE")
      */
     private ?Contact $contact;
 
@@ -70,19 +69,19 @@ class ContactEmail
     }
 
     /**
-     * @param $label
-     */
-    public function setLabel($label): void
-    {
-        $this->label = $label;
-    }
-
-    /**
      * @return mixed
      */
     public function getLabel()
     {
         return $this->label;
+    }
+
+    /**
+     * @param $label
+     */
+    public function setLabel($label): void
+    {
+        $this->label = $label;
     }
 
     /**

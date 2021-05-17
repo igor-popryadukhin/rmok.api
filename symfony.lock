@@ -5,6 +5,9 @@
     "aws/aws-sdk-php-resources": {
         "version": "0.3.0"
     },
+    "beberlei/doctrineextensions": {
+        "version": "v1.3.0"
+    },
     "brick/math": {
         "version": "0.9.1"
     },
@@ -34,6 +37,9 @@
     },
     "doctrine/dbal": {
         "version": "2.11.1"
+    },
+    "doctrine/deprecations": {
+        "version": "v0.5.3"
     },
     "doctrine/doctrine-bundle": {
         "version": "2.0",
@@ -102,8 +108,26 @@
     "doctrine/sql-formatter": {
         "version": "1.1.1"
     },
+    "exercise/htmlpurifier-bundle": {
+        "version": "3.0",
+        "recipe": {
+            "repo": "github.com/symfony/recipes-contrib",
+            "branch": "master",
+            "version": "3.0",
+            "ref": "4667fd2103dc4645d234591e1c85f727c6fe0d11"
+        },
+        "files": [
+            "config/packages/exercise_html_purifier.yaml"
+        ]
+    },
+    "ezyang/htmlpurifier": {
+        "version": "v4.13.0"
+    },
     "fgrosse/phpasn1": {
         "version": "v2.1.1"
+    },
+    "friendsofphp/proxy-manager-lts": {
+        "version": "v1.0.3"
     },
     "fzaninotto/faker": {
         "version": "v1.9.2"
@@ -132,11 +156,23 @@
     "laminas/laminas-zendframework-bridge": {
         "version": "1.1.1"
     },
+    "maennchen/zipstream-php": {
+        "version": "2.1.0"
+    },
+    "markbaker/complex": {
+        "version": "2.0.0"
+    },
+    "markbaker/matrix": {
+        "version": "2.1.2"
+    },
     "monolog/monolog": {
         "version": "2.1.1"
     },
     "mtdowling/jmespath.php": {
         "version": "2.6.0"
+    },
+    "myclabs/php-enum": {
+        "version": "1.8.0"
     },
     "nelmio/cors-bundle": {
         "version": "1.5",
@@ -162,6 +198,12 @@
     "phpmetrics/phpmetrics": {
         "version": "v2.7.4"
     },
+    "phpoffice/phpspreadsheet": {
+        "version": "1.17.1"
+    },
+    "predis/predis": {
+        "version": "v1.1.7"
+    },
     "psr/cache": {
         "version": "1.0.1"
     },
@@ -182,6 +224,9 @@
     },
     "psr/log": {
         "version": "1.1.3"
+    },
+    "psr/simple-cache": {
+        "version": "1.0.1"
     },
     "ralouphie/getallheaders": {
         "version": "3.0.3"
@@ -372,6 +417,9 @@
     },
     "symfony/polyfill-php80": {
         "version": "v1.18.1"
+    },
+    "symfony/process": {
+        "version": "v5.1.11"
     },
     "symfony/property-access": {
         "version": "v5.1.6"
