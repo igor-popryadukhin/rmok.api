@@ -95,8 +95,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
 
     /**
      * @var UserGroup|null
-     * @ORM\ManyToOne(targetEntity="UserGroup", fetch="EXTRA_LAZY")
-     * @ORM\JoinColumn(name="group_id", referencedColumnName="id", onDelete="SET NULL")
+     * @ORM\ManyToOne(targetEntity="UserGroup", inversedBy="users", fetch="EXTRA_LAZY")
      */
     private ?UserGroup $group = null;
 

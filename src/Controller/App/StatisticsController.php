@@ -88,6 +88,16 @@ class StatisticsController extends AbstractController
             $groupIds = Functions::explode(",", $request->get("group_ids"), 100, ["trim", "intval"]);
         }
 
+        // Фильтрация по тегам
+        $tagIds = [];
+        if ($request->query->has("tag_ids")) {
+            if (is_array($request->get("tag_ids"))) {
+                $tagIds = $request->get("tag_ids", []);
+            } else {
+                $tagIds = Functions::explode(",", $request->get("tag_ids"), 100, ["trim", "intval"]);
+            }
+        }
+
         $statusId = (integer)$request->get("status_id", 0);
         $projectId = (integer)$request->get("project_id", 0);
 
@@ -95,6 +105,7 @@ class StatisticsController extends AbstractController
         $pie = $statistic->pieCalls([
             "period" => $period,
             "group_ids" => $groupIds,
+            "tag_ids" => $tagIds,
             "creator_id" => $creatorId,
             "status_id" => $statusId,
             "project_id" => $projectId,
@@ -120,6 +131,7 @@ class StatisticsController extends AbstractController
         $totalClients = $statistic->totalCallClients([
             "period" => $period,
             "group_ids" => $groupIds,
+            "tag_ids" => $tagIds,
             "creator_id" => $creatorId,
             "status_id" => $statusId,
             "project_id" => $projectId,
@@ -191,6 +203,16 @@ class StatisticsController extends AbstractController
             }
         }
 
+        // Фильтрация по тегам
+        $tagIds = [];
+        if ($request->query->has("tag_ids")) {
+            if (is_array($request->get("tag_ids"))) {
+                $tagIds = $request->get("tag_ids", []);
+            } else {
+                $tagIds = Functions::explode(",", $request->get("tag_ids"), 100, ["trim", "intval"]);
+            }
+        }
+
         $creatorId = $request->get("creator_id", 0);
         $statusId = $request->get("status_id", 0);
         $projectId = $request->get("project_id", 0);
@@ -205,6 +227,7 @@ class StatisticsController extends AbstractController
             $contactHistoriesResult = $statistic->lastCalls([
                 "period" => $period,
                 "group_ids" => $groupIds,
+                "tag_ids" => $tagIds,
                 "creator_id" => $creatorId,
                 "status_id" => $statusId,
                 "project_id" => $projectId,
@@ -218,9 +241,10 @@ class StatisticsController extends AbstractController
             // Поиск исторических данных о звонках в разрезе дат
             // $dateRange обязательный параметр
             // В результате получим массив с двумя ключами count и items
-            $contactHistoriesResult = $contactHistoryRepository->findAllCall([
+            $contactHistoriesResult = $statistic->findAllCall([
                 "period" => $period,
-                "group_ids" => $groupIds, /// TODO: BUG
+                "group_ids" => $groupIds,
+                "tag_ids" => $tagIds,
                 "creator_id" => $creatorId,
                 "status_id" => $statusId,
                 "project_id" => $projectId,
@@ -928,10 +952,10 @@ class StatisticsController extends AbstractController
             "count" => $statistic->totalCallsCount([
                 "period" => $period,
                 "group_ids" => $groupIds,
+                "tag_ids" => $tag_ids,
                 "creator_id" => $creatorId,
                 "status_id" => $statusId,
                 "project_id" => $projectId,
-                "tag_ids" => $tag_ids,
                 "contact_created_at" => $contactCreatedAt,
             ])
         ]);
@@ -984,6 +1008,9 @@ class StatisticsController extends AbstractController
                 ])
             ],
             "group_ids" => [
+                new Assert\Optional()
+            ],
+            "tag_ids" => [
                 new Assert\Optional()
             ],
             "contact_created_at" => [

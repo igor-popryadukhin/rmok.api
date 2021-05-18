@@ -224,6 +224,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
+        $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;

@@ -77,6 +77,14 @@ class ContactRepository extends ServiceEntityRepository
                 ->setParameter("project_id", $params->project_ids[0]);
         }
 
+        // Фильтрация по статусам
+        if ($params->status_id > 1) {
+            $qb = $qb
+                ->leftJoin("c.history", "history")
+                ->andWhere("history.status = :status_id")
+                ->setParameter("status_id", $params->status_id);
+        }
+
         // По последнему прозвону
         if ($params->last_call_at instanceof DatePeriod) {
             $qb->andWhere($qb
