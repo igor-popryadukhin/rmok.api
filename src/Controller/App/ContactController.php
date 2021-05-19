@@ -158,6 +158,10 @@ class ContactController extends AbstractController
             $params->tag_ids = Functions::explode(",", $request->get("tag_ids"), PHP_INT_MAX, ["trim", "intval"]);
         }
 
+        if ($request->query->has("status_id")) {
+            $params->status_id = $request->get("status_id");
+        }
+
         $params->offset = (int)$request->get("offset", 0);
         $params->count = (int)$request->get("count", 50);
 

@@ -2,7 +2,9 @@
 
 namespace Src\Entity;
 
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
+use Doctrine\ORM\PersistentCollection;
 use Src\Repository\UserGroupRepository;
 
 /**
@@ -27,9 +29,14 @@ class UserGroup implements OrganizationFilterableInterface
     /**
      * @var User|null
      * @ORM\ManyToOne (targetEntity="User", fetch="EXTRA_LAZY")
-     * @ORM\JoinColumn(name="team_leader_id", referencedColumnName="id", onDelete="SET NULL")
      */
     private ?User $team_leader;
+
+    /**
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany(targetEntity="User", mappedBy="group", fetch="EXTRA_LAZY")
+     */
+    private $users;
 
 
     /**
@@ -37,6 +44,14 @@ class UserGroup implements OrganizationFilterableInterface
      * @ORM\ManyToOne(targetEntity="Organization", fetch="EXTRA_LAZY")
      */
     private ?Organization $organization;
+
+    /**
+     * UserGroup constructor.
+     */
+    public function __construct()
+    {
+        $this->users = new ArrayCollection();
+    }
 
     /**
      * @return int|null

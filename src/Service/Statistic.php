@@ -8,6 +8,7 @@ use Doctrine\ORM as ORM;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use InvalidArgumentException;
+use Src\DBAL\ContactHistoryType;
 use Src\Entity as Entity;
 
 /**
@@ -43,6 +44,7 @@ class Statistic
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
+        $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
@@ -71,8 +73,9 @@ class Statistic
             );
 
         if ($contact_created_at instanceof DatePeriod) {
+            if (!in_array("contact", $qb->getAllAliases()))
+                $qb = $qb->leftJoin("ch.contact", "contact");
             $qb = $qb
-                ->leftJoin("ch.contact", "contact")
                 ->andWhere($qb
                     ->expr()
                     ->between("contact.created_at", ":contact_start_created_at", ":contact_end_created_at")
@@ -107,6 +110,24 @@ class Statistic
                     ->getExpressionBuilder()
                     ->in("owner.group", ":group_ids"))
                 ->setParameter("group_ids", $group_ids);
+        }
+
+        // Теги
+        if (count($tag_ids) > 0) {
+            $qb = $qb
+                ->andWhere($this->entityManager
+                    ->getExpressionBuilder()
+                    ->in("ch.contact", $this->entityManager
+                        ->createQueryBuilder()
+                        ->from(Entity\ContactTag::class, "ct")
+                        ->leftJoin("ct.contact", "ct_contact")
+                        ->distinct()
+                        ->select("ct_contact.id")
+                        ->andWhere($qb
+                            ->expr()
+                            ->in("ct.id", ":tag_ids")
+                        )->getDQL()))
+                ->setParameter("tag_ids", $tag_ids);
         }
 
         // Проект
@@ -137,6 +158,7 @@ class Statistic
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
+        $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
@@ -157,7 +179,7 @@ class Statistic
         $qb = $qb->leftJoin("ls.group", "lsg");
 
         $qb = $qb
-            ->select($qb->expr()->count("ls.id"));
+            ->select($qb->expr()->count("ch.id"));
 
         if ($contact_created_at instanceof DatePeriod) {
             $qb = $qb
@@ -198,6 +220,24 @@ class Statistic
                 ->setParameter("group_ids", $group_ids);
         }
 
+        // Теги
+        if (count($tag_ids) > 0) {
+            $qb = $qb
+                ->andWhere($this->entityManager
+                    ->getExpressionBuilder()
+                    ->in("ch.contact", $this->entityManager
+                        ->createQueryBuilder()
+                        ->from(Entity\ContactTag::class, "ct")
+                        ->leftJoin("ct.contact", "ct_contact")
+                        ->distinct()
+                        ->select("ct_contact.id")
+                        ->andWhere($qb
+                            ->expr()
+                            ->in("ct.id", ":tag_ids")
+                        )->getDQL()))
+                ->setParameter("tag_ids", $tag_ids);
+        }
+
         // Проект
         if ($project_id > 0) {
             $qb = $qb
@@ -223,6 +263,7 @@ class Statistic
     {
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
+        $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
@@ -265,6 +306,24 @@ class Statistic
             $qb = $qb->leftJoin("ch.owner", "owner");
             $qb = $qb->andWhere($this->expr->in("owner.group", ":group_ids"));
             $qb = $qb->setParameter("group_ids", $group_ids);
+        }
+
+        // Теги
+        if (count($tag_ids) > 0) {
+            $qb = $qb
+                ->andWhere($this->entityManager
+                    ->getExpressionBuilder()
+                    ->in("ch.contact", $this->entityManager
+                        ->createQueryBuilder()
+                        ->from(Entity\ContactTag::class, "ct")
+                        ->leftJoin("ct.contact", "ct_contact")
+                        ->distinct()
+                        ->select("ct_contact.id")
+                        ->andWhere($qb
+                            ->expr()
+                            ->in("ct.id", ":tag_ids")
+                        )->getDQL()))
+                ->setParameter("tag_ids", $tag_ids);
         }
 
         // По статусам
@@ -311,6 +370,7 @@ class Statistic
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
+        $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
@@ -319,6 +379,7 @@ class Statistic
 
         $qb = $this->entityManager
             ->createQueryBuilder()
+            ->distinct()
             ->select("ch")
             ->from(Entity\ContactHistory::class, "ch");
 
@@ -346,11 +407,37 @@ class Statistic
         // Группы
         if (count($group_ids) > 0) {
             $qb = $qb
-                ->leftJoin("ch.owner", "owner")
                 ->andWhere($this->entityManager
                     ->getExpressionBuilder()
-                    ->in("owner.group", ":group_ids"))
+                    ->in("ch.owner", $this->entityManager
+                        ->createQueryBuilder()
+                        ->from(Entity\UserGroup::class, "ug")
+                        ->leftJoin("ug.users", "ug_user")
+                        ->distinct()
+                        ->select("ug_user.id")
+                        ->andWhere($qb
+                            ->expr()
+                            ->in("ug.id", ":group_ids")
+                        )->getDQL()))
                 ->setParameter("group_ids", $group_ids);
+        }
+
+        // Теги
+        if (count($tag_ids) > 0) {
+            $qb = $qb
+                ->andWhere($this->entityManager
+                    ->getExpressionBuilder()
+                    ->in("ch.contact", $this->entityManager
+                        ->createQueryBuilder()
+                        ->from(Entity\ContactTag::class, "ct")
+                        ->leftJoin("ct.contact", "ct_contact")
+                        ->distinct()
+                        ->select("ct_contact.id")
+                        ->andWhere($qb
+                            ->expr()
+                            ->in("ct.id", ":tag_ids")
+                        )->getDQL()))
+                ->setParameter("tag_ids", $tag_ids);
         }
 
         // Проект
@@ -367,7 +454,7 @@ class Statistic
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
-        return new Paginator($qb->getQuery());
+        return new Paginator($qb->getQuery(), true);
     }
 
     /**
@@ -395,7 +482,7 @@ class Statistic
             throw new InvalidArgumentException("Maximum number of items in \"group_ids\" = 1000");
         }
 
-        $qbMain = $this->entityManager
+        $qb = $this->entityManager
             ->createQueryBuilder()
             ->from(Entity\ContactHistory::class, "ch")
             ->leftJoin("ch.contact", "contact")
@@ -410,8 +497,8 @@ class Statistic
 
 
         if (count($user_ids) > 0) {
-            $qbMain = $qbMain
-                ->andWhere($qbMain
+            $qb = $qb
+                ->andWhere($qb
                     ->expr()
                     ->in("ch.owner", ":target_users"))
                 ->setParameter("target_users", $user_ids);
@@ -419,8 +506,8 @@ class Statistic
 
         // Группы
         if (count($group_ids) > 0) {
-            $qbMain = $qbMain
-                ->andWhere($qbMain
+            $qb = $qb
+                ->andWhere($qb
                     ->expr()
                     ->in("owner.group", ":target_groups"))
                 ->setParameter("target_groups", $group_ids);
@@ -428,35 +515,172 @@ class Statistic
 
         // По проектам
         if ($project_id > 0) {
-            $qbMain = $qbMain->andWhere("ch.project = :project_id");
-            $qbMain = $qbMain->setParameter("project_id", $project_id);
+            $qb = $qb->andWhere("ch.project = :project_id");
+            $qb = $qb->setParameter("project_id", $project_id);
         }
 
         // Теги
+        // Фильтрация по тегам
         if (count($tag_ids) > 0) {
-            $qbMain = $qbMain
-                ->leftJoin("contact.tags", "contact_tags")
-                ->andWhere($qbMain
-                    ->expr()
-                    ->in("contact_tags.id", ":tag_ids"))
+            $qb = $qb
+                ->andWhere($this->entityManager
+                    ->getExpressionBuilder()
+                    ->in("ch.contact", $this->entityManager
+                        ->createQueryBuilder()
+                        ->from(Entity\ContactTag::class, "ct")
+                        ->leftJoin("ct.contact", "ct_contact")
+                        ->distinct()
+                        ->select("ct_contact.id")
+                        ->andWhere($qb
+                            ->expr()
+                            ->in("ct.id", ":tag_ids")
+                        )->getDQL()))
                 ->setParameter("tag_ids", $tag_ids);
         }
 
         // Период времени, за который требуется выбрать данные
         if ($period instanceof DatePeriod) {
-            $qbMain = $qbMain
-                ->andWhere($qbMain
+            $qb = $qb
+                ->andWhere($qb
                     ->expr()
                     ->between("ch.created_at", ":start_created_at", ":end_created_at"))
                 ->setParameter("start_created_at", $period->getStartDate())
                 ->setParameter("end_created_at", $period->getEndDate());
         }
 
-        return $qbMain
+        return $qb
             ->orderBy("total", "DESC") // Сортирую от большего к меньшему
             ->getQuery()
             ->enableResultCache(60)
             ->getResult(AbstractQuery::HYDRATE_ARRAY);
+    }
+
+
+    /**
+     * Поиск всех совершённых звонков в разрезе дат
+     *
+     *    Фактически в базу данных выполняется 2 запроса
+     *  - Для получения количества
+     *  - Для получения значений
+     *
+     * <code>
+     *
+     *  period              => Период времени за который будут выбраны данные.
+     *  group_id            => Идентификатор группы.
+     *  owner_id            => Идентификатор владелец истории.
+     *  status_id           => Идентификатор владелец истории.
+     *  order_by            => Поля, по которым будет осуществляться сортировка.
+     *  contact_created_at  => Период времени.
+     *  offset              => Смещение относительно первого найденного элемента для выборки определенного подмножества.
+     *  count               => Количество возвращаемых элементов.
+     *
+     * </code>
+     *
+     * @param array $params
+     *
+     * @return Paginator
+     *                                          результат выборки.
+     */
+    public function findAllCall(array $params = []): Paginator
+    {
+        $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
+        $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
+        $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
+        $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
+        $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
+        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
+        $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
+        $period = key_exists("period", $params) ? $params["period"] : null;
+        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
+        $offset = key_exists("offset", $params) ? (int)$params["offset"] : 0;
+        $count = key_exists("count", $params) ? (int)$params["count"] : 0;
+
+        $qb = $this->entityManager->createQueryBuilder();
+        $qb = $qb->select("ch");
+        $qb = $qb->from(Entity\ContactHistory::class, "ch");
+        $qb = $qb->distinct();
+        $qb = $qb->leftJoin("ch.contact", "contact");
+        $qb = $qb->leftJoin("ch.owner", "owner");
+
+        if (count($group_ids) > 0) {
+            $qb = $qb
+                ->andWhere($qb
+                    ->expr()
+                    ->in("owner.group", ":group_ids"));
+            $qb = $qb->setParameter("group_ids", $group_ids);
+        }
+
+        // Фильтрация по тегам
+        if (count($tag_ids) > 0) {
+            $qb = $qb
+                ->andWhere($this->entityManager
+                    ->getExpressionBuilder()
+                    ->in("ch.contact", $this->entityManager
+                        ->createQueryBuilder()
+                        ->from(Entity\ContactTag::class, "ct")
+                        ->leftJoin("ct.contact", "ct_contact")
+                        ->distinct()
+                        ->select("ct_contact.id")
+                        ->andWhere($qb
+                            ->expr()
+                            ->in("ct.id", ":tag_ids")
+                        )->getDQL()))
+                ->setParameter("tag_ids", $tag_ids);
+        }
+
+        if ($owner_id > 0) {
+            $qb = $qb->andWhere("owner.id = :owner_id");
+            $qb = $qb->setParameter("owner_id", $owner_id);
+        }
+
+        // Создатель исторической записи
+        if ($creator_id > 0) {
+            $qb = $qb->andWhere("ch.creator = :creator_id");
+            $qb = $qb->setParameter("creator_id", $creator_id);
+        }
+
+        // Статус
+        if ($status_id > 0) {
+            $qb = $qb->andWhere("ch.status = :status_id");
+            $qb = $qb->setParameter("status_id", $status_id);
+        }
+
+        // Проект
+        if ($project_id > 0) {
+            $qb = $qb->andWhere("ch.project = :project_id");
+            $qb = $qb->setParameter("project_id", $project_id);
+        }
+
+        // Основной запроса
+        $qb = $qb
+            ->andWhere("ch.type = :type")
+            ->setParameter("type", ContactHistoryType::convert(ContactHistoryType::CALL));
+
+        if ($period instanceof DatePeriod) {
+            $qb = $qb->andWhere($qb
+                ->expr()
+                ->between("ch.created_at", ":start_created_at", ":end_created_at"))
+                ->setParameter("start_created_at", $period->getStartDate())
+                ->setParameter("end_created_at", $period->getEndDate());
+        }
+
+        // Когда контакт был создан
+        if ($contact_created_at instanceof DatePeriod) {
+            $qb = $qb->andWhere($qb
+                ->expr()
+                ->between("contact.created_at", ":start_contact_created_at", ":end_contact_created_at"))
+                ->setParameter("start_contact_created_at", $contact_created_at->getStartDate())
+                ->setParameter("end_contact_created_at", $contact_created_at->getEndDate());
+        }
+
+        foreach ($order_by as $field => $order) {
+            $qb = $qb->addOrderBy($field, strtoupper($order));
+        }
+
+        $qb = $qb->setFirstResult($offset);
+        $qb = $qb->setMaxResults($count);
+
+        return new Paginator($qb->getQuery());
     }
 
     /**
