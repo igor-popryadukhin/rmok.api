@@ -322,9 +322,17 @@ class Statistic
             ->select("ch")
             ->from(Entity\ContactHistory::class, "ch");
 
+        $qb = $qb->addSelect('TIMEDIFF(ch.call_end_time, ch.call_start_time) AS HIDDEN call_duration_cmp');
+        $qb = $qb->addSelect('TIMEDIFF(ch.session_end_time, ch.session_start_time) AS HIDDEN session_duration_cmp');
+
         $lchQuery = $this->lastCallHistoryIds("lch_ss", $params);
         $qb = $qb->andWhere($qb->expr()->in("ch.id", $lchQuery->getDQL()));
         $qb = $qb->setParameters($lchQuery->getParameters());
+
+        $qb = $qb->leftJoin("ch.contact", "contact")->addSelect('contact');
+        $qb = $qb->leftJoin("ch.status", "status")->addSelect('status');
+        $qb = $qb->leftJoin("ch.creator", "creator")->addSelect('creator');
+
 
         if ($status_id > 0) {
             $qb = $qb->andWhere("ch.status = :status_id")

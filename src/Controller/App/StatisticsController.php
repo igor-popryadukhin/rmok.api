@@ -168,10 +168,48 @@ class StatisticsController extends AbstractController
         }
 
         $orderBy = [];
-        if ($request->query->has("history_sort_by")) {
-            $orderBy[$request->get("history_sort_by", "created_at")] = $request->get("history_sort_direction", "ASC");
-        } else {
-            $orderBy["ch.created_at"] = "DESC";
+        if ($request->query->has("sort_by")) {
+            foreach ((array)$request->get("sort_by", []) as $sortBy => $value) {
+                switch ($sortBy) {
+                    case "contact":
+                        {
+                            $orderBy["contact.last_name"] = strtoupper($value);
+                            $orderBy["contact.first_name"] = strtoupper($value);
+                            break;
+                        }
+                    case "created_at":
+                        {
+                            $orderBy["ch.created_at"] = strtoupper($value);
+                            break;
+                        }
+                    case "status":
+                        {
+                            $orderBy["status.name"] = strtoupper($value);
+                            break;
+                        }
+                    case "comment":
+                        {
+                            $orderBy["ch.comment"] = strtoupper($value);
+                            break;
+                        }
+                    case "call_duration":
+                        {
+                            $orderBy["call_duration_cmp"] = strtoupper($value);
+                            break;
+                        }
+                    case "session_duration":
+                        {
+                            $orderBy["session_duration_cmp"] = strtoupper($value);
+                            break;
+                        }
+                    case "creator":
+                        {
+                            $orderBy["creator.last_name"] = strtoupper($value);
+                            $orderBy["creator.first_name"] = strtoupper($value);
+                            break;
+                        }
+                }
+            }
         }
 
         $contactCreatedAt = null;
@@ -946,20 +984,9 @@ class StatisticsController extends AbstractController
     private function constraints(): array
     {
         return [
-            "history_sort_by" => [
+            "sort_by" => [
                 new Assert\Optional([
                     "constraints" => []
-                ])
-            ],
-            "history_sort_direction" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Choice([
-                            "choices" => ["asc", "desc"],
-                            "multiple" => false,
-                            "min" => 1
-                        ])
-                    ]
                 ])
             ],
             "owner_id" => [
