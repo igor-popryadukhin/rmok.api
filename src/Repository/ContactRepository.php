@@ -12,6 +12,7 @@ use InvalidArgumentException;
 use Src\DBAL\TaskStateType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
+use Src\Entity as Entity;
 
 /**
  * @method Contact|null find($id, $lockMode = null, $lockVersion = null)
@@ -42,7 +43,6 @@ class ContactRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder("c");
 
         // Добавить в выборку для того, что бы повысить производительность
-        $qb = $qb->leftJoin("c.project", "project");
         $qb = $qb->leftJoin("c.owner", "owner");
 
         if (count($params->ids) > 1) {
@@ -69,16 +69,17 @@ class ContactRepository extends ServiceEntityRepository
         }
 
         // Фильтрация по проектам.
-        if (count($params->project_ids) > 1) {
-            $qb = $qb->andWhere($qb->expr()->in("project.id", ":project_id"))
-                ->setParameter("project_id", $params->users_ids);
-        } else if (count($params->project_ids) == 1) {
-            $qb = $qb->andWhere("project.id = :project_id")
-                ->setParameter("project_id", $params->project_ids[0]);
+        if (count($params->project_ids) > 0) {
+            $qb = $qb
+                ->leftJoin("c.project", "project")
+                ->andWhere(
+                    $qb->expr()
+                        ->in("project.id", ":project_id")
+                )->setParameter("project_id", $params->project_ids);
         }
 
         // Фильтрация по статусам
-        if ($params->status_id > 1) {
+        if ($params->status_id > 0) {
             $qb = $qb
                 ->leftJoin("c.history", "history")
                 ->andWhere("history.status = :status_id")

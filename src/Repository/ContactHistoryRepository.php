@@ -234,9 +234,14 @@ class ContactHistoryRepository extends ServiceEntityRepository
         $count = key_exists("count", $params) ? (int)$params["count"] : 0;
 
         $qbMain = $this->createQueryBuilder("ch");
+        $qbMain = $qbMain->addSelect('TIMEDIFF(ch.call_end_time, ch.call_start_time) AS HIDDEN call_duration_cmp');
+        $qbMain = $qbMain->addSelect('TIMEDIFF(ch.session_end_time, ch.session_start_time) AS HIDDEN session_duration_cmp');
+
         $qbMain = $qbMain->distinct();
-        $qbMain = $qbMain->leftJoin("ch.contact", "contact");
+        $qbMain = $qbMain->leftJoin("ch.contact", "contact")->addSelect("contact");
         $qbMain = $qbMain->leftJoin("ch.owner", "owner")->addSelect("owner");
+        $qbMain = $qbMain->leftJoin("ch.status", "status")->addSelect('status');
+        $qbMain = $qbMain->leftJoin("ch.creator", "creator")->addSelect('creator');
 
         if (count($group_ids) > 0) {
             $qbMain = $qbMain
