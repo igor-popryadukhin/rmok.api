@@ -12,7 +12,6 @@ use InvalidArgumentException;
 use Src\DBAL\TaskStateType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
-use Src\Entity as Entity;
 
 /**
  * @method Contact|null find($id, $lockMode = null, $lockVersion = null)
@@ -154,11 +153,19 @@ class ContactRepository extends ServiceEntityRepository
 
         // Выбрать все контакты, которые содержат указанные теги
         if (count($params->tag_ids) > 0) {
-            $qb = $qb
-                ->leftJoin("c.tags", "tags")
-                ->andWhere($qb->expr()->in("tags.id", ":tags"))
-                ->setParameter("tags", $params->tag_ids);
-        }
+            if (in_array(0, $params->tag_ids)) {
+                // Все контакты без тегов
+                $sub = $this->createQueryBuilder('t')
+                    ->innerJoin('t.tags', 'tags')
+                    ->andWhere('t.id = c.id');
+                $qb = $qb->andWhere($qb->expr()->not($qb->expr()->exists($sub->getDQL())));
+            } else {
+                $qb = $qb
+                    ->leftJoin("c.tags", "tags")
+                    ->andWhere($qb->expr()->in("tags.id", ":tags"))
+                    ->setParameter("tags", $params->tag_ids);
+            }
+         }
 
         // Сортировка
         if (!empty($params->sort_by)) {
