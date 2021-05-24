@@ -17,7 +17,6 @@ use Src\DBAL\RoleUseType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
-use Src\Entity\ContactHistory;
 use Src\Entity\ContactPhone;
 use Src\Entity\ContactTag;
 use Src\Entity\Project;
@@ -158,6 +157,12 @@ class ContactController extends AbstractController
             $params->tag_ids = Functions::explode(",", $request->get("tag_ids"), PHP_INT_MAX, ["trim", "intval"]);
         }
 
+        // Статусы
+        if ($request->query->has("status_ids")) {
+            $params->status_ids = Functions::explode(",", $request->get("status_ids"), PHP_INT_MAX, ["trim", "intval"]);
+        }
+
+        // Статус
         if ($request->query->has("status_id")) {
             $params->status_id = $request->get("status_id");
         }

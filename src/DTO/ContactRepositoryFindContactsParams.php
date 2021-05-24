@@ -153,4 +153,11 @@ class ContactRepositoryFindContactsParams
      * @var mixed|null
      */
     public $status_id;
+
+    /**
+     * Идентификатор статусов
+     *
+     * @var mixed
+     */
+    public $status_ids = [];
 }
