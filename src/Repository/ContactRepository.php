@@ -42,8 +42,6 @@ class ContactRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder("c");
 
         // Добавить в выборку для того, что бы повысить производительность
-        $qb = $qb->leftJoin("c.project", "project");
-        $qb = $qb->addSelect('project');
         $qb = $qb->leftJoin("c.owner", "owner");
         $qb = $qb->addSelect('owner');
 
