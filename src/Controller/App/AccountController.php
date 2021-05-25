@@ -86,6 +86,11 @@ class AccountController extends AbstractController
             // Пишем дату входа
             $user->setLastLogin(new DateTime());
 
+            // Если всего один проект, устанавливаем его по умолчанию.
+            if ($user->getProjects()->count() === 1) {
+                $user->setProject($user->getProjects()->first());
+            }
+
             $this->em->flush();
 
             return $this->json([
@@ -99,6 +104,23 @@ class AccountController extends AbstractController
         }
 
     }
+
+    /**
+     * @Route(
+     *     path="/logout",
+     *     methods={"GET"}
+     * )
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     */
+    public function logout(EntityManagerInterface $entityManager): Response
+    {
+        // Реализуй некоторый механизм
+
+        return new Response("");
+    }
+
 
     /**
      * @param $token

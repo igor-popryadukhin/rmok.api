@@ -7,6 +7,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
 use PhpOffice\PhpSpreadsheet\Exception;
 use Src\Classes\AbstractController;
+use Src\Classes\Functions;
 use Src\Classes\Helper;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Repository\ContactRepository as ContactRepositoryAlias;
@@ -79,9 +80,17 @@ class ContactExportController extends AbstractController
                 if (isset($filters["contact_created_at"])) {
                     $params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
                 }
+
+                if (isset($filters["status_ids"])) {
+                    $params->status_ids = Functions::explode(",", $filters["status_ids"], PHP_INT_MAX, 'trim');
+                }
+
+                if (isset($filters["tag_ids"])) {
+                    $params->tag_ids = Functions::explode(",", $filters["tag_ids"], PHP_INT_MAX, 'trim');
+                }
             }
 
-            $contactsToExport = new ArrayCollection($contactRepository->getContactsToExport($params));
+            $contactsToExport = new ArrayCollection($contactRepository->findContacts($params)->getQuery()->getResult());
         }
 
         // Проверяем тип файла
