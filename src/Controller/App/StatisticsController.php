@@ -754,28 +754,49 @@ class StatisticsController extends AbstractController
         // Опциональный параметр для вывода времени простоя оператора
         $notWorkTimeOptional = $request->query->getBoolean("not_work_time");
 
+        $unauthorizedBreaksResult = $statsActivityRepository->getUnauthorizedByDatePeriod(
+            new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd),
+            $target_users,
+            $target_groups,
+            $target_actions,
+            $project_id
+        );
+        $unauthorizedBreaks = [];
+
+        foreach ($unauthorizedBreaksResult as $userBreak) {
+
+            $seconds = (integer)$userBreak["unauthorized_seconds"];
+
+            if (!isset($unauthorizedBreaks[ $userBreak["user_id"] ])) {
+                $unauthorizedBreaks[ $userBreak["user_id"] ] = 0;
+            }
+            if ($seconds > 0) {
+                $unauthorizedBreaks[ $userBreak["user_id"] ] += $seconds;
+            }
+
+        }
+
         $contactHistoryResult = $statsActivityRepository->getByDatePeriod(
             new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd),
             $target_users,
             $target_groups,
             $target_actions,
-            $project_id,
-            true,
-            180
+            $project_id
         );
 
         // Приведение типа
-        $collection = new ArrayCollection(array_map(function ($item) {
+        $collection = new ArrayCollection(array_map(function ($item) use ($unauthorizedBreaks) {
+
             // Преобразование строкового значение в тип integer
             $item["seconds"] = (integer)$item["seconds"];
-            $item["unauthorized_seconds"] = (integer)$item["unauthorized_seconds"];
+            $item["unauthorized_seconds"] = (integer)@$unauthorizedBreaks[$item["user_id"]]; //(integer)$item["unauthorized_seconds"];
 
             return $item;
         }, $contactHistoryResult));
 
         // Итератор
         $collectionIterator = $collection->getIterator();
-
+        
         // Группировка массива
         $newCollection = []; // Новая коллекция
         while (true) {

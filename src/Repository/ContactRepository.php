@@ -12,7 +12,6 @@ use InvalidArgumentException;
 use Src\DBAL\TaskStateType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
-use Src\Entity as Entity;
 
 /**
  * @method Contact|null find($id, $lockMode = null, $lockVersion = null)
@@ -43,7 +42,11 @@ class ContactRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder("c");
 
         // Добавить в выборку для того, что бы повысить производительность
+        $qb = $qb->leftJoin("c.project", "project");
+        $qb = $qb->addSelect('project');
         $qb = $qb->leftJoin("c.owner", "owner");
+        $qb = $qb->addSelect('owner');
+
 
         if (count($params->ids) > 1) {
             $qb = $qb->andWhere($qb->expr()->in("c.id", ":id"))
@@ -79,12 +82,21 @@ class ContactRepository extends ServiceEntityRepository
         }
 
         // Фильтрация по статусам
-        if ($params->status_id > 0) {
+        if (count($params->status_ids) > 0) {
             $qb = $qb
                 ->leftJoin("c.history", "history")
-                ->andWhere("history.status = :status_id")
-                ->setParameter("status_id", $params->status_id);
+                ->andWhere($qb->expr()->in("history.status", ":status_ids"))
+                ->setParameter("status_ids", $params->status_ids);
         }
+
+        // Фильтрация по статусу
+        if (!empty($params->status_id)) {
+                $qb = $qb
+                    ->leftJoin("c.history", "history")
+                    ->andWhere("history.status = :status_id")
+                    ->setParameter("status_id", $params->status_id);
+        }
+
 
         // По последнему прозвону
         if ($params->last_call_at instanceof DatePeriod) {
