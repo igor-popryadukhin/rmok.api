@@ -87,15 +87,6 @@ class ContactRepository extends ServiceEntityRepository
                 ->setParameter("status_ids", $params->status_ids);
         }
 
-        // Фильтрация по статусу
-        if (!empty($params->status_id)) {
-                $qb = $qb
-                    ->leftJoin("c.history", "history")
-                    ->andWhere("history.status = :status_id")
-                    ->setParameter("status_id", $params->status_id);
-        }
-
-
         // По последнему прозвону
         if ($params->last_call_at instanceof DatePeriod) {
             $qb->andWhere($qb
@@ -164,11 +155,19 @@ class ContactRepository extends ServiceEntityRepository
 
         // Выбрать все контакты, которые содержат указанные теги
         if (count($params->tag_ids) > 0) {
-            $qb = $qb
-                ->leftJoin("c.tags", "tags")
-                ->andWhere($qb->expr()->in("tags.id", ":tags"))
-                ->setParameter("tags", $params->tag_ids);
-        }
+            if (in_array(0, $params->tag_ids)) {
+                // Все контакты без тегов
+                $sub = $this->createQueryBuilder('t')
+                    ->innerJoin('t.tags', 'tags')
+                    ->andWhere('t.id = c.id');
+                $qb = $qb->andWhere($qb->expr()->not($qb->expr()->exists($sub->getDQL())));
+            } else {
+                $qb = $qb
+                    ->leftJoin("c.tags", "tags")
+                    ->andWhere($qb->expr()->in("tags.id", ":tags"))
+                    ->setParameter("tags", $params->tag_ids);
+            }
+         }
 
         // Сортировка
         if (!empty($params->sort_by)) {
