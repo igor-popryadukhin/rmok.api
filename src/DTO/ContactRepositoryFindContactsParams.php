@@ -148,13 +148,6 @@ class ContactRepositoryFindContactsParams
     public array $tag_ids = [];
 
     /**
-     * Идентификатор статуса
-     *
-     * @var mixed|null
-     */
-    public $status_id;
-
-    /**
      * Идентификатор статусов
      *
      * @var mixed
