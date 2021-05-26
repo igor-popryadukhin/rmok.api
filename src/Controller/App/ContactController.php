@@ -801,7 +801,7 @@ class ContactController extends AbstractController
                     /** @var ContactHistory $entity */
                     $entity->setOwner($targetUser);
 
-                    return false;
+                    return true;
                 });
 
                 // Механизм передачи задач закреплённых за контактом
@@ -812,7 +812,7 @@ class ContactController extends AbstractController
                     $task->setContact($target_contact);
                     $task->setProject($target_contact->getProject()); // Текущий проект контакта передаём задаче.
 
-                    return false;
+                    return true;
                 });
             }
 
