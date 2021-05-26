@@ -11,8 +11,8 @@ use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use Src\DBAL\TaskStateType;
 use Src\DTO\ContactRepositoryFindContactsParams;
-use Src\Entity\Contact;
 use Src\Entity as Entity;
+use Src\Entity\Contact;
 
 /**
  * @method Contact|null find($id, $lockMode = null, $lockVersion = null)
@@ -84,7 +84,7 @@ class ContactRepository extends ServiceEntityRepository
         if (count($params->status_ids) > 0) {
             $exp = $this->getEntityManager()->getExpressionBuilder();
 
-            $maxCHIdsQuery = $this->getEntityManager()
+            $maxContactHistoryIDsQuery = $this->getEntityManager()
                 ->createQueryBuilder()
                 ->select($exp->max("ch.id"))
                 ->from(Entity\ContactHistory::class, "ch")
@@ -93,7 +93,7 @@ class ContactRepository extends ServiceEntityRepository
 
             $qb = $qb
                 ->leftJoin("c.history", "history")
-                ->andWhere($qb->expr()->in("history.id", $maxCHIdsQuery->getDQL()))
+                ->andWhere($qb->expr()->in("history.id", $maxContactHistoryIDsQuery->getDQL()))
                 ->andWhere($qb->expr()->in("history.status", ":status_ids"))
                 ->setParameter("status_ids", $params->status_ids);
         }
