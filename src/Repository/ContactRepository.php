@@ -12,6 +12,7 @@ use InvalidArgumentException;
 use Src\DBAL\TaskStateType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
+use Src\Entity as Entity;
 
 /**
  * @method Contact|null find($id, $lockMode = null, $lockVersion = null)
@@ -236,7 +237,7 @@ class ContactRepository extends ServiceEntityRepository
      * Получаем контакты для экспорта в файл (xlsx, csv)
      *
      * @param ContactRepositoryFindContactsParams $params
-     *
+     * @deprecated
      * @return array
      */
     public function getContactsToExport(ContactRepositoryFindContactsParams $params)

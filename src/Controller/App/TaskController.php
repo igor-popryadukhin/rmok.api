@@ -6,7 +6,9 @@ use DateInterval;
 use DatePeriod;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use Src\Classes\AbstractController;
+use Src\Classes\Helper;
 use Src\DBAL\RoleUseType;
 use Src\DBAL\TaskType;
 use Src\Entity\Contact;
@@ -37,6 +39,8 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 class TaskController extends AbstractController
 {
     /**
+     * Список задач
+     *
      * @Route(
      *     methods={"GET"}
      * )
@@ -64,6 +68,15 @@ class TaskController extends AbstractController
 
             if ($this->getUser()->getProject() instanceof Project) {
                 $project_id = $this->getUser()->getProject()->getId();
+            } else {
+                // Если у оператора не установлен проект, верни пустой массив.
+                return $this->json([
+                    "meta" => [
+                        "type" => "array",
+                        "count" => 0,
+                    ],
+                    "data" => []
+                ]);
             }
         }
 
@@ -91,96 +104,46 @@ class TaskController extends AbstractController
 
         $planned_for = null;
 
-        $dateStart = new DateTime();
-        $dateEnd = new DateTime();
         if ($request->query->has("planned_for")) {
-            switch ($dateString = $request->get("planned_for", "today")) {
-                case "today":
-                {
-                    // Сегодня
-                    $dateStart->setTime(0, 0);
-                    $dateEnd->setTime(23, 59, 59);
-                    break;
-                }
-                case "tomorrow":
-                {
-                    // Завтра
-                    $dateStart->add(new DateInterval("P1D"));
-                    $dateStart->setTime(0, 0);
 
-                    $dateEnd = clone $dateStart;
-                    $dateEnd->setTime(23, 59, 59);
-                    break;
-                }
-                case "yesterday":
-                {
-                    // Вчера
-                    $dateStart->sub(new DateInterval("P1D"));
-                    $dateStart->setTime(0, 0);
-
-                    $dateEnd = clone $dateStart;
-                    $dateEnd->setTime(23, 59, 59);
-                    break;
-                }
-                case "the_day_before_yesterday":
-                {
-                    // Позавчера
-                    $dateStart->sub(new DateInterval("P2D"));
-                    $dateStart->setTime(0, 0);
-
-                    $dateEnd = clone $dateStart;
-                    $dateEnd->setTime(23, 59, 59);
-                    break;
-                }
-                case "all":
-                {
-                    $dateStart = null;
-                    $dateEnd = null;
-                    break;
-                }
-                default:
-                {
-                    [$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
-                    $dateStart->setTimestamp($timestampStart);
-                    $dateEnd->setTimestamp($timestampEnd);
-                    $dateEnd->setTime(23, 59, 59);
-                }
+            if (preg_match("/(\d+,\d+)|(\d+)/s", $request->get("planned_for"))) {
+                $planned_for = Helper::unixtimeToDatePeriod($request->get("planned_for"));
             }
 
-            if ($dateStart instanceof DateTime and $dateEnd instanceof DateTime) {
-                $planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
-            }
         } else {
+            $dateStart = new DateTime();
+            $dateEnd = new DateTime();
+
             $dateStart->sub(new DateInterval("P1M"));
             $dateStart->setTime(0, 0);
             $dateEnd->setTime(23, 59, 59);
             $planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
         }
 
-        $tasks = $taskRepository->findTasks(
-            $planned_for,
-            $performer_id,
-            $contact_id,
-            $project_id,
-            $status_id,
-            $state,
-            $request->get("q", ""),
-            $request->get("offset", 0),
-            $request->get("count", 100),
-            $options
+        // Поиск задач...
+        $tasks = $taskRepository->findTasks([
+                "performer_id" => $performer_id,
+                "planned_for" => $planned_for,
+                "contact_id" => $contact_id,
+                "project_id" => $project_id,
+                "status_id" => $status_id,
+                "state" => $state,
+                "q" => $request->get("q", ""),
+                "offset" => $request->get("offset", 0),
+                "count" => $request->get("count", 100),
+            ]
         );
 
-        $tasksNormalized = $normalizer->normalize($tasks->getData(), null, [
+        $tasksNormalized = $normalizer->normalize($tasks->getQuery()->getResult(), null, [
             "contact" => [
                 "last_status"
             ], "author", "performer"
         ]);
 
-
         return $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $tasks->getCount(),
+                "count" => $tasks->count(),
             ],
             "data" => $tasksNormalized
         ]);
@@ -199,6 +162,7 @@ class TaskController extends AbstractController
      * @param TaskRepository $taskRepository
      *
      * @return JsonResponse
+     * @throws Exception
      */
     public function getTasksCount(
         Request $request,
@@ -217,86 +181,42 @@ class TaskController extends AbstractController
 
             if ($this->getUser()->getProject() instanceof Project) {
                 $project_id = $this->getUser()->getProject()->getId();
+            } else {
+                // Если у оператора не установлен проект
+                return $this->json([
+                    "data" => [
+                        "count" => 0
+                    ]
+                ]);
             }
         }
 
         $planned_for = null;
-        $dateStart = new DateTime();
-        $dateEnd = new DateTime();
+
         if ($request->query->has("planned_for")) {
 
-            switch ($dateString = $request->get("planned_for", "today")) {
-                case "today":
-                {
-                    // Сегодня
-                    $dateStart->setTime(0, 0);
-                    $dateEnd->setTime(23, 59, 59);
-                    break;
-                }
-                case "tomorrow":
-                {
-                    // Завтра
-                    $dateStart->add(new DateInterval("P1D"));
-                    $dateStart->setTime(0, 0);
-
-                    $dateEnd = clone $dateStart;
-                    $dateEnd->setTime(23, 59, 59);
-                    break;
-                }
-                case "yesterday":
-                {
-                    // Вчера
-                    $dateStart->sub(new DateInterval("P1D"));
-                    $dateStart->setTime(0, 0);
-
-                    $dateEnd = clone $dateStart;
-                    $dateEnd->setTime(23, 59, 59);
-                    break;
-                }
-                case "the_day_before_yesterday":
-                {
-                    // Позавчера
-                    $dateStart->sub(new DateInterval("P2D"));
-                    $dateStart->setTime(0, 0);
-
-                    $dateEnd = clone $dateStart;
-                    $dateEnd->setTime(23, 59, 59);
-                    break;
-                }
-                case "all":
-                {
-                    $dateStart = null;
-                    $dateEnd = null;
-                    break;
-                }
-                default:
-                {
-                    [$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
-                    $dateStart->setTimestamp($timestampStart);
-                    $dateEnd->setTimestamp($timestampEnd);
-                    $dateEnd->setTime(23, 59, 59);
-                }
-            }
-
-            if ($dateStart instanceof DateTime and $dateEnd instanceof DateTime) {
-                $planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
+            if (preg_match("/(\d+,\d+)|(\d+)/s", $request->get("planned_for"))) {
+                $planned_for = Helper::unixtimeToDatePeriod($request->get("planned_for"));
             }
 
         } else {
+            $dateStart = new DateTime();
+            $dateEnd = new DateTime();
+
             $dateStart->sub(new DateInterval("P1M"));
             $dateStart->setTime(0, 0);
             $dateEnd->setTime(23, 59, 59);
             $planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
         }
 
-        $calculatedResult = $taskRepository->calcCount(
-            $planned_for,
-            $state,
-            $performer_id,
-            $contact_id,
-            $project_id,
-            $status_id
-        );
+        $calculatedResult = $taskRepository->calcCount([
+            "performer_id" => $performer_id,
+            "planned_for" => $planned_for,
+            "contact_id" => $contact_id,
+            "project_id" => $project_id,
+            "status_id" => $status_id,
+            "state" => $state
+        ]);
 
         return $this->json([
             "data" => [

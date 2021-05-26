@@ -5,6 +5,7 @@ namespace Src\Repository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use Src\Classes\ObjectResult;
@@ -25,18 +26,16 @@ class ProjectRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param string $q       Строка поискового запроса. Например, "Мой проект".
-     * @param int    $user_id Идентификатор пользователя, вернёт все проекты данного пользователя.
-     * @param int    $offset  Смещение, необходимое для выборки определенного подмножества записей.
-     * @param int    $count   Количество записей, которое необходимо получить. Максимальное значение: 100.
+     * @param array $params
      *
-     * @return ObjectResult
+     * @return Paginator
      */
-    public function findProjects(string $q = "", int $user_id = 0, $offset = 0, int $count = 100)
+    public function findProjects($params = [])
     {
-        if ($count > 100) {
-            throw new InvalidArgumentException("Invalid value for argument count, maximum value: 100");
-        }
+        $q = (string)$params["q"] ?? "";
+        $member_id = (string)$params["member_id"] ?? 0;
+        $offset = (integer)$params["offset"] ?? 0;
+        $count = (integer)$params["count"] ?? 100;
 
         $qb = $this->createQueryBuilder("p");
 
@@ -46,31 +45,16 @@ class ProjectRepository extends ServiceEntityRepository
                 ->orWhere("p.description like :description")->setParameter("description", "%$q%");
         }
 
-        if ($user_id > 0) {
+        if ($member_id > 0) {
             $qb = $qb->leftJoin("p.members", "members");
-            $qb = $qb->andWhere("members.id = :user_id")
-                ->setParameter("user_id", $user_id);
-        }
-
-        try {
-            $lastQueryCount = $qb
-                ->select("count(p)")
-                ->getQuery()
-                ->enableResultCache(3600)
-                ->getSingleScalarResult();
-        } catch (NoResultException | NonUniqueResultException $e) {
-            $lastQueryCount = 0;
+            $qb = $qb->andWhere("members.id = :member_id")
+                ->setParameter("member_id", $member_id);
         }
 
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
-        return new ObjectResult(
-            $lastQueryCount,
-            $qb->select("p")
-                ->getQuery()
-                ->getResult()
-        );
+        return new Paginator($qb->getQuery());
     }
 
     /**

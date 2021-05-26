@@ -12,6 +12,7 @@ use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\StatusGroup;
 use Src\Exception\Http\BadRequestException;
+use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\OrganizationRepository;
@@ -58,19 +59,19 @@ class ProjectController extends AbstractController
             $member_id = $currentUser->getId();
         }
 
-        $projects = $projectRepository->findProjects(
-            $request->get("q", ""),
-            $member_id,
-            $request->get("offset", 0),
-            $request->get("count", 100),
-        );
+        $projects = $projectRepository->findProjects([
+            "q" => $request->get("q", ""),
+            "member_id" => $member_id,
+            "offset" => $request->get("offset", 0),
+            "count" => $request->get("count", 100),
+        ]);
 
-        $projectsNormalized = $normalizer->normalize($projects->getData(), "json");
+        $projectsNormalized = $normalizer->normalize($projects->getQuery()->getResult(), null, []);
 
         return $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $projects->getCount()
+                "count" => $projects->count()
             ],
             "data" => $projectsNormalized
         ]);
@@ -109,7 +110,7 @@ class ProjectController extends AbstractController
         }
 
         $projectNormalized = $normalizer->normalize($project, "json", [
-            "organization", "members", "statuses" => ["children"]
+            "organization", "members", "statuses" => ["children"], "scenario"
         ]);
 
         return $this->json($projectNormalized);
@@ -144,7 +145,7 @@ class ProjectController extends AbstractController
         }
 
         $projectNormalized = $normalizer->normalize($project, "json", [
-            "organization", "members", "statuses" => ["children"]
+            "organization", "members", "statuses" => ["children"], "scenario"
         ]);
 
         return $this->json($projectNormalized);
@@ -391,5 +392,60 @@ class ProjectController extends AbstractController
         $entityManager->remove($project);
         $entityManager->flush();
         return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+
+    /**
+     * @Route(
+     *     path="/{project_id}/activate",
+     *     requirements={"project_id": "\d+"},
+     *     methods={"GET"}
+     * )
+     * @param int                    $project_id
+     * @param ProjectRepository      $projectRepository
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     * @throws ForbiddenException
+     * @throws NotFoundException
+     */
+    public function activate(
+        int $project_id,
+        ProjectRepository $projectRepository,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $project = $projectRepository->find($project_id);
+
+        if (!$project instanceof Project) {
+            throw new NotFoundException("Project not found", "project_not_found");
+        }
+
+        if (!$this->getUser()->getProjects()->contains($project)) {
+            throw new ForbiddenException("Project not found", "forbidden");
+        }
+
+        $this->getUser()->setProject($project);
+
+        $entityManager->flush();
+
+        return new Response("");
+    }
+
+
+    /**
+     * @Route(
+     *     path="/inactive",
+     *     methods={"GET"}
+     * )
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     */
+    public function inactive(EntityManagerInterface $entityManager): Response
+    {
+        $this->getUser()->setProject(null); // Деактивирую текущий проект
+        $entityManager->flush();
+        return new Response("");
     }
 }

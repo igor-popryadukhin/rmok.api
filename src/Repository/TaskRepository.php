@@ -6,6 +6,7 @@ use DatePeriod;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use Src\Classes\ObjectResult;
@@ -27,33 +28,24 @@ class TaskRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param DatePeriod $planned_for
-     * @param int        $performer_id Идентификатор пользователя в системе
-     * @param int        $contact_id
-     * @param int        $project_id
-     * @param int        $status_id
-     * @param string     $state
-     * @param string     $q
-     * @param int        $offset
-     * @param int        $count
+     * @param array $params
      *
-     * @param array      $options
-     *
-     * @return ObjectResult
+     * @return Paginator
      */
-    public function findTasks(
-        DatePeriod $planned_for = null,
-        int $performer_id = 0,
-        int $contact_id = 0,
-        int $project_id = 0,
-        int $status_id = 0,
-        string $state = "all",
-        string $q = "",
-        int $offset = 0,
-        int $count = 100,
-        array $options = []
-    )
+    public function findTasks(array $params = [])
     {
+        $planned_for = key_exists("planned_for", $params) ? $params["planned_for"] : null;
+        $performer_id = key_exists("performer_id", $params) ? (int)$params["performer_id"] : 0;
+        $contact_id = key_exists("contact_id", $params) ? (int)$params["contact_id"] : 0;
+        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
+        $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
+        $state = key_exists("state", $params) ? (string)$params["state"] : "";
+        $q = key_exists("q", $params) ? (string)$params["q"] : "";
+        $offset = key_exists("offset", $params) ? (int)$params["offset"] : 0;
+        $count = key_exists("count", $params) ? (int)$params["count"] : 100;
+
+        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
+
         $available_states = array_merge(["all"], TaskStateType::toArray()); // Доступные варианты
 
         if (!in_array($state, $available_states)) {
@@ -62,7 +54,6 @@ class TaskRepository extends ServiceEntityRepository
 
         $qb = $this->createQueryBuilder("t");
         $qb = $qb->select();
-//				$qb = $qb->distinct(true);
         $qb = $qb->leftJoin("t.contact", "contact");
 
         if ($planned_for instanceof DatePeriod) {
@@ -117,61 +108,31 @@ class TaskRepository extends ServiceEntityRepository
             $qb = $qb->andWhere("contact.last_status = :status_id")->setParameter("status_id", $status_id);
         }
 
-        if (array_key_exists("created_at", $options)) {
-            $qb = $qb->andWhere("t.created_at = :created_at")
-                ->setParameter("created_at", $options["created_at"]);
-        }
-
-        try {
-            $lastQueryCount = $qb
-                ->select("count(DISTINCT t.id)")
-                ->getQuery()
-                ->enableResultCache(3600)
-                ->getSingleScalarResult();
-        } catch (NoResultException | NonUniqueResultException $e) {
-            $lastQueryCount = 0;
-        }
-
-        if ($count > 1000) {
-            $count = 1000;
-        }
-
-        // Сортировка
-        if (array_key_exists("order_by", $options)) {
-            foreach ($options["order_by"] as $key => $order) {
-                $qb = $qb->addOrderBy("t.$key", $order);
-            }
+        foreach ($order_by as $field => $order) {
+            $qb = $qb->addOrderBy($field, strtoupper($order));
         }
 
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
-        return new ObjectResult($lastQueryCount, $qb->select("t")
-            ->getQuery()
-            ->getResult());
+        return new Paginator($qb->getQuery());
     }
 
 
     /**
-     * @param DatePeriod|null $planned_for
-     * @param string          $state
-     * @param int             $performer_id Идентификатор пользователя в системе
-     * @param int             $contact_id   Идентификатор контакта
-     * @param int             $project_id   Идентификатор проекта
-     *
-     * @param int             $status_id
+     * @param array $params
      *
      * @return int
      */
-    public function calcCount(
-        ?DatePeriod $planned_for = null,
-        string $state = "all",
-        int $performer_id = 0,
-        int $contact_id = 0,
-        int $project_id = 0,
-        int $status_id = 0
-    )
+    public function calcCount(array $params)
     {
+        $planned_for = key_exists("planned_for", $params) ? $params["planned_for"] : null;
+        $performer_id = key_exists("performer_id", $params) ? (int)$params["performer_id"] : 0;
+        $contact_id = key_exists("contact_id", $params) ? (int)$params["contact_id"] : 0;
+        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
+        $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
+        $state = key_exists("state", $params) ? (string)$params["state"] : "";
+
         $qb = $this->createQueryBuilder("t")->select("count(t.state)");
         $qb = $qb->select($qb->expr()->countDistinct("t"));
 

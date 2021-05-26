@@ -10,7 +10,7 @@ use Src\Repository\ContactHistoryRepository;
  * @ORM\Entity(repositoryClass=ContactHistoryRepository::class)
  * @ORM\Table(name="contacts_history", indexes={
  *     @ORM\Index(
- *      columns={"created_at"}
+ *      columns={"organization_id", "contact_id", "created_at"}
  *     )
  * })
  */
