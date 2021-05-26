@@ -82,8 +82,18 @@ class ContactRepository extends ServiceEntityRepository
 
         // Фильтрация по статусам
         if (count($params->status_ids) > 0) {
+            $exp = $this->getEntityManager()->getExpressionBuilder();
+
+            $maxCHIdsQuery = $this->getEntityManager()
+                ->createQueryBuilder()
+                ->select($exp->max("ch.id"))
+                ->from(Entity\ContactHistory::class, "ch")
+                ->groupBy("ch.contact")
+                ->getQuery();
+
             $qb = $qb
                 ->leftJoin("c.history", "history")
+                ->andWhere($qb->expr()->in("history.id", $maxCHIdsQuery->getDQL()))
                 ->andWhere($qb->expr()->in("history.status", ":status_ids"))
                 ->setParameter("status_ids", $params->status_ids);
         }
