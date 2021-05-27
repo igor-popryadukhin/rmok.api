@@ -165,7 +165,7 @@ class ProjectController extends AbstractController
      * @throws BadRequestException
      * @throws UnprocessableEntity
      */
-    public function post(
+    public function create(
         Request $request,
         OrganizationRepository $organizationRepository,
         UserRepository $userRepository,
@@ -215,6 +215,7 @@ class ProjectController extends AbstractController
                 $status->setActions($child['actions']);
                 $status->setGroup($statusGroup);
                 $status->setOrganization($project->getOrganization());
+                $status->setProject($project);
 
                 $entityManager->persist($status);
 
