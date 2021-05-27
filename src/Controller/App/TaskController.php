@@ -80,27 +80,27 @@ class TaskController extends AbstractController
             }
         }
 
-        $options = [];
+        $sorting = [];
 
         if ($request->query->has("sort")) {
             if ($request->get("sort") == "created_asc") {
-                $options["order_by"] = [
+                $sorting = [
                     "created_at" => "ASC"
                 ];
             } else if ($request->get("sort") == "created_desc") {
-                $options["order_by"] = [
+                $sorting = [
                     "created_at" => "DESC"
                 ];
             }
 
         } else {
-            $options["order_by"] = [
+            $sorting = [
                 "state" => "ASC",
                 "planned_for" => "ASC"
             ];
         }
 
-        $options["order_by"]["contact"] = "ASC";
+        $sorting["contact"] = "ASC";
 
         $planned_for = null;
 
@@ -128,6 +128,7 @@ class TaskController extends AbstractController
                 "project_id" => $project_id,
                 "status_id" => $status_id,
                 "state" => $state,
+                "sorting" => $sorting,
                 "q" => $request->get("q", ""),
                 "offset" => $request->get("offset", 0),
                 "count" => $request->get("count", 100),
