@@ -492,6 +492,11 @@ class Statistic
             $qb = $qb->addOrderBy($field, strtoupper($order));
         }
 
+        // НЕ ЛОМАТЬ ПОЖАЛУЙСТА
+        if (count($order_by) == 0) {
+            $qb = $qb->addOrderBy("ch.created_at", "DESC");
+        }
+
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
@@ -716,6 +721,11 @@ class Statistic
 
         foreach ($order_by as $field => $order) {
             $qb = $qb->addOrderBy($field, strtoupper($order));
+        }
+
+        // НЕ ЛОМАТЬ ПОЖАЛУЙСТА
+        if (count($order_by) == 0) {
+            $qb = $qb->addOrderBy("ch.created_at", "DESC");
         }
 
         $qb = $qb->setFirstResult($offset);
