@@ -283,6 +283,7 @@ class Statistic
      */
     public function totalCallsCount(array $params = []): int
     {
+        $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
         $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
@@ -321,6 +322,12 @@ class Statistic
         if ($creator_id > 0) {
             $qb = $qb->andWhere("ch.creator = :creator_id");
             $qb = $qb->setParameter("creator_id", $creator_id);
+        }
+
+        // По владельцу.
+        if ($owner_id > 0) {
+            $qb = $qb->andWhere("ch.owner = :owner_id");
+            $qb = $qb->setParameter("owner_id", $owner_id);
         }
 
         // По группам
