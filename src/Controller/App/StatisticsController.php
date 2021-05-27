@@ -156,7 +156,6 @@ class StatisticsController extends AbstractController
      *   )
      * @param Request             $request
      * @param Statistic           $statistic
-     * @param                     $contactHistoryRepository
      * @param NormalizerInterface $normalizer
      * @param PropertyValidator   $propertyValidator
      *
@@ -167,7 +166,6 @@ class StatisticsController extends AbstractController
     public function getHistory(
         Request $request,
         Statistic $statistic,
-        ContactHistoryRepository $contactHistoryRepository,
         NormalizerInterface $normalizer,
         PropertyValidator $propertyValidator
     ): JsonResponse
