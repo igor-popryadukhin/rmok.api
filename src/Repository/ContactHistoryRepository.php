@@ -4,9 +4,11 @@ namespace Src\Repository;
 
 use DatePeriod;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
+use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
@@ -643,12 +645,11 @@ class ContactHistoryRepository extends ServiceEntityRepository
             ->set("ch.owner", ":new_owner_id")
             ->andWhere("ch.contact = :contact_id")
             ->andWhere("ch.owner = :old_owner_id")
-            ->setParameters([
-                "contact_id" => $contact_id,
-                "old_owner_id" => $old_owner_id,
-                "new_owner_id" => $new_owner_id
-            ])
             ->getQuery()
-            ->execute();
+            ->execute(new ArrayCollection([
+                new Parameter("contact_id", $contact_id, gettype($contact_id)),
+                new Parameter("old_owner_id", $old_owner_id, gettype($old_owner_id)),
+                new Parameter("new_owner_id", $new_owner_id, gettype($new_owner_id))
+            ]));
     }
 }

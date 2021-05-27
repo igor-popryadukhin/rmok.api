@@ -41,6 +41,7 @@ class Statistic
      */
     public function pieCalls(array $params = [])
     {
+        $period = key_exists("period", $params) ? $params["period"] : null;
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
@@ -55,7 +56,7 @@ class Statistic
             ->from(Entity\ContactHistory::class, "ch");
 
         // Подзапрос
-        $chSsQuery = $this->lastCallHistoryIds("ch_ss", $params);
+        $chSsQuery = $this->lastCallHistoryIds("ch_ss");
         $qb = $qb->andWhere($this->entityManager
             ->getExpressionBuilder()
             ->in("ch.id", $chSsQuery->getDQL())
@@ -71,6 +72,16 @@ class Statistic
                 "lsg.color as status_color",
                 "COUNT(ls.id) as total"
             );
+
+        // В рамках временного интервала
+        if ($period instanceof DatePeriod) {
+            $qb = $qb->andWhere($qb
+                ->expr()
+                ->between("ch.created_at", ":start_created_at", ":end_created_at"));
+
+            $qb = $qb->setParameter("start_created_at", $period->getStartDate());
+            $qb = $qb->setParameter("end_created_at", $period->getEndDate());
+        }
 
         if ($contact_created_at instanceof DatePeriod) {
             if (!in_array("contact", $qb->getAllAliases()))
@@ -155,6 +166,7 @@ class Statistic
      */
     public function totalCallClients(array $params = []): int
     {
+        $period = key_exists("period", $params) ? $params["period"] : null;
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
@@ -169,7 +181,7 @@ class Statistic
             ->from(Entity\ContactHistory::class, "ch");
 
         // Подзапрос
-        $chSsQuery = $this->lastCallHistoryIds("ch_ss", $params);
+        $chSsQuery = $this->lastCallHistoryIds("ch_ss");
         $qb = $qb->andWhere($this->entityManager
             ->getExpressionBuilder()
             ->in("ch.id", $chSsQuery->getDQL())
@@ -180,6 +192,16 @@ class Statistic
 
         $qb = $qb
             ->select($qb->expr()->count("ch.id"));
+
+        // В рамках временного интервала
+        if ($period instanceof DatePeriod) {
+            $qb = $qb->andWhere($qb
+                ->expr()
+                ->between("ch.created_at", ":start_created_at", ":end_created_at"));
+
+            $qb = $qb->setParameter("start_created_at", $period->getStartDate());
+            $qb = $qb->setParameter("end_created_at", $period->getEndDate());
+        }
 
         if ($contact_created_at instanceof DatePeriod) {
             $qb = $qb
@@ -367,6 +389,7 @@ class Statistic
      */
     public function lastCalls(array $params = []): Paginator
     {
+        $period = key_exists("period", $params) ? $params["period"] : null;
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
@@ -383,17 +406,20 @@ class Statistic
             ->select("ch")
             ->from(Entity\ContactHistory::class, "ch");
 
-//        $qb = $qb->addSelect('TIMEDIFF(ch.call_end_time, ch.call_start_time) AS HIDDEN call_duration_cmp');
-//        $qb = $qb->addSelect('TIMEDIFF(ch.session_end_time, ch.session_start_time) AS HIDDEN session_duration_cmp');
+        $lchQuery = $this->lastCallHistoryIds("lch_ss");
 
-        $lchQuery = $this->lastCallHistoryIds("lch_ss", $params);
         $qb = $qb->andWhere($qb->expr()->in("ch.id", $lchQuery->getDQL()));
         $qb = $qb->setParameters($lchQuery->getParameters());
 
-//        $qb = $qb->leftJoin("ch.contact", "contact")->addSelect('contact');
-//        $qb = $qb->leftJoin("ch.status", "status")->addSelect('status');
-//        $qb = $qb->leftJoin("ch.creator", "creator")->addSelect('creator');
+        // В рамках временного интервала
+        if ($period instanceof DatePeriod) {
+            $qb = $qb->andWhere($qb
+                ->expr()
+                ->between("ch.created_at", ":start_created_at", ":end_created_at"));
 
+            $qb = $qb->setParameter("start_created_at", $period->getStartDate());
+            $qb = $qb->setParameter("end_created_at", $period->getEndDate());
+        }
 
         if ($status_id > 0) {
             $qb = $qb->andWhere("ch.status = :status_id")
@@ -494,13 +520,13 @@ class Statistic
             ->createQueryBuilder()
             ->from(Entity\ContactHistory::class, "ch")
             ->leftJoin("ch.contact", "contact")
-            ->leftJoin("ch.owner", "owner")
-            ->addGroupBy("ch.owner")
-            ->select($this->expr->countDistinct("owner.id"))
-            ->addSelect("owner.first_name")
-            ->addSelect("owner.last_name")
-            ->addSelect("owner.middle_name")
-            ->addSelect("owner.userpic")
+            ->leftJoin("ch.creator", "creator")
+            ->addGroupBy("ch.creator")
+            ->select($this->expr->countDistinct("creator.id"))
+            ->addSelect("creator.first_name")
+            ->addSelect("creator.last_name")
+            ->addSelect("creator.middle_name")
+            ->addSelect("creator.userpic")
             ->addSelect("count(ch) as total");
 
 
@@ -508,7 +534,7 @@ class Statistic
             $qb = $qb
                 ->andWhere($qb
                     ->expr()
-                    ->in("ch.owner", ":target_users"))
+                    ->in("ch.creator", ":target_users"))
                 ->setParameter("target_users", $user_ids);
         }
 
@@ -517,7 +543,7 @@ class Statistic
             $qb = $qb
                 ->andWhere($qb
                     ->expr()
-                    ->in("owner.group", ":target_groups"))
+                    ->in("creator.group", ":target_groups"))
                 ->setParameter("target_groups", $group_ids);
         }
 
@@ -694,29 +720,17 @@ class Statistic
     /**
      * Вернёт ORM\Query последних звонков.
      * Это будет полезно для построения вложенных запросов.
+     *
      * @param string $alias
-     * @param array  $params
      *
      * @return ORM\Query
      */
-    private function lastCallHistoryIds(string $alias, array $params = []): ORM\Query
+    private function lastCallHistoryIds(string $alias): ORM\Query
     {
-        $period = key_exists("period", $params) ? $params["period"] : null;
-
         $qb = $this->entityManager
             ->createQueryBuilder()
             ->from(Entity\ContactHistory::class, $alias)
             ->groupBy("$alias.contact");
-
-        // В рамках временного интервала
-        if ($period instanceof DatePeriod) {
-            $qb = $qb->andWhere($qb
-                ->expr()
-                ->between("$alias.created_at", ":start_created_at", ":end_created_at"));
-
-            $qb = $qb->setParameter("start_created_at", $period->getStartDate());
-            $qb = $qb->setParameter("end_created_at", $period->getEndDate());
-        }
 
         return $qb
             ->select($qb
