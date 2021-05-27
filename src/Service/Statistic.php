@@ -520,13 +520,13 @@ class Statistic
             ->createQueryBuilder()
             ->from(Entity\ContactHistory::class, "ch")
             ->leftJoin("ch.contact", "contact")
-            ->leftJoin("ch.owner", "owner")
-            ->addGroupBy("ch.owner")
-            ->select($this->expr->countDistinct("owner.id"))
-            ->addSelect("owner.first_name")
-            ->addSelect("owner.last_name")
-            ->addSelect("owner.middle_name")
-            ->addSelect("owner.userpic")
+            ->leftJoin("ch.creator", "creator")
+            ->addGroupBy("ch.creator")
+            ->select($this->expr->countDistinct("creator.id"))
+            ->addSelect("creator.first_name")
+            ->addSelect("creator.last_name")
+            ->addSelect("creator.middle_name")
+            ->addSelect("creator.userpic")
             ->addSelect("count(ch) as total");
 
 
@@ -534,7 +534,7 @@ class Statistic
             $qb = $qb
                 ->andWhere($qb
                     ->expr()
-                    ->in("ch.owner", ":target_users"))
+                    ->in("ch.creator", ":target_users"))
                 ->setParameter("target_users", $user_ids);
         }
 
@@ -543,7 +543,7 @@ class Statistic
             $qb = $qb
                 ->andWhere($qb
                     ->expr()
-                    ->in("owner.group", ":target_groups"))
+                    ->in("creator.group", ":target_groups"))
                 ->setParameter("target_groups", $group_ids);
         }
 
