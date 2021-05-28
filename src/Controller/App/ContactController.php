@@ -28,6 +28,7 @@ use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
+use Src\Listeners\ContactHistoryListener;
 use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
@@ -681,10 +682,11 @@ class ContactController extends AbstractController
         UserRepository $userRepository,
         ContactRepository $contactRepository,
         PropertyValidator $propertyValidator,
-        ContactHistoryRepository $contactHistoryRepository,
         EntityManagerInterface $manager
     )
     {
+        set_time_limit(300);
+
         $propertyValidator->validate($request->request->all(), ContactTransferScheme::class);
 
         $target_users = new ArrayCollection($userRepository->findBy(["id" => $request->get("target_users")]));
@@ -722,6 +724,10 @@ class ContactController extends AbstractController
 
             if (isset($filters["tag_ids"])) {
                 $params->tag_ids = Functions::explode(",", $filters["tag_ids"], 1000, ["trim", "intval"]);
+            }
+
+            if (isset($filters["status_ids"])) {
+                $params->status_ids = Functions::explode(",", $filters["status_ids"], PHP_INT_MAX, ["trim", "intval"]);
             }
 
             if (isset($filters["responsible_id"])) {
@@ -822,6 +828,15 @@ class ContactController extends AbstractController
             }
 
             $target_user_iterator->next();
+        }
+
+        // Очистить слушателей ContactHistory при передаче истории.
+        $metadata = $manager->getMetadataFactory()->getMetadataFor(ContactHistory::class);
+        foreach ($metadata->entityListeners as $event => $listeners) {
+            foreach ($listeners as $key => $listener) {
+                unset($listeners[$key]);
+            }
+            $metadata->entityListeners[$event] = $listeners;
         }
 
         $manager->flush();

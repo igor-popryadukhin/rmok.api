@@ -106,7 +106,7 @@ class StatisticsController extends AbstractController
             "period" => $period,
             "group_ids" => $groupIds,
             "tag_ids" => $tagIds,
-            "creator_id" => $creatorId,
+            "owner_id" => $creatorId, // По владельцу
             "status_id" => $statusId,
             "project_id" => $projectId,
             "contact_created_at" => $contactCreatedAt,
@@ -132,7 +132,7 @@ class StatisticsController extends AbstractController
             "period" => $period,
             "group_ids" => $groupIds,
             "tag_ids" => $tagIds,
-            "creator_id" => $creatorId,
+            "owner_id" => $creatorId, // По владельцу
             "status_id" => $statusId,
             "project_id" => $projectId,
             "contact_created_at" => $contactCreatedAt,
@@ -264,7 +264,7 @@ class StatisticsController extends AbstractController
                 "period" => $period,
                 "group_ids" => $groupIds,
                 "tag_ids" => $tagIds,
-                "creator_id" => $creatorId,
+                "owner_id" => $creatorId, // По владельцу
                 "status_id" => $statusId,
                 "project_id" => $projectId,
                 "order_by" => $orderBy,
@@ -1010,7 +1010,7 @@ class StatisticsController extends AbstractController
                 "period" => $period,
                 "group_ids" => $groupIds,
                 "tag_ids" => $tag_ids,
-                "creator_id" => $creatorId,
+                "owner_id" => $creatorId, // По владельцу
                 "status_id" => $statusId,
                 "project_id" => $projectId,
                 "contact_created_at" => $contactCreatedAt,
@@ -1152,7 +1152,7 @@ class StatisticsController extends AbstractController
         }
         // устанавливаем значения
         $params['creator_id'] = $creatorId;
-        $params['group_id'] = $groupId;
+        // $params['group_id'] = $groupId;
 
 
         /* раздел для модификации остальных параметров */

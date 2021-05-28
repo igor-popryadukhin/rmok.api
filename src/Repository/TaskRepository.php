@@ -43,8 +43,7 @@ class TaskRepository extends ServiceEntityRepository
         $q = key_exists("q", $params) ? (string)$params["q"] : "";
         $offset = key_exists("offset", $params) ? (int)$params["offset"] : 0;
         $count = key_exists("count", $params) ? (int)$params["count"] : 100;
-
-        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
+        $sorting = key_exists("sorting", $params) ? (array)$params["sorting"] :[];
 
         $available_states = array_merge(["all"], TaskStateType::toArray()); // Доступные варианты
 
@@ -108,8 +107,8 @@ class TaskRepository extends ServiceEntityRepository
             $qb = $qb->andWhere("contact.last_status = :status_id")->setParameter("status_id", $status_id);
         }
 
-        foreach ($order_by as $field => $order) {
-            $qb = $qb->addOrderBy($field, strtoupper($order));
+        foreach ($sorting as $field => $order) {
+            $qb = $qb->addOrderBy("t.$field", strtoupper($order));
         }
 
         $qb = $qb->setFirstResult($offset);
