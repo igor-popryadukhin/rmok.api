@@ -12,7 +12,6 @@ use Doctrine\ORM\NoResultException;
 use Exception;
 use LogicException;
 use Src\Classes\AbstractController;
-use Src\Classes\DateRange;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
 use Src\DBAL\RoleUseType;
@@ -22,7 +21,6 @@ use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
-use Src\Repository\ContactHistoryRepository;
 use Src\Repository\StatsActivityRepository;
 use Src\Security\Voter\ReportVoter;
 use Src\Service\Statistic;
@@ -99,7 +97,16 @@ class StatisticsController extends AbstractController
         }
 
         $statusId = (integer)$request->get("status_id", 0);
-        $projectId = (integer)$request->get("project_id", 0);
+
+        // Только для кабинета оператора. Статусы пользователя из текущего проекта.
+        $currentUserProjectId = 0;
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            if ($this->getUser()->getProject() instanceof Project) {
+                $currentUserProjectId = $this->getUser()->getProject()->getId();
+            }
+        }
+
+        $projectId = (integer)$request->get("project_id", 0) ?? $currentUserProjectId;
 
         // Данные диаграммы.
         $pie = $statistic->pieCalls([
@@ -251,7 +258,16 @@ class StatisticsController extends AbstractController
 
         $creatorId = $request->get("creator_id", 0);
         $statusId = $request->get("status_id", 0);
-        $projectId = $request->get("project_id", 0);
+
+        // Только для кабинета оператора. Статусы пользователя из текущего проекта.
+        $currentUserProjectId = 0;
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            if ($this->getUser()->getProject() instanceof Project) {
+                $currentUserProjectId = $this->getUser()->getProject()->getId();
+            }
+        }
+
+        $projectId = (integer)$request->get("project_id", 0) ?? $currentUserProjectId;
 
         // В зависимости от передаваемого параметра type меняется результат ответа
         // type = 'last' - Результат по последним вызовам
