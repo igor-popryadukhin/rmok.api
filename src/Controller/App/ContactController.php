@@ -681,7 +681,6 @@ class ContactController extends AbstractController
         UserRepository $userRepository,
         ContactRepository $contactRepository,
         PropertyValidator $propertyValidator,
-        ContactHistoryRepository $contactHistoryRepository,
         EntityManagerInterface $manager
     )
     {
@@ -722,6 +721,10 @@ class ContactController extends AbstractController
 
             if (isset($filters["tag_ids"])) {
                 $params->tag_ids = Functions::explode(",", $filters["tag_ids"], 1000, ["trim", "intval"]);
+            }
+
+            if (isset($filters["status_ids"])) {
+                $params->status_ids = Functions::explode(",", $filters["status_ids"], PHP_INT_MAX, ["trim", "intval"]);
             }
 
             if (isset($filters["responsible_id"])) {
