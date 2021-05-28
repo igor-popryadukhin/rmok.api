@@ -684,6 +684,8 @@ class ContactController extends AbstractController
         EntityManagerInterface $manager
     )
     {
+        set_time_limit(300);
+
         $propertyValidator->validate($request->request->all(), ContactTransferScheme::class);
 
         $target_users = new ArrayCollection($userRepository->findBy(["id" => $request->get("target_users")]));
