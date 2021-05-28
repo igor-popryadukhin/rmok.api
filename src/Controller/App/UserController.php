@@ -310,8 +310,6 @@ class UserController extends AbstractController
         if ($request->request->has("project_id")) {
             $this->denyAccessUnlessGranted(UserVoter::SET_PROJECT, $targetUser);
             $targetUser->setProject($entityManager->getRepository(Project::class)->find($request->get("project_id")));
-        } else {
-            $targetUser->setProject(null);
         }
 
         if ($request->request->has("organization_id")) {

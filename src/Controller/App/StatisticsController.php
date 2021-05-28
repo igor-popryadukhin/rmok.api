@@ -88,6 +88,16 @@ class StatisticsController extends AbstractController
             $groupIds = Functions::explode(",", $request->get("group_ids"), 100, ["trim", "intval"]);
         }
 
+        // Фильтрация по тегам
+        $tagIds = [];
+        if ($request->query->has("tag_ids")) {
+            if (is_array($request->get("tag_ids"))) {
+                $tagIds = $request->get("tag_ids", []);
+            } else {
+                $tagIds = Functions::explode(",", $request->get("tag_ids"), 100, ["trim", "intval"]);
+            }
+        }
+
         $statusId = (integer)$request->get("status_id", 0);
         $projectId = (integer)$request->get("project_id", 0);
 
@@ -95,7 +105,8 @@ class StatisticsController extends AbstractController
         $pie = $statistic->pieCalls([
             "period" => $period,
             "group_ids" => $groupIds,
-            "creator_id" => $creatorId,
+            "tag_ids" => $tagIds,
+            "owner_id" => $creatorId, // По владельцу
             "status_id" => $statusId,
             "project_id" => $projectId,
             "contact_created_at" => $contactCreatedAt,
@@ -120,7 +131,8 @@ class StatisticsController extends AbstractController
         $totalClients = $statistic->totalCallClients([
             "period" => $period,
             "group_ids" => $groupIds,
-            "creator_id" => $creatorId,
+            "tag_ids" => $tagIds,
+            "owner_id" => $creatorId, // По владельцу
             "status_id" => $statusId,
             "project_id" => $projectId,
             "contact_created_at" => $contactCreatedAt,
@@ -144,7 +156,6 @@ class StatisticsController extends AbstractController
      *   )
      * @param Request             $request
      * @param Statistic           $statistic
-     * @param                     $contactHistoryRepository
      * @param NormalizerInterface $normalizer
      * @param PropertyValidator   $propertyValidator
      *
@@ -155,7 +166,6 @@ class StatisticsController extends AbstractController
     public function getHistory(
         Request $request,
         Statistic $statistic,
-        ContactHistoryRepository $contactHistoryRepository,
         NormalizerInterface $normalizer,
         PropertyValidator $propertyValidator
     ): JsonResponse
@@ -168,10 +178,48 @@ class StatisticsController extends AbstractController
         }
 
         $orderBy = [];
-        if ($request->query->has("history_sort_by")) {
-            $orderBy[$request->get("history_sort_by", "created_at")] = $request->get("history_sort_direction", "ASC");
-        } else {
-            $orderBy["ch.created_at"] = "DESC";
+        if ($request->query->has("sort_by")) {
+            foreach ((array)$request->get("sort_by", []) as $sortBy => $value) {
+                switch ($sortBy) {
+                    case "contact":
+                        {
+                            $orderBy["contact.last_name"] = strtoupper($value);
+                            $orderBy["contact.first_name"] = strtoupper($value);
+                            break;
+                        }
+                    case "created_at":
+                        {
+                            $orderBy["ch.created_at"] = strtoupper($value);
+                            break;
+                        }
+                    case "status":
+                        {
+                            $orderBy["status.name"] = strtoupper($value);
+                            break;
+                        }
+                    case "comment":
+                        {
+                            $orderBy["ch.comment"] = strtoupper($value);
+                            break;
+                        }
+                    case "call_duration":
+                        {
+                            $orderBy["call_duration_cmp"] = strtoupper($value);
+                            break;
+                        }
+                    case "session_duration":
+                        {
+                            $orderBy["session_duration_cmp"] = strtoupper($value);
+                            break;
+                        }
+                    case "creator":
+                        {
+                            $orderBy["creator.last_name"] = strtoupper($value);
+                            $orderBy["creator.first_name"] = strtoupper($value);
+                            break;
+                        }
+                }
+            }
         }
 
         $contactCreatedAt = null;
@@ -191,6 +239,16 @@ class StatisticsController extends AbstractController
             }
         }
 
+        // Фильтрация по тегам
+        $tagIds = [];
+        if ($request->query->has("tag_ids")) {
+            if (is_array($request->get("tag_ids"))) {
+                $tagIds = $request->get("tag_ids", []);
+            } else {
+                $tagIds = Functions::explode(",", $request->get("tag_ids"), 100, ["trim", "intval"]);
+            }
+        }
+
         $creatorId = $request->get("creator_id", 0);
         $statusId = $request->get("status_id", 0);
         $projectId = $request->get("project_id", 0);
@@ -205,7 +263,8 @@ class StatisticsController extends AbstractController
             $contactHistoriesResult = $statistic->lastCalls([
                 "period" => $period,
                 "group_ids" => $groupIds,
-                "creator_id" => $creatorId,
+                "tag_ids" => $tagIds,
+                "owner_id" => $creatorId, // По владельцу
                 "status_id" => $statusId,
                 "project_id" => $projectId,
                 "order_by" => $orderBy,
@@ -218,9 +277,10 @@ class StatisticsController extends AbstractController
             // Поиск исторических данных о звонках в разрезе дат
             // $dateRange обязательный параметр
             // В результате получим массив с двумя ключами count и items
-            $contactHistoriesResult = $contactHistoryRepository->findAllCall([
+            $contactHistoriesResult = $statistic->findAllCall([
                 "period" => $period,
-                "group_ids" => $groupIds, /// TODO: BUG
+                "group_ids" => $groupIds,
+                "tag_ids" => $tagIds,
                 "creator_id" => $creatorId,
                 "status_id" => $statusId,
                 "project_id" => $projectId,
@@ -692,28 +752,49 @@ class StatisticsController extends AbstractController
         // Опциональный параметр для вывода времени простоя оператора
         $notWorkTimeOptional = $request->query->getBoolean("not_work_time");
 
+        $unauthorizedBreaksResult = $statsActivityRepository->getUnauthorizedByDatePeriod(
+            new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd),
+            $target_users,
+            $target_groups,
+            $target_actions,
+            $project_id
+        );
+        $unauthorizedBreaks = [];
+
+        foreach ($unauthorizedBreaksResult as $userBreak) {
+
+            $seconds = (integer)$userBreak["unauthorized_seconds"];
+
+            if (!isset($unauthorizedBreaks[ $userBreak["user_id"] ])) {
+                $unauthorizedBreaks[ $userBreak["user_id"] ] = 0;
+            }
+            if ($seconds > 0) {
+                $unauthorizedBreaks[ $userBreak["user_id"] ] += $seconds;
+            }
+
+        }
+
         $contactHistoryResult = $statsActivityRepository->getByDatePeriod(
             new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd),
             $target_users,
             $target_groups,
             $target_actions,
-            $project_id,
-            true,
-            180
+            $project_id
         );
 
         // Приведение типа
-        $collection = new ArrayCollection(array_map(function ($item) {
+        $collection = new ArrayCollection(array_map(function ($item) use ($unauthorizedBreaks) {
+
             // Преобразование строкового значение в тип integer
             $item["seconds"] = (integer)$item["seconds"];
-            $item["unauthorized_seconds"] = (integer)$item["unauthorized_seconds"];
+            $item["unauthorized_seconds"] = (integer)@$unauthorizedBreaks[$item["user_id"]]; //(integer)$item["unauthorized_seconds"];
 
             return $item;
         }, $contactHistoryResult));
 
         // Итератор
         $collectionIterator = $collection->getIterator();
-
+        
         // Группировка массива
         $newCollection = []; // Новая коллекция
         while (true) {
@@ -928,10 +1009,10 @@ class StatisticsController extends AbstractController
             "count" => $statistic->totalCallsCount([
                 "period" => $period,
                 "group_ids" => $groupIds,
-                "creator_id" => $creatorId,
+                "tag_ids" => $tag_ids,
+                "owner_id" => $creatorId, // По владельцу
                 "status_id" => $statusId,
                 "project_id" => $projectId,
-                "tag_ids" => $tag_ids,
                 "contact_created_at" => $contactCreatedAt,
             ])
         ]);
@@ -946,20 +1027,9 @@ class StatisticsController extends AbstractController
     private function constraints(): array
     {
         return [
-            "history_sort_by" => [
+            "sort_by" => [
                 new Assert\Optional([
                     "constraints" => []
-                ])
-            ],
-            "history_sort_direction" => [
-                new Assert\Optional([
-                    "constraints" => [
-                        new Assert\Choice([
-                            "choices" => ["asc", "desc"],
-                            "multiple" => false,
-                            "min" => 1
-                        ])
-                    ]
                 ])
             ],
             "owner_id" => [
@@ -984,6 +1054,9 @@ class StatisticsController extends AbstractController
                 ])
             ],
             "group_ids" => [
+                new Assert\Optional()
+            ],
+            "tag_ids" => [
                 new Assert\Optional()
             ],
             "contact_created_at" => [
@@ -1079,7 +1152,7 @@ class StatisticsController extends AbstractController
         }
         // устанавливаем значения
         $params['creator_id'] = $creatorId;
-        $params['group_id'] = $groupId;
+        // $params['group_id'] = $groupId;
 
 
         /* раздел для модификации остальных параметров */

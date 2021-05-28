@@ -4,9 +4,11 @@ namespace Src\Repository;
 
 use DatePeriod;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
+use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
@@ -224,6 +226,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
         $owner_id = key_exists("owner_id", $params) ? (int)$params["owner_id"] : 0;
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
+        $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
@@ -233,9 +236,14 @@ class ContactHistoryRepository extends ServiceEntityRepository
         $count = key_exists("count", $params) ? (int)$params["count"] : 0;
 
         $qbMain = $this->createQueryBuilder("ch");
+        $qbMain = $qbMain->addSelect('TIMEDIFF(ch.call_end_time, ch.call_start_time) AS HIDDEN call_duration_cmp');
+        $qbMain = $qbMain->addSelect('TIMEDIFF(ch.session_end_time, ch.session_start_time) AS HIDDEN session_duration_cmp');
+
         $qbMain = $qbMain->distinct();
-        $qbMain = $qbMain->leftJoin("ch.contact", "contact");
+        $qbMain = $qbMain->leftJoin("ch.contact", "contact")->addSelect("contact");
         $qbMain = $qbMain->leftJoin("ch.owner", "owner")->addSelect("owner");
+        $qbMain = $qbMain->leftJoin("ch.status", "status")->addSelect('status');
+        $qbMain = $qbMain->leftJoin("ch.creator", "creator")->addSelect('creator');
 
         if (count($group_ids) > 0) {
             $qbMain = $qbMain
@@ -637,12 +645,11 @@ class ContactHistoryRepository extends ServiceEntityRepository
             ->set("ch.owner", ":new_owner_id")
             ->andWhere("ch.contact = :contact_id")
             ->andWhere("ch.owner = :old_owner_id")
-            ->setParameters([
-                "contact_id" => $contact_id,
-                "old_owner_id" => $old_owner_id,
-                "new_owner_id" => $new_owner_id
-            ])
             ->getQuery()
-            ->execute();
+            ->execute(new ArrayCollection([
+                new Parameter("contact_id", $contact_id, gettype($contact_id)),
+                new Parameter("old_owner_id", $old_owner_id, gettype($old_owner_id)),
+                new Parameter("new_owner_id", $new_owner_id, gettype($new_owner_id))
+            ]));
     }
 }

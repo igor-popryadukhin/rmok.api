@@ -203,6 +203,14 @@ class ContactTagController extends AbstractController
                 if (isset($filters["contact_created_at"])) {
                     $params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
                 }
+
+                if (isset($filters["tag_ids"])) {
+                    $params->tag_ids = Functions::explode(",", $filters["tag_ids"], PHP_INT_MAX, ["trim", "intval"]);
+                }
+
+                if (isset($filters["status_ids"])) {
+                    $params->status_ids = Functions::explode(",", $filters["status_ids"], PHP_INT_MAX, ["trim", "intval"]);
+                }
             }
 
             $target_contacts = new ArrayCollection($contactRepository->findContacts($params)->getQuery()->getResult());

@@ -11,6 +11,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use Src\DBAL\TaskStateType;
 use Src\DTO\ContactRepositoryFindContactsParams;
+use Src\Entity as Entity;
 use Src\Entity\Contact;
 
 /**
@@ -42,8 +43,9 @@ class ContactRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder("c");
 
         // Добавить в выборку для того, что бы повысить производительность
-        $qb = $qb->leftJoin("c.project", "project");
         $qb = $qb->leftJoin("c.owner", "owner");
+        $qb = $qb->addSelect('owner');
+
 
         if (count($params->ids) > 1) {
             $qb = $qb->andWhere($qb->expr()->in("c.id", ":id"))
@@ -69,12 +71,31 @@ class ContactRepository extends ServiceEntityRepository
         }
 
         // Фильтрация по проектам.
-        if (count($params->project_ids) > 1) {
-            $qb = $qb->andWhere($qb->expr()->in("project.id", ":project_id"))
-                ->setParameter("project_id", $params->users_ids);
-        } else if (count($params->project_ids) == 1) {
-            $qb = $qb->andWhere("project.id = :project_id")
-                ->setParameter("project_id", $params->project_ids[0]);
+        if (count($params->project_ids) > 0) {
+            $qb = $qb
+                ->leftJoin("c.project", "project")
+                ->andWhere(
+                    $qb->expr()
+                        ->in("project.id", ":project_id")
+                )->setParameter("project_id", $params->project_ids);
+        }
+
+        // Фильтрация по статусам
+        if (count($params->status_ids) > 0) {
+            $exp = $this->getEntityManager()->getExpressionBuilder();
+
+            $maxContactHistoryIDsQuery = $this->getEntityManager()
+                ->createQueryBuilder()
+                ->select($exp->max("ch.id"))
+                ->from(Entity\ContactHistory::class, "ch")
+                ->groupBy("ch.contact")
+                ->getQuery();
+
+            $qb = $qb
+                ->leftJoin("c.history", "history")
+                ->andWhere($qb->expr()->in("history.id", $maxContactHistoryIDsQuery->getDQL()))
+                ->andWhere($qb->expr()->in("history.status", ":status_ids"))
+                ->setParameter("status_ids", $params->status_ids);
         }
 
         // По последнему прозвону
@@ -145,11 +166,19 @@ class ContactRepository extends ServiceEntityRepository
 
         // Выбрать все контакты, которые содержат указанные теги
         if (count($params->tag_ids) > 0) {
-            $qb = $qb
-                ->leftJoin("c.tags", "tags")
-                ->andWhere($qb->expr()->in("tags.id", ":tags"))
-                ->setParameter("tags", $params->tag_ids);
-        }
+            if (in_array(0, $params->tag_ids)) {
+                // Все контакты без тегов
+                $sub = $this->createQueryBuilder('t')
+                    ->innerJoin('t.tags', 'tags')
+                    ->andWhere('t.id = c.id');
+                $qb = $qb->andWhere($qb->expr()->not($qb->expr()->exists($sub->getDQL())));
+            } else {
+                $qb = $qb
+                    ->leftJoin("c.tags", "tags")
+                    ->andWhere($qb->expr()->in("tags.id", ":tags"))
+                    ->setParameter("tags", $params->tag_ids);
+            }
+         }
 
         // Сортировка
         if (!empty($params->sort_by)) {
@@ -218,7 +247,7 @@ class ContactRepository extends ServiceEntityRepository
      * Получаем контакты для экспорта в файл (xlsx, csv)
      *
      * @param ContactRepositoryFindContactsParams $params
-     *
+     * @deprecated
      * @return array
      */
     public function getContactsToExport(ContactRepositoryFindContactsParams $params)

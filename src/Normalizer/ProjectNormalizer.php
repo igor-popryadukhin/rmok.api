@@ -45,9 +45,12 @@ class ProjectNormalizer implements ContextAwareNormalizerInterface
         $normalized = [
             "id" => $object->getId(),
             "name" => $object->getName(),
-            "description" => $object->getDescription(),
-            "scenario" => $object->getScenario(),
+            "description" => $object->getDescription()
         ];
+
+        if (in_array("scenario", $context)) {
+            $normalized["scenario"] = $object->getScenario();
+        }
 
         if (in_array("members", $context)) {
             if ($object->getMembers() instanceof PersistentCollection) {

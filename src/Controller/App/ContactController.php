@@ -158,6 +158,11 @@ class ContactController extends AbstractController
             $params->tag_ids = Functions::explode(",", $request->get("tag_ids"), PHP_INT_MAX, ["trim", "intval"]);
         }
 
+        // Статусы
+        if ($request->query->has("status_ids")) {
+            $params->status_ids = Functions::explode(",", $request->get("status_ids"), PHP_INT_MAX, ["trim", "intval"]);
+        }
+
         $params->offset = (int)$request->get("offset", 0);
         $params->count = (int)$request->get("count", 50);
 
@@ -668,6 +673,7 @@ class ContactController extends AbstractController
      * @throws ConnectionException
      * @throws ForbiddenException
      * @throws UnprocessableEntity
+     * @throws Exception
      */
     public function transfer(
         Request $request,
@@ -675,7 +681,6 @@ class ContactController extends AbstractController
         UserRepository $userRepository,
         ContactRepository $contactRepository,
         PropertyValidator $propertyValidator,
-        ContactHistoryRepository $contactHistoryRepository,
         EntityManagerInterface $manager
     )
     {
@@ -716,6 +721,10 @@ class ContactController extends AbstractController
 
             if (isset($filters["tag_ids"])) {
                 $params->tag_ids = Functions::explode(",", $filters["tag_ids"], 1000, ["trim", "intval"]);
+            }
+
+            if (isset($filters["status_ids"])) {
+                $params->status_ids = Functions::explode(",", $filters["status_ids"], PHP_INT_MAX, ["trim", "intval"]);
             }
 
             if (isset($filters["responsible_id"])) {
@@ -765,7 +774,6 @@ class ContactController extends AbstractController
             throw new UnprocessableEntity("Logical parameters count error", "logical_parameters_count_error");
         }
 
-        $manager->getConnection()->beginTransaction();
 
         /**
          * В цикле реализован механизм передачи контактов следующему пользователю.
@@ -791,11 +799,13 @@ class ContactController extends AbstractController
                 $target_contact->setLastCallAt(null);
             } else {
                 // Передача истории
-                $contactHistoryRepository->transferToUser(
-                    $target_contact->getId(),
-                    $target_contact->getOwner()->getId(),
-                    $targetUser->getId()
-                );
+
+                $target_contact->getHistory()->forAll(function ($key, $entity) use ($targetUser) {
+                    /** @var ContactHistory $entity */
+                    $entity->setOwner($targetUser);
+
+                    return true;
+                });
 
                 // Механизм передачи задач закреплённых за контактом
                 $target_contact->getTasks()->forAll(function ($key, $task) use ($target_contact, $target_user_iterator) {
@@ -817,13 +827,7 @@ class ContactController extends AbstractController
             $target_user_iterator->next();
         }
 
-        try {
-            $manager->flush();
-            $manager->getConnection()->commit();
-        } catch (Exception $exception) {
-            $manager->getConnection()->rollBack();
-            throw new ConflictException("Something went wrong", "transfer_conflict");
-        }
+        $manager->flush();
 
         return $this->json([
             "count" => $target_contacts->count() // Количество переданных контактов

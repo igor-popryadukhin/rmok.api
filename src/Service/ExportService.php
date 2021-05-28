@@ -11,6 +11,8 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Csv;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Src\Entity\Contact;
+use Src\Entity\ContactPhone;
 use Symfony\Component\Cache\Adapter\RedisAdapter;
 use Symfony\Component\Cache\Psr16Cache;
 
@@ -94,8 +96,23 @@ class ExportService
             'Сотрудник'
         ];
 
+        /** @var Contact  $val */
         foreach ($data as $val) {
-            $criteria[] = $val;
+            $criteria[] = [
+                $val->getLastName() . ' ' . $val->getFirstName() . ' ' . $val->getMiddleName(),
+                $val->getRegion(),
+                implode(", ", $val->getPhones()->map(function (ContactPhone $contact) {
+                    return $contact->getRaw();
+                })->toArray()),
+                "",
+                $val->getRegion(),
+                $val->getCity(),
+                $val->getAddress(),
+                "",
+                $val->getCreatedAt(),
+                "",
+                $val->getOwner()->getLastName() . ' ' . $val->getOwner()->getFirstName() . ' ' . $val->getOwner()->getMiddleName()
+            ];
         }
 
         $this->data = $criteria;
