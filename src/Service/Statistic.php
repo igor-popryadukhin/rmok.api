@@ -406,6 +406,7 @@ class Statistic
         $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
         $offset = key_exists("offset", $params) ? (int)$params["offset"] : 0;
         $count = key_exists("count", $params) ? (int)$params["count"] : 100;
+        $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
 
         $qb = $this->entityManager
             ->createQueryBuilder()
@@ -486,6 +487,19 @@ class Statistic
             $qb = $qb
                 ->andWhere("ch.project = :project_id")
                 ->setParameter("project_id", $project_id);
+        }
+
+        if ($contact_created_at instanceof DatePeriod) {
+            if (!in_array("contact", $qb->getAllAliases()))
+                $qb = $qb->leftJoin("ch.contact", "contact");
+            $qb = $qb
+                ->andWhere($qb
+                    ->expr()
+                    ->between("contact.created_at", ":contact_start_created_at", ":contact_end_created_at")
+                );
+
+            $qb = $qb->setParameter("contact_start_created_at", $contact_created_at->getStartDate());
+            $qb = $qb->setParameter("contact_end_created_at", $contact_created_at->getEndDate());
         }
 
         foreach ($order_by as $field => $order) {
