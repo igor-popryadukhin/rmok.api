@@ -28,6 +28,7 @@ use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
+use Src\Listeners\ContactHistoryListener;
 use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
@@ -827,6 +828,15 @@ class ContactController extends AbstractController
             }
 
             $target_user_iterator->next();
+        }
+
+        // Очистить слушателей ContactHistory при передаче истории.
+        $metadata = $manager->getMetadataFactory()->getMetadataFor(ContactHistory::class);
+        foreach ($metadata->entityListeners as $event => $listeners) {
+            foreach ($listeners as $key => $listener) {
+                unset($listeners[$key]);
+            }
+            $metadata->entityListeners[$event] = $listeners;
         }
 
         $manager->flush();
