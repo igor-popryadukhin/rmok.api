@@ -95,7 +95,16 @@ class StatisticsController extends AbstractController
         }
 
         $statusId = (integer)$request->get("status_id", 0);
-        $projectId = (integer)$request->get("project_id", 0);
+
+        // Только для кабинета оператора. Статусы пользователя из текущего проекта.
+        $currentUserProjectId = 0;
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            if ($this->getUser()->getProject() instanceof Project) {
+                $currentUserProjectId = $this->getUser()->getProject()->getId();
+            }
+        }
+
+        $projectId = (integer)$request->get("project_id", 0) ?? $currentUserProjectId;
 
         // Данные диаграммы.
         $pie = $statistic->pieCalls([
@@ -268,7 +277,16 @@ class StatisticsController extends AbstractController
 
         $creatorId = $request->get("creator_id", 0);
         $statusId = $request->get("status_id", 0);
-        $projectId = $request->get("project_id", 0);
+
+        // Только для кабинета оператора. Статусы пользователя из текущего проекта.
+        $currentUserProjectId = 0;
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            if ($this->getUser()->getProject() instanceof Project) {
+                $currentUserProjectId = $this->getUser()->getProject()->getId();
+            }
+        }
+
+        $projectId = (integer)$request->get("project_id", 0) ?? $currentUserProjectId;
 
         // В зависимости от передаваемого параметра type меняется результат ответа
         // type = 'last' - Результат по последним вызовам
