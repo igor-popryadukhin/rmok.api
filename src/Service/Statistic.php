@@ -64,12 +64,14 @@ class Statistic
 
         $qb = $qb->leftJoin("ch.status", "ls");
         $qb = $qb->leftJoin("ls.group", "lsg");
+        $qb = $qb->leftJoin("ch.project", "ch_project");
 
         $qb = $qb
             ->select(
                 "ls.id as status_id",
                 "ls.name as status_result",
                 "lsg.color as status_color",
+                "ch_project.name as project_name",
                 "COUNT(ls.id) as total"
             );
 
@@ -151,6 +153,7 @@ class Statistic
         $qb = $qb->addOrderBy("lsg.color", "ASC"); // Сортирую по цвету группы
 
         $qb = $qb->addGroupBy("ls.id");
+        $qb = $qb->addGroupBy("ch_project.name");
 
         $query = $qb->getQuery()->setLifetime(3600);
 
