@@ -12,7 +12,6 @@ use Doctrine\ORM\NoResultException;
 use Exception;
 use LogicException;
 use Src\Classes\AbstractController;
-use Src\Classes\DateRange;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
 use Src\DBAL\RoleUseType;
@@ -22,7 +21,6 @@ use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
-use Src\Repository\ContactHistoryRepository;
 use Src\Repository\StatsActivityRepository;
 use Src\Security\Voter\ReportVoter;
 use Src\Service\Statistic;
@@ -203,8 +201,7 @@ class StatisticsController extends AbstractController
                 switch ($sortBy) {
                     case "contact":
                         {
-                            $orderBy["contact.last_name"] = strtoupper($value);
-                            $orderBy["contact.first_name"] = strtoupper($value);
+                            $orderBy["ch.contact"] = strtoupper($value);
                             break;
                         }
                     case "created_at":
@@ -214,7 +211,7 @@ class StatisticsController extends AbstractController
                         }
                     case "status":
                         {
-                            $orderBy["status.name"] = strtoupper($value);
+                            $orderBy["ch.status"] = strtoupper($value);
                             break;
                         }
                     case "comment":
