@@ -55,8 +55,6 @@ class StatisticsController extends AbstractController
      *
      * @return JsonResponse
      * @throws BadRequestException
-     * @throws NoResultException
-     * @throws NonUniqueResultException
      */
     public function pie(
         Request $request,
@@ -122,9 +120,30 @@ class StatisticsController extends AbstractController
         $pieSeries = [];
         $pieColors = [];
         foreach ($pie as $item) {
-            $pieLabels[] = $item["status_result"];
+            $pieLabels[] = sprintf("%s (%s)", $item["status_result"], $item["project_name"]);
             $pieSeries[] = (int)$item["total"];
             $pieColors[] = $item["status_color"];
+        }
+
+        // Нормализация статусов
+        $statuses = [];
+        foreach ($pie as $item) {
+            $exists = false;
+          foreach ($statuses as $status) {
+              if ($status["id"] == $item["status_id"]) {
+                  $exists = true;
+                  break;
+              }
+          }
+
+          if (!$exists) {
+              $statuses[] = [
+                  "id" => $item["status_id"],
+                  "name" => $item["status_result"],
+                  "color" => $item["status_color"],
+                  "project_name" => $item["project_name"]
+              ];
+          }
         }
 
         // Всего клиентов прозвонено
@@ -139,13 +158,14 @@ class StatisticsController extends AbstractController
         ]);
 
         return $this->json([
-            "total_clients" => $totalClients,           // Всего клиентов
-            "pie_chart" => [                            // Круговая диаграмма
+            "total_clients" => $totalClients,    // Всего клиентов
+            "pie_chart" => [                     // Круговая диаграмма
                 "labels" => $pieLabels,
                 "series" => $pieSeries,
                 "colors" => $pieColors
             ],
-            "pie_data" => $pie,                                                    // Полные данные пирога, могут понадобится для других нужд.
+            "statuses" => $statuses,              // Вспомогательные данные для фильтра
+            "pie_data" => $pie,                   // Полные данные пирога, могут понадобится для других нужд.
         ]);
     }
 
