@@ -22,6 +22,7 @@ use Src\Entity\Status;
 use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
 use Src\Repository\StatsActivityRepository;
+use Src\Security\Open\JWTTokenStorage;
 use Src\Security\Voter\ReportVoter;
 use Src\Service\Statistic;
 use Src\Validator\PropertyValidator\PropertyValidator;
@@ -42,6 +43,22 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class StatisticsController extends AbstractController
 {
+    /**
+     * StatisticsController constructor.
+     *
+     * @param JWTTokenStorage        $JWTTokenStorage
+     * @param EntityManagerInterface $entityManager
+     */
+    public function __construct(JWTTokenStorage $JWTTokenStorage, EntityManagerInterface $entityManager)
+    {
+        parent::__construct($JWTTokenStorage);
+
+        // Отключаю глобальные фильтры для всех отчётов.
+        // Это позволит выбирать данные удалённых сотрудников и контактов.
+        $entityManager->getFilters()->disable("user_is_deleted");
+        $entityManager->getFilters()->disable("contact_deleted");
+    }
+
     /**
      * @Route(
      *     path="/pie",
