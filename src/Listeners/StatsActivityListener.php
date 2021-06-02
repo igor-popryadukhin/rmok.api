@@ -79,7 +79,7 @@ class StatsActivityListener
                 "user_id" => $activity->getUser()->getId(),
                 "start_action_at" => $activity->getStartActionAt(),
                 "types" => [
-                    StatsActivityType::convert(StatsActivityType::SPEAKING_TIME),
+                    //StatsActivityType::convert(StatsActivityType::SPEAKING_TIME),
                     StatsActivityType::convert(StatsActivityType::HEARS_BEEPS)
                 ]
             ])
