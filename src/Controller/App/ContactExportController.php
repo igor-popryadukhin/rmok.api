@@ -52,7 +52,7 @@ class ContactExportController extends AbstractController
         if (count((array)$request->get("target_contacts", [])) > 0) {
             $params->ids = (array)$request->get("target_contacts", []);
 
-            $contactsToExport = new ArrayCollection($contactRepository->getContactsToExport($params));
+            $contactsToExport = new ArrayCollection($contactRepository->findContacts($params)->getQuery()->getResult());
         } else {
             if ($request->request->has("filters")) {
                 $filters = $request->get("filters");

@@ -37,7 +37,7 @@ class FIOAnalyzerHelper
      *
      * @return array|string[]
      */
-    public function fioNormalizer(string $fullName = null, bool $uppercase = true): array
+    public function fioNormalizer(string $fullName, bool $uppercase = true): array
     {
         $fioNormal = [
             "last_name" => "",

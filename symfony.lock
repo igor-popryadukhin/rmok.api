@@ -189,6 +189,9 @@
     "nikic/php-parser": {
         "version": "v4.10.2"
     },
+    "nomelodic/name-case-lib": {
+        "version": "0.4.1"
+    },
     "ocramius/proxy-manager": {
         "version": "2.8.0"
     },

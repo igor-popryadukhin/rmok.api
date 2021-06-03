@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4cf2132fbbaede3bbe9e71da22acb55f",
+    "content-hash": "2c75770fd01d598ed3d6b7180d8f087e",
     "packages": [
         {
             "name": "aws/aws-sdk-php",
@@ -3195,6 +3195,53 @@
                 "source": "https://github.com/nelmio/NelmioCorsBundle/tree/2.1.1"
             },
             "time": "2021-04-20T08:27:05+00:00"
+        },
+        {
+            "name": "nomelodic/name-case-lib",
+            "version": "0.4.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/nomelodic/name-case-lib.git",
+                "reference": "eef0e7cb6437f2ba80bb909b6c01fdc5b9e66441"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/nomelodic/name-case-lib/zipball/eef0e7cb6437f2ba80bb909b6c01fdc5b9e66441",
+                "reference": "eef0e7cb6437f2ba80bb909b6c01fdc5b9e66441",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=5.3.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "nomelodic\\NCL\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Andriy Chayka",
+                    "email": "andriy@namecaselib.com"
+                },
+                {
+                    "name": "Slava Gaponov",
+                    "email": "nomelodic.dev@gmail.com"
+                }
+            ],
+            "description": "Created based on the NameCaseLib library (https://github.com/seagullua/NameCaseLib). NameCaseLib is a PHP library designed for automatic declension of full names in Russian and Ukrainian. A unique feature is that the librarycontains the same methods for working with full names in Russian and Ukrainian.",
+            "homepage": "http://namecaselib.com",
+            "support": {
+                "authors": "http://namecaselib.com",
+                "issues": "https://github.com/nomelodic/name-case-lib/issues",
+                "source": "https://github.com/nomelodic/name-case-lib/tree/0.4.1",
+                "wiki": "http://namecaselib.com/book/"
+            },
+            "time": "2021-01-23T23:10:21+00:00"
         },
         {
             "name": "phpoffice/phpspreadsheet",
