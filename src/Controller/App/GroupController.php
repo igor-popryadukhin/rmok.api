@@ -164,8 +164,10 @@ class GroupController extends AbstractController
             throw new NotFoundException("Group not found.", "group_not_found");
         }
 
+
+
         // Этот блок-условие пока не трогаем в рамках задачи #48
-        if ($request->request->has("responsible_id")) {
+        if ($request->request->has("responsible_id") && $request->get("responsible_id") != 0) {
             $userTarget = $userRepository->find($request->get("responsible_id", 0));
 
             if (!$userTarget instanceof User) {
@@ -174,6 +176,18 @@ class GroupController extends AbstractController
 
             $group->setTeamLeader($userTarget);
             $userTarget->setGroup($group);
+
+        } else {
+
+            if($group->getTeamLeader() instanceof User) {
+                $userTarget = $userRepository->find($group->getTeamLeader());
+
+                if ($userTarget instanceof User) {
+                    $userTarget->setGroup(null);
+                }
+            }
+
+            $group->setTeamLeader(null);
         }
 
         $group->setName($request->get("name"));
