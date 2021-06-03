@@ -406,10 +406,11 @@ class Statistic
         $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
-        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
         $offset = key_exists("offset", $params) ? (int)$params["offset"] : 0;
         $count = key_exists("count", $params) ? (int)$params["count"] : 100;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
+
+        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
 
         $qb = $this->entityManager
             ->createQueryBuilder()
@@ -505,8 +506,42 @@ class Statistic
             $qb = $qb->setParameter("contact_end_created_at", $contact_created_at->getEndDate());
         }
 
-        foreach ($order_by as $field => $order) {
-            $qb = $qb->addOrderBy($field, strtoupper($order));
+        // Доступные присоединения
+        $available_joins = [
+            "contact",
+            "status",
+            "project",
+            "owner",
+            "creator",
+            "organization"
+        ];
+
+        foreach ($order_by as $field => $value) {
+
+            $matches = [];
+            if (preg_match("/(\w+)\.(\w+)/s", $field, $matches)) {
+                // Означает, что нужно присоединить таблицу для сортировки
+                if (in_array($matches[1], $available_joins) and !in_array($matches[1], $qb->getAllAliases())) {
+                    $qb = $qb->leftJoin("ch.$matches[1]", $matches[1])
+                        ->addSelect($matches[1]);
+                }
+
+                $qb = $qb->addOrderBy("$matches[1].$matches[2]", $value);
+                continue;
+            }
+
+            switch ($field) {
+                case "call_duration_cmp":
+                    $qb = $qb->addSelect('TIMEDIFF(ch.session_end_time, ch.session_start_time) AS HIDDEN session_duration_cmp');
+                    $qb = $qb->addOrderBy("session_duration_cmp", $value);
+                    break;
+                case "session_duration_cmp":
+                    $qb = $qb->addSelect("TIMEDIFF(ch.call_end_time, ch.call_start_time) AS HIDDEN call_duration_cmp");
+                    $qb = $qb->addOrderBy("call_duration_cmp", $value);
+                    break;
+                default:
+                    $qb = $qb->addOrderBy("ch.$field", $value);
+            }
         }
 
         // НЕ ЛОМАТЬ ПОЖАЛУЙСТА
@@ -654,14 +689,15 @@ class Statistic
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
         $period = key_exists("period", $params) ? $params["period"] : null;
-        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
         $offset = key_exists("offset", $params) ? (int)$params["offset"] : 0;
         $count = key_exists("count", $params) ? (int)$params["count"] : 0;
+
+        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
 
         $qb = $this->entityManager->createQueryBuilder();
         $qb = $qb->select("ch");
         $qb = $qb->from(Entity\ContactHistory::class, "ch");
-        $qb = $qb->distinct();
+        // $qb = $qb->distinct();
         $qb = $qb->leftJoin("ch.contact", "contact");
         $qb = $qb->leftJoin("ch.owner", "owner");
 
@@ -736,8 +772,42 @@ class Statistic
                 ->setParameter("end_contact_created_at", $contact_created_at->getEndDate());
         }
 
-        foreach ($order_by as $field => $order) {
-            $qb = $qb->addOrderBy($field, strtoupper($order));
+        // Доступные присоединения
+        $available_joins = [
+            "contact",
+            "status",
+            "project",
+            "owner",
+            "creator",
+            "organization"
+        ];
+
+        foreach ($order_by as $field => $value) {
+
+            $matches = [];
+            if (preg_match("/(\w+)\.(\w+)/s", $field, $matches)) {
+                // Означает, что нужно присоединить таблицу для сортировки
+                if (in_array($matches[1], $available_joins) and !in_array($matches[1], $qb->getAllAliases())) {
+                    $qb = $qb->leftJoin("ch.$matches[1]", $matches[1])
+                        ->addSelect($matches[1]);
+                }
+
+                $qb = $qb->addOrderBy("$matches[1].$matches[2]", $value);
+                continue;
+            }
+
+            switch ($field) {
+                case "call_duration_cmp":
+                    $qb = $qb->addSelect('TIMEDIFF(ch.session_end_time, ch.session_start_time) AS HIDDEN session_duration_cmp');
+                    $qb = $qb->addOrderBy("session_duration_cmp", $value);
+                    break;
+                case "session_duration_cmp":
+                    $qb = $qb->addSelect("TIMEDIFF(ch.call_end_time, ch.call_start_time) AS HIDDEN call_duration_cmp");
+                    $qb = $qb->addOrderBy("call_duration_cmp", $value);
+                    break;
+                default:
+                    $qb = $qb->addOrderBy("ch.$field", $value);
+            }
         }
 
         // НЕ ЛОМАТЬ ПОЖАЛУЙСТА
