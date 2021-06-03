@@ -221,46 +221,35 @@ class StatisticsController extends AbstractController
             $period = Helper::unixtimeToDatePeriod($request->get("date_period"));
         }
 
+        // Сортировка
         $orderBy = [];
         if ($request->query->has("sort_by")) {
             foreach ((array)$request->get("sort_by", []) as $sortBy => $value) {
                 switch ($sortBy) {
                     case "contact":
-                        {
-                            $orderBy["ch.contact"] = strtoupper($value);
-                            break;
-                        }
+//                        $orderBy["contact.first_name"] = strtoupper($value);
+                        $orderBy["contact.last_name"] = strtoupper($value);
+//                        $orderBy["contact.middle_name"] = strtoupper($value);
+                        break;
                     case "created_at":
-                        {
-                            $orderBy["ch.created_at"] = strtoupper($value);
-                            break;
-                        }
+                        $orderBy["created_at"] = strtoupper($value);
+                        break;
                     case "status":
-                        {
-                            $orderBy["ch.status"] = strtoupper($value);
-                            break;
-                        }
+                        $orderBy["status.name"] = strtoupper($value);
+                        break;
                     case "comment":
-                        {
-                            $orderBy["ch.comment"] = strtoupper($value);
-                            break;
-                        }
+                        $orderBy["comment"] = strtoupper($value);
+                        break;
                     case "call_duration":
-                        {
-                            $orderBy["call_duration_cmp"] = strtoupper($value);
-                            break;
-                        }
+                        $orderBy["call_duration_cmp"] = strtoupper($value);
+                        break;
                     case "session_duration":
-                        {
-                            $orderBy["session_duration_cmp"] = strtoupper($value);
-                            break;
-                        }
+                        $orderBy["session_duration_cmp"] = strtoupper($value);
+                        break;
                     case "creator":
-                        {
-                            $orderBy["creator.last_name"] = strtoupper($value);
-                            $orderBy["creator.first_name"] = strtoupper($value);
-                            break;
-                        }
+                        // $orderBy["creator.last_name"] = strtoupper($value);
+                        $orderBy["creator.first_name"] = strtoupper($value);
+                        break;
                 }
             }
         }
