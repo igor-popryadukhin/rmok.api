@@ -141,7 +141,9 @@ class ContactRepository extends ServiceEntityRepository
             if ($params->task == "available") {
 
                 // Выбрать контакты у которых есть задачи
-                $qb = $qb->andWhere("c.tasks is not empty");
+                $qb = $qb
+                    ->andWhere("(c.tasks is not empty AND tasks.state = :state)")
+                    ->setParameter("state", TaskStateType::convert("pending"));
             } elseif ($params->task == "unavailable") {
 
                 // Выбрать контакты у которых нет задач
