@@ -181,7 +181,7 @@ class StatsActivityRepository extends ServiceEntityRepository
 
         $qb = $qb
             ->andWhere("sa.type=:type")
-            ->setParameter("type", StatsActivityType::convert(StatsActivityType::SPEAKING_TIME));
+            ->setParameter("type", StatsActivityType::convert(StatsActivityType::HEARS_BEEPS));
 
         $qb = $qb->addGroupBy("user.id");
         $qb = $qb->addGroupBy("day");

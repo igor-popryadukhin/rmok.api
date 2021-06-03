@@ -34,13 +34,13 @@ class UserRole implements OrganizationFilterableInterface
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="Permission", mappedBy="role", cascade="ALL", fetch="EXTRA_LAZY")
+     * @ORM\OneToMany(targetEntity="Permission", mappedBy="role", cascade={"ALL"}, fetch="EXTRA_LAZY")
      */
     private $permissions;
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="User", mappedBy="role", cascade="ALL", fetch="EXTRA_LAZY")
+     * @ORM\OneToMany(targetEntity="User", mappedBy="role", cascade={"ALL"}, fetch="EXTRA_LAZY")
      */
     private $users;
 

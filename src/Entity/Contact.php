@@ -25,8 +25,13 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="ContactPhone", mappedBy="contact", orphanRemoval=true, cascade={"ALL"},
-     *                                             fetch="EXTRA_LAZY")
+     * @ORM\OneToMany(
+     *     targetEntity="ContactPhone",
+     *     mappedBy="contact",
+     *     orphanRemoval=true,
+     *     cascade={"ALL"},
+     *     fetch="EXTRA_LAZY"
+     * )
      */
     private $phones;
 

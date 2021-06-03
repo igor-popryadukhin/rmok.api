@@ -9,6 +9,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\Exception;
 use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
+use Src\Classes\FIOAnalyzerHelper;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
 use Src\Exception\Http\MimeTypeException;
@@ -91,17 +92,18 @@ class ContactImportController extends AbstractController
             $countInsertRow = 0;
             // Размер пакета для вставки
             $batchSize = 40;
+            $fioNormalInstance = new FIOAnalyzerHelper();
             foreach ($sheetData as $key => $row) {
                 try {
                     // Удаляем все лишние пробелы
-                    $rowA = preg_replace('/^ +| +$|( ) +/m', '$1', $row["A"]);
-                    $fio = explode(" ", $rowA, 3);
+                    $rowFIO = preg_replace('/^ +| +$|( ) +/m', '$1', $row["A"]);
+                    $fioNormal = $fioNormalInstance->fioNormalizer($rowFIO);
                     $phones = explode(",", $row["C"]);
 
                     $importData = [
-                        "first_name" => $fio[0] ?? null,
-                        "last_name" => $fio[1] ?? null,
-                        "middle_name" => $fio[2] ?? null,
+                        "first_name" => $fioNormal["first_name"] ?? null,
+                        "last_name" => $fioNormal["last_name"] ?? null,
+                        "middle_name" => $fioNormal["middle_name"] ?? null,
                         "phones" => [],
                         "notes" => $row["D"] ?? null,
                         "city" => $row["F"] ?? null,

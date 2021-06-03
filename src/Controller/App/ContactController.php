@@ -11,6 +11,7 @@ use Exception;
 use libphonenumber\PhoneNumberFormat;
 use LogicException;
 use Src\Classes\AbstractController;
+use Src\Classes\FIOAnalyzerHelper;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
 use Src\DBAL\RoleUseType;
@@ -28,7 +29,6 @@ use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
-use Src\Listeners\ContactHistoryListener;
 use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
@@ -209,10 +209,13 @@ class ContactController extends AbstractController
         // Проверяю входящие данные
         $propertyValidator->validate($request->request->all(), ContactScheme::class);
 
+        $fio = "{$request->get("last_name")} {$request->get("first_name")} {$request->get("middle_name")}";
+        $fioNormal = (new FIOAnalyzerHelper())->fioNormalizer($fio);
+
         $contact = new Contact();
-        $contact->setFirstName($request->get("first_name"));
-        $contact->setLastName($request->get("last_name"));
-        $contact->setMiddleName($request->get("middle_name"));
+        $contact->setFirstName($fioNormal["first_name"]);
+        $contact->setLastName($fioNormal["last_name"]);
+        $contact->setMiddleName($fioNormal["middle_name"]);
         $contact->setNotes($request->get("notes"));
         $contact->setCity($request->get("city"));
         $contact->setRegion($request->get("region"));

@@ -144,15 +144,24 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany (targetEntity="Contact", mappedBy="responsible", cascade={"persist"}, orphanRemoval=true,
-     *                fetch="EXTRA_LAZY")
+     * @ORM\OneToMany (
+     *     targetEntity="Contact",
+     *     mappedBy="responsible",
+     *     cascade={"persist"},
+     *     fetch="EXTRA_LAZY"
+     * )
      */
     private $contacts;
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany  (targetEntity="Task", mappedBy="performer", cascade={"persist"}, orphanRemoval=true,
-     *                 fetch="EXTRA_LAZY")
+     * @ORM\OneToMany(
+     *     targetEntity="Task",
+     *     mappedBy="performer",
+     *     cascade={"persist"},
+     *     orphanRemoval=true,
+     *     fetch="EXTRA_LAZY"
+     * )
      */
     private $tasks;
 
@@ -584,11 +593,11 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     }
 
     /**
-     * @return DateTime|null
+     * @return bool
      */
-    public function isDeletedAt(): ?DateTime
+    public function isDeletedAt(): bool
     {
-        return $this->deleted_at;
+        return $this->deleted_at instanceof DateTime;
     }
 
     /**

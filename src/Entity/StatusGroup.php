@@ -32,7 +32,7 @@ class StatusGroup implements OrganizationFilterableInterface
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="Status", cascade="ALL", mappedBy="group", fetch="EXTRA_LAZY")
+     * @ORM\OneToMany(targetEntity="Status", cascade={"ALL"}, mappedBy="group", fetch="EXTRA_LAZY")
      */
     private $statuses;
 
