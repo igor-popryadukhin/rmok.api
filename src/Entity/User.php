@@ -593,11 +593,11 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     }
 
     /**
-     * @return DateTime|null
+     * @return bool
      */
-    public function isDeletedAt(): ?DateTime
+    public function isDeletedAt(): bool
     {
-        return $this->deleted_at;
+        return $this->deleted_at instanceof DateTime;
     }
 
     /**
