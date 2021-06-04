@@ -76,8 +76,8 @@ class FIOAnalyzerHelper
                 }
 
                 if ($item->getNamePart() === "F" && $item->getNameCase(NCL::$IMENITLN)) {
-                    if ($fullFIO["index"] !== null) {
-                        $fioNormal["middle_name"] = $item->getNameCase(NCL::$IMENITLN) . " " . $this->prefixMiddle[$fullFIO["index"]];
+                    if ($fullFIO["index"] !== false) {
+                         $fioNormal["middle_name"] = $item->getNameCase(NCL::$IMENITLN) . " " . $this->prefixMiddle[$fullFIO["index"]];
                     } else {
                         $fioNormal["middle_name"] = $item->getNameCase(NCL::$IMENITLN);
                     }
