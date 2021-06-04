@@ -18,6 +18,9 @@ use nomelodic\NCL\NCLNameCaseRu;
 class FIOAnalyzerHelper
 {
 
+    // приставки к тюркским отчествам
+    private array $prefixMiddle = ["ОГЛЫ", "ОГЛУ", "УЛЫ", "УУЛУ", "КЫЗЫ", "ГЫЗЫ"];
+
     /**
      * @var NCLNameCaseRu
      */
@@ -53,8 +56,10 @@ class FIOAnalyzerHelper
                 $fullName = mb_strtoupper($fullName);
             }
 
+            $fullFIO = $this->clearPrefixMiddle($fullName);
+
             // Склоняем слово любыми методами
-            $this->NCLNameCaseRu->fullReset()->q($fullName);
+            $this->NCLNameCaseRu->fullReset()->q($fullFIO["fio"]);
 
             $fullName = $this->NCLNameCaseRu->getWordsArray();
 
@@ -71,7 +76,11 @@ class FIOAnalyzerHelper
                 }
 
                 if ($item->getNamePart() === "F" && $item->getNameCase(NCL::$IMENITLN)) {
-                    $fioNormal["middle_name"] = $item->getNameCase(NCL::$IMENITLN);
+                    if ($fullFIO["index"] !== null) {
+                        $fioNormal["middle_name"] = $item->getNameCase(NCL::$IMENITLN) . " " . $this->prefixMiddle[$fullFIO["index"]];
+                    } else {
+                        $fioNormal["middle_name"] = $item->getNameCase(NCL::$IMENITLN);
+                    }
                 }
             }
 
@@ -84,5 +93,31 @@ class FIOAnalyzerHelper
         }
 
         return $fioNormal;
+    }
+
+    /**
+     * @param string $fullName
+     *
+     * @return array
+     */
+    private function clearPrefixMiddle(string $fullName): array
+    {
+        $index = null;
+        foreach ($this->prefixMiddle as $key => $value) {
+            // Может быть 0 позиция, поэтому проверяем так
+            if (mb_stripos($fullName, $value) !== false) {
+                $index = $key;
+            }
+        }
+
+        // Может быть 0, поэтому проверяем строго
+        if ($index !== false && !is_null($index)) {
+            $clearFIO = str_ireplace($this->prefixMiddle[$index],'', $fullName);
+            // Удаляем все лишние пробелы
+            $clearFIO = preg_replace('/^ +| +$|( ) +/m', '$1', $clearFIO);
+            return ["fio" => $clearFIO, "index" => $index];
+        }
+
+        return ["fio" => $fullName, "index" => false];
     }
 }
