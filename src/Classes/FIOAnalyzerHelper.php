@@ -53,7 +53,7 @@ class FIOAnalyzerHelper
             $fullName = preg_replace('/[^а-яА-ЯёЁa-zA-Z ]/u', '', $fullName);
 
             if ($uppercase) {
-                $fullName = mb_strtoupper($fullName);
+                $fullName = mb_strtoupper(trim($fullName));
             }
 
             $fullFIO = $this->clearPrefixMiddle($fullName);
@@ -77,7 +77,7 @@ class FIOAnalyzerHelper
 
                 if ($item->getNamePart() === "F" && $item->getNameCase(NCL::$IMENITLN)) {
                     if ($fullFIO["index"] !== false) {
-                         $fioNormal["middle_name"] = $item->getNameCase(NCL::$IMENITLN) . " " . $this->prefixMiddle[$fullFIO["index"]];
+                        $fioNormal["middle_name"] = $item->getNameCase(NCL::$IMENITLN) . " " . $this->prefixMiddle[$fullFIO["index"]];
                     } else {
                         $fioNormal["middle_name"] = $item->getNameCase(NCL::$IMENITLN);
                     }
