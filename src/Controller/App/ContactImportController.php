@@ -54,7 +54,6 @@ class ContactImportController extends AbstractController
         Request $request,
         EntityManagerInterface $manager,
         LibPhoneNumber $libPhoneNumber,
-        PropertyValidator $propertyValidator,
         ValidatorInterface $validator,
         LoggerInterface $logger
     ): JsonResponse
@@ -117,9 +116,6 @@ class ContactImportController extends AbstractController
                             "value" => $phone
                         ];
                     }
-
-                    // Проверяем на сопоставление полей с БД
-                    $propertyValidator->validate($importData, ContactScheme::class);
 
                     $contact = new Contact();
                     $contact->setFirstName($importData["first_name"]);

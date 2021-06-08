@@ -144,7 +144,7 @@ class StatisticsController extends AbstractController
         $pieSeries = [];
         $pieColors = [];
         foreach ($pie as $item) {
-            $pieLabels[] = sprintf("%s (%s)", $item["status_result"], $item["project_name"]);
+            $pieLabels[] = sprintf("%s - %d (%s)", $item["status_result"], (int)$item["total"], $item["project_name"]);
             $pieSeries[] = (int)$item["total"];
             $pieColors[] = $item["status_color"];
         }
