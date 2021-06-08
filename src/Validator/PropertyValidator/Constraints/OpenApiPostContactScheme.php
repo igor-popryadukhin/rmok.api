@@ -35,7 +35,9 @@ class OpenApiPostContactScheme implements ConstraintInterface
                 new Assert\NotBlank()
             ])
             ->add("region", [
-                new Assert\NotBlank()
+                new Assert\Optional([
+                    "constraints" => []
+                ])
             ])
             ->add("phones", [
                 new Assert\NotBlank()
