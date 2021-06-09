@@ -34,6 +34,12 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  */
 class ContactTagController extends AbstractController
 {
+
+    /**
+     * Лимит на переназначение тегов
+     */
+    private const LIMIT_TRANSFER_CONTACTS = 10000;
+
     /**
      * @Route(
      *     path="/tags",
@@ -169,12 +175,12 @@ class ContactTagController extends AbstractController
             // Если передали не пустой массив
             $target_contacts = new ArrayCollection($contactRepository->findBy([
                 "id" => (array)$request->get("contact_ids", [])
-            ], [], 1000)); // Не более 1000
+            ], [], self::LIMIT_TRANSFER_CONTACTS)); // Не более 10000
         } else {
             // Если передали пустой массив
             $params = new ContactRepositoryFindContactsParams();
             $params->count_amount = false; // Говорим, что нам не нужно считать количество возвращаемых элементов.
-            $params->count = 10000; // Физически не более 10 000 тыс. TODO: Могут быть проблемы, так как фактически будет создано 10 000 тыс объектов.
+            $params->count = self::LIMIT_TRANSFER_CONTACTS; // Физически не более 10 000 тыс. TODO: Могут быть проблемы, так как фактически будет создано 10 000 тыс объектов.
 
             // Фильтры для скрытых записей.
             if ($request->request->has("filters")) {
