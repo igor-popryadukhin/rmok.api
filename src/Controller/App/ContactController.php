@@ -527,7 +527,14 @@ class ContactController extends AbstractController
         $this->denyAccessUnlessGranted(ContactVoter::VIEW, $contact, "Этот контакт вам не принадлежит!");
 
         $contactsNormalized = $normalizer->normalize($contact, "json", [
-            "phones", "emails", "last_status", "tags", "responsible", "project"
+            "phones",
+            "emails",
+            "last_status",
+            "tags",
+            "responsible",
+            "project" => [
+                "statuses"
+            ]
         ]);
 
         // Вычисление временной зоны контакта по номеру телефона.
