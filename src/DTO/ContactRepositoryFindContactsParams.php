@@ -39,6 +39,13 @@ class ContactRepositoryFindContactsParams
     public array $project_ids = [];
 
     /**
+     * Массив идентификаторов групп.
+     *
+     * @var array
+     */
+    public array $group_ids = [];
+
+    /**
      * Массив идентификаторов тегов.
      *
      * @var array

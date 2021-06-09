@@ -90,6 +90,8 @@ class ContactController extends AbstractController
             throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
         }
 
+        $group_id = $request->get("group_id", 0);
+
         $findContactOptions = [];
 
         if ($request->query->has("last_call_at")) {
@@ -100,6 +102,10 @@ class ContactController extends AbstractController
 
         if ($responsible_id) {
             $params->users_ids[] = $responsible_id;
+        }
+
+        if ($group_id) {
+            $params->group_ids[] = $group_id;
         }
 
         if ($project_id) {
@@ -168,6 +174,7 @@ class ContactController extends AbstractController
         $params->count = (int)$request->get("count", 50);
 
         $contacts = $contactRepository->findContacts($params);
+
 
         // Дополнительные поля в Response
         $fields = Functions::explode(",", $request->get("fields", ""), PHP_INT_MAX, 'trim');

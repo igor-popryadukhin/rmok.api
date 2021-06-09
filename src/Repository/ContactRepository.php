@@ -42,7 +42,8 @@ class ContactRepository extends ServiceEntityRepository
     {
         $qb = $this->createQueryBuilder("c");
 
-        // Добавить в выборку для того, что бы повысить производительность
+        // Добавить в выборку для того, что бы повысить производительность.
+        // owner.group также используется для фильтрации по группам.
         $qb = $qb->leftJoin("c.owner", "owner");
         $qb = $qb->addSelect('owner');
 
@@ -78,6 +79,16 @@ class ContactRepository extends ServiceEntityRepository
                     $qb->expr()
                         ->in("project.id", ":project_id")
                 )->setParameter("project_id", $params->project_ids);
+        }
+
+        // Фильтрация по группам.
+        if (count($params->group_ids) > 0) {
+            $qb = $qb
+                ->leftJoin("owner.group", "g")
+                ->andWhere(
+                    $qb->expr()
+                        ->in("g.id", ":group_id")
+                )->setParameter("group_id", $params->group_ids);
         }
 
         // Фильтрация по статусам
