@@ -4,6 +4,7 @@
 namespace Src\Normalizer;
 
 
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\PersistentCollection;
 use Exception;
 use Psr\Log\LoggerInterface;
@@ -15,9 +16,13 @@ use Src\Entity\ContactTag;
 use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\Status;
+use Src\Entity\StatusGroup;
 use Src\Entity\User;
 use Symfony\Component\Security\Core\Security;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
+use function Aws\map;
 
 /**
  * Class ContactNormalizer
@@ -26,21 +31,26 @@ use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
  */
 class ContactNormalizer implements ContextAwareNormalizerInterface
 {
+    use TraitNormalizer;
+
     private ?User $user;
     private Security $security;
     private LoggerInterface $logger;
+    private ObjectNormalizer $normalizer;
 
     /**
      * ProjectNormalizer constructor.
      *
-     * @param Security        $security
-     * @param LoggerInterface $logger
+     * @param Security         $security
+     * @param LoggerInterface  $logger
+     * @param ObjectNormalizer $normalizer
      */
-    public function __construct(Security $security, LoggerInterface $logger)
+    public function __construct(Security $security, LoggerInterface $logger, ObjectNormalizer $normalizer)
     {
         $this->security = $security;
         $this->user = $security->getUser();
         $this->logger = $logger;
+        $this->normalizer = $normalizer;
     }
 
     /**
@@ -143,14 +153,46 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
         }
 
         // Проект
-        if (in_array("project", $context) or key_exists("project", $context)) {
+        if ($this->hasContextOption("project", $context)) {
             $normalized["project"] = null;
             try {
                 if ($object->getProject() instanceof Project) {
-                    $normalized["project"] = [
-                        "id" => $object->getProject()->getId(),
-                        "name" => $object->getProject()->getName()
+
+                    $attributes = [
+                        "id",
+                        "name",
+                        "description",
+                        "createdAt",
                     ];
+
+                    if ($this->hasContextOption("statuses", $context["project"] ?? [])) {
+                        $attributes = array_merge($attributes, ["statuses"]);
+                    }
+
+                    $normalized["project"] = $this->normalizer->normalize($object->getProject(), null, [
+                        AbstractNormalizer::ATTRIBUTES => $attributes,
+                        AbstractNormalizer::CALLBACKS => [
+                            "statuses" => function ($inner) use ($context) {
+                                if ($inner instanceof PersistentCollection) {
+                                    return array_map(function (StatusGroup $statusGroup) {
+                                        return [
+                                            "id" => $statusGroup->getId(),
+                                            "name" => $statusGroup->getName(),
+                                            "color" => $statusGroup->getColor(),
+                                            "children" => array_map(function (Status $s) {
+                                                return [
+                                                    "id" => $s->getId(),
+                                                    "name" => $s->getName(),
+                                                ];
+                                            }, $statusGroup->getStatuses()->toArray())
+                                        ];
+                                    }, $inner->toArray());
+                                }
+
+                                return [];
+                            }
+                        ]
+                    ]);
                 }
             } catch (Exception $exception) {
                 $this->logger->critical($exception->getMessage());
