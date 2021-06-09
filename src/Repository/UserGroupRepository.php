@@ -3,8 +3,7 @@
 namespace Src\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\NonUniqueResultException;
-use Doctrine\ORM\NoResultException;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Src\Classes\ObjectResult;
 use Src\Entity\UserGroup;
@@ -31,10 +30,11 @@ class UserGroupRepository extends ServiceEntityRepository
      * @param string $q
      * @param int    $offset
      * @param int    $count
+     * @param int    $project_id
      *
-     * @return ObjectResult
+     * @return Paginator
      */
-    public function findGroups(string $q = '', int $offset = 0, int $count = 100): ObjectResult
+    public function findGroups(string $q = '', int $offset = 0, int $count = 100, $project_id = 0): Paginator
     {
         $qb = $this->createQueryBuilder('ug');
 
@@ -44,23 +44,18 @@ class UserGroupRepository extends ServiceEntityRepository
             $qb = $qb->andWhere("ug.name like :name")->setParameter("name", "%$q%");
         }
 
-        try {
-            $lastQueryCount = $qb
-                ->select("count(ug)")
-                ->getQuery()
-                ->enableResultCache(3600)
-                ->getSingleScalarResult();
-        } catch (NoResultException | NonUniqueResultException $e) {
-            $lastQueryCount = 0;
+        if ($project_id > 0) {
+            $qb = $qb->leftJoin("ug.users", "users");
+            $qb = $qb->andWhere($qb->expr()->isNotNull("users.group"))
+                ->andWhere("users.project = :project_id")
+                ->setParameter("project_id", $project_id)
+                ->groupBy("users.group");
         }
 
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
-        return new ObjectResult(
-            $lastQueryCount,
-            $qb->select("ug")->getQuery()->getResult()
-        );
+        return new Paginator($qb->getQuery());
     }
 
     /**
