@@ -31,6 +31,9 @@ deploy_review:
    - php bin/app cache:clear  # Очищаю кэш для ядра app
    - php bin/open cache:clear # Очищаю кэш для ядра open
    - php bin/app doctrine:schema:update --dump-sql --force
+   - cat $ACTIVITY_ENV_REVIEW | base64 -di > ~/rmok/services/activity/.env
+   - npm install --prefix ~/rmok/services/activity # Установить зависимости для сервиса отслеживания активности пользователя
+   - npm run build --prefix ~/rmok/services/activity # Сборка сервиса отслеживания активности пользователя
  artifacts:
    expire_in: 30 days
    paths:

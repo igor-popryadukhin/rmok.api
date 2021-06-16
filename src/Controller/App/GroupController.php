@@ -52,19 +52,20 @@ class GroupController extends AbstractController
             $groups = $userGroupRepository->findGroups(
                 $request->get("q", ""),
                 $request->get("offset", 0),
-                $request->get("count", 100)
+                $request->get("count", 100),
+                $request->get("project_id", 0),
             );
 
         }
 
-        $groupsNormalized = $normalizer->normalize($groups->getData(), "json", [
+        $groupsNormalized = $normalizer->normalize($groups->getQuery()->getResult(), "json", [
             "organization", "responsible"
         ]);
 
         return $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $groups->getCount()
+                "count" => $groups->count()
             ],
             "data" => $groupsNormalized
         ]);
