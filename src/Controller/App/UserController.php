@@ -177,11 +177,11 @@ class UserController extends AbstractController
      * @return Response
      * @throws BadRequestException
      * @throws UnprocessableEntity
-     * @throws ForbiddenException
      */
     public function userCreate(
         Request $request,
         UserRoleRepository $userRoleRepository,
+        UserGroupRepository $userGroupRepository,
         OrganizationRepository $organizationRepository,
         EntityManagerInterface $entityManager,
         PropertyValidator $propertyValidator
@@ -220,6 +220,11 @@ class UserController extends AbstractController
             }
         } else {
             $newUser->setOrganization($currentUser->getOrganization());
+        }
+
+        // Группа
+        if ($request->request->has("group_id")) {
+           $newUser->setGroup($userGroupRepository->find((int)$request->get("group_id")));
         }
 
         // PBX Config
