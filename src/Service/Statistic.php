@@ -586,7 +586,7 @@ class Statistic
             ->leftJoin("ch.contact", "contact")
             ->leftJoin("ch.creator", "creator")
             ->addGroupBy("ch.creator")
-            ->select($this->expr->countDistinct("creator.id"))
+            ->select("creator.id")
             ->addSelect("creator.first_name")
             ->addSelect("creator.last_name")
             ->addSelect("creator.middle_name")
