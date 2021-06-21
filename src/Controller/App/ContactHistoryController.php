@@ -32,6 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -295,7 +296,8 @@ class ContactHistoryController extends AbstractController
         Request $request,
         ContactHistoryRepository $contactHistoryRepository,
         TranslatorInterface $translator,
-        FileCache $fileCache
+        FileCache $fileCache,
+        HttpClientInterface $client
     ): JsonResponse
     {
         $contactHistory = $contactHistoryRepository->find($history_id);
@@ -304,11 +306,30 @@ class ContactHistoryController extends AbstractController
             throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
         }
 
+        $audio_record_id = $contactHistory->getAudioRecordingId();
         $fileName = $contactHistory->getAudioRecordingId() . ".mp3";
 
         if ($fileCache->isStored($fileName)) {
             $url = $fileCache->resolve($fileName);
         } else {
+            // TODO: КОСТЫЛЬ ПО ПРОСЬБЕ ЯНУШКОВСКОГО АЛЕКСАНДРА.
+            $response = $client->request(
+                "GET",
+                "https://api.prod.rk-env.ru/callrecording/v1/bycallid/$audio_record_id?api_key=3f8ddc70-d01e-11eb-ba60-19cc747a7e82",
+                [
+                    "max_redirects" => 1
+                ]
+            );
+
+            if ( $response->getStatusCode() === 200) {
+                $fileCache->store($fileName, $response->getContent(false));
+                $url = $fileCache->resolve($fileName);
+
+                return $this->json([
+                    "url" => $url
+                ]);
+            }
+
             // Если файла в кеше нет, достаём его из S3
             // В конкретном случае, это временное решение
             // Логику можно вынести в отдельный сервис, мало ли где ещё понадобится доступ к внешнему хранилищу
