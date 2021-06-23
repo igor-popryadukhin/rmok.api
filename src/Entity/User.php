@@ -203,6 +203,11 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     private ?DateTime $last_login;
 
     /**
+     * @ORM\Column(type="json", nullable=true)
+     */
+    private $schedule;
+
+    /**
      * User constructor.
      */
     public function __construct()
@@ -653,5 +658,21 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     public function setLastLogin(?DateTime $last_login): void
     {
         $this->last_login = $last_login;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getSchedule()
+    {
+        return $this->schedule;
+    }
+
+    /**
+     * @param mixed $schedule
+     */
+    public function setSchedule($schedule): void
+    {
+        $this->schedule = $schedule;
     }
 }
