@@ -110,7 +110,7 @@ class UserRepository extends ServiceEntityRepository
         }
 
         // Поиск с разбиением на слова
-        $q = $params["q"] ?? "";
+        /* $q = $params["q"] ?? "";
         if (strlen($q) > 0) {
             // Разбиение на слова
             // Ищем каждое слово отдельно
@@ -132,6 +132,11 @@ class UserRepository extends ServiceEntityRepository
                 $qb = $qb->setParameter("q_lm$key", "%$match%");
                 $qb = $qb->setParameter("q_mn$key", "%$match%");
             }
+        }*/
+        if (!empty($params["q"])) {
+            $qb = $qb
+                ->andWhere("MATCH(u.first_name, u.last_name, u.middle_name) AGAINST(:q) > 0.2")
+                ->setParameter("q", $params["q"]);
         }
 
         // Только роли
