@@ -56,10 +56,12 @@ class ContactRepository extends ServiceEntityRepository
                 ->setParameter("id", $params->ids[0]);
         }
 
+        // Полнотекстовый поиск.
         if (!empty($params->q)) {
+            $q = $params->q;
             $qb = $qb
-                ->andWhere("MATCH(c.first_name, c.last_name, c.middle_name) AGAINST(:q) > 0.2")
-                ->setParameter("q", $params->q);
+                ->andWhere("MATCH(c.first_name, c.last_name, c.middle_name) AGAINST(:q IN BOOLEAN MODE) > 1")
+                ->setParameter("q", "*$q*");
         }
 
         // Фильтрация по пользователям.
