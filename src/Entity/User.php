@@ -16,7 +16,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * @ORM\Entity(repositoryClass=UserRepository::class)
  * @ORM\Table(name="users", indexes={
- *     @ORM\Index(columns={"first_name", "last_name", "middle_name"}, flags={"fulltext"})}
+ *     @ORM\Index(columns={"first_name", "last_name", "middle_name", "login"}, flags={"fulltext"})}
  *    )
  * @UniqueEntity(fields={"login"}, errorPath="login",message="The user with the specified login is already
  *                                 registered.")
