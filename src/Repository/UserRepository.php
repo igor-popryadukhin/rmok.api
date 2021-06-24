@@ -109,29 +109,12 @@ class UserRepository extends ServiceEntityRepository
                 ->setParameter("project_id", $project_id);
         }
 
-        // Поиск с разбиением на слова
-        $q = $params["q"] ?? "";
-        if (strlen($q) > 0) {
-            // Разбиение на слова
-            // Ищем каждое слово отдельно
-            $conditions = [];
-            $q_array = preg_split("/\s+/", $q);
-            $orX = $qb->expr()->orX();
-            foreach ($q_array as $key => $match) {
-                $conditions[] = "u.first_name LIKE :q_fn$key";
-                $conditions[] = "u.last_name LIKE :q_lm$key";
-                $conditions[] = "u.middle_name LIKE :q_mn$key";
-            }
-
-            $orX->addMultiple($conditions);
-
-            $qb = $qb->andWhere($orX);
-
-            foreach ($q_array as $key => $match) {
-                $qb = $qb->setParameter("q_fn$key", "%$match%");
-                $qb = $qb->setParameter("q_lm$key", "%$match%");
-                $qb = $qb->setParameter("q_mn$key", "%$match%");
-            }
+        // Полнотекстовый поиск.
+        if (!empty($params["q"])) {
+            $q = $params["q"];
+            $qb = $qb
+                ->andWhere("MATCH(u.first_name, u.last_name, u.middle_name, u.login) AGAINST(:q IN BOOLEAN MODE) > 1")
+                ->setParameter("q", "*$q*");
         }
 
         // Только роли
