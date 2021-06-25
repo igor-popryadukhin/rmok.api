@@ -6,6 +6,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use Src\Classes\ObjectResult;
@@ -303,6 +304,40 @@ class UserRepository extends ServiceEntityRepository
         }
 
         return false;
+    }
+
+    /**
+     * Находит сущности по заданному расписанию.<br>
+     * По умолчанию вернёт первые 100 записей.
+     * ___
+     * <code>
+     *     // Пример:
+     *     $result = $userRepository->findBySchedule([
+     *          [ "time" => "07:00", "day" => 1 ],
+     *          [ "time" => "07:00", "day" => 2 ],
+     *          [ "time" => "07:00", "day" => 3 ],
+     *          [ "time" => "07:00", "day" => 4 ],
+     *          [ "time" => "07:00", "day" => 5 ],
+     *          [ "time" => "07:00", "day" => 6 ],
+     *          [ "time" => "07:00", "day" => 7 ],
+     *      ]);
+     * </code>
+     *
+     * @param array $schedule
+     * @param int   $offset
+     * @param int   $count
+     *
+     * @return Paginator
+     */
+    public function findBySchedule(array $schedule, int $offset = 0, int $count = 100): Paginator
+    {
+        $qb = $this->createQueryBuilder("u");
+        $qb = $qb->andWhere("JSON_OVERLAPS(u.schedule, :schedule) = 1")
+            ->setParameter("schedule", json_encode($schedule))
+            ->setFirstResult($offset)
+            ->setMaxResults($count);
+
+        return new Paginator($qb->getQuery());
     }
 
 }

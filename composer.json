@@ -23,6 +23,7 @@
         "predis/predis": "^1.1",
         "ramsey/uuid": "^4.1",
         "ramsey/uuid-doctrine": "^1.6",
+        "scienta/doctrine-json-functions": "^4.3",
         "symfony-bundles/json-request-bundle": "^3.1",
         "symfony/cache": "5.1.*",
         "symfony/console": "5.1.*",

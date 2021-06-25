@@ -249,6 +249,9 @@
             "ref": "471aed0fbf5620b8d7f92b7a5ebbbf6c0945c27a"
         }
     },
+    "scienta/doctrine-json-functions": {
+        "version": "4.3.0"
+    },
     "spomky-labs/aes-key-wrap": {
         "version": "v6.0.0"
     },

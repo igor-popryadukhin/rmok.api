@@ -163,3 +163,7 @@ doctrine:
         substring_index: DoctrineExtensions\Query\Mysql\SubstringIndex
         unhex: DoctrineExtensions\Query\Mysql\Unhex
         uuid_short: DoctrineExtensions\Query\Mysql\UuidShort
+        # MYSQL JSON
+        json_overlaps: Src\DQL\Mysql\JsonOverlaps
+        json_extract: Scienta\DoctrineJsonFunctions\Query\AST\Functions\Mysql\JsonExtract
+        json_search: Scienta\DoctrineJsonFunctions\Query\AST\Functions\Mysql\JsonSearch
