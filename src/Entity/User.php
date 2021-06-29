@@ -15,7 +15,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * @ORM\Entity(repositoryClass=UserRepository::class)
- * @ORM\Table(name="users")
+ * @ORM\Table(name="users", indexes={
+ *     @ORM\Index(columns={"first_name", "last_name", "middle_name", "login"}, flags={"fulltext"})}
+ *    )
  * @UniqueEntity(fields={"login"}, errorPath="login",message="The user with the specified login is already
  *                                 registered.")
  * @UniqueEntity(fields={"email"}, errorPath="email", message="The user with the specified email is already
@@ -201,6 +203,11 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @ORM\Column(type="datetime", nullable=true)
      */
     private ?DateTime $last_login;
+
+    /**
+     * @ORM\Column(type="json", nullable=true)
+     */
+    private $schedule;
 
     /**
      * User constructor.
@@ -653,5 +660,21 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     public function setLastLogin(?DateTime $last_login): void
     {
         $this->last_login = $last_login;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getSchedule()
+    {
+        return $this->schedule;
+    }
+
+    /**
+     * @param mixed $schedule
+     */
+    public function setSchedule($schedule): void
+    {
+        $this->schedule = $schedule;
     }
 }

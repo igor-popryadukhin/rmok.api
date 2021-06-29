@@ -177,13 +177,12 @@ class AccountController extends AbstractController
      *     path="/profile",
      *     methods={"GET"}
      * )
-     * @param UserRepository      $userRepository
      * @param NormalizerInterface $normalizer
      *
      * @return JsonResponse
      * @throws ExceptionInterface
      */
-    public function getProfile(UserRepository $userRepository, NormalizerInterface $normalizer): JsonResponse
+    public function getProfile(NormalizerInterface $normalizer): JsonResponse
     {
         /** @var User $user */
         $user = $this->getUser();

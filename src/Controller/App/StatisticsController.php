@@ -430,6 +430,12 @@ class StatisticsController extends AbstractController
             return $item;
         }, $contactHistoryResult);
 
+        $contactHistoryResult = array_filter($contactHistoryResult, function ($e) {
+            return $e["id"];
+        });
+
+        $contactHistoryResult = array_values($contactHistoryResult);
+
         return $this->json([
             "meta" => [
                 "type" => "array"

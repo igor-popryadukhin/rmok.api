@@ -15,7 +15,6 @@ use Src\Entity\UserGroup;
 use Src\Entity\UserPBXConfig;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ContactRepository;
@@ -177,11 +176,11 @@ class UserController extends AbstractController
      * @return Response
      * @throws BadRequestException
      * @throws UnprocessableEntity
-     * @throws ForbiddenException
      */
     public function userCreate(
         Request $request,
         UserRoleRepository $userRoleRepository,
+        UserGroupRepository $userGroupRepository,
         OrganizationRepository $organizationRepository,
         EntityManagerInterface $entityManager,
         PropertyValidator $propertyValidator
@@ -202,6 +201,9 @@ class UserController extends AbstractController
         $newUser->setPhone($request->get("phone"));
         $newUser->setStatus(UserStatusType::DO_NOT_DISTURB);
 
+        // Расписание по умолчанию Пн-Пт с 10:00 по 19:00
+        $newUser->setSchedule(json_decode('[{"day": 1, "time": "10:00"}, {"day": 1, "time": "11:00"}, {"day": 1, "time": "12:00"}, {"day": 1, "time": "13:00"}, {"day": 1, "time": "14:00"}, {"day": 1, "time": "15:00"}, {"day": 1, "time": "16:00"}, {"day": 1, "time": "17:00"}, {"day": 1, "time": "18:00"}, {"day": 1, "time": "19:00"}, {"day": 2, "time": "10:00"}, {"day": 2, "time": "11:00"}, {"day": 2, "time": "12:00"}, {"day": 2, "time": "13:00"}, {"day": 2, "time": "14:00"}, {"day": 2, "time": "15:00"}, {"day": 2, "time": "16:00"}, {"day": 2, "time": "17:00"}, {"day": 2, "time": "18:00"}, {"day": 2, "time": "19:00"}, {"day": 3, "time": "10:00"}, {"day": 3, "time": "11:00"}, {"day": 3, "time": "12:00"}, {"day": 3, "time": "13:00"}, {"day": 3, "time": "14:00"}, {"day": 3, "time": "15:00"}, {"day": 3, "time": "16:00"}, {"day": 3, "time": "17:00"}, {"day": 3, "time": "18:00"}, {"day": 3, "time": "19:00"}, {"day": 4, "time": "10:00"}, {"day": 4, "time": "11:00"}, {"day": 4, "time": "12:00"}, {"day": 4, "time": "13:00"}, {"day": 4, "time": "14:00"}, {"day": 4, "time": "15:00"}, {"day": 4, "time": "16:00"}, {"day": 4, "time": "17:00"}, {"day": 4, "time": "18:00"}, {"day": 4, "time": "19:00"}, {"day": 5, "time": "10:00"}, {"day": 5, "time": "11:00"}, {"day": 5, "time": "12:00"}, {"day": 5, "time": "13:00"}, {"day": 5, "time": "14:00"}, {"day": 5, "time": "15:00"}, {"day": 5, "time": "16:00"}, {"day": 5, "time": "17:00"}, {"day": 5, "time": "18:00"}, {"day": 5, "time": "19:00"}]'));
+
         // Роли с расширенными правами, могут задавать только "администратор" и "руководитель колл-центра"
         $role = $userRoleRepository->find($request->get("role_id", 0));
         if ($role instanceof UserRole) {
@@ -220,6 +222,11 @@ class UserController extends AbstractController
             }
         } else {
             $newUser->setOrganization($currentUser->getOrganization());
+        }
+
+        // Группа
+        if ($request->request->has("group_id")) {
+           $newUser->setGroup($userGroupRepository->find((int)$request->get("group_id")));
         }
 
         // PBX Config

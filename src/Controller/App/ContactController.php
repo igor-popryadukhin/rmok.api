@@ -24,6 +24,7 @@ use Src\Entity\ContactTag;
 use Src\Entity\Project;
 use Src\Entity\Task;
 use Src\Entity\User;
+use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\ForbiddenException;
@@ -76,13 +77,35 @@ class ContactController extends AbstractController
     ): JsonResponse
     {
         $currentUser = $this->getUser();
+        $params = new ContactRepositoryFindContactsParams();
 
         /* Модификация параметров */
 
-        // Влияем на responsible_id и project_id
+        // Влияем на responsible_id, project_id и group_id
         if ($currentUser->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
             $responsible_id = $request->get("responsible_id", 0);
             $project_id = $request->get("project_id", 0);
+            $group_id = $request->get("group_id", 0);
+
+            // Если есть грант на просмотр контактов за группой
+            if ($this->isGranted(ContactVoter::VIEW_OUTSIDE_GROUP)) {
+                if ($group_id > 0) {
+                    $params->group_ids[] = $group_id;
+                }
+            } else {
+                if ($this->getUser()->getGroup() instanceof UserGroup) {
+                    $params->group_ids[] = $this->getUser()->getGroup()->getId();
+                } else {
+                    return $this->json([
+                        "meta" => [
+                            "type" => "array",
+                            "count" => 10
+                        ],
+                        "data" => []
+                    ]);
+                }
+            }
+
         } else if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
             $responsible_id = $currentUser->getId(); // Только мои контакты
             $project_id = $currentUser->getProject()->getId(); // Оператор должен видеть контакты текущего проекта
@@ -90,22 +113,14 @@ class ContactController extends AbstractController
             throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
         }
 
-        $group_id = $request->get("group_id", 0);
-
         $findContactOptions = [];
 
         if ($request->query->has("last_call_at")) {
             $findContactOptions["last_call_at"] = boolval($request->get("last_call_at")); // yes или no
         }
 
-        $params = new ContactRepositoryFindContactsParams();
-
         if ($responsible_id) {
             $params->users_ids[] = $responsible_id;
-        }
-
-        if ($group_id) {
-            $params->group_ids[] = $group_id;
         }
 
         if ($project_id) {
