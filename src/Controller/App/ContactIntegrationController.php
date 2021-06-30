@@ -1,0 +1,90 @@
+<?php
+
+namespace Src\Controller\App;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Src\Classes\AbstractController;
+use Src\Entity\ContactIntegration;
+use Src\Exception\Http\NotFoundException;
+use Src\Repository\ContactIntegrationRepository;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Serializer\Exception\ExceptionInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+
+/**
+ *
+ * @Route("/contacts/integrations")
+ */
+class ContactIntegrationController extends AbstractController
+{
+    /**
+     * @Route(
+     *     methods={"GET"}
+     * )
+     * @param Request                      $request
+     * @param ContactIntegrationRepository $contactIntegrationRepository
+     * @param NormalizerInterface          $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function getIntegrations(
+        Request                      $request,
+        ContactIntegrationRepository $contactIntegrationRepository,
+        NormalizerInterface          $normalizer
+    ): JsonResponse
+    {
+
+        $criteria = [
+            "user_id" => (int)$request->get("user_id", 0),
+            "project_id" => (int)$request->get("project_id", 0)
+        ];
+        $integrations = $contactIntegrationRepository
+            ->get($criteria, [], (int)$request->get("offset", 0), (int)$request->get("count", 50));
+
+        $contactsNormalized = $normalizer->normalize($integrations->getQuery()->getResult(), null);
+
+        return $this->json([
+            "meta" => [
+                "type" => "array",
+                "count" => $integrations->count()
+            ],
+            "data" => $contactsNormalized
+        ]);
+    }
+
+    /**
+     * @Route(
+     *     path="/{id}/active/{state}",
+     *     methods={"GET"}
+     * )
+     * @param int                          $id
+     * @param int                          $state
+     * @param ContactIntegrationRepository $contactIntegrationRepository
+     * @param EntityManagerInterface       $entityManager
+     *
+     * @return Response
+     * @throws NotFoundException
+     */
+    public function setActive(
+        int                          $id,
+        int                          $state,
+        ContactIntegrationRepository $contactIntegrationRepository,
+        EntityManagerInterface       $entityManager
+    ): Response
+    {
+        $integrations = $contactIntegrationRepository->find($id);
+
+        if (!$integrations instanceof ContactIntegration) {
+            throw new NotFoundException("The requested integration was not found.");
+        }
+
+        $integrations->setActive((boolean)$state);
+        $entityManager->flush();
+
+        return new Response("", Response::HTTP_OK);
+    }
+}
