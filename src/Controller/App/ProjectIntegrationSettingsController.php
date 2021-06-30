@@ -2,7 +2,7 @@
 
 namespace Src\Controller\App;
 
-use App\Entity\Project;
+use Src\Entity\Project;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
 use Src\Entity\Organization;
@@ -163,7 +163,11 @@ class ProjectIntegrationSettingsController extends AbstractController
             $profile->setMainTag($request->get("main_tag", 0));
         }
 
-        $validator->validateEntity($profile);
+        if ($request->request->has("external_project_id")) {
+            $profile->setExternalProjectId($request->get("external_project_id", 0));
+        }
+
+        //$validator->validateEntity($profile);
 
        // $this->denyAccessUnlessGranted(GroupVoter::CREATE, $profile);
 
@@ -177,14 +181,15 @@ class ProjectIntegrationSettingsController extends AbstractController
 
     /**
      * @Route(
-     *     path="/{id}",
+     *     path="/projectintegration/{id}",
      *     requirements={"id": "\d+"},
      *     methods={"PATCH"}
      * )
      * @param int                    $id
      * @param Request                $request
-     * @param UserRepository         $userRepository
-     * @param UserGroupRepository    $userGroupRepository
+     * @param ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository
+     * @param ProjectRepository      $projectRepository
+     * @param OrganizationRepository $organizationRepository
      * @param EntityManagerInterface $manager
      *
      * @return Response
@@ -194,46 +199,95 @@ class ProjectIntegrationSettingsController extends AbstractController
     public function edit(
         int $id,
         Request $request,
-        UserRepository $userRepository,
-        UserGroupRepository $userGroupRepository,
+        ProjectRepository $projectRepository,
+        OrganizationRepository $organizationRepository,
+        ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository,
         EntityManagerInterface $manager
     ): Response
     {
-        $group = $userGroupRepository->find($id);
+        $profile = $projectIntegrationSettingsRepository->find($id);
 
-        if (!$group instanceof UserGroup) {
-            throw new NotFoundException("Group not found.", "group_not_found");
+        if (!$profile instanceof ProjectIntegrationSettings) {
+            throw new NotFoundException(" not found.", "profile_not_found");
         }
 
 
 
-        // Этот блок-условие пока не трогаем в рамках задачи #48
-        if ($request->request->has("responsible_id") && $request->get("responsible_id") != 0) {
-            $userTarget = $userRepository->find($request->get("responsible_id", 0));
+        $profile->setName($request->get("name"));
 
-            if (!$userTarget instanceof User) {
-                throw new UnprocessableEntity("User not found.", "user_not_found");
+
+        if ($request->request->has("organization_id")) {
+            $organization = $organizationRepository->find($request->get("organization_id", 0));
+
+            if (!$organization instanceof Organization) {
+                throw new UnprocessableEntity("Organization does not exist", "organization_does_not_exist");
             }
 
-            $group->setTeamLeader($userTarget);
-            $userTarget->setGroup($group);
-
+            $profile->setOrganization($organization);
         } else {
-
-            if($group->getTeamLeader() instanceof User) {
-                $userTarget = $userRepository->find($group->getTeamLeader());
-
-                if ($userTarget instanceof User) {
-                    $userTarget->setGroup(null);
-                }
-            }
-
-            $group->setTeamLeader(null);
+            $profile->setOrganization($this->getUser()->getOrganization());
         }
 
-        $group->setName($request->get("name"));
+        if ($request->request->has("main_project_id")) {
+            $project = $projectRepository->find($request->get("main_project_id", 0));
+            if (!$project instanceof Project) {
+                throw new UnprocessableEntity("Project does not exist", "project_does_not_exist");
+            }
 
-        $this->denyAccessUnlessGranted(GroupVoter::EDIT, $group, "You are not allowed to change the parameters of the group.");
+            $profile->setMainProject($project);
+        }
+
+        if ($request->request->has("half_project_id")) {
+            $project = $projectRepository->find($request->get("half_project_id", 0));
+            if (!$project instanceof Project) {
+                throw new UnprocessableEntity("Project does not exist", "project_does_not_exist");
+            }
+
+            $profile->setHalfProject($project);
+        }
+
+        if ($request->request->has("cross_project_id")) {
+            $project = $projectRepository->find($request->get("cross_project_id", 0));
+            if (!$project instanceof Project) {
+                throw new UnprocessableEntity("Project does not exist", "project_does_not_exist");
+            }
+
+            $profile->setCrossProject($project);
+        }
+
+        if ($request->request->has("half_cross_project_id")) {
+            $project = $projectRepository->find($request->get("half_cross_project_id", 0));
+            if (!$project instanceof Project) {
+                throw new UnprocessableEntity("Project does not exist", "project_does_not_exist");
+            }
+
+            $profile->setHalfCrossProject($project);
+        }
+
+        if ($request->request->has("half_cross_tag")) {
+            $profile->setHalfCrossTag($request->get("half_cross_tag", 0));
+        }
+
+        if ($request->request->has("half_tag")) {
+            $profile->setHalfTag($request->get("half_tag", 0));
+        }
+
+        if ($request->request->has("cross_tag")) {
+            $profile->setCrossTag($request->get("cross_tag", 0));
+        }
+
+        if ($request->request->has("main_tag")) {
+            $profile->setMainTag($request->get("main_tag", 0));
+        }
+
+        if ($request->request->has("external_project_id")) {
+            $profile->setExternalProjectId($request->get("external_project_id", 0));
+        }
+
+        //$validator->validateEntity($profile);
+
+        // $this->denyAccessUnlessGranted(GroupVoter::CREATE, $profile);
+
 
         $manager->flush();
 
@@ -242,28 +296,31 @@ class ProjectIntegrationSettingsController extends AbstractController
 
     /**
      * @Route(
-     *     path="/{id}",
+     *     path="/projectintegration/{id}",
      *     requirements={"id": "\d+"},
      *     methods={"DELETE"}
      * )
      * @param string                 $id
-     * @param UserGroupRepository    $groupRepository
+     * @param ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository
      * @param EntityManagerInterface $entityManager
      *
      * @return Response
      * @throws NotFoundException
      */
-    public function delete(string $id, UserGroupRepository $groupRepository, EntityManagerInterface $entityManager): Response
+    public function delete(string $id,
+                           ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository,
+                           EntityManagerInterface $entityManager
+    ): Response
     {
-        $group = $groupRepository->find($id);
+        $profile = $projectIntegrationSettingsRepository->find($id);
 
-        if (!$group instanceof UserGroup) {
-            throw new NotFoundException("Group not found", "group_not_found");
+        if (!$profile instanceof ProjectIntegrationSettings) {
+            throw new NotFoundException(" not found..", "profile_not_found");
         }
 
-        $this->denyAccessUnlessGranted(GroupVoter::DELETE, $group); // Пропускаем через механизм разрешений
+        //$this->denyAccessUnlessGranted(GroupVoter::DELETE, $profile); // Пропускаем через механизм разрешений
 
-        $entityManager->remove($group);
+        $entityManager->remove($profile);
         $entityManager->flush();
 
         return new Response("", Response::HTTP_NO_CONTENT);
@@ -272,30 +329,34 @@ class ProjectIntegrationSettingsController extends AbstractController
 
     /**
      * @Route(
-     *     path="/{id}",
+     *     path="/projectintegration/{id}",
      *     requirements={"id": "\d+"},
      *     methods={"GET"}
      * )
      * @param int                 $id
-     * @param UserGroupRepository $userGroupRepository
+     * @param ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository
      * @param NormalizerInterface $normalizer
      *
      * @return JsonResponse
      * @throws ExceptionInterface
      * @throws NotFoundException
      */
-    public function getById(int $id, UserGroupRepository $userGroupRepository, NormalizerInterface $normalizer): JsonResponse
+    public function getById(
+        int $id,
+        ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository,
+        NormalizerInterface $normalizer
+    ): JsonResponse
     {
-        $group = $userGroupRepository->find($id);
+        $profile = $projectIntegrationSettingsRepository->find($id);
 
-        if (!$group instanceof UserGroup) {
-            throw new NotFoundException("Group not found..", "group_not_found");
+        if (!$profile instanceof ProjectIntegrationSettings) {
+            throw new NotFoundException(" not found..", "profile_not_found");
         }
 
-        $groupNormalized = $normalizer->normalize($group, "json", [
-            "organization", "responsible"
+        $profileNormalized = $normalizer->normalize($profile, "json", [
+
         ]);
 
-        return $this->json($groupNormalized);
+        return $this->json($profileNormalized);
     }
 }
