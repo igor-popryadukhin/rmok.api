@@ -15,13 +15,23 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * @ORM\Entity(repositoryClass=UserRepository::class)
- * @ORM\Table(name="users")
- * @UniqueEntity(fields={"login"}, errorPath="login",message="The user with the specified login is already
- *                                 registered.")
- * @UniqueEntity(fields={"email"}, errorPath="email", message="The user with the specified email is already
- *                                 registered.")
- * @UniqueEntity(fields={"phone"}, errorPath="phone", message="The user with the specified number is already
- *                                 registered.")
+ * @ORM\Table(name="users", indexes={
+ *     @ORM\Index(columns={"first_name", "last_name", "middle_name", "login"}, flags={"fulltext"})}
+ *    )
+ * @UniqueEntity(
+ *     fields={"login"},
+ *     errorPath="login",message="The user with the specified login is already registered."
+ * )
+ * @UniqueEntity(
+ *     fields={"email"},
+ *     errorPath="email",
+ *     message="The user with the specified email is already registered."
+ * )
+ * @UniqueEntity(
+ *     fields={"phone"},
+ *     errorPath="phone",
+ *     message="The user with the specified number is already registered."
+ * )
  */
 class User implements UserInterface, OrganizationFilterableInterface, UserIsDeletedFilterableInterface
 {
@@ -146,7 +156,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @var ArrayCollection|PersistentCollection
      * @ORM\OneToMany (
      *     targetEntity="Contact",
-     *     mappedBy="responsible",
+     *     mappedBy="owner",
      *     cascade={"persist"},
      *     fetch="EXTRA_LAZY"
      * )

@@ -116,6 +116,48 @@ class ProjectController extends AbstractController
         return $this->json($projectNormalized);
     }
 
+    /**
+     * @Route(
+     *     path="/{project_id}/members",
+     *     requirements={"project_id": "\d+"},
+     *     methods={"GET"}
+     * )
+     * @param int                 $project_id
+     * @param Request             $request
+     * @param ProjectRepository   $projectRepository
+     * @param NormalizerInterface $normalizer
+     * @param TranslatorInterface $translator
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     * @throws NotFoundException
+     */
+    public function getMembers(
+        int $project_id,
+        Request $request,
+        ProjectRepository $projectRepository,
+        NormalizerInterface $normalizer,
+        TranslatorInterface $translator
+    ): JsonResponse
+    {
+        $project = $projectRepository->find($project_id);
+
+        if (!$project instanceof Project) {
+            throw new NotFoundException("The project was not found.");
+        }
+
+        $members = $project
+            ->getMembers()
+            ->slice(
+                $request->get("offset", 0),
+                $request->get("count", 0)
+            );
+
+        $projectNormalized = $normalizer->normalize($members, null, []);
+
+        return $this->json($projectNormalized);
+    }
+
 
     /**
      * Get current user's project

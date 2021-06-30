@@ -6,6 +6,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use Src\Classes\ObjectResult;
@@ -109,29 +110,12 @@ class UserRepository extends ServiceEntityRepository
                 ->setParameter("project_id", $project_id);
         }
 
-        // Поиск с разбиением на слова
-        $q = $params["q"] ?? "";
-        if (strlen($q) > 0) {
-            // Разбиение на слова
-            // Ищем каждое слово отдельно
-            $conditions = [];
-            $q_array = preg_split("/\s+/", $q);
-            $orX = $qb->expr()->orX();
-            foreach ($q_array as $key => $match) {
-                $conditions[] = "u.first_name LIKE :q_fn$key";
-                $conditions[] = "u.last_name LIKE :q_lm$key";
-                $conditions[] = "u.middle_name LIKE :q_mn$key";
-            }
-
-            $orX->addMultiple($conditions);
-
-            $qb = $qb->andWhere($orX);
-
-            foreach ($q_array as $key => $match) {
-                $qb = $qb->setParameter("q_fn$key", "%$match%");
-                $qb = $qb->setParameter("q_lm$key", "%$match%");
-                $qb = $qb->setParameter("q_mn$key", "%$match%");
-            }
+        // Полнотекстовый поиск.
+        if (!empty($params["q"])) {
+            $q = $params["q"];
+            $qb = $qb
+                ->andWhere("MATCH(u.first_name, u.last_name, u.middle_name, u.login) AGAINST(:q IN BOOLEAN MODE) > 1")
+                ->setParameter("q", "*$q*");
         }
 
         // Только роли
@@ -320,6 +304,40 @@ class UserRepository extends ServiceEntityRepository
         }
 
         return false;
+    }
+
+    /**
+     * Находит сущности по заданному расписанию.<br>
+     * По умолчанию вернёт первые 100 записей.
+     * ___
+     * <code>
+     *     // Пример:
+     *     $result = $userRepository->findBySchedule([
+     *          [ "time" => "07:00", "day" => 1 ],
+     *          [ "time" => "07:00", "day" => 2 ],
+     *          [ "time" => "07:00", "day" => 3 ],
+     *          [ "time" => "07:00", "day" => 4 ],
+     *          [ "time" => "07:00", "day" => 5 ],
+     *          [ "time" => "07:00", "day" => 6 ],
+     *          [ "time" => "07:00", "day" => 7 ],
+     *      ]);
+     * </code>
+     *
+     * @param array $schedule
+     * @param int   $offset
+     * @param int   $count
+     *
+     * @return Paginator
+     */
+    public function findBySchedule(array $schedule, int $offset = 0, int $count = 100): Paginator
+    {
+        $qb = $this->createQueryBuilder("u");
+        $qb = $qb->andWhere("JSON_OVERLAPS(u.schedule, :schedule) = 1")
+            ->setParameter("schedule", json_encode($schedule))
+            ->setFirstResult($offset)
+            ->setMaxResults($count);
+
+        return new Paginator($qb->getQuery());
     }
 
 }
