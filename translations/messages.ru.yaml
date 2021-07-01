@@ -37,6 +37,7 @@ Sections: Разделы
 Projects: Проекты
 Groups: Группы пользователей
 Roles: Роли пользователей в системе
+Integration already exists.: Интеграция уже существует.
 
 role:
   create: Разрешить создавать новые роли
