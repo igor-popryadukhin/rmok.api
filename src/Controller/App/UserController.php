@@ -9,6 +9,7 @@ use Src\Classes\AbstractController;
 use Src\DBAL\LogActionType;
 use Src\DBAL\UserStatusType;
 use Src\Entity\Contact;
+use Src\Entity\ContactIntegration;
 use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\User;
@@ -18,6 +19,7 @@ use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
+use Src\Repository\ContactIntegrationRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\ProjectRepository;
@@ -273,15 +275,16 @@ class UserController extends AbstractController
      *     requirements={"id": "\d+"},
      *     methods={"PATCH"}
      *     )
-     * @param int                    $id
-     * @param Request                $request
-     * @param UserRepository         $userRepository
-     * @param UserRoleRepository     $userRoleRepository
-     * @param UserGroupRepository    $userGroupRepository
-     * @param ProjectRepository      $projectRepository
-     * @param EntityManagerInterface $entityManager
-     * @param TranslatorInterface    $translator
-     * @param PropertyValidator      $propertyValidator
+     * @param int                          $id
+     * @param Request                      $request
+     * @param UserRepository               $userRepository
+     * @param UserRoleRepository           $userRoleRepository
+     * @param UserGroupRepository          $userGroupRepository
+     * @param ProjectRepository            $projectRepository
+     * @param ContactIntegrationRepository $contactIntegrationRepository
+     * @param EntityManagerInterface       $entityManager
+     * @param TranslatorInterface          $translator
+     * @param PropertyValidator            $propertyValidator
      *
      * @return Response
      * @throws BadRequestException
@@ -294,6 +297,7 @@ class UserController extends AbstractController
         UserRoleRepository $userRoleRepository,
         UserGroupRepository $userGroupRepository,
         ProjectRepository $projectRepository,
+        ContactIntegrationRepository $contactIntegrationRepository,
         EntityManagerInterface $entityManager,
         TranslatorInterface $translator,
         PropertyValidator $propertyValidator
@@ -379,6 +383,21 @@ class UserController extends AbstractController
                     $project->getMembers()->add($targetUser);
                 }
             }
+
+            // Сопоставление Проект:Пользователь
+            $targetUser->getProjects()->forAll(function ($key, Project $element) use ($entityManager, $targetUser, $contactIntegrationRepository) {
+                if ($contactIntegrationRepository->count([ "user" => $targetUser->getId(), "project"  => $element->getId()]) == 0) {
+                    // Если конфигурация не существует, то создаём её.
+
+                    $integration = new ContactIntegration();
+                    $integration->setUser($targetUser);
+                    $integration->setProject($element);
+                    $integration->setOrganization($targetUser->getOrganization());
+
+                    $entityManager->persist($integration);
+                }
+                return true;
+            });
         }
 
         $propertyValidator->validateEntity($targetUser, null, [
@@ -386,7 +405,8 @@ class UserController extends AbstractController
         ]);
 
         // Проверяем, а то вдруг изменили данные которые нельзя изменять ))
-        $this->denyAccessUnlessGranted(UserVoter::EDIT, $targetUser);
+        // TODO: Временно убираем проверку разрешений
+        // $this->denyAccessUnlessGranted(UserVoter::EDIT, $targetUser);
 
         $entityManager->flush();
 
