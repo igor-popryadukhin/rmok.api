@@ -31,18 +31,31 @@ class ContactIntegrationRepository extends ServiceEntityRepository
      */
     public function get(array $criteria = [], array $orderBy = [], int $offset = 0, int $count = 50): Paginator
     {
+        $q = (string)$criteria["q"] ?? "";
         $project_id = (int)$criteria["project_id"] ?? 0;
         $user_id = (int)$criteria["user_id"] ?? 0;
 
-        $qb = $this->createQueryBuilder("p");
+        $qb = $this->createQueryBuilder("ci");
+
+        $qb = $qb->leftJoin("ci.project", "ci_project");
+        $qb = $qb->leftJoin("ci.user", "ci_user");
+
+        if (!empty($q)) {
+            $qb = $qb
+                ->andWhere("(MATCH(ci_user.first_name, ci_user.last_name, ci_user.middle_name, ci_user.login) AGAINST(:q_user IN BOOLEAN MODE) > 0.1)")
+                ->setParameter("q_user", "*$q*")
+                ->addSelect("MATCH (ci_user.first_name, ci_user.last_name, ci_user.middle_name, ci_user.login) AGAINST (:q_match_index IN BOOLEAN MODE) AS HIDDEN match_index")
+                ->setParameter("q_match_index", "*$q*")
+                ->addOrderBy("match_index", "DESC");
+        }
 
         if ($project_id > 0) {
-            $qb = $qb->andWhere("p.project = :project_id")
+            $qb = $qb->andWhere("ci.project = :project_id")
                 ->setParameter("project_id", $project_id);
         }
 
         if ($user_id > 0) {
-            $qb = $qb->andWhere("p.user = :user_id")
+            $qb = $qb->andWhere("ci.user = :user_id")
                 ->setParameter("user_id", $user_id);
         }
 

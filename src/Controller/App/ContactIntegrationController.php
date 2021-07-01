@@ -45,6 +45,7 @@ class ContactIntegrationController extends AbstractController
     {
 
         $criteria = [
+            "q" => $request->get("q", ""),
             "user_id" => (int)$request->get("user_id", 0),
             "project_id" => (int)$request->get("project_id", 0)
         ];
