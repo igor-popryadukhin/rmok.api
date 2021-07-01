@@ -100,3 +100,10 @@ unauthorized_breaks: Несанкционированные перерывы
 
 project:
   view: Разрешить просматривать проекты
+
+account_authorization: Вход в приложение
+account_logout: Выход пользователя
+account_refreshtoken: Обновление токена
+account_getprofile: Просмотр профиля
+account_updateprofile: Обновление профиля
+account_setstatus: Установка статуса оператора

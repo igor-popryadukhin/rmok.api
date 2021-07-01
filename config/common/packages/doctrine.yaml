@@ -13,6 +13,7 @@ doctrine:
       user_status:  Src\DBAL\UserStatusType
       role_use:  Src\DBAL\RoleUseType
       stats_activity_type:  Src\DBAL\StatsActivityType
+      log_action_type: Src\DBAL\LogActionType
       tz: Src\DBAL\DateTimeZoneType
       # Override default
       datetime: Src\DBAL\UTCDateTimeType

@@ -11,7 +11,7 @@ use GuzzleHttp\Psr7\Stream;
 use Src\Classes\AbstractController;
 use Src\DBAL\ContactCallOriginatorType;
 use Src\DBAL\ContactHistoryType;
-use Src\DBAL\RoleUseType;
+use Src\DBAL\LogActionType;
 use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
 use Src\Entity\Project;
@@ -83,6 +83,8 @@ class ContactHistoryController extends AbstractController
             "status", "transform", "contact"
         ]);
 
+        $this->logInfo(LogActionType::CONTACTHISTORY_GETHISTORY);
+
         return $this->json([
             "meta" => [
                 "type" => "array",
@@ -120,6 +122,8 @@ class ContactHistoryController extends AbstractController
         $contactHistoryNormalized = $normalizer->normalize($contactHistory, null, [
             "status", "transform"
         ]);
+
+        $this->logInfo(LogActionType::CONTACTHISTORY_GETHISTORYBYID);
 
         return $this->json($contactHistoryNormalized);
     }
@@ -221,6 +225,8 @@ class ContactHistoryController extends AbstractController
         $manager->persist($contactHistory);
         $manager->flush();
 
+        $this->logInfo(LogActionType::CONTACTHISTORY_POSTHISTORY);
+
         return $this->json([
             "id" => $contactHistory->getId()
         ], Response::HTTP_CREATED);
@@ -271,6 +277,8 @@ class ContactHistoryController extends AbstractController
         $contactHistory->getContact()->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
 
         $manager->flush();
+
+        $this->logInfo(LogActionType::CONTACTHISTORY_PATCHHISTORY);
 
         return $this->json("", Response::HTTP_NO_CONTENT);
     }
@@ -372,6 +380,8 @@ class ContactHistoryController extends AbstractController
             $url = $fileCache->resolve($fileName);
         }
 
+        $this->logInfo(LogActionType::CONTACTHISTORY_GETAUDIORECORD);
+
         return $this->json([
             "url" => $url
         ]);
@@ -399,6 +409,9 @@ class ContactHistoryController extends AbstractController
     ): BinaryFileResponse
     {
         if ($fileCache->isStored($file_name)) {
+
+            $this->logInfo(LogActionType::CONTACTHISTORY_GETAUDIOFILE);
+
             return new BinaryFileResponse($fileCache->getFile($file_name), Response::HTTP_OK, [
                 "Content-Disposition" => "attachment; filename=\"$file_name\""
             ]);
