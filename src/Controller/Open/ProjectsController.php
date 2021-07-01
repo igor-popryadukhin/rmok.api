@@ -12,6 +12,7 @@ use Src\Exception\Http\BadRequestException;
 use Src\Repository\ProjectIntegrationSettingsRepository;
 use Src\Repository\ProjectRepository;
 use Src\Validator\PropertyValidator\Constraints\OpenApiGetProjectsScheme;
+use Src\Validator\PropertyValidator\Constraints\OpenApiCheckProjectsScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -64,7 +65,7 @@ class ProjectsController extends AbstractController
     )
     {
         $organization = $this->getCurrentOrganization();
-        $this->logger = $logger;
+        /*$this->logger = $logger;
         $rotatingFileHandler = new RotatingFileHandler(
             $this->getParameter("app.logs_openapi_dir") . 'open/log/' . $organization->getName() . '_Organization/OpenApi.log',
             0,
@@ -75,7 +76,7 @@ class ProjectsController extends AbstractController
         $this->logger->info(
             'Method  - getProjects ' .
             'Request - ' . json_encode($request->query->all())
-        );
+        );*/
 
 
         $violations = $requestValidator->validate(
@@ -139,11 +140,11 @@ class ProjectsController extends AbstractController
             "data" => $projectsNormalized
         ]);
 
-        $this->logger->info(
+        /*$this->logger->info(
             'Response - ' .
             'Status - ' . '200' .
             $response
-        );
+        );*/
 
 
         return $response;
@@ -151,8 +152,8 @@ class ProjectsController extends AbstractController
 
     /**
      * @Route(
-     *     path="/check/{id}",
-     *     requirements={"id": "\d+"},
+     *     path="/check",
+     *
      *     methods={"GET"}
      * )
      * @param Request             $request
@@ -177,8 +178,11 @@ class ProjectsController extends AbstractController
         TranslatorInterface $translator
     )
     {
+
         $organization = $this->getCurrentOrganization();
-        $this->logger = $logger;
+
+
+        /*$this->logger = $logger;
         $rotatingFileHandler = new RotatingFileHandler(
             $this->getParameter("app.logs_openapi_dir") . 'open/log/' . $organization->getName() . '_Organization/OpenApi.log',
             0,
@@ -189,7 +193,7 @@ class ProjectsController extends AbstractController
         $this->logger->info(
             'Method  - getProjects ' .
             'Request - ' . json_encode($request->query->all())
-        );
+        );*/
 
 
         $violations = $requestValidator->validate(
@@ -217,17 +221,21 @@ class ProjectsController extends AbstractController
 
         $profiles = $projectIntegrationSettingsRepository->findBy(
             [
-                'external_project_id' => $request->get("id")
+                'externalProjectId' => $request->get("id")
             ]
         );
         $profile = $profiles['0'];
         if (is_null($profiles['0'])) {
             $this->errors[] = ["error" => 'There are no Integration settings for this Project'];
         }else{
-            $mainProjectId = $profile->getMainProject()->getId();
-            $crossProjectId = $profile->getCrossProject()->getId();
-            $halfProjectId = $profile->getHalfProject()->getId();
-            $halfCrossProjectId = $profile->getHalfCrossProject()->getId();
+            $mainProject = $profile->getMainProject();
+            $crossProject = $profile->getCrossProject();
+            $halfProject = $profile->getHalfProject();
+            $halfCrossProject = $profile->getHalfCrossProject();
+            $mainProjectId= (!is_null($mainProject))?$mainProject->getId():null;
+            $crossProjectId= (!is_null($crossProject))?$crossProject->getId():null;
+            $halfProjectId= (!is_null($halfProject))?$halfProject->getId():null;
+            $halfCrossProjectId= (!is_null($halfCrossProject))?$halfCrossProject->getId():null;
             if (is_null($mainProjectId) &&
                 is_null($crossProjectId) &&
                 is_null($halfProjectId) &&
@@ -237,11 +245,11 @@ class ProjectsController extends AbstractController
         }
 
         if (count($this->errors) > 0) {
-            $this->logger->error(
+            /*$this->logger->error(
                 'Response - ' .
                 'Status -' . '400' .
                 json_encode($this->errors)
-            );
+            );*/
             throw new BadRequestException(
                 $translator->trans("Bad request."),
                 "bad_request",
@@ -263,11 +271,11 @@ class ProjectsController extends AbstractController
             "data" => $info
         ]);
 
-        $this->logger->info(
+       /* $this->logger->info(
             'Response - ' .
             'Status - ' . '200' .
             $response
-        );
+        );*/
 
 
         return $response;
