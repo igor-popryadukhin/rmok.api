@@ -11,9 +11,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * @ORM\Entity(repositoryClass=ProjectRepository::class)
- * @ORM\Table(name="projects", indexes={
- *     @ORM\Index(columns={"name", "description"}, flags={"fulltext"})
- *     })
+ * @ORM\Table(name="projects")
  */
 class Project implements OrganizationFilterableInterface
 {
