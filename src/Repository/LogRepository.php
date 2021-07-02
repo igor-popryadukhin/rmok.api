@@ -45,7 +45,7 @@ class LogRepository extends ServiceEntityRepository
             }
         }
 
-
+        $qb = $qb->orderBy("t.id", "DESC");
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
         $qb = $qb->setLifetime(24 * 3600);

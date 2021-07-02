@@ -64,7 +64,7 @@ class LogActionType extends Type
 
     const CONTACTHISTORY_GETAUDIORECORD = "contacthistory_getaudiorecord";
 
-    const CONTACTHISTORY_GETAUDIOFILE = "CONTACTHISTORY_GETAUDIOFILE";
+    const CONTACTHISTORY_GETAUDIOFILE = "contacthistory_getaudiofile";
 
     const CONTACTIMPORT_IMPORTCONTACTS = "contactimport_importcontacts";
 
@@ -108,9 +108,9 @@ class LogActionType extends Type
 
     const ORGANIZATION_GENERATEPERSONALACCESSTOKEN = "organization_generatepersonalaccesstoken";
 
-    const PROJECT_FINDPROJECTS = "PROJECT_FINDPROJECTS";
+    const PROJECT_FINDPROJECTS = "project_findprojects";
 
-    const PROJECT_GETBYID = "PROJECT_GETBYID";
+    const PROJECT_GETBYID = "project_getbyid";
 
     const PROJECT_MYPROJECT = "project_myproject";
 
