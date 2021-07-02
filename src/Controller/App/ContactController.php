@@ -470,7 +470,9 @@ class ContactController extends AbstractController
             $manager->flush();
             $manager->getConnection()->commit();
 
-            $this->logInfo(LogActionType::CONTACT_PATCHCONTACTS);
+            $this->logInfo(LogActionType::CONTACT_PATCHCONTACTS, [
+                "id" => $contact_id
+            ]);
 
         } catch (ConnectionException $e) {
             $manager->getConnection()->rollBack();

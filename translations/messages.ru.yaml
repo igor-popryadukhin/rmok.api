@@ -111,7 +111,7 @@ call_getcalls: Получить звонки
 configurations_getateconfigurations: Получить настройки SIP
 configurations_putateconfigurations: Сохранить настройки SIP
 contact_getcontacts: Получить контакты
-contact_postcontacts: Получить контакты
+contact_postcontacts: Создать контакт
 contact_patchcontacts: Обновить контакт
 contact_setdefaultphonenumber: Установить номер контакта по умолчанию
 contact_getbyid: Получить контакт по ID

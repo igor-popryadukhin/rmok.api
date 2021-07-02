@@ -231,9 +231,11 @@ class AccountController extends AbstractController
             $currentUser->setTz(new DateTimeZone($request->get("tz")));
         }
 
-        $entityManager->flush();
+        $this->logInfo(LogActionType::ACCOUNT_UPDATEPROFILE, [
+            "user" => $currentUser
+        ]);
 
-        $this->logInfo(LogActionType::ACCOUNT_UPDATEPROFILE);
+        $entityManager->flush();
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
