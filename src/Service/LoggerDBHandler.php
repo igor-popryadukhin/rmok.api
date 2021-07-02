@@ -51,7 +51,15 @@ class LoggerDBHandler extends AbstractProcessingHandler
         $data->setUrl($record["extra"]["url"]);
         $data->setHttpMethod($record["extra"]["http_method"]);
         $data->setController($record["extra"]["requests"][0]["controller"]);
-        $data->setRequest($record["extra"]["request"]);
+
+        // Простым способом отсекаем передачу пароля
+        if ($record["extra"]["requests"][0]["controller"] === "Src\Controller\App\AccountController::authorization") {
+            unset($record["extra"]["request"]["password"]);
+            $data->setRequest($record["extra"]["request"]);
+        } else {
+            $data->setRequest($record["extra"]["request"]);
+        }
+
         $data->setUserAgent($record["extra"]["user-agent"]);
         $data->setQueryString($record["extra"]["query_string"]);
 

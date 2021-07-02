@@ -154,7 +154,7 @@ project_put: Обновить проект
 project_delete: Удалить проект
 project_activate: Активировать проект
 project_inactive: Деактивировать проект
-role_findroles: Поиск Роли
+role_findroles: Получение Роли
 role_getbyid: Получить Роль по ID
 role_create: Создать Роль
 role_edit: Редактировать Роль
