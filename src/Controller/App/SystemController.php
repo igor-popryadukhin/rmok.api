@@ -5,6 +5,7 @@ namespace Src\Controller\App;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
+use Src\DBAL\LogActionType;
 use Src\Entity\Project;
 use Src\Entity\StatsActivity;
 use Src\Entity\UserGroup;
@@ -70,6 +71,10 @@ class SystemController extends AbstractController
 
         $entityManager->persist($stateActivity);
         $entityManager->flush();
+
+        $this->logInfo(LogActionType::SYSTEM_ACTIVITY, [
+            "id" => $stateActivity->getId()
+        ]);
 
         return $this->json([
             "id" => $stateActivity->getId()

@@ -6,6 +6,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use HTMLPurifier;
 use Src\Classes\AbstractController;
+use Src\DBAL\LogActionType;
 use Src\DBAL\RoleUseType;
 use Src\Entity\Organization;
 use Src\Entity\Project;
@@ -68,6 +69,8 @@ class ProjectController extends AbstractController
 
         $projectsNormalized = $normalizer->normalize($projects->getQuery()->getResult(), null, []);
 
+        $this->logInfo(LogActionType::PROJECT_FINDPROJECTS);
+
         return $this->json([
             "meta" => [
                 "type" => "array",
@@ -111,6 +114,10 @@ class ProjectController extends AbstractController
 
         $projectNormalized = $normalizer->normalize($project, "json", [
             "organization", "members", "statuses" => ["children"], "scenario"
+        ]);
+
+        $this->logInfo(LogActionType::PROJECT_GETBYID, [
+            "id" => $project_id
         ]);
 
         return $this->json($projectNormalized);
@@ -189,6 +196,8 @@ class ProjectController extends AbstractController
         $projectNormalized = $normalizer->normalize($project, "json", [
             "organization", "members", "statuses" => ["children"], "scenario"
         ]);
+
+        $this->logInfo(LogActionType::PROJECT_MYPROJECT);
 
         return $this->json($projectNormalized);
     }
@@ -277,6 +286,8 @@ class ProjectController extends AbstractController
 
         $entityManager->persist($project);
         $entityManager->flush();
+
+        $this->logInfo(LogActionType::PROJECT_CREATE);
 
         return new Response("", Response::HTTP_CREATED);
     }
@@ -410,6 +421,10 @@ class ProjectController extends AbstractController
 
         $entityManager->flush();
 
+        $this->logInfo(LogActionType::PROJECT_PUT, [
+            "id" => $project_id
+        ]);
+
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
@@ -434,6 +449,11 @@ class ProjectController extends AbstractController
         $project = $projectRepository->find($project_id);
         $entityManager->remove($project);
         $entityManager->flush();
+
+        $this->logInfo(LogActionType::PROJECT_DELETE, [
+            "id" => $project_id
+        ]);
+
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
@@ -472,6 +492,10 @@ class ProjectController extends AbstractController
 
         $entityManager->flush();
 
+        $this->logInfo(LogActionType::PROJECT_ACTIVATE, [
+            "id" => $project_id
+        ]);
+
         return new Response("");
     }
 
@@ -489,6 +513,9 @@ class ProjectController extends AbstractController
     {
         $this->getUser()->setProject(null); // Деактивирую текущий проект
         $entityManager->flush();
+
+        $this->logInfo(LogActionType::PROJECT_INACTIVE);
+
         return new Response("");
     }
 }

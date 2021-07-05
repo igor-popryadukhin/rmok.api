@@ -2,40 +2,16 @@
 
 namespace Src\Controller\App;
 
-use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use Src\Classes\AbstractController;
-use Src\DBAL\UserStatusType;
-use Src\Entity\Contact;
-use Src\Entity\Organization;
-use Src\Entity\Project;
+use Src\DBAL\LogActionType;
 use Src\Entity\User;
-use Src\Entity\UserGroup;
-use Src\Entity\UserPBXConfig;
-use Src\Entity\UserRole;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
-use Src\Exception\Http\UnprocessableEntity;
-use Src\Repository\ContactRepository;
-use Src\Repository\OrganizationRepository;
-use Src\Repository\ProjectRepository;
-use Src\Repository\UserGroupRepository;
 use Src\Repository\UserRepository;
-use Src\Repository\UserRoleRepository;
-use Src\Security\Voter\UserVoter;
-use Src\Validator\PropertyValidator\Constraints\UserScheme;
-use Src\Validator\PropertyValidator\Constraints\UserSearchScheme;
-use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 
 /**
@@ -65,6 +41,8 @@ class UserScheduleController extends AbstractController
         if (!$user instanceof User) {
             throw new NotFoundException("User not found.", "user_not_found");
         }
+
+        $this->logInfo(LogActionType::USERSCHEDULE_GETSCHEDULE);
 
         return $this->json($user->getSchedule() ?? []);
     }
@@ -98,6 +76,8 @@ class UserScheduleController extends AbstractController
 
         $user->setSchedule(json_decode($request->getContent()));
         $entityManager->flush();
+
+        $this->logInfo(LogActionType::USERSCHEDULE_SETSCHEDULE);
 
         return new Response("");
     }
