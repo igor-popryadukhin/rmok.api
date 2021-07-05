@@ -18,8 +18,6 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 abstract class AbstractController extends \Symfony\Bundle\FrameworkBundle\Controller\AbstractController
 {
-    use LoggerTrait;
-
     private JWTTokenStorage $JWTTokenStorage;
 
     /**

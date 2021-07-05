@@ -4,7 +4,6 @@ namespace Src\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
-use Src\DBAL\LogActionType;
 use Src\Entity\Organization;
 use Src\Entity\User;
 use Src\Entity\UserGroup;
@@ -62,8 +61,6 @@ class GroupController extends AbstractController
         $groupsNormalized = $normalizer->normalize($groups->getQuery()->getResult(), "json", [
             "organization", "responsible"
         ]);
-
-        $this->logInfo(LogActionType::GROUP_FIND);
 
         return $this->json([
             "meta" => [
@@ -133,10 +130,6 @@ class GroupController extends AbstractController
         $manager->persist($group);
         $manager->flush();
 
-        $this->logInfo(LogActionType::GROUP_CREATE, [
-            "id" => $group->getId()
-        ]);
-
         return $this->json([
             "id" => $group->getId()
         ], Response::HTTP_CREATED);
@@ -204,10 +197,6 @@ class GroupController extends AbstractController
 
         $manager->flush();
 
-        $this->logInfo(LogActionType::GROUP_EDIT, [
-            "id" => $id
-        ]);
-
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
@@ -237,10 +226,6 @@ class GroupController extends AbstractController
         $entityManager->remove($group);
         $entityManager->flush();
 
-        $this->logInfo(LogActionType::GROUP_DELETE, [
-            "id" => $id
-        ]);
-
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
@@ -269,10 +254,6 @@ class GroupController extends AbstractController
 
         $groupNormalized = $normalizer->normalize($group, "json", [
             "organization", "responsible"
-        ]);
-
-        $this->logInfo(LogActionType::GROUP_GETBYID, [
-            "id" => $id
         ]);
 
         return $this->json($groupNormalized);

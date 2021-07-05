@@ -9,7 +9,6 @@ use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Jose\Component\Core\AlgorithmManager;
 use Src\Classes\AbstractController;
-use Src\DBAL\LogActionType;
 use Src\Entity\User;
 use Src\Exception\Http\UnauthorizedException;
 use Src\Repository\UserRepository;
@@ -94,8 +93,6 @@ class AccountController extends AbstractController
 
             $this->em->flush();
 
-            $this->logInfo(LogActionType::ACCOUNT_AUTHORIZATION);
-
             return $this->json([
                 "access_token" => $access_token,
                 "expires_in" => $JWT->getJwtExp(),
@@ -120,7 +117,6 @@ class AccountController extends AbstractController
     public function logout(EntityManagerInterface $entityManager): Response
     {
         // Реализуй некоторый механизм
-        $this->logInfo(LogActionType::ACCOUNT_LOGOUT);
 
         return new Response("");
     }
@@ -168,8 +164,6 @@ class AccountController extends AbstractController
 
         $this->em->flush();
 
-        $this->logInfo(LogActionType::ACCOUNT_REFRESHTOKEN);
-
         return $this->json([
             "access_token" => $access_token,
             "expires_in" => $JWT->getJwtExp(),
@@ -192,8 +186,6 @@ class AccountController extends AbstractController
     {
         /** @var User $user */
         $user = $this->getUser();
-
-        $this->logInfo(LogActionType::ACCOUNT_GETPROFILE);
 
         $userNormalized = $normalizer->normalize($user, "json", [
             "project", "organization", "role", "role.permissions"
@@ -231,10 +223,6 @@ class AccountController extends AbstractController
             $currentUser->setTz(new DateTimeZone($request->get("tz")));
         }
 
-        $this->logInfo(LogActionType::ACCOUNT_UPDATEPROFILE, [
-            "user" => $currentUser
-        ]);
-
         $entityManager->flush();
 
         return new Response("", Response::HTTP_NO_CONTENT);
@@ -257,10 +245,6 @@ class AccountController extends AbstractController
         $currentUser->setStatus($status);
 
         $entityManager->flush();
-
-        $this->logInfo(LogActionType::ACCOUNT_SETSTATUS, [
-            "status" => $status
-        ]);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }

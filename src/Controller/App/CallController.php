@@ -3,14 +3,13 @@
 namespace Src\Controller\App;
 
 use libphonenumber\PhoneNumberFormat;
-use Src\Classes\AbstractController;
-use Src\DBAL\LogActionType;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
 use Src\Entity\User;
 use Src\Repository\ContactHistoryRepository;
 use Src\Security\Voter\ContactVoter;
 use Src\Service\LibPhoneNumber;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -89,10 +88,6 @@ class CallController extends AbstractController
                     return $inner;
                 }
             ]
-        ]);
-
-        $this->logInfo(LogActionType::CALL_GETCALLS, [
-            "count" => $contactsCount
         ]);
 
         return $this->json([

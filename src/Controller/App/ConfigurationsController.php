@@ -4,7 +4,6 @@ namespace Src\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
-use Src\DBAL\LogActionType;
 use Src\Entity\User;
 use Src\Entity\UserPBXConfig;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -59,8 +58,6 @@ class ConfigurationsController extends AbstractController
             ]
         ]);
 
-        $this->logInfo(LogActionType::CONFIGURATIONS_GETATECONFIGURATIONS);
-
         return $this->json($ateConfigNormalized);
     }
 
@@ -100,8 +97,6 @@ class ConfigurationsController extends AbstractController
         }
 
         $manager->flush();
-
-        $this->logInfo(LogActionType::CONFIGURATIONS_PUTATECONFIGURATIONS);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
