@@ -6,6 +6,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use HTMLPurifier;
 use Src\Classes\AbstractController;
+use Src\DBAL\LogActionType;
 use Src\DBAL\RoleUseType;
 use Src\Entity\Organization;
 use Src\Entity\Project;
