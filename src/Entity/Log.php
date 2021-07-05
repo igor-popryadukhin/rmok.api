@@ -10,7 +10,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * @ORM\Entity(repositoryClass=LogRepository::class)
- * @ORM\Table(name="log", indexes={
+ * @ORM\Table(name="logs", indexes={
  *     @ORM\Index(
  *      columns={"user_id", "action", "start_action_at", "http_method", "is_archive"}
  *     )
