@@ -4,8 +4,6 @@ namespace Src\Controller\App;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Classes\AbstractController;
-use Src\DBAL\LogActionType;
 use Src\DBAL\RoleType;
 use Src\Entity\Organization;
 use Src\Entity\OrganizationTag;
@@ -21,6 +19,7 @@ use Src\Repository\UserRepository;
 use Src\Service\JWT;
 use Src\Validator\PropertyValidator\Constraints\OrganizationScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -66,8 +65,6 @@ class OrganizationController extends AbstractController
         // Нормализую данные
         $organizationsNormalized = $normalizer->normalize($organizations, null, ["responsible.full"]); // more option are "responsible.short", "tags", "site"
 
-        $this->logInfo(LogActionType::ORGANIZATION_FIND);
-
         return $this->json([
             "meta" => [
                 "type" => "array",
@@ -102,11 +99,6 @@ class OrganizationController extends AbstractController
         if (!$organization instanceof Organization) {
             throw new NotFoundException("Organization not found", "organization_not_found");
         }
-
-        $this->logInfo(LogActionType::ORGANIZATION_GETBYID, [
-            "id" => $id
-        ]);
-
         $organizationNormalized = $normalizer->normalize($organization, null, ["responsible.full", "tags", "site"]); // one more option is "responsible.short"
         return $this->json($organizationNormalized);
     }
@@ -133,9 +125,6 @@ class OrganizationController extends AbstractController
         if (!$organization instanceof Organization) {
             throw new NotFoundException("Organization not found", "organization_not_found");
         }
-
-        $this->logInfo(LogActionType::ORGANIZATION_MY);
-
         $organizationNormalized = $normalizer->normalize($organization, null, ["responsible.full", "tags", "site"]); // one more option is "responsible.short"
         return $this->json($organizationNormalized);
     }
@@ -218,10 +207,6 @@ class OrganizationController extends AbstractController
         $manager->persist($organization);
         $manager->flush();
 
-        $this->logInfo(LogActionType::ORGANIZATION_CREATE, [
-            "id" => $organization->getId()
-        ]);
-
         return $this->json([
             "id" => $organization->getId()
         ], Response::HTTP_CREATED
@@ -299,10 +284,6 @@ class OrganizationController extends AbstractController
         $manager->persist($organization);
         $manager->flush();
 
-        $this->logInfo(LogActionType::ORGANIZATION_PUT, [
-            "id" => $id
-        ]);
-
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
@@ -333,11 +314,6 @@ class OrganizationController extends AbstractController
 
         $manager->remove($organization);
         $manager->flush();
-
-        $this->logInfo(LogActionType::ORGANIZATION_DELETE, [
-            "id" => $id
-        ]);
-
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
@@ -377,8 +353,6 @@ class OrganizationController extends AbstractController
             ]
         ]);
 
-        $this->logInfo(LogActionType::ORGANIZATION_GETTAGS);
-
         return $this->json($tagsNormalized);
     }
 
@@ -415,8 +389,6 @@ class OrganizationController extends AbstractController
 
         $expires_in = 31536000; // 1 Год
         $access_token = $JWT->makeAccessToken(["organization_id" => $organization->getId()], $expires_in);
-
-        $this->logInfo(LogActionType::ORGANIZATION_GENERATEPERSONALACCESSTOKEN);
 
         return $this->json([
             "access_token" => $access_token,

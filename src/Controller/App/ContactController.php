@@ -14,7 +14,6 @@ use Src\Classes\AbstractController;
 use Src\Classes\FIOAnalyzerHelper;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
-use Src\DBAL\LogActionType;
 use Src\DBAL\RoleUseType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
@@ -198,10 +197,6 @@ class ContactController extends AbstractController
             ...$fields
         ]);
 
-        $this->logInfo(LogActionType::CONTACT_GETCONTACTS, [
-            "count" => $contacts->count()
-        ]);
-
         return $this->json([
             "meta" => [
                 "type" => "array",
@@ -321,10 +316,6 @@ class ContactController extends AbstractController
 
         $manager->persist($contact);
         $manager->flush();
-
-        $this->logInfo(LogActionType::CONTACT_POSTCONTACTS, [
-            "id" => $contact->getId()
-        ]);
 
         return $this->json([
             "id" => $contact->getId()
@@ -470,10 +461,6 @@ class ContactController extends AbstractController
             $manager->flush();
             $manager->getConnection()->commit();
 
-            $this->logInfo(LogActionType::CONTACT_PATCHCONTACTS, [
-                "id" => $contact_id
-            ]);
-
         } catch (ConnectionException $e) {
             $manager->getConnection()->rollBack();
             throw new ConflictException("Contact update error", "update_contacts_error");
@@ -525,11 +512,6 @@ class ContactController extends AbstractController
         $contact->setDefaultPhone($contactPhone);
 
         $manager->flush();
-
-        $this->logInfo(LogActionType::CONTACT_SETDEFAULTPHONENUMBER, [
-            "contact_id" => $contact_id,
-            "phone_number_id" => $phone_number_id
-        ]);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
@@ -589,10 +571,6 @@ class ContactController extends AbstractController
                 }
             }
         }
-
-        $this->logInfo(LogActionType::CONTACT_GETBYID, [
-            "id" => $id
-        ]);
 
         return $this->json($contactsNormalized);
     }
@@ -665,10 +643,6 @@ class ContactController extends AbstractController
             ]
         ]);
 
-        $this->logInfo(LogActionType::CONTACT_GETBYPHONENUMBER, [
-            "number" => $number
-        ]);
-
         return $this->json($contactsNormalized);
     }
 
@@ -705,10 +679,6 @@ class ContactController extends AbstractController
 
         $manager->persist($contact);
         $manager->flush();
-
-        $this->logInfo(LogActionType::CONTACT_DELETE, [
-            "id" => $id
-        ]);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
@@ -902,11 +872,6 @@ class ContactController extends AbstractController
         }
 
         $manager->flush();
-
-        $this->logInfo(LogActionType::CONTACT_TRANSFER, [
-            "count" => $target_contacts->count(),
-            "target_users" => $request->get("target_users")
-        ]);
 
         return $this->json([
             "count" => $target_contacts->count() // Количество переданных контактов

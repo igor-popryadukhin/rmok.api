@@ -6,7 +6,6 @@ use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Classes\AbstractController;
-use Src\DBAL\LogActionType;
 use Src\DBAL\UserStatusType;
 use Src\Entity\Contact;
 use Src\Entity\ContactIntegration;
@@ -155,8 +154,6 @@ class UserController extends AbstractController
             ...$fields
         ]);
 
-        $this->logInfo(LogActionType::USER_GETUSERS);
-
         return $this->json([
             "meta" => [
                 "type" => gettype($usersNormalized),
@@ -258,10 +255,6 @@ class UserController extends AbstractController
 
         $entityManager->persist($newUser);
         $entityManager->flush();
-
-        $this->logInfo(LogActionType::USER_USERCREATE, [
-            "id" => $newUser->getId()
-        ]);
 
         return $this->json([
             "id" => $newUser->getId()
@@ -410,10 +403,6 @@ class UserController extends AbstractController
 
         $entityManager->flush();
 
-        $this->logInfo(LogActionType::USER_USEREDIT, [
-            "id" => $id
-        ]);
-
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
@@ -490,10 +479,6 @@ class UserController extends AbstractController
             throw $exception;
         }
 
-        $this->logInfo(LogActionType::USER_DELETE, [
-            "id" => $user_id
-        ]);
-
         // Теперь это пользователь для Doctrine не существует!
         return new Response("", Response::HTTP_NO_CONTENT);
     }
@@ -534,10 +519,6 @@ class UserController extends AbstractController
         }, explode(",", $request->get("fields", "role,organization,project")));
 
         $userNormalized = $normalizer->normalize($user, "json", $fields);
-
-        $this->logInfo(LogActionType::USER_GETBYID, [
-            "id" => $id
-        ]);
 
         return $this->json($userNormalized);
     }
@@ -590,11 +571,6 @@ class UserController extends AbstractController
         $user->setProject($project);
 
         $manager->flush();
-
-        $this->logInfo(LogActionType::USER_SETPROJECT, [
-            "id" => $user_id,
-            "project_id" => $project_id
-        ]);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }

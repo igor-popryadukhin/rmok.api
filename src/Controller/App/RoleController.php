@@ -5,7 +5,6 @@ namespace Src\Controller\App;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
-use Src\DBAL\LogActionType;
 use Src\Entity\Permission;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
@@ -41,9 +40,6 @@ class RoleController extends AbstractController
     {
         $roles = $userRoleRepository->findAll();
         $rolesNormalized = $normalizer->normalize($roles);
-
-        $this->logInfo(LogActionType::ROLE_FINDROLES);
-
         return $this->json($rolesNormalized);
     }
 
@@ -73,10 +69,6 @@ class RoleController extends AbstractController
 
         $roleNormalized = $normalizer->normalize($role, "json", [
             "permissions"
-        ]);
-
-        $this->logInfo(LogActionType::ROLE_GETBYID, [
-            "id" => $role_id
         ]);
 
         return $this->json($roleNormalized);
@@ -119,10 +111,6 @@ class RoleController extends AbstractController
 
         $entityManager->persist($role);
         $entityManager->flush();
-
-        $this->logInfo(LogActionType::ROLE_CREATE, [
-            "id" => $role->getId()
-        ]);
 
         return $this->json([
             "id" => $role->getId()
@@ -186,10 +174,6 @@ class RoleController extends AbstractController
         $entityManager->flush();
         $entityManager->getConnection()->commit();
 
-        $this->logInfo(LogActionType::ROLE_EDIT, [
-            "id" => $role_id
-        ]);
-
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
@@ -224,10 +208,6 @@ class RoleController extends AbstractController
 
         $entityManager->remove($role);
         $entityManager->flush();
-
-        $this->logInfo(LogActionType::ROLE_DELETE, [
-            "id" => $role_id
-        ]);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
