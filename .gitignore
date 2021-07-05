@@ -19,3 +19,4 @@
 /config/open/secrets/dev/dev.decrypt.private.php
 /docker/mysql/FIAS/
 /debug.log
+composer.phar

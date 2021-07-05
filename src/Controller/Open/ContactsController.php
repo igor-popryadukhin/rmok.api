@@ -5,11 +5,13 @@ namespace Src\Controller\Open;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
+use Faker\Provider\cs_CZ\DateTime;
 use libphonenumber\PhoneNumberFormat;
 use Monolog\Handler\RotatingFileHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
+use Src\DQL\Date;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
@@ -21,6 +23,7 @@ use Src\Exception\Http\ConflictException;
 use Src\Repository\ContactTagRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\UserRepository;
+use Src\Service\ContactsIntegrationService;
 use Src\Service\LibPhoneNumber;
 use Src\Validator\PropertyValidator\Constraints\OpenApiPostContactScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
@@ -74,12 +77,14 @@ class ContactsController extends AbstractController
         TranslatorInterface $translator,
         EntityManagerInterface $manager,
         LibPhoneNumber $libPhoneNumber,
+        ContactsIntegrationService $contactsIntegrationService,
         ContactTagRepository $contactTagRepository
 
     )
     {
+
         $organization = $this->getCurrentOrganization();
-        $this->logger = $logger;
+        /*$this->logger = $logger;
         $rotatingFileHandler = new RotatingFileHandler(
             $this->getParameter("app.logs_openapi_dir") . 'open/log/' . $organization->getName() . '_Organization/OpenApi.log',
             0,
@@ -92,7 +97,7 @@ class ContactsController extends AbstractController
         $this->logger->info(
             'Method  - postContact ' .
             'Request - ' . json_encode($request->request->all())
-        );
+        );*/
 
         $violations = $requestValidator->validate(
             $request->request->all(),
@@ -108,28 +113,53 @@ class ContactsController extends AbstractController
             }
         }
 
-        $user = $userRepository->find($request->get("user_id", 0));
-        if (!$user instanceof User) {
-            $this->errors[] = ["error" => 'selected User does not exist'];
-        }
-
-        $project = $projectRepository->find($request->get("project_id", 0));
-        if (!$project instanceof Project) {
-            $this->errors[] = ["error" => 'Project not found'];
-        }
-
-        if ($user instanceof User and $project instanceof Project) {
-            if (!$userRepository->inProject($user->getId(), $project->getId())) {
-                $this->errors[] = ["error" => 'selected User is busy in other Project'];
+        if ($request->request->has("project_id")) {
+            $project = $projectRepository->find($request->get("project_id", 0));
+            if (!$project instanceof Project) {
+                $this->errors[] = ["error" => 'Project not found'];
+            }
+        }else{
+            if (!$request->request->has("external_project_id")) {
+                $this->errors[] = ["error" => 'external_project_id is required'];
+            }else{
+                $ololo=4;
+// @TODO реализовать внутренний подбор подходящего проекта по параметрам 'cross','05','external_project_id'
             }
         }
 
+
+
+        if ($request->request->has("user_id")) {
+            $user = $userRepository->find($request->get("user_id", 0));
+            if (!$user instanceof User) {
+                $this->errors[] = ["error" => 'selected User does not exist'];
+            }
+            // @TODO реализовать проверку, работает ли сейчас указанный юзер, и не превышены ли лимиты
+        }else{
+
+
+            $userId = $contactsIntegrationService->getNextOwner($project->getId());
+            if(is_null($userId)){
+                return $this->json([], Response::HTTP_FAILED_DEPENDENCY);
+            }else{
+                $user = $userRepository->find($userId);
+                if (!$user instanceof User) {
+                    $this->errors[] = ["error" => 'selected User does not exist'];
+                }
+            }
+        }
+
+
+
+
+
         if (count($this->errors) > 0) {
-            $this->logger->error(
+            /*$this->logger->error(
                 'Response - ' .
                 'Status -' . '400' .
                 json_encode($this->errors)
-            );
+            );*/
+
             throw new BadRequestException(
                 $translator->trans("Bad request."),
                 "bad_request",
@@ -146,7 +176,7 @@ class ContactsController extends AbstractController
         $contact->setOwner($user);
         $contact->setOrganization($this->getCurrentOrganization());
         $contact->setProject($project);
-        $contact->setExternalId($request->get("external_id"));
+        $contact->setExternalId($request->get("external_lead_id"));
         $contact->setUtcOffset((int)$request->get("utc_offset", 0));
 
         // Emails
@@ -225,11 +255,11 @@ class ContactsController extends AbstractController
                 "conflict");
         }
 
-        $this->logger->info(
+       /* $this->logger->info(
             'Response - ' .
             'Status - ' . '200',
             ["id" => $contact->getId()]
-        );
+        );*/
 
         return $this->json([
             "id" => $contact->getId()

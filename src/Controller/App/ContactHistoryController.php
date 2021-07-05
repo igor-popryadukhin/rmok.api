@@ -317,9 +317,7 @@ class ContactHistoryController extends AbstractController
         $audio_record_id = $contactHistory->getAudioRecordingId();
         $fileName = $contactHistory->getAudioRecordingId() . ".mp3";
 
-        if ($fileCache->isStored($fileName)) {
-            $url = $fileCache->resolve($fileName);
-        } else {
+        if (!$fileCache->isStored($fileName)) {
             // TODO: КОСТЫЛЬ ПО ПРОСЬБЕ ЯНУШКОВСКОГО АЛЕКСАНДРА.
             $response = $client->request(
                 "GET",
@@ -329,7 +327,7 @@ class ContactHistoryController extends AbstractController
                 ]
             );
 
-            if ( $response->getStatusCode() === 200) {
+            if ($response->getStatusCode() === 200) {
                 $fileCache->store($fileName, $response->getContent(false));
                 $url = $fileCache->resolve($fileName);
 
@@ -377,7 +375,6 @@ class ContactHistoryController extends AbstractController
             $stream = $result["Body"];
 
             $fileCache->store($fileName, $stream->getContents());
-            $url = $fileCache->resolve($fileName);
         }
 
         $this->logInfo(LogActionType::CONTACTHISTORY_GETAUDIORECORD);
