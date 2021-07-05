@@ -3,6 +3,7 @@
 namespace Src\Controller\App;
 
 use Src\Classes\AbstractController;
+use Src\DBAL\LogActionType;
 use Src\Entity\Contact;
 use Src\Entity\Project;
 use Src\Repository\ContactRepository;
@@ -31,6 +32,8 @@ class DatabaseController extends AbstractController
      */
     public function getCountryCodes()
     {
+        $this->logInfo(LogActionType::DATABASE_GETCOUNTRYCODES);
+
         $codes = file_get_contents($this->getParameter("app.project_dir") . "/static/country-codes.json");
         return $this->json(json_decode($codes, true));
     }
@@ -88,6 +91,8 @@ class DatabaseController extends AbstractController
         $statusesNormalized = $normalizer->normalize($statuses, null, [
             "group"
         ]);
+
+        $this->logInfo(LogActionType::DATABASE_GETALLSTATUSES);
 
         return $this->json([
             "meta" => [

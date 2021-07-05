@@ -10,11 +10,11 @@ use PhpOffice\PhpSpreadsheet\Reader\Exception;
 use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
 use Src\Classes\FIOAnalyzerHelper;
+use Src\DBAL\LogActionType;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
 use Src\Exception\Http\MimeTypeException;
 use Src\Service\LibPhoneNumber;
-use Src\Validator\PropertyValidator\Constraints\ContactScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -157,6 +157,10 @@ class ContactImportController extends AbstractController
         } catch (Exception $e) {
             throw new MimeTypeException($e->getMessage());
         }
+
+        $this->logInfo(LogActionType::CONTACTIMPORT_IMPORTCONTACTS, [
+            "count_insert_contacts" => $countInsertRow
+        ]);
 
         return $this->json([
             "data" => [

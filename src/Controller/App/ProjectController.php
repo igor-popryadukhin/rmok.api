@@ -12,7 +12,6 @@ use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\StatusGroup;
-use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
@@ -32,7 +31,6 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Class ProjectController
@@ -70,6 +68,8 @@ class ProjectController extends AbstractController
         ]);
 
         $projectsNormalized = $normalizer->normalize($projects->getQuery()->getResult(), null, []);
+
+        $this->logInfo(LogActionType::PROJECT_FINDPROJECTS);
 
         return $this->json([
             "meta" => [
@@ -116,47 +116,9 @@ class ProjectController extends AbstractController
             "organization", "members", "statuses" => ["children"], "scenario"
         ]);
 
-        return $this->json($projectNormalized);
-    }
-
-    /**
-     * @Route(
-     *     path="/{project_id}/members",
-     *     requirements={"project_id": "\d+"},
-     *     methods={"GET"}
-     * )
-     * @param int                 $project_id
-     * @param Request             $request
-     * @param ProjectRepository   $projectRepository
-     * @param NormalizerInterface $normalizer
-     * @param TranslatorInterface $translator
-     *
-     * @return JsonResponse
-     * @throws ExceptionInterface
-     * @throws NotFoundException
-     */
-    public function getMembers(
-        int $project_id,
-        Request $request,
-        ProjectRepository $projectRepository,
-        NormalizerInterface $normalizer,
-        TranslatorInterface $translator
-    ): JsonResponse
-    {
-        $project = $projectRepository->find($project_id);
-
-        if (!$project instanceof Project) {
-            throw new NotFoundException("The project was not found.");
-        }
-
-        $members = $project
-            ->getMembers()
-            ->slice(
-                $request->get("offset", 0),
-                $request->get("count", 0)
-            );
-
-        $projectNormalized = $normalizer->normalize($members, null, []);
+        $this->logInfo(LogActionType::PROJECT_GETBYID, [
+            "id" => $project_id
+        ]);
 
         return $this->json($projectNormalized);
     }
@@ -192,6 +154,8 @@ class ProjectController extends AbstractController
         $projectNormalized = $normalizer->normalize($project, "json", [
             "organization", "members", "statuses" => ["children"], "scenario"
         ]);
+
+        $this->logInfo(LogActionType::PROJECT_MYPROJECT);
 
         return $this->json($projectNormalized);
     }
@@ -281,6 +245,8 @@ class ProjectController extends AbstractController
         $entityManager->persist($project);
         $entityManager->flush();
 
+        $this->logInfo(LogActionType::PROJECT_CREATE);
+
         return new Response("", Response::HTTP_CREATED);
     }
 
@@ -288,7 +254,7 @@ class ProjectController extends AbstractController
     /**
      * @Route(
      *     path="/{project_id}",
-     *     methods={"POST"}
+     *     methods={"PUT"}
      *     )
      * @param int                    $project_id
      * @param Request                $request
@@ -302,43 +268,33 @@ class ProjectController extends AbstractController
      *
      * @return Response
      * @throws BadRequestException
-     * @throws NotFoundException
      */
-    public function Edit(
-        int                    $project_id,
-        Request                $request,
-        UserRepository         $userRepository,
-        ProjectRepository      $projectRepository,
-        StatusRepository       $statusRepository,
-        StatusGroupRepository  $statusGroupRepository,
-        PropertyValidator      $propertyValidator,
+    public function put(
+        int $project_id,
+        Request $request,
+        UserRepository $userRepository,
+        ProjectRepository $projectRepository,
+        StatusRepository $statusRepository,
+        StatusGroupRepository $statusGroupRepository,
+        PropertyValidator $propertyValidator,
         EntityManagerInterface $entityManager,
-        HTMLPurifier           $htmlPurifier
+        HTMLPurifier $htmlPurifier
     ): Response
     {
         $propertyValidator->validate($request->request->all(), ProjectScheme::class);
 
         $project = $projectRepository->find($project_id);
+        $project->setName($request->get("name"));
 
-        if (!$project instanceof Project) {
-            throw new NotFoundException("Project not found", "project_not_found");
-        }
+        $project->setScenario($htmlPurifier->purify($request->get("scenario")));
 
-        $project->setName($request->get("name", $project->getName()));
-        $project->setScenario($htmlPurifier->purify($request->get("scenario", $project->getScenario())));
-
-        // Данный механизм только включает членство
+        $newMembers = new ArrayCollection();
         foreach ($request->get("members", []) as $member_id) {
-            $member = $userRepository->find($member_id);
-
-            // Несли член удалён или не существует.
-            if (!$member instanceof User)
-                continue;
-
-            // Проверяю наличиие членства
-            if (!$project->getMembers()->contains($member))
-                $project->getMembers()->add($member);
+            $user = $userRepository->find($member_id);
+            $newMembers->add($user);
         }
+
+        $project->setMembers($newMembers);
 
         // Статусы проекта
         $oldStatusesGroup = $project->getStatuses();
@@ -423,168 +379,11 @@ class ProjectController extends AbstractController
 
         $entityManager->flush();
 
+        $this->logInfo(LogActionType::PROJECT_PUT, [
+            "id" => $project_id
+        ]);
+
         return new Response("", Response::HTTP_NO_CONTENT);
-    }
-
-    /**
-     * @Route(
-     *     path="/{project_id}/members",
-     *     methods={"POST"}
-     *  )
-     * @param int                    $project_id
-     * @param Request                $request
-     * @param ProjectRepository      $projectRepository
-     * @param UserRepository         $userRepository
-     * @param EntityManagerInterface $entityManager
-     *
-     * @return Response
-     * @throws NotFoundException
-     * @throws BadRequestException
-     */
-    public function addMembers(
-        int                    $project_id,
-        Request                $request,
-        ProjectRepository      $projectRepository,
-        UserRepository         $userRepository,
-        EntityManagerInterface $entityManager
-    ): Response
-    {
-        $project = $projectRepository->find($project_id);
-
-        if (!$project instanceof Project) {
-            throw new NotFoundException("Project not found", "project_not_found");
-        }
-
-        $user_ids = $request->request->all();
-
-        if (!is_array($user_ids)) {
-            throw new BadRequestException("The request requires an array of identifiers.");
-        }
-
-        $users = $userRepository->findBy([
-            "id" => $request->request->all()
-        ]);
-
-        foreach ($users as $user) {
-            if (!$project->getMembers()->contains($user)) {
-                $project->getMembers()->add($user);
-            }
-        }
-
-        if ($project->getMembers()->isDirty()) {
-            $entityManager->flush();
-        }
-
-        return new Response("", Response::HTTP_OK);
-    }
-
-    /**
-     * Удалить одного участникапроекта.
-     *
-     * @Route(
-     *     path="/{project_id}/members/{member_id}",
-     *     requirements={
-     *          "project_id": "\d+",
-     *          "member_id": "\d+"
-     *      },
-     *     methods={"DELETE"}
-     *  )
-     * @param int                    $project_id
-     * @param int                    $member_id
-     * @param ProjectRepository      $projectRepository
-     * @param UserRepository         $userRepository
-     * @param EntityManagerInterface $entityManager
-     *
-     * @return Response
-     * @throws NotFoundException
-     */
-    public function deleteMember(
-        int                    $project_id,
-        int                    $member_id,
-        ProjectRepository      $projectRepository,
-        UserRepository         $userRepository,
-        EntityManagerInterface $entityManager
-    ): Response
-    {
-        $project = $projectRepository->find($project_id);
-
-        if (!$project instanceof Project) {
-            throw new NotFoundException("Project deleted or locked.", "project_deleted_or_locked");
-        }
-
-        $member = $userRepository->find($member_id);
-
-        if (!$member instanceof User) {
-            throw new NotFoundException("The member is blocked or deleted.", "member_blocked_or_deleted");
-        }
-
-        $project->getMembers()->removeElement($member);
-
-        if ($project->getMembers()->isDirty()) {
-            $entityManager->flush();
-            return new Response("", Response::HTTP_OK);
-        }
-
-        throw new  NotFoundException("");
-    }
-
-    /**
-     * Удалить одного и более участников проекта.
-     *
-     * @Route(
-     *     path="/{project_id}/members",
-     *     requirements={
-     *          "project_id": "\d+"
-     *      },
-     *     methods={"DELETE"}
-     *  )
-     * @param int                    $project_id
-     * @param Request                $request
-     * @param ProjectRepository      $projectRepository
-     * @param UserRepository         $userRepository
-     * @param PropertyValidator      $propertyValidator
-     * @param EntityManagerInterface $entityManager
-     *
-     * @return Response
-     * @throws BadRequestException
-     * @throws NotFoundException
-     */
-    public function deleteMembers(
-        int                    $project_id,
-        Request                $request,
-        ProjectRepository      $projectRepository,
-        UserRepository         $userRepository,
-        PropertyValidator      $propertyValidator,
-        EntityManagerInterface $entityManager
-    ): Response
-    {
-        $propertyValidator->validate($request->query->all(), [
-            "member_ids" => [
-                new Assert\Type("array"),
-                new Assert\Count(["min" => 1]),
-            ]
-        ]);
-
-        $project = $projectRepository->find($project_id);
-
-        if (!$project instanceof Project) {
-            throw new NotFoundException("Project deleted or locked.", "project_deleted_or_locked");
-        }
-
-        $users = $userRepository->findBy([
-            "id" => $request->get("member_ids", [])
-        ]);
-
-        // Удаление ассоциаций.
-        foreach ($users as $user) {
-            $project->getMembers()->removeElement($user);
-        }
-
-        if ($project->getMembers()->isDirty()) {
-            $entityManager->flush();
-        }
-
-        return new Response("", Response::HTTP_OK);
     }
 
 
@@ -608,6 +407,11 @@ class ProjectController extends AbstractController
         $project = $projectRepository->find($project_id);
         $entityManager->remove($project);
         $entityManager->flush();
+
+        $this->logInfo(LogActionType::PROJECT_DELETE, [
+            "id" => $project_id
+        ]);
+
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
@@ -646,6 +450,10 @@ class ProjectController extends AbstractController
 
         $entityManager->flush();
 
+        $this->logInfo(LogActionType::PROJECT_ACTIVATE, [
+            "id" => $project_id
+        ]);
+
         return new Response("");
     }
 
@@ -663,6 +471,9 @@ class ProjectController extends AbstractController
     {
         $this->getUser()->setProject(null); // Деактивирую текущий проект
         $entityManager->flush();
+
+        $this->logInfo(LogActionType::PROJECT_INACTIVE);
+
         return new Response("");
     }
 }

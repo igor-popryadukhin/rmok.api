@@ -6,9 +6,9 @@ use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Classes\AbstractController;
+use Src\DBAL\LogActionType;
 use Src\DBAL\UserStatusType;
 use Src\Entity\Contact;
-use Src\Entity\ContactIntegration;
 use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\User;
@@ -18,7 +18,6 @@ use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
-use Src\Repository\ContactIntegrationRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\ProjectRepository;
@@ -154,6 +153,8 @@ class UserController extends AbstractController
             ...$fields
         ]);
 
+        $this->logInfo(LogActionType::USER_GETUSERS);
+
         return $this->json([
             "meta" => [
                 "type" => gettype($usersNormalized),
@@ -256,6 +257,10 @@ class UserController extends AbstractController
         $entityManager->persist($newUser);
         $entityManager->flush();
 
+        $this->logInfo(LogActionType::USER_USERCREATE, [
+            "id" => $newUser->getId()
+        ]);
+
         return $this->json([
             "id" => $newUser->getId()
         ]);
@@ -268,16 +273,15 @@ class UserController extends AbstractController
      *     requirements={"id": "\d+"},
      *     methods={"PATCH"}
      *     )
-     * @param int                          $id
-     * @param Request                      $request
-     * @param UserRepository               $userRepository
-     * @param UserRoleRepository           $userRoleRepository
-     * @param UserGroupRepository          $userGroupRepository
-     * @param ProjectRepository            $projectRepository
-     * @param ContactIntegrationRepository $contactIntegrationRepository
-     * @param EntityManagerInterface       $entityManager
-     * @param TranslatorInterface          $translator
-     * @param PropertyValidator            $propertyValidator
+     * @param int                    $id
+     * @param Request                $request
+     * @param UserRepository         $userRepository
+     * @param UserRoleRepository     $userRoleRepository
+     * @param UserGroupRepository    $userGroupRepository
+     * @param ProjectRepository      $projectRepository
+     * @param EntityManagerInterface $entityManager
+     * @param TranslatorInterface    $translator
+     * @param PropertyValidator      $propertyValidator
      *
      * @return Response
      * @throws BadRequestException
@@ -290,7 +294,6 @@ class UserController extends AbstractController
         UserRoleRepository $userRoleRepository,
         UserGroupRepository $userGroupRepository,
         ProjectRepository $projectRepository,
-        ContactIntegrationRepository $contactIntegrationRepository,
         EntityManagerInterface $entityManager,
         TranslatorInterface $translator,
         PropertyValidator $propertyValidator
@@ -376,21 +379,6 @@ class UserController extends AbstractController
                     $project->getMembers()->add($targetUser);
                 }
             }
-
-            // Сопоставление Проект:Пользователь
-            $targetUser->getProjects()->forAll(function ($key, Project $element) use ($entityManager, $targetUser, $contactIntegrationRepository) {
-                if ($contactIntegrationRepository->count([ "user" => $targetUser->getId(), "project"  => $element->getId()]) == 0) {
-                    // Если конфигурация не существует, то создаём её.
-
-                    $integration = new ContactIntegration();
-                    $integration->setUser($targetUser);
-                    $integration->setProject($element);
-                    $integration->setOrganization($targetUser->getOrganization());
-
-                    $entityManager->persist($integration);
-                }
-                return true;
-            });
         }
 
         $propertyValidator->validateEntity($targetUser, null, [
@@ -398,10 +386,13 @@ class UserController extends AbstractController
         ]);
 
         // Проверяем, а то вдруг изменили данные которые нельзя изменять ))
-        // TODO: Временно убираем проверку разрешений
-        // $this->denyAccessUnlessGranted(UserVoter::EDIT, $targetUser);
+        $this->denyAccessUnlessGranted(UserVoter::EDIT, $targetUser);
 
         $entityManager->flush();
+
+        $this->logInfo(LogActionType::USER_USEREDIT, [
+            "id" => $id
+        ]);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
@@ -479,6 +470,10 @@ class UserController extends AbstractController
             throw $exception;
         }
 
+        $this->logInfo(LogActionType::USER_DELETE, [
+            "id" => $user_id
+        ]);
+
         // Теперь это пользователь для Doctrine не существует!
         return new Response("", Response::HTTP_NO_CONTENT);
     }
@@ -519,6 +514,10 @@ class UserController extends AbstractController
         }, explode(",", $request->get("fields", "role,organization,project")));
 
         $userNormalized = $normalizer->normalize($user, "json", $fields);
+
+        $this->logInfo(LogActionType::USER_GETBYID, [
+            "id" => $id
+        ]);
 
         return $this->json($userNormalized);
     }
@@ -571,6 +570,11 @@ class UserController extends AbstractController
         $user->setProject($project);
 
         $manager->flush();
+
+        $this->logInfo(LogActionType::USER_SETPROJECT, [
+            "id" => $user_id,
+            "project_id" => $project_id
+        ]);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
