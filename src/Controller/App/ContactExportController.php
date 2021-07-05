@@ -9,7 +9,6 @@ use PhpOffice\PhpSpreadsheet\Exception;
 use Src\Classes\AbstractController;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
-use Src\DBAL\LogActionType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Repository\ContactRepository as ContactRepositoryAlias;
 use Src\Service\ExportService;
@@ -119,8 +118,6 @@ class ContactExportController extends AbstractController
             $filesTemp = $exportService->setData($contactsToExport)->generateXlsx();
             $fileExt = ".xlsx";
         }
-
-        $this->logInfo(LogActionType::CONTACTEXPORT_EXPORTCONTACTS);
 
         // Имя файла с датой
         $fileName = "Contacts_" . (new DateTime("NOW"))->format('dmY_Hi') . $fileExt;

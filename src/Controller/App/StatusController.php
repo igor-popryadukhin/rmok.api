@@ -3,7 +3,6 @@
 namespace Src\Controller\App;
 
 use Src\Classes\AbstractController;
-use Src\DBAL\LogActionType;
 use Src\Entity\Contact;
 use Src\Entity\Project;
 use Src\Entity\Status;
@@ -79,8 +78,6 @@ class StatusController extends AbstractController
             "group"
         ]);
 
-        $this->logInfo(LogActionType::STATUS_GETALLSTATUSES);
-
         return $this->json([
             "meta" => [
                 "type" => "array"
@@ -121,10 +118,6 @@ class StatusController extends AbstractController
 
         $statusesNormalized = $normalizer->normalize($status, null, [
             "group"
-        ]);
-
-        $this->logInfo(LogActionType::STATUS_GETBYID, [
-            "id" => $id
         ]);
 
         return $this->json($statusesNormalized);
