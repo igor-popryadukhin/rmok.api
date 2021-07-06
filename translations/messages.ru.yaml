@@ -110,9 +110,9 @@ account_setstatus: Установка статуса оператора
 call_getcalls: Получить звонки
 configurations_getateconfigurations: Получить настройки SIP
 configurations_putateconfigurations: Сохранить настройки SIP
-contact_getcontacts: Получить контакты
-contact_postcontacts: Создать контакт
-contact_patchcontacts: Обновить контакт
+contact_getcontacts: Запрос контакта
+contact_postcontacts: Создание контакта
+contact_patchcontacts: Обновление контакта
 contact_setdefaultphonenumber: Установить номер контакта по умолчанию
 contact_getbyid: Получить контакт по ID
 contact_getbyphonenumber: Получить контакт по номеру
@@ -143,13 +143,13 @@ organization_my: Получить присвоенную организацию
 organization_getbyid: Получить организацию по ID
 organization_create: Создать организацию
 organization_put: Обновить организацию
-organization_delete: Удалить организацию
+organization_delete: Удаление организации
 organization_gettags: Получить теги организации
 organization_generatepersonalaccesstoken: Сгенерировать токен доступа
 project_findprojects: Поиск проекта
 project_getbyid: Получить проект по ID
 project_myproject: Получить свои проект
-project_create: Создать проект
+project_create: Создание проекта
 project_put: Обновить проект
 project_delete: Удалить проект
 project_activate: Активировать проект

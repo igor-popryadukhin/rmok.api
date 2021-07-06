@@ -2,9 +2,11 @@
 
 namespace Src\Repository;
 
+use DatePeriod;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
+use Src\DBAL\LogActionType;
 use Src\Entity\Log;
 
 /**
@@ -29,21 +31,68 @@ class LogRepository extends ServiceEntityRepository
      *
      * @return Paginator
      */
-    public function findByActionAndDetails(string $action = "", array $params = [], $offset = 0, $count = 100): Paginator
+    public function findByActionAndDetails(array $params = []): Paginator
     {
+        $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
+        $action = key_exists("action", $params) ? (string)$params["action"] : null;
+        $http_method = key_exists("http_method", $params) ? (string)$params["http_method"] : null;
+        $log_created_at = key_exists("log_created_at", $params) ? $params["log_created_at"] : null;
+        $period = key_exists("period", $params) ? $params["period"] : null;
+        $offset = key_exists("offset", $params) ? (int)$params["offset"] : 0;
+        $count = key_exists("count", $params) ? (int)$params["count"] : 0;
+
         $qb = $this->createQueryBuilder("t");
 
-        if (!empty($action)) {
+        // Фильтрация по периоду
+        if ($period instanceof DatePeriod) {
             $qb = $qb
-                ->orWhere("t.action = :type")->setParameter("type", $action);
+                ->andWhere($qb
+                    ->expr()
+                    ->between("t.start_action_at", ":start_created_at", ":end_created_at")
+                );
+
+            $qb = $qb->setParameter("start_created_at", $period->getStartDate());
+            $qb = $qb->setParameter("end_created_at", $period->getEndDate());
         }
-        if (!empty($params)) {
-            foreach ($params as $key => $value) {
-                $qb = $qb
-                    ->andWhere("JSON_EXTRACT(t.context, '$.{$key}') = :{$key}")
-                    ->setParameter("{$key}", $value);
-            }
+
+
+        // Фильтрация по дате создания лога
+        if ($log_created_at instanceof DatePeriod) {
+            $qb = $qb
+                ->andWhere($qb
+                    ->expr()
+                    ->between("t.start_action_at", ":start_created_at", ":end_created_at")
+                );
+
+            $qb = $qb->setParameter("start_created_at", $log_created_at->getStartDate());
+            $qb = $qb->setParameter("end_created_at", $log_created_at->getEndDate());
         }
+
+        // Создатель лог записи
+        if ($creator_id > 0) {
+            $qb = $qb->andWhere("t.user = :creator_id");
+            $qb = $qb->setParameter("creator_id", $creator_id);
+        }
+
+        // Фильтрация по действию
+        if (!empty($action)) {
+            $qb = $qb->andWhere("t.action = :type");
+            $qb = $qb->setParameter("type", LogActionType::convert($action));
+        }
+
+        // Фильтрация по HTTP методу
+        if (!empty($http_method)) {
+            $qb = $qb->andWhere("t.http_method = :http_method");
+            $qb = $qb->setParameter("http_method", $http_method);
+        }
+//
+//        if (!empty($params)) {
+//            foreach ($params as $key => $value) {
+//                $qb = $qb
+//                    ->andWhere("JSON_EXTRACT(t.context, '$.{$key}') = :{$key}")
+//                    ->setParameter("{$key}", $value);
+//            }
+//        }
 
         $qb = $qb->orderBy("t.id", "DESC");
         $qb = $qb->setFirstResult($offset);
