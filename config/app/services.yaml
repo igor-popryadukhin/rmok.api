@@ -120,3 +120,19 @@ services:
   src.service.statistic:
     class: Src\Service\Statistic
     public: true
+
+  # Логирование действий
+  Monolog\Processor\WebProcessor:
+    tags:
+      - { name: monolog.processor, handler: db }
+
+  Symfony\Bridge\Monolog\Processor\RouteProcessor:
+    tags:
+      - { name: monolog.processor, handler: db }
+
+  Src\Classes\RequestProcessor:
+    tags:
+      - { name: monolog.processor, , method: processRecord, handler: db }
+
+  Src\Service\LoggerDBHandler:
+    arguments: ['@doctrine.orm.entity_manager']

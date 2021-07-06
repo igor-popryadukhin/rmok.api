@@ -42,8 +42,8 @@ class TimeZoneByPhone
 
         $phone = $this->phone_util->parse($phone);
 
-        $onlyNumber = (integer)$phone->getNationalNumber();
-        $zoneNumber = (integer)substr($onlyNumber, -10, -7);
+        $onlyNumber = $phone->getNationalNumber();
+        $zoneNumber = substr($onlyNumber, -10, -7);
 
         $region = $this->entityManager->getRepository(PhoneNumbersPlan::class)->getTimeZoneByPhones($zoneNumber, $onlyNumber);
 

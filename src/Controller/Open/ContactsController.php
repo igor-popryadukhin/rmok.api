@@ -145,6 +145,7 @@ class ContactsController extends AbstractController
                 return $this->json([
                     "errors" => $this->errors
                 ], Response::HTTP_NOT_ACCEPTABLE);
+
             }else{
                 $user = $userRepository->find($userId);
                 if (!$user instanceof User) {

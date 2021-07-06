@@ -8,6 +8,7 @@ use Exception;
 use Src\Classes\AbstractController;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
+use Src\DBAL\LogActionType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
 use Src\Entity\ContactTag;
@@ -83,6 +84,8 @@ class ContactTagController extends AbstractController
                 "color"
             ]]);
 
+        $this->logInfo(LogActionType::CONTACTTAG_GETTAGS);
+
         return $this->json([
             "meta" => [
                 "count" => $count_result
@@ -132,6 +135,8 @@ class ContactTagController extends AbstractController
 
         $manager->persist($tags);
         $manager->flush();
+
+        $this->logInfo(LogActionType::CONTACTTAG_CREATETAG);
 
         return $this->json([
             "id" => $tags->getId()
@@ -244,6 +249,8 @@ class ContactTagController extends AbstractController
         } catch (Exception $exception) {
             throw new UnprocessableEntity("Something went wrong while installing tags.", "conflict");
         }
+
+        $this->logInfo(LogActionType::CONTACTTAG_SETTAGS);
 
         return $this->json([
             "count" => $target_contacts->count() // Установлено тегов

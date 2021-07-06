@@ -6,7 +6,6 @@ namespace Src\Service;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Entity\ProjectIntegrationSettings;
 
-
 /**
  * Class TimeZoneByPhone
  *
@@ -44,9 +43,11 @@ class ContactsIntegrationService
         $conn = $this->entityManager->getConnection();
 
         $sql = 'SELECT u.id, ci.limit_contact,
+
         (SELECT COUNT(*) from contacts where owner_id = u.id and (created_at BETWEEN :bdate AND :edate)
             and project_id = pu.project_id
             ) as count
+
             FROM users u
             JOIN projects_to_users pu
             ON u.id = pu.user_id
@@ -74,6 +75,7 @@ class ContactsIntegrationService
             $res[$item['id']] = $item['limit_contact'] - $item['count'];
         }
 
+
         if (empty($res) || max($res)==0){
             return null;
         }
@@ -82,7 +84,6 @@ class ContactsIntegrationService
 
         return $id;
     }
-
 
     /**
      * @param $profile
@@ -108,5 +109,6 @@ class ContactsIntegrationService
             }
             return $tag;
     }
+
 
 }

@@ -7,6 +7,7 @@ use Doctrine\ORM\NoResultException;
 use Exception;
 use Src\Classes\AbstractController;
 use Src\Classes\ObjectResult;
+use Src\DBAL\LogActionType;
 use Src\Entity\Project;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
@@ -109,6 +110,8 @@ class LeadController extends AbstractController
             "phones", "emails"
         ]);
 
+        $this->logInfo(LogActionType::LEAD_GETLEADS);
+
         return $this->json([
             "meta" => [
                 "type" => "array",
@@ -172,6 +175,8 @@ class LeadController extends AbstractController
         } catch (NoResultException $exception) {
             throw new NotFoundException("Next Lead was not found");
         }
+
+        $this->logInfo(LogActionType::LEAD_GETNEXT);
 
         return $this->json([
             "contact_id" => $next_contact_id

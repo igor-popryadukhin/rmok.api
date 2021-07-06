@@ -38,10 +38,12 @@ class OpenApiPostContactScheme implements ConstraintInterface
             ])
             ->add("phones", [
                 new Assert\NotBlank()
+
             ])
             ->add("external_lead_id", [
                 new Assert\Optional()
             ])
+
             ->add("external_project_id", [
                 new Assert\Optional()
             ])
