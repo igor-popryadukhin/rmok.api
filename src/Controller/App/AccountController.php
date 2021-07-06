@@ -193,8 +193,6 @@ class AccountController extends AbstractController
         /** @var User $user */
         $user = $this->getUser();
 
-        $this->logInfo(LogActionType::ACCOUNT_GETPROFILE);
-
         $userNormalized = $normalizer->normalize($user, "json", [
             "project", "organization", "role", "role.permissions"
         ]);
