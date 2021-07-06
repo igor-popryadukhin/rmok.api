@@ -9,8 +9,10 @@ use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
 use Src\Exception\Http\BadRequestException;
+use Src\Repository\ProjectIntegrationSettingsRepository;
 use Src\Repository\ProjectRepository;
 use Src\Validator\PropertyValidator\Constraints\OpenApiGetProjectsScheme;
+use Src\Validator\PropertyValidator\Constraints\OpenApiCheckProjectsScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -63,7 +65,7 @@ class ProjectsController extends AbstractController
     )
     {
         $organization = $this->getCurrentOrganization();
-        $this->logger = $logger;
+        /*$this->logger = $logger;
         $rotatingFileHandler = new RotatingFileHandler(
             $this->getParameter("app.logs_openapi_dir") . 'open/log/' . $organization->getName() . '_Organization/OpenApi.log',
             0,
@@ -74,7 +76,7 @@ class ProjectsController extends AbstractController
         $this->logger->info(
             'Method  - getProjects ' .
             'Request - ' . json_encode($request->query->all())
-        );
+        );*/
 
 
         $violations = $requestValidator->validate(
@@ -138,11 +140,142 @@ class ProjectsController extends AbstractController
             "data" => $projectsNormalized
         ]);
 
-        $this->logger->info(
+        /*$this->logger->info(
             'Response - ' .
             'Status - ' . '200' .
             $response
+        );*/
+
+
+        return $response;
+    }
+
+    /**
+     * @Route(
+     *     path="/check",
+     *
+     *     methods={"GET"}
+     * )
+     * @param Request             $request
+     * @param PropertyValidator   $requestValidator
+     * @param ProjectRepository   $projectRepository
+     * @param ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository
+     * @param LoggerInterface     $logger
+     * @param NormalizerInterface $normalizer
+     * @param TranslatorInterface $translator
+     *
+     * @return JsonResponse
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     */
+    public function checkProject(
+        Request $request,
+        PropertyValidator $requestValidator,
+        ProjectRepository $projectRepository,
+        ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository,
+        LoggerInterface $logger,
+        NormalizerInterface $normalizer,
+        TranslatorInterface $translator
+    )
+    {
+
+        $organization = $this->getCurrentOrganization();
+
+
+        /*$this->logger = $logger;
+        $rotatingFileHandler = new RotatingFileHandler(
+            $this->getParameter("app.logs_openapi_dir") . 'open/log/' . $organization->getName() . '_Organization/OpenApi.log',
+            0,
+            Logger::INFO, true, 0666
         );
+        $rotatingFileHandler->setFilenameFormat('{date}-{filename}', 'Y/m/d');
+        $this->logger->pushHandler($rotatingFileHandler);
+        $this->logger->info(
+            'Method  - getProjects ' .
+            'Request - ' . json_encode($request->query->all())
+        );*/
+
+
+        $violations = $requestValidator->validate(
+            $request->query->all(),
+            OpenApiCheckProjectsScheme::class
+        );
+
+        if (count($violations) > 0) {
+            foreach ($violations as $violation) {
+                $this->errors[] = [
+                    "property_name" => $violation->getPropertyPath(),
+                    "message" => $violation->getMessage()
+                ];
+            }
+        }
+
+        $projects = $projectRepository->findBy(
+            [
+                'organization' => $organization
+            ]
+        );
+        if (count($projects) < 1) {
+            $this->errors[] = ["error" => 'There are no Active Projects in your Organization'];
+        }
+
+        $profiles = $projectIntegrationSettingsRepository->findBy(
+            [
+                'externalProjectId' => $request->get("id")
+            ]
+        );
+        $profile = $profiles['0'];
+        if (is_null($profiles['0'])) {
+            $this->errors[] = ["error" => 'There are no Integration settings for this Project'];
+        }else{
+            $mainProject = $profile->getMainProject();
+            $crossProject = $profile->getCrossProject();
+            $halfProject = $profile->getHalfProject();
+            $halfCrossProject = $profile->getHalfCrossProject();
+            $mainProjectId= (!is_null($mainProject))?$mainProject->getId():null;
+            $crossProjectId= (!is_null($crossProject))?$crossProject->getId():null;
+            $halfProjectId= (!is_null($halfProject))?$halfProject->getId():null;
+            $halfCrossProjectId= (!is_null($halfCrossProject))?$halfCrossProject->getId():null;
+            if (is_null($mainProjectId) &&
+                is_null($crossProjectId) &&
+                is_null($halfProjectId) &&
+                is_null($halfCrossProjectId)){
+                $this->errors[] = ["error" => 'There are no Integration settings for this Project, but profile exist'];
+            }
+        }
+
+        if (count($this->errors) > 0) {
+            /*$this->logger->error(
+                'Response - ' .
+                'Status -' . '400' .
+                json_encode($this->errors)
+            );*/
+            throw new BadRequestException(
+                $translator->trans("Bad request."),
+                "bad_request",
+                $this->errors
+            );
+        }
+        $info = array();
+
+        if (!is_null($mainProjectId)) $info['main']=$mainProjectId;
+        if (!is_null($crossProjectId)) $info['cross']=$crossProjectId;
+        if (!is_null($halfProjectId)) $info['half']=$halfProjectId;
+        if (!is_null($halfCrossProjectId)) $info['half_cross']=$halfCrossProjectId;
+
+        $response = $this->json([
+            "meta" => [
+                "type" => "array",
+                "count" => count($info)
+            ],
+            "data" => $info
+        ]);
+
+       /* $this->logger->info(
+            'Response - ' .
+            'Status - ' . '200' .
+            $response
+        );*/
 
 
         return $response;
