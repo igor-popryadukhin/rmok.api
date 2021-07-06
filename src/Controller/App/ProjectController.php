@@ -434,13 +434,19 @@ class ProjectController extends AbstractController
             "id" => $request->request->all()
         ]);
 
+        $new_members = [];
         foreach ($users as $user) {
             if (!$project->getMembers()->contains($user)) {
+                $new_members[] = [
+                  "login" => $user->getId(),
+                  "user_name" => join(" ", [$user->getFirstName(), $user->getLastName(), $user->getMiddleName()])
+                ];
                 $project->getMembers()->add($user);
             }
         }
 
         if ($project->getMembers()->isDirty()) {
+            $this->logInfo(LogActionType::PROJECT_ADD_MEMBERS, $new_members);
             $entityManager->flush();
         }
 
@@ -448,7 +454,7 @@ class ProjectController extends AbstractController
     }
 
     /**
-     * Удалить одного участникапроекта.
+     * Удалить одного участника проекта.
      *
      * @Route(
      *     path="/{project_id}/members/{member_id}",
