@@ -21,6 +21,7 @@ use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
 use Src\Repository\ContactTagRepository;
+use Src\Repository\ProjectIntegrationSettingsRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\UserRepository;
 use Src\Service\ContactsIntegrationService;
@@ -61,9 +62,9 @@ class ContactsController extends AbstractController
      * @param TranslatorInterface    $translator
      * @param EntityManagerInterface $manager
      * @param LibPhoneNumber         $libPhoneNumber
-     *
+
      * @param ContactTagRepository   $contactTagRepository
-     *
+     * @param ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository
      * @return Response
      * @throws BadRequestException
      * @throws ConflictException
@@ -78,8 +79,8 @@ class ContactsController extends AbstractController
         EntityManagerInterface $manager,
         LibPhoneNumber $libPhoneNumber,
         ContactsIntegrationService $contactsIntegrationService,
-        ContactTagRepository $contactTagRepository
-
+        ContactTagRepository $contactTagRepository,
+        ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository
     )
     {
 
@@ -140,7 +141,10 @@ class ContactsController extends AbstractController
 
             $userId = $contactsIntegrationService->getNextOwner($project->getId());
             if(is_null($userId)){
-                return $this->json([], Response::HTTP_FAILED_DEPENDENCY);
+                $this->errors[] = ["error" => 'there is no operators for lead'];
+                return $this->json([
+                    "errors" => $this->errors
+                ], Response::HTTP_NOT_ACCEPTABLE);
             }else{
                 $user = $userRepository->find($userId);
                 if (!$user instanceof User) {
@@ -148,10 +152,6 @@ class ContactsController extends AbstractController
                 }
             }
         }
-
-
-
-
 
         if (count($this->errors) > 0) {
             /*$this->logger->error(
@@ -168,15 +168,15 @@ class ContactsController extends AbstractController
         }
 
         $contact = new Contact();
-        $contact->setFirstName($request->get("first_name"));
-        $contact->setLastName($request->get("last_name"));
+        $contact->setFirstName($request->get("first_name", null));
+        $contact->setLastName($request->get("last_name", null));
         $contact->setMiddleName($request->get("middle_name", null));
         $contact->setCity($request->get("city", null));
         $contact->setRegion($request->get("region", null));
         $contact->setOwner($user);
         $contact->setOrganization($this->getCurrentOrganization());
         $contact->setProject($project);
-        $contact->setExternalId($request->get("external_lead_id"));
+        $contact->setExternalId($request->get("external_lead_id", null));
         $contact->setUtcOffset((int)$request->get("utc_offset", 0));
 
         // Emails
@@ -245,6 +245,42 @@ class ContactsController extends AbstractController
                 }
             }
         }
+        if ($request->request->has("external_project_id") &&
+            $request->request->has("cross") &&
+            $request->request->has("half")
+        ) {
+            $profile = $projectIntegrationSettingsRepository->findOneBy(
+                [
+                    'externalProjectId' => $request->get("external_project_id")
+                ]
+            );
+            if (!is_null($profile)){
+                $tag = $contactsIntegrationService->getTags(
+                    $profile,
+                    $request->get("cross"),
+                    $request->get("half")
+                );
+                if(!is_null($tag)){
+                    $oldTag = $contactTagRepository->findOneBy([
+                        "name" => $tag
+                    ]);
+
+                    if ($oldTag instanceof ContactTag) {
+                        $contact->addTags($oldTag);
+                    } else {
+                        $contactTag = new ContactTag();
+                        $contactTag->setName($tag);
+                        $contactTag->setColor('#' . str_pad(dechex(mt_rand(0, 0xFFFFFF)), 6, '0', STR_PAD_LEFT));
+                        $contactTag->setOrganization($organization);
+                        $contactTag->setContact($contact);
+
+                        $contact->addTags($contactTag);
+
+                        $manager->persist($contactTag);
+                    }
+                }
+            }
+        }
 
         try {
             $manager->persist($contact);
@@ -262,7 +298,8 @@ class ContactsController extends AbstractController
         );*/
 
         return $this->json([
-            "id" => $contact->getId()
+            "id" => $contact->getId(),
+            'operator'=>$user->getId()
         ], Response::HTTP_CREATED);
     }
 

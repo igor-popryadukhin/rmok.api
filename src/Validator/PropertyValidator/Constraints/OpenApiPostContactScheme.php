@@ -22,28 +22,26 @@ class OpenApiPostContactScheme implements ConstraintInterface
                 new Assert\Optional()
             ])
             ->add("first_name", [
-                new Assert\NotBlank()
+                new Assert\Optional()
             ])
             ->add("last_name", [
-                new Assert\NotBlank()
+                new Assert\Optional()
             ])
             ->add("middle_name", [
-                new Assert\NotBlank()
+                new Assert\Optional()
             ])
             ->add("city", [
                 new Assert\NotBlank()
             ])
             ->add("region", [
-                new Assert\Optional([
-                    "constraints" => []
-                ])
+                new Assert\Optional()
             ])
-            /*->add("phones", [
+            ->add("phones", [
                 new Assert\NotBlank()
-            ])*/
-            /*->add("external_lead_id", [
-                new Assert\NotBlank()
-            ])*/
+            ])
+            ->add("external_lead_id", [
+                new Assert\Optional()
+            ])
             ->add("external_project_id", [
                 new Assert\Optional()
             ])
@@ -53,7 +51,7 @@ class OpenApiPostContactScheme implements ConstraintInterface
             ->add("cross", [
                 new Assert\Optional()
             ])
-            ->add("05", [
+            ->add("half", [
                 new Assert\Optional()
             ])
             ->add("emails", [

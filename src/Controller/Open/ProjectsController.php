@@ -258,10 +258,10 @@ class ProjectsController extends AbstractController
         }
         $info = array();
 
-        if (!is_null($mainProjectId)) $info[]=$mainProjectId;
-        if (!is_null($crossProjectId)) $info[]=$crossProjectId;
-        if (!is_null($halfProjectId)) $info[]=$halfProjectId;
-        if (!is_null($halfCrossProjectId)) $info[]=$halfCrossProjectId;
+        if (!is_null($mainProjectId)) $info['main']=$mainProjectId;
+        if (!is_null($crossProjectId)) $info['cross']=$crossProjectId;
+        if (!is_null($halfProjectId)) $info['half']=$halfProjectId;
+        if (!is_null($halfCrossProjectId)) $info['half_cross']=$halfCrossProjectId;
 
         $response = $this->json([
             "meta" => [

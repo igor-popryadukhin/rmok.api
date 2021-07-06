@@ -4,7 +4,7 @@
 namespace Src\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Entity\User;
+use Src\Entity\ProjectIntegrationSettings;
 
 
 /**
@@ -44,7 +44,9 @@ class ContactsIntegrationService
         $conn = $this->entityManager->getConnection();
 
         $sql = 'SELECT u.id, ci.limit_contact,
-        (SELECT COUNT(*) from contacts where owner_id = u.id and created_at BETWEEN :bdate AND :edate) as count
+        (SELECT COUNT(*) from contacts where owner_id = u.id and (created_at BETWEEN :bdate AND :edate)
+            and project_id = pu.project_id
+            ) as count
             FROM users u
             JOIN projects_to_users pu
             ON u.id = pu.user_id
@@ -72,13 +74,39 @@ class ContactsIntegrationService
             $res[$item['id']] = $item['limit_contact'] - $item['count'];
         }
 
-        if (empty($res)){
+        if (empty($res) || max($res)==0){
             return null;
         }
         $arrayMax = array_keys($res, max($res));
         $id = $arrayMax[0];
 
         return $id;
+    }
+
+
+    /**
+     * @param $profile
+     * @param int $cross
+     * @param int $half
+     * @return string $tag
+     */
+    function getTags($profile,int $cross,int $half)
+    {
+        $date = (new \DateTime())->format('d.m.y');
+            if($cross =='1' && $half =='1'){
+              $tag = $profile->getHalfCrossTag();
+              $tag = $tag.'_'.$date;
+            }elseif ($cross =='0' && $half =='1'){
+                $tag = $profile->getHalfTag();
+                $tag = $tag.'_'.$date;
+            }elseif ($cross =='1' && $half =='0'){
+                $tag = $profile->getCrossTag();
+                $tag = $tag.'_'.$date;
+            }elseif ($cross =='0' && $half =='0'){
+                $tag = $profile->getMainTag();
+                $tag = $tag.'_'.$date;
+            }
+            return $tag;
     }
 
 }
