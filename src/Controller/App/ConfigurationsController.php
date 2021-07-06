@@ -59,8 +59,6 @@ class ConfigurationsController extends AbstractController
             ]
         ]);
 
-        $this->logInfo(LogActionType::CONFIGURATIONS_GETATECONFIGURATIONS);
-
         return $this->json($ateConfigNormalized);
     }
 

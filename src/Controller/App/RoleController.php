@@ -42,8 +42,6 @@ class RoleController extends AbstractController
         $roles = $userRoleRepository->findAll();
         $rolesNormalized = $normalizer->normalize($roles);
 
-        $this->logInfo(LogActionType::ROLE_FINDROLES);
-
         return $this->json($rolesNormalized);
     }
 
