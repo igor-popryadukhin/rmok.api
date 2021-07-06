@@ -153,8 +153,6 @@ class UserController extends AbstractController
             ...$fields
         ]);
 
-        $this->logInfo(LogActionType::USER_GETUSERS);
-
         return $this->json([
             "meta" => [
                 "type" => gettype($usersNormalized),

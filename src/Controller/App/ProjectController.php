@@ -68,8 +68,6 @@ class ProjectController extends AbstractController
 
         $projectsNormalized = $normalizer->normalize($projects->getQuery()->getResult(), null, []);
 
-        $this->logInfo(LogActionType::PROJECT_FINDPROJECTS);
-
         return $this->json([
             "meta" => [
                 "type" => "array",
@@ -113,10 +111,6 @@ class ProjectController extends AbstractController
 
         $projectNormalized = $normalizer->normalize($project, "json", [
             "organization", "members", "statuses" => ["children"], "scenario"
-        ]);
-
-        $this->logInfo(LogActionType::PROJECT_GETBYID, [
-            "id" => $project_id
         ]);
 
         return $this->json($projectNormalized);
