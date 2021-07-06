@@ -101,85 +101,85 @@ unauthorized_breaks: Несанкционированные перерывы
 project:
   view: Разрешить просматривать проекты
 
-account_authorization: Вход в приложение
+account_authorization: Вход пользователя
 account_logout: Выход пользователя
 account_refreshtoken: Обновление токена
 account_getprofile: Просмотр профиля
 account_updateprofile: Обновление профиля
-account_setstatus: Установка статуса оператора
-call_getcalls: Получить звонки
-configurations_getateconfigurations: Получить настройки SIP
-configurations_putateconfigurations: Сохранить настройки SIP
+account_setstatus: Выбор статуса оператором
+call_getcalls: Получение списка звонков
+configurations_getateconfigurations: Получение настроек SIP
+configurations_putateconfigurations: Сохранение настроек SIP
 contact_getcontacts: Запрос контакта
 contact_postcontacts: Создание контакта
 contact_patchcontacts: Обновление контакта
-contact_setdefaultphonenumber: Установить номер контакта по умолчанию
-contact_getbyid: Получить контакт по ID
-contact_getbyphonenumber: Получить контакт по номеру
-contact_delete: Удалить контакт
+contact_setdefaultphonenumber: Установка номера контакта по умолчанию
+contact_getbyid: Получение контакта по ID
+contact_getbyphonenumber: Получение контакта по номеру
+contact_delete: Удаление контакта
 contact_transfer: Передача контактов
 contactexport_exportcontacts: Экспорт контактов
-contacthistory_gethistory: Получить историю контактов
-contacthistory_gethistorybyid: Получить историю контактов по ID
-contacthistory_posthistory: Создать историю контактов
-contacthistory_patchhistory: Обновить историю контактов
+contacthistory_gethistory: Получение истории контактов
+contacthistory_gethistorybyid: Получение истории контакта по ID
+contacthistory_posthistory: Создание истории контактов
+contacthistory_patchhistory: Обновление истории контактов
 contacthistory_getaudiorecord: Прослушать запись
 contacthistory_getaudiofile: Скачать запись
 contactimport_importcontacts: Импорт контактов
-contacttag_gettags: Получить теги
-contacttag_createtag: Создать тег
-contacttag_settags: Установить тег
-database_getcountrycodes: Список стран
-database_getallstatuses: Список статусов
+contacttag_gettags: Получение тегов
+contacttag_createtag: Создание тегов
+contacttag_settags: Установка тегов
+database_getcountrycodes: Получение списка стран
+database_getallstatuses: Получение списка статусов
 group_find: Поиск группы
-group_create: Создать группу
-group_edit: Редактировать группу
-group_delete: Удалить группу
-group_getbyid: Получить группу по ID
-lead_getleads: Получить Лид
-lead_getnext: Следующий Лид
+group_create: Создание группы
+group_edit: Редактирование группы
+group_delete: Удаление группы
+group_getbyid: Получение группы по ID
+lead_getleads: Получение ЛИДА
+lead_getnext: Следующий ЛИД
 organization_find: Поиск организации
-organization_my: Получить присвоенную организацию
-organization_getbyid: Получить организацию по ID
-organization_create: Создать организацию
-organization_put: Обновить организацию
+organization_my: Получение присвоенной организации
+organization_getbyid: Получение организации по ID
+organization_create: Создание организации
+organization_put: Обновление организации
 organization_delete: Удаление организации
-organization_gettags: Получить теги организации
-organization_generatepersonalaccesstoken: Сгенерировать токен доступа
+organization_gettags: Получение тегов организации
+organization_generatepersonalaccesstoken: Генерация токена доступа
 project_findprojects: Поиск проекта
 project_getbyid: Получить проект по ID
 project_myproject: Получить свои проект
 project_create: Создание проекта
-project_put: Обновить проект
-project_delete: Удалить проект
-project_activate: Активировать проект
-project_inactive: Деактивировать проект
-role_findroles: Получение Роли
-role_getbyid: Получить Роль по ID
-role_create: Создать Роль
+project_put: Обновление проекта
+project_delete: Удаление проекта
+project_activate: Активация проекта
+project_inactive: Деактивация проекта
+role_findroles: Получение ролей
+role_getbyid: Получение роли по ID
+role_create: Создание роли
 role_edit: Редактировать Роль
-role_delete: Удалить Роль
+role_delete: Удаление роли
 statistics_pie: Запрос круговой диаграммы
 statistics_gethistory: Статистика по последним вызовам
-statistics_callcount: Статистика по кол-во вызовов
-statistics_statsactivity: Статистика занятость сотрудников
-statistics_unauthorizedbreaks: Статистика несанкционированные перерывы
+statistics_callcount: Статистика по количеству вызовов
+statistics_statsactivity: Статистика по занятости сотрудников
+statistics_unauthorizedbreaks: Статистика несанкционированных перерывов
 statistics_totalcalls: Статистика по всем вызовам
-status_getallstatuses: Получить все статусы
-status_getbyid: Получить статус по ID
+status_getallstatuses: Получение всех статусов
+status_getbyid: Получение статуса по ID
 system_activity: Активировать систему
-task_gettasks: Получить задачи
-task_gettaskscount: Получить количество задач
-task_gettaskbyid: Получить задачу по ID
-task_delete: Удалить задачу
+task_gettasks: Получение задачи
+task_gettaskscount: Получение количества задач
+task_gettaskbyid: Получение задачи по ID
+task_delete: Удаление задачи
 task_edit: Редактировать задачу
-task_create: Создать задачу
-task_setstate: Установить статус задаче
-user_getusers: Получить список пользователей
-user_usercreate: Создать пользователя
+task_create: Создание задачи
+task_setstate: Установка статуса задачи
+user_getusers: Получение списка пользователей
+user_usercreate: Создание пользователя
 user_useredit: Редактировать пользователя
 user_delete: Удалить пользователя
-user_getbyid: Получить пользователя по ID
-user_setproject: Установить пользователю проект
-userschedule_getschedule: Получить график работы
-userschedule_setschedule: Установить график работы
+user_getbyid: Получение пользователя по ID
+user_setproject: Установка проекта пользователю
+userschedule_getschedule: Получение графика работы
+userschedule_setschedule: Установка графика работы
