@@ -50,7 +50,7 @@ class ContactsIntegrationService
         $sql = 'SELECT u.id, ci.limit_contact,
 
         (SELECT COUNT(*) from contacts where owner_id = u.id and (created_at BETWEEN :bdate AND :edate)
-            and project_id = pu.project_id
+            and project_id = pu.project_id and deleted_at IS NULL
             ) as count
 
             FROM users u
