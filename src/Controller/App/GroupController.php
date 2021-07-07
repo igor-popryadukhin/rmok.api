@@ -63,8 +63,6 @@ class GroupController extends AbstractController
             "organization", "responsible"
         ]);
 
-        $this->logInfo(LogActionType::GROUP_FIND);
-
         return $this->json([
             "meta" => [
                 "type" => "array",

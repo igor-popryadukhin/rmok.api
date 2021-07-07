@@ -42,8 +42,6 @@ class UserScheduleController extends AbstractController
             throw new NotFoundException("User not found.", "user_not_found");
         }
 
-        $this->logInfo(LogActionType::USERSCHEDULE_GETSCHEDULE);
-
         return $this->json($user->getSchedule() ?? []);
     }
 

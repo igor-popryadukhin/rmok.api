@@ -73,10 +73,6 @@ class RoleController extends AbstractController
             "permissions"
         ]);
 
-        $this->logInfo(LogActionType::ROLE_GETBYID, [
-            "id" => $role_id
-        ]);
-
         return $this->json($roleNormalized);
     }
 

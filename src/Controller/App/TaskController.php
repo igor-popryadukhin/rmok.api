@@ -148,8 +148,6 @@ class TaskController extends AbstractController
             ], "author", "performer"
         ]);
 
-        $this->logInfo(LogActionType::TASK_GETTASKS);
-
         return $this->json([
             "meta" => [
                 "type" => "array",
@@ -228,10 +226,6 @@ class TaskController extends AbstractController
             "state" => $state
         ]);
 
-        $this->logInfo(LogActionType::TASK_GETTASKSCOUNT, [
-            "count" => $calculatedResult
-        ]);
-
         return $this->json([
             "data" => [
                 "count" => $calculatedResult
@@ -262,10 +256,6 @@ class TaskController extends AbstractController
 
         $tasksNormalized = $normalizer->normalize($task, null, [
             "performer", "author", "contact"
-        ]);
-
-        $this->logInfo(LogActionType::TASK_GETTASKBYID, [
-            "id" => $task_id
         ]);
 
         return $this->json($tasksNormalized);
@@ -481,10 +471,6 @@ class TaskController extends AbstractController
         $task->setState($state);
 
         $entityManager->flush();
-
-        $this->logInfo(LogActionType::TASK_SETSTATE, [
-            "id" => $task_id
-        ]);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }

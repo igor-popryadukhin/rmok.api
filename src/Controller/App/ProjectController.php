@@ -196,8 +196,6 @@ class ProjectController extends AbstractController
             "organization", "members", "statuses" => ["children"], "scenario"
         ]);
 
-        $this->logInfo(LogActionType::PROJECT_MYPROJECT);
-
         return $this->json($projectNormalized);
     }
 

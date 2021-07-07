@@ -14,7 +14,6 @@ use LogicException;
 use Src\Classes\AbstractController;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
-use Src\DBAL\LogActionType;
 use Src\DBAL\RoleUseType;
 use Src\DBAL\StatsActivityType;
 use Src\Entity\ContactHistory;
@@ -181,8 +180,6 @@ class StatisticsController extends AbstractController
             "project_id" => $projectId,
             "contact_created_at" => $contactCreatedAt,
         ]);
-
-        $this->logInfo(LogActionType::STATISTICS_PIE);
 
         return $this->json([
             "total_clients" => $totalClients,    // Всего клиентов
@@ -366,8 +363,6 @@ class StatisticsController extends AbstractController
             "contact", "status", "owner", "transform"
         ]);
 
-        $this->logInfo(LogActionType::STATISTICS_GETHISTORY);
-
         return $this->json([
             "meta" => [
                 "type" => "array",
@@ -440,8 +435,6 @@ class StatisticsController extends AbstractController
         });
 
         $contactHistoryResult = array_values($contactHistoryResult);
-
-        $this->logInfo(LogActionType::STATISTICS_CALLCOUNT);
 
         return $this->json([
             "meta" => [
@@ -685,8 +678,6 @@ class StatisticsController extends AbstractController
                 }
             }
         }
-
-        $this->logInfo(LogActionType::STATISTICS_STATSACTIVITY);
 
         return $this->json([
             "meta" => [
@@ -991,8 +982,6 @@ class StatisticsController extends AbstractController
             array_push($StatsActivityType, "unauthorized_breaks");
         }
 
-        $this->logInfo(LogActionType::STATISTICS_UNAUTHORIZEDBREAKS);
-
         return $this->json([
             "meta" => [
                 "type" => "array",
@@ -1063,7 +1052,6 @@ class StatisticsController extends AbstractController
         $statusId = (integer)$request->get("status_id", 0);
         $projectId = (integer)$request->get("project_id", 0);
 
-        $this->logInfo(LogActionType::STATISTICS_TOTALCALLS);
 
         return $this->json([
             "count" => $statistic->totalCallsCount([

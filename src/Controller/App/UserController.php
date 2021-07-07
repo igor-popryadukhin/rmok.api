@@ -513,10 +513,6 @@ class UserController extends AbstractController
 
         $userNormalized = $normalizer->normalize($user, "json", $fields);
 
-        $this->logInfo(LogActionType::USER_GETBYID, [
-            "id" => $id
-        ]);
-
         return $this->json($userNormalized);
     }
 
