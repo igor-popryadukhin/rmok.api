@@ -116,7 +116,7 @@ class LogActionType extends Type
 
     const PROJECT_CREATE = "project_create";
 
-    const PROJECT_PUT = "project_put";
+    const PROJECT_EDIT = "project_edit";
 
     const PROJECT_DELETE = "project_delete";
 
@@ -239,7 +239,7 @@ class LogActionType extends Type
             self::PROJECT_GETBYID,
             self::PROJECT_MYPROJECT,
             self::PROJECT_CREATE,
-            self::PROJECT_PUT,
+            self::PROJECT_EDIT,
             self::PROJECT_DELETE,
             self::PROJECT_ADD_MEMBERS,
             self::PROJECT_ACTIVATE,
@@ -395,7 +395,7 @@ class LogActionType extends Type
             case 49:
                 return self::PROJECT_CREATE;
             case 50:
-                return self::PROJECT_PUT;
+                return self::PROJECT_EDIT;
             case 51:
                 return self::PROJECT_DELETE;
             case 52:
@@ -584,7 +584,7 @@ class LogActionType extends Type
                 return 48;
             case self::PROJECT_CREATE:
                 return 49;
-            case self::PROJECT_PUT:
+            case self::PROJECT_EDIT:
                 return 50;
             case self::PROJECT_DELETE:
                 return 51;

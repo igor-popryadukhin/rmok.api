@@ -2,9 +2,9 @@
 
 namespace Src\Controller\App;
 
-use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManagerInterface;
-use HTMLPurifier;
+use Exception;
 use Src\Classes\AbstractController;
 use Src\DBAL\LogActionType;
 use Src\DBAL\RoleUseType;
@@ -14,7 +14,9 @@ use Src\Entity\StatusGroup;
 use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
+use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
+use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ProjectRepository;
 use Src\Repository\StatusGroupRepository;
 use Src\Repository\StatusRepository;
@@ -239,152 +241,6 @@ class ProjectController extends AbstractController
         return $this->json([
             "id" => $project->getId()
         ], Response::HTTP_CREATED);
-    }
-
-
-    /**
-     * @Route(
-     *     path="/{project_id}",
-     *     methods={"POST"}
-     *     )
-     * @param int                    $project_id
-     * @param Request                $request
-     * @param UserRepository         $userRepository
-     * @param ProjectRepository      $projectRepository
-     * @param StatusRepository       $statusRepository
-     * @param StatusGroupRepository  $statusGroupRepository
-     * @param PropertyValidator      $propertyValidator
-     * @param EntityManagerInterface $entityManager
-     * @param HTMLPurifier           $htmlPurifier
-     *
-     * @return Response
-     * @throws BadRequestException
-     * @throws NotFoundException
-     */
-    public function Edit(
-        int                    $project_id,
-        Request                $request,
-        UserRepository         $userRepository,
-        ProjectRepository      $projectRepository,
-        StatusRepository       $statusRepository,
-        StatusGroupRepository  $statusGroupRepository,
-        PropertyValidator      $propertyValidator,
-        EntityManagerInterface $entityManager,
-        HTMLPurifier           $htmlPurifier
-    ): Response
-    {
-        $propertyValidator->validate($request->request->all(), ProjectScheme::class);
-
-        $project = $projectRepository->find($project_id);
-
-        if (!$project instanceof Project) {
-            throw new NotFoundException("Project not found", "project_not_found");
-        }
-
-        $project->setName($request->get("name", $project->getName()));
-        $project->setScenario($htmlPurifier->purify($request->get("scenario", $project->getScenario())));
-
-        // Данный механизм только включает членство
-        foreach ($request->get("members", []) as $member_id) {
-            $member = $userRepository->find($member_id);
-
-            // Несли член удалён или не существует.
-            if (!$member instanceof User)
-                continue;
-
-            // Проверяю наличиие членства
-            if (!$project->getMembers()->contains($member))
-                $project->getMembers()->add($member);
-        }
-
-        // Статусы проекта
-        $oldStatusesGroup = $project->getStatuses();
-        $newStatusesGroup = new ArrayCollection();
-        foreach ($request->get("statuses", []) as $item) {
-
-            // Если число, значит статус должен быть в базе
-            $isNewStatusGroup = false;
-            $statusGroup = null;
-            if (is_numeric($item["id"])) {
-                $statusGroup = $statusGroupRepository->find($item["id"]);
-            }
-
-            if (is_null($statusGroup)) {
-                $statusGroup = new StatusGroup();
-                $isNewStatusGroup = true;
-            }
-
-            // Добавляем в новую коллекцию
-            if ($oldStatusesGroup->contains($statusGroup)) {
-                $newStatusesGroup->add($statusGroup);
-            }
-
-            // Вношу изменения или задаю новые данные
-            $statusGroup->setName($item["name"]);
-            $statusGroup->setColor($item["color"]);
-            $statusGroup->setProject($project);
-            $statusGroup->setOrganization($project->getOrganization());
-
-            // Есть дочки
-            $oldStatuses = $statusGroup->getStatuses();
-            $newStatuses = new ArrayCollection();
-            foreach ($item["children"] as $child) {
-                $isNew = false;
-                $status = null;
-                if (is_numeric($child["id"])) {
-                    $status = $statusRepository->find($child["id"]);
-                }
-
-                if (!$status instanceof Status) {
-                    $status = new Status();
-                    $isNew = true;
-                }
-
-                // Вношу изменения или задаю новые данные
-                $status->setName($child["name"]);
-                $status->setActions($child["actions"]);
-                $status->setGroup($statusGroup);
-                $status->setOrganization($project->getOrganization());
-
-                if ($isNew) {
-                    $entityManager->persist($status);
-                }
-
-                $newStatuses->add($status);
-            }
-
-            // Удаляю старых дочек
-            $oldStatuses->forAll(function ($index, $entity) use ($entityManager, $newStatuses) {
-                if (!$newStatuses->contains($entity)) {
-                    $entityManager->remove($entity);
-                }
-                return true;
-            });
-
-            // Сохранять если новый объект
-            if ($isNewStatusGroup) {
-                $entityManager->persist($statusGroup);
-                $newStatusesGroup->add($statusGroup);
-            }
-        }
-
-        // Удаляю старые группы
-        $oldStatusesGroup->forAll(function ($index, $entity) use ($entityManager, $newStatusesGroup) {
-            if (!$newStatusesGroup->contains($entity)) {
-                $entityManager->remove($entity);
-            }
-            return true;
-        });
-
-        $project->setStatuses($newStatusesGroup);
-
-        $entityManager->flush();
-
-        $this->logInfo(LogActionType::PROJECT_PUT, [
-            "id" => $project_id
-        ]);
-
-        return new Response("", Response::HTTP_NO_CONTENT);
     }
 
     /**
@@ -681,5 +537,313 @@ class ProjectController extends AbstractController
         $statusesNormalized = $normalizer->normalize($statuses, null, ["group"]);
 
         return $this->json($statusesNormalized);
+    }
+
+    /**
+     * Добавить статус в проект.
+     *
+     * @Route(
+     *     path="/statuses",
+     *     methods={"POST"}
+     * )
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param ProjectRepository                         $projectRepository
+     * @param \Src\Repository\StatusGroupRepository     $statusGroupRepository
+     * @param \Doctrine\ORM\EntityManagerInterface      $entityManager
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Src\Exception\Http\UnprocessableEntity
+     */
+    public function addStatuses(
+        Request                $request,
+        ProjectRepository      $projectRepository,
+        StatusGroupRepository  $statusGroupRepository,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $project = $projectRepository->find((int)$request->get("project_id", 0));
+
+        if (!$project instanceof Project) {
+            throw new NotFoundException("The project was not found.");
+        }
+
+        $statusGroup = $statusGroupRepository->find((int)$request->get("group_id", 0));
+
+        if (!$statusGroup instanceof StatusGroup) {
+            throw new UnprocessableEntity("UnprocessableEntity StatusGroup");
+        }
+
+        $status = new Status();
+        $status->setName($request->get("name"));
+        $status->setOrganization($this->getUser()->getOrganization());
+        $status->setProject($project);
+        $status->setGroup($statusGroup);
+        $status->setActions($request->get("actions", []));
+
+        $entityManager->persist($status);
+        $entityManager->flush();
+
+        return $this->json([
+            "id" => $status->getId()
+        ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * Возвращает статус по идентификатору.
+     *
+     * @Route(
+     *     path="/statuses/{id}",
+     *     requirements={"id": "\d+"},
+     *     methods={"GET"}
+     * )
+     * @param int                                                          $id
+     * @param \Src\Repository\StatusRepository                             $statusRepository
+     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     */
+    public function getStatusById(
+        int                    $id,
+        StatusRepository       $statusRepository,
+        NormalizerInterface    $normalizer
+    ): Response
+    {
+        $status = $statusRepository->find($id);
+
+        if (!$status instanceof Status) {
+            throw new NotFoundException("The status was not found.", "status_not_found");
+        }
+
+        $statusNormalized = $normalizer->normalize($status, null, ["actions"]);
+
+        return $this->json($statusNormalized);
+    }
+
+    /**
+     * Редактирует статус проекта.
+     *
+     * @Route(
+     *     path="/statuses/{id}",
+     *     requirements={"id": "\d+"},
+     *     methods={"PUT"}
+     * )
+     * @param int                                       $id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \Src\Repository\StatusRepository          $statusRepository
+     * @param \Doctrine\ORM\EntityManagerInterface      $entityManager
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     * @throws \Src\Exception\Http\NotFoundException
+     */
+    public function editStatuses(
+        int                    $id,
+        Request                $request,
+        StatusRepository       $statusRepository,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $status = $statusRepository->find($id);
+
+        if (!$status instanceof Status) {
+            throw new NotFoundException("The status was not found.", "status_not_found");
+        }
+
+        $status->setName($request->get("name", $status->getName()));
+        $status->setActions($request->get("actions", $status->getActions()));
+
+        $entityManager->flush();
+
+        return new Response("", Response::HTTP_OK);
+    }
+
+    /**
+     * Редактирует статус проекта.
+     *
+     * @Route(
+     *     path="/statuses/{id}",
+     *     requirements={"id": "\d+"},
+     *     methods={"DELETE"}
+     * )
+     * @param int                                  $id
+     * @param \Src\Repository\StatusRepository     $statusRepository
+     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     * @throws \Src\Exception\Http\NotFoundException
+     */
+    public function deleteStatus(
+        int                    $id,
+        StatusRepository       $statusRepository,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $status = $statusRepository->find($id);
+
+        if (!$status instanceof Status) {
+            throw new NotFoundException("The status was not found.", "status_not_found");
+        }
+
+        $entityManager->remove($status);
+        $entityManager->flush();
+
+        return new Response("", Response::HTTP_OK);
+    }
+
+    /**
+     * Добавить группу статуса.
+     *
+     * @Route(
+     *     path="/statuses/groups",
+     *     methods={"POST"}
+     * )
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param ProjectRepository                         $projectRepository
+     * @param \Doctrine\ORM\EntityManagerInterface      $entityManager
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     * @throws \Src\Exception\Http\NotFoundException
+     */
+    public function addStatusesGroup(
+        Request                $request,
+        ProjectRepository      $projectRepository,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $project = $projectRepository->find($request->get("project_id", 0));
+
+        if (!$project instanceof Project) {
+            throw new NotFoundException("The project was not found.");
+        }
+
+        $statusGroup = new StatusGroup();
+        $statusGroup->setProject($project);
+        $statusGroup->setOrganization($this->getUser()->getOrganization());
+        $statusGroup->setName($request->get("name"));
+        $statusGroup->setColor($request->get("color"));
+
+        $entityManager->persist($statusGroup);
+        $entityManager->flush();
+
+        return $this->json([
+            "id" => $statusGroup->getId()
+        ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * Получить группу статуса по идентификатору.
+     *
+     * @Route(
+     *     path="/statuses/groups/{id}",
+     *     requirements={"id": "\d+"},
+     *     methods={"GET"}
+     * )
+     * @param int                                                          $id
+     * @param \Src\Repository\StatusGroupRepository                        $statusGroupRepository
+     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     */
+    public function getStatusesGroup(
+        int                   $id,
+        StatusGroupRepository $statusGroupRepository,
+        NormalizerInterface   $normalizer
+    ): Response
+    {
+        $statsGroup = $statusGroupRepository->find($id);
+
+        if (!$statsGroup instanceof StatusGroup) {
+            throw new NotFoundException("The status group was not found.");
+        }
+
+        $statsGroupNormalized = $normalizer->normalize($statsGroup);
+
+        return $this->json($statsGroupNormalized);
+    }
+
+    /**
+     * Редактирует имя и цвет группы статуса.
+     *
+     * @Route(
+     *     path="/statuses/groups/{id}",
+     *     requirements={"id": "\d+"},
+     *     methods={"PUT"}
+     * )
+     * @param int                                       $id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \Src\Repository\StatusGroupRepository     $statusGroupRepository
+     * @param \Doctrine\ORM\EntityManagerInterface      $entityManager
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     * @throws \Src\Exception\Http\NotFoundException
+     */
+    public function editStatusesGroup(
+        int                    $id,
+        Request                $request,
+        StatusGroupRepository  $statusGroupRepository,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $statsGroup = $statusGroupRepository->find($id);
+
+        if (!$statsGroup instanceof StatusGroup) {
+            throw new NotFoundException("The status group was not found.");
+        }
+
+        $statsGroup->setName($request->get("name", $statsGroup->getName()));
+        $statsGroup->setColor($request->get("color", $statsGroup->getColor()));
+
+        $entityManager->flush();
+
+        return new Response("", Response::HTTP_OK);
+    }
+
+    /**
+     * Удалить группу статуса.
+     *
+     * @Route(
+     *     path="/statuses/groups/{group_id}",
+     *     requirements={"project_id": "\d+"},
+     *     methods={"DELETE"}
+     * )
+     * @param int                                   $group_id
+     * @param \Src\Repository\StatusGroupRepository $statusGroupRepository
+     * @param \Doctrine\ORM\EntityManagerInterface  $entityManager
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     * @throws \Src\Exception\Http\ForbiddenException
+     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Src\Exception\Http\InternalServerError
+     */
+    public function deleteStatusesGroup(
+        int                    $group_id,
+        StatusGroupRepository  $statusGroupRepository,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $statsGroup = $statusGroupRepository->find($group_id);
+
+        if (!$statsGroup instanceof StatusGroup) {
+            throw new NotFoundException("The status group was not found.");
+        }
+
+        $entityManager->remove($statsGroup);
+        try {
+            $entityManager->flush();
+        } catch (Exception $exception) {
+            if ($exception instanceof DriverException) {
+                if ($exception->getErrorCode() === 1451) {
+                    throw new ForbiddenException("The group cannot be deleted. Already as it is already in use.");
+                }
+            }
+
+            throw new InternalServerError("Internal server error.", $exception->getCode());
+        }
+
+        return new Response("", Response::HTTP_OK);
     }
 }

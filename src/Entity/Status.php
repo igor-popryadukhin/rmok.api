@@ -95,9 +95,9 @@ class Status implements OrganizationFilterableInterface
     }
 
     /**
-     * @param string|null $actions
+     * @param array $actions
      */
-    public function setActions($actions): void
+    public function setActions(array $actions): void
     {
         $this->actions = $actions;
     }
