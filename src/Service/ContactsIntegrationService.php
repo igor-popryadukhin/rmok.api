@@ -7,7 +7,7 @@ use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Class TimeZoneByPhone
+ * Class ContactsIntegrationService
  *
  * @package Src\Service
  */
