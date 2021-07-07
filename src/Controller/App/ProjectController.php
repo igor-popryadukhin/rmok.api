@@ -652,4 +652,40 @@ class ProjectController extends AbstractController
 
         return new Response("");
     }
+
+    /**
+     * Получить статусы проекта.
+     *
+     * @Route(
+     *     path="/{project_id}/statuses",
+     *     requirements={"project_id": "\d+"},
+     *     methods={"GET"}
+     * )
+     * @param int                 $project_id
+     * @param ProjectRepository   $projectRepository
+     * @param NormalizerInterface $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     * @throws NotFoundException
+     */
+    public function getStatuses(
+        int $project_id,
+        ProjectRepository $projectRepository,
+        NormalizerInterface $normalizer
+    ): JsonResponse
+    {
+        $project = $projectRepository->find($project_id);
+
+        if (!$project instanceof Project) {
+            throw new NotFoundException("The project was not found.");
+        }
+
+        $statuses = $project
+            ->getStatuses();
+
+        $statusesNormalized = $normalizer->normalize($statuses, null, ["group"]);
+
+        return $this->json($statusesNormalized);
+    }
 }
