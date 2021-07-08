@@ -242,7 +242,7 @@ class ProjectController extends AbstractController
     }
 
     /**
-     * Добавить одного и более участникоа проекта.
+     * Добавить одного и более участников проекта.
      *
      * @Route(
      *     path="/{project_id}/members",
