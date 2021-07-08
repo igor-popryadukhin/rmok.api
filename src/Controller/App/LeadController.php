@@ -110,8 +110,6 @@ class LeadController extends AbstractController
             "phones", "emails"
         ]);
 
-        $this->logInfo(LogActionType::LEAD_GETLEADS);
-
         return $this->json([
             "meta" => [
                 "type" => "array",

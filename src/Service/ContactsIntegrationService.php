@@ -3,11 +3,11 @@
 
 namespace Src\Service;
 
+use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Entity\ProjectIntegrationSettings;
 
 /**
- * Class TimeZoneByPhone
+ * Class ContactsIntegrationService
  *
  * @package Src\Service
  */
@@ -30,22 +30,27 @@ class ContactsIntegrationService
 
     /**
      * @param int $projectId
+     *
      * @return int $id
+     * @throws \Doctrine\DBAL\Exception
      */
     public function getNextOwner(int $projectId)
     {
-        $bDate = (new \DateTime())->format('Y-m-d 00:00:00');
-        $eDate = (new \DateTime())->format('Y-m-d 23:59:59');
+        // Интеграция по Москве.
+        date_default_timezone_set("Europe/Moscow");
+
+        $bDate = (new DateTime())->format('Y-m-d 00:00:00');
+        $eDate = (new DateTime())->format('Y-m-d 23:59:59');
         $date = getdate();
         $day = $date['wday'];
-        $hour = (new \DateTime())->format('H');
+        $hour = (new DateTime())->format('H');
         $day = ($day==0) ? 7 :$day;
         $conn = $this->entityManager->getConnection();
 
         $sql = 'SELECT u.id, ci.limit_contact,
 
         (SELECT COUNT(*) from contacts where owner_id = u.id and (created_at BETWEEN :bdate AND :edate)
-            and project_id = pu.project_id
+            and project_id = pu.project_id and deleted_at IS NULL
             ) as count
 
             FROM users u
@@ -93,7 +98,7 @@ class ContactsIntegrationService
      */
     function getTags($profile,int $cross,int $half)
     {
-        $date = (new \DateTime())->format('d.m.y');
+        $date = (new DateTime())->format('d.m.y');
             if($cross =='1' && $half =='1'){
               $tag = $profile->getHalfCrossTag();
               $tag = $tag.'_'.$date;
