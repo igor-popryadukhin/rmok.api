@@ -8,7 +8,6 @@ use HTMLPurifier;
 use Src\Classes\AbstractController;
 use Src\DBAL\LogActionType;
 use Src\DBAL\RoleUseType;
-use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\StatusGroup;
@@ -16,8 +15,6 @@ use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
-use Src\Exception\Http\UnprocessableEntity;
-use Src\Repository\OrganizationRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\StatusGroupRepository;
 use Src\Repository\StatusRepository;
@@ -31,8 +28,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class ProjectController
@@ -70,8 +67,6 @@ class ProjectController extends AbstractController
         ]);
 
         $projectsNormalized = $normalizer->normalize($projects->getQuery()->getResult(), null, []);
-
-        $this->logInfo(LogActionType::PROJECT_FINDPROJECTS);
 
         return $this->json([
             "meta" => [
@@ -118,10 +113,6 @@ class ProjectController extends AbstractController
             "organization", "members", "statuses" => ["children"], "scenario"
         ]);
 
-        $this->logInfo(LogActionType::PROJECT_GETBYID, [
-            "id" => $project_id
-        ]);
-
         return $this->json($projectNormalized);
     }
 
@@ -162,9 +153,15 @@ class ProjectController extends AbstractController
                 $request->get("count", 50) // По умолчанию 50
             );
 
-        $projectNormalized = $normalizer->normalize($members, null, []);
+        $membersNormalized = $normalizer->normalize($members, null, []);
 
-        return $this->json($projectNormalized);
+        return $this->json([
+            "meta" => [
+                "type" => "array",
+                "count" => $project->getMembers()->count()
+            ],
+            "data" => $membersNormalized
+        ]);
     }
 
 
@@ -199,99 +196,47 @@ class ProjectController extends AbstractController
             "organization", "members", "statuses" => ["children"], "scenario"
         ]);
 
-        $this->logInfo(LogActionType::PROJECT_MYPROJECT);
-
         return $this->json($projectNormalized);
     }
 
 
     /**
+     * Создаёт новый проект.
+     *
      * @Route(methods={"POST"})
      * @param Request                $request
-     * @param OrganizationRepository $organizationRepository
-     * @param UserRepository         $userRepository
-     * @param PropertyValidator      $propertyValidator
      * @param EntityManagerInterface $entityManager
-     * @param HTMLPurifier           $htmlPurifier
+     * @param PropertyValidator      $propertyValidator
      *
-     * @return Response
+     * @return JsonResponse
      * @throws BadRequestException
-     * @throws UnprocessableEntity
      */
     public function create(
-        Request $request,
-        OrganizationRepository $organizationRepository,
-        UserRepository $userRepository,
-        PropertyValidator $propertyValidator,
+        Request                $request,
         EntityManagerInterface $entityManager,
-        HTMLPurifier $htmlPurifier
-    )
+        PropertyValidator      $propertyValidator
+    ): JsonResponse
     {
-        $propertyValidator->validate($request->request->all(), ProjectScheme::class);
+        $propertyValidator->validate($request->request->all(), [
+            "name" => [
+                new Assert\NotBlank(),
+                new Assert\Length(["max" => 255]),
+                new Assert\Regex(["pattern" => "/^[A-zА-я._\\-\\s+]+/i"])
+            ]
+        ]);
 
         $project = new Project();
         $project->setName($request->get("name"));
-
-        // Только администратор может проекту, установить произвольную организацию.
-        if ($this->getUser()->isSuperAdmin()) { // only regular user with 'project.set_organization' permission can set project's organization or 'super-admin' user (see ProjectVoter::canSetOrganization method)
-            $organization = $organizationRepository->find($request->get("organization_id", 0));
-
-            if (!$organization instanceof Organization) {
-                throw new UnprocessableEntity("Organization unavailable", "organization_unavailable");
-            }
-
-            $project->setOrganization($organization);
-        } else {
-            $project->setOrganization($this->getUser()->getOrganization());
-        }
-
-        // Участники проекта
-        $members = new ArrayCollection();
-        foreach ($request->get("members", []) as $member) {
-            $user = $userRepository->find($member);
-            $members->add($user);
-        }
-        $project->setMembers($members);
-
-        // Статусы проекта
-        $statuses = new ArrayCollection();
-        foreach ($request->get("statuses", []) as $item) {
-            $statusGroup = new StatusGroup();
-            $statusGroup->setName($item["name"]);
-            $statusGroup->setColor($item["color"]);
-            $statusGroup->setProject($project);
-            $statusGroup->setOrganization($project->getOrganization());
-
-            foreach ($item["children"] as $child) {
-                $status = new Status();
-                $status->setName($child['name']);
-                $status->setActions($child['actions']);
-                $status->setGroup($statusGroup);
-                $status->setOrganization($project->getOrganization());
-                $status->setProject($project);
-
-                $entityManager->persist($status);
-
-                $statusGroup->getStatuses()->add($status);
-            }
-
-            $entityManager->persist($statusGroup);
-
-            $statuses->add($statusGroup);
-        }
-        $project->setStatuses($statuses);
-
-        // HTMLPurifier чистим от XSS, но теги от WYSIWYG работают
-        $project->setScenario($htmlPurifier->purify($request->get("scenario")));
-
-        $propertyValidator->validateEntity($project);
+        $project->setOrganization($this->getUser()->getOrganization());
 
         $entityManager->persist($project);
         $entityManager->flush();
 
         $this->logInfo(LogActionType::PROJECT_CREATE);
 
-        return new Response("", Response::HTTP_CREATED);
+        return $this->json([
+            "id" => $project->getId()
+        ], Response::HTTP_CREATED);
     }
 
 
@@ -481,13 +426,19 @@ class ProjectController extends AbstractController
             "id" => $request->request->all()
         ]);
 
+        $new_members = [];
         foreach ($users as $user) {
             if (!$project->getMembers()->contains($user)) {
+                $new_members[] = [
+                  "login" => $user->getId(),
+                  "user_name" => join(" ", [$user->getFirstName(), $user->getLastName(), $user->getMiddleName()])
+                ];
                 $project->getMembers()->add($user);
             }
         }
 
         if ($project->getMembers()->isDirty()) {
+            $this->logInfo(LogActionType::PROJECT_ADD_MEMBERS, $new_members);
             $entityManager->flush();
         }
 
@@ -495,7 +446,7 @@ class ProjectController extends AbstractController
     }
 
     /**
-     * Удалить одного участникапроекта.
+     * Удалить одного участника проекта.
      *
      * @Route(
      *     path="/{project_id}/members/{member_id}",
@@ -692,5 +643,41 @@ class ProjectController extends AbstractController
         $this->logInfo(LogActionType::PROJECT_INACTIVE);
 
         return new Response("");
+    }
+
+    /**
+     * Получить статусы проекта.
+     *
+     * @Route(
+     *     path="/{project_id}/statuses",
+     *     requirements={"project_id": "\d+"},
+     *     methods={"GET"}
+     * )
+     * @param int                 $project_id
+     * @param ProjectRepository   $projectRepository
+     * @param NormalizerInterface $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     * @throws NotFoundException
+     */
+    public function getStatuses(
+        int $project_id,
+        ProjectRepository $projectRepository,
+        NormalizerInterface $normalizer
+    ): JsonResponse
+    {
+        $project = $projectRepository->find($project_id);
+
+        if (!$project instanceof Project) {
+            throw new NotFoundException("The project was not found.");
+        }
+
+        $statuses = $project
+            ->getStatuses();
+
+        $statusesNormalized = $normalizer->normalize($statuses, null, ["group"]);
+
+        return $this->json($statusesNormalized);
     }
 }

@@ -53,7 +53,8 @@ class StatusGroupNormalizer implements ContextAwareNormalizerInterface, Cacheabl
                 $normalized["statuses"] = $object->getStatuses()->map(function (Status $status) {
                     return [
                         "id" => $status->getId(),
-                        "name" => $status->getName()
+                        "name" => $status->getName(),
+                        "actions" => $status->getActions()
                     ];
                 });
             }

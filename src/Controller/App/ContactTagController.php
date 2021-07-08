@@ -84,7 +84,6 @@ class ContactTagController extends AbstractController
                 "color"
             ]]);
 
-        $this->logInfo(LogActionType::CONTACTTAG_GETTAGS);
 
         return $this->json([
             "meta" => [

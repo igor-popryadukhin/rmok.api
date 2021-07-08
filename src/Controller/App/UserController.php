@@ -153,8 +153,6 @@ class UserController extends AbstractController
             ...$fields
         ]);
 
-        $this->logInfo(LogActionType::USER_GETUSERS);
-
         return $this->json([
             "meta" => [
                 "type" => gettype($usersNormalized),
@@ -514,10 +512,6 @@ class UserController extends AbstractController
         }, explode(",", $request->get("fields", "role,organization,project")));
 
         $userNormalized = $normalizer->normalize($user, "json", $fields);
-
-        $this->logInfo(LogActionType::USER_GETBYID, [
-            "id" => $id
-        ]);
 
         return $this->json($userNormalized);
     }

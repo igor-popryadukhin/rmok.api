@@ -83,8 +83,6 @@ class ContactHistoryController extends AbstractController
             "status", "transform", "contact"
         ]);
 
-        $this->logInfo(LogActionType::CONTACTHISTORY_GETHISTORY);
-
         return $this->json([
             "meta" => [
                 "type" => "array",

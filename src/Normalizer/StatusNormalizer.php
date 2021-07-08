@@ -40,9 +40,6 @@ class StatusNormalizer implements ContextAwareNormalizerInterface, CacheableSupp
      */
     public function normalize($object, string $format = null, array $context = []): ?array
     {
-        /** @var User $user */
-        $user = $this->security->getUser();
-
         $normalized = [
             "id" => $object->getId(),
             "name" => $object->getName(),

@@ -152,6 +152,7 @@ project_myproject: Получить свои проект
 project_create: Создание проекта
 project_put: Обновление проекта
 project_delete: Удаление проекта
+project_add_members: Добавление пользователей в проект
 project_activate: Активация проекта
 project_inactive: Деактивация проекта
 role_findroles: Получение ролей

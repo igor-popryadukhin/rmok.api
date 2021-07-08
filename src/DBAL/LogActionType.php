@@ -120,6 +120,8 @@ class LogActionType extends Type
 
     const PROJECT_DELETE = "project_delete";
 
+    const PROJECT_ADD_MEMBERS = "project_add_members";
+
     const PROJECT_ACTIVATE = "project_activate";
 
     const PROJECT_INACTIVE = "project_inactive";
@@ -239,6 +241,7 @@ class LogActionType extends Type
             self::PROJECT_CREATE,
             self::PROJECT_PUT,
             self::PROJECT_DELETE,
+            self::PROJECT_ADD_MEMBERS,
             self::PROJECT_ACTIVATE,
             self::PROJECT_INACTIVE,
             self::ROLE_FINDROLES,
@@ -457,6 +460,8 @@ class LogActionType extends Type
                 return self::USERSCHEDULE_GETSCHEDULE;
             case 82:
                 return self::USERSCHEDULE_SETSCHEDULE;
+            case 83:
+                return self::PROJECT_ADD_MEMBERS;
             default:
                 return null;
         }
@@ -645,6 +650,8 @@ class LogActionType extends Type
                 return 81;
             case self::USERSCHEDULE_SETSCHEDULE:
                 return 82;
+            case self::PROJECT_ADD_MEMBERS:
+                return 83;
             default:
                 return null;
         }

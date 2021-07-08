@@ -92,8 +92,6 @@ class DatabaseController extends AbstractController
             "group"
         ]);
 
-        $this->logInfo(LogActionType::DATABASE_GETALLSTATUSES);
-
         return $this->json([
             "meta" => [
                 "type" => "array"
