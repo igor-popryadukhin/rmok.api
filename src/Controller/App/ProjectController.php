@@ -8,6 +8,7 @@ use Exception;
 use Src\Classes\AbstractController;
 use Src\DBAL\LogActionType;
 use Src\DBAL\RoleUseType;
+use Src\Entity\ContactIntegration;
 use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\StatusGroup;
@@ -17,12 +18,12 @@ use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
+use Src\Repository\ContactIntegrationRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\StatusGroupRepository;
 use Src\Repository\StatusRepository;
 use Src\Repository\UserRepository;
 use Src\Security\Voter\ProjectVoter;
-use Src\Validator\PropertyValidator\Constraints\ProjectScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -248,22 +249,24 @@ class ProjectController extends AbstractController
      *     path="/{project_id}/members",
      *     methods={"POST"}
      *  )
-     * @param int                    $project_id
-     * @param Request                $request
-     * @param ProjectRepository      $projectRepository
-     * @param UserRepository         $userRepository
-     * @param EntityManagerInterface $entityManager
+     * @param int                          $project_id
+     * @param Request                      $request
+     * @param ProjectRepository            $projectRepository
+     * @param UserRepository               $userRepository
+     * @param ContactIntegrationRepository $contactIntegrationRepository
+     * @param EntityManagerInterface       $entityManager
      *
      * @return Response
-     * @throws NotFoundException
      * @throws BadRequestException
+     * @throws NotFoundException
      */
     public function addMembers(
-        int                    $project_id,
-        Request                $request,
-        ProjectRepository      $projectRepository,
-        UserRepository         $userRepository,
-        EntityManagerInterface $entityManager
+        int                          $project_id,
+        Request                      $request,
+        ProjectRepository            $projectRepository,
+        UserRepository               $userRepository,
+        ContactIntegrationRepository $contactIntegrationRepository,
+        EntityManagerInterface       $entityManager
     ): Response
     {
         $project = $projectRepository->find($project_id);
@@ -282,21 +285,41 @@ class ProjectController extends AbstractController
             "id" => $request->request->all()
         ]);
 
+        // Отключаю фильтр признака удаления параметров интеграции.
+        $entityManager->getFilters()->disable("contact_integration_deleted");
+
         $new_members = [];
         foreach ($users as $user) {
             if (!$project->getMembers()->contains($user)) {
                 $new_members[] = [
-                  "login" => $user->getId(),
-                  "user_name" => join(" ", [$user->getFirstName(), $user->getLastName(), $user->getMiddleName()])
+                    "login" => $user->getId(),
+                    "user_name" => join(" ", [$user->getFirstName(), $user->getLastName(), $user->getMiddleName()])
                 ];
                 $project->getMembers()->add($user);
             }
+
+            // Достаю параметр интеграции если есть.
+            $contactIntegration = $contactIntegrationRepository->findOneBy([
+                "user" => $user->getId(),
+                "project" => $project->getId()
+            ]);
+
+            if ($contactIntegration instanceof ContactIntegration) {
+                // Отменяю удаление
+                $contactIntegration->setDeleted(false);
+            } else {
+                // Создание нового параметра интеграции.
+                $contactIntegration = new ContactIntegration();
+                $contactIntegration->setUser($user);
+                $contactIntegration->setProject($project);
+                $contactIntegration->setOrganization($this->getUser()->getOrganization());
+
+                $entityManager->persist($contactIntegration);
+            }
         }
 
-        if ($project->getMembers()->isDirty()) {
-            $this->logInfo(LogActionType::PROJECT_ADD_MEMBERS, $new_members);
-            $entityManager->flush();
-        }
+        $this->logInfo(LogActionType::PROJECT_ADD_MEMBERS, $new_members);
+        $entityManager->flush();
 
         return new Response("", Response::HTTP_OK);
     }
@@ -312,21 +335,23 @@ class ProjectController extends AbstractController
      *      },
      *     methods={"DELETE"}
      *  )
-     * @param int                    $project_id
-     * @param int                    $member_id
-     * @param ProjectRepository      $projectRepository
-     * @param UserRepository         $userRepository
-     * @param EntityManagerInterface $entityManager
+     * @param int                          $project_id
+     * @param int                          $member_id
+     * @param ProjectRepository            $projectRepository
+     * @param UserRepository               $userRepository
+     * @param ContactIntegrationRepository $contactIntegrationRepository
+     * @param EntityManagerInterface       $entityManager
      *
      * @return Response
      * @throws NotFoundException
      */
     public function deleteMember(
-        int                    $project_id,
-        int                    $member_id,
-        ProjectRepository      $projectRepository,
-        UserRepository         $userRepository,
-        EntityManagerInterface $entityManager
+        int                          $project_id,
+        int                          $member_id,
+        ProjectRepository            $projectRepository,
+        UserRepository               $userRepository,
+        ContactIntegrationRepository $contactIntegrationRepository,
+        EntityManagerInterface       $entityManager
     ): Response
     {
         $project = $projectRepository->find($project_id);
@@ -342,6 +367,17 @@ class ProjectController extends AbstractController
         }
 
         $project->getMembers()->removeElement($member);
+
+        // Удаление параметра интеграции если есть.
+        $contactIntegration = $contactIntegrationRepository->findOneBy([
+            "user" => $member->getId(),
+            "project" => $project->getId()
+        ]);
+
+        if ($contactIntegration instanceof ContactIntegration) {
+            $contactIntegration->setDeleted(true);
+        }
+        // Удаление параметра интеграции если есть.
 
         if ($project->getMembers()->isDirty()) {
             $entityManager->flush();
@@ -361,24 +397,26 @@ class ProjectController extends AbstractController
      *      },
      *     methods={"DELETE"}
      *  )
-     * @param int                    $project_id
-     * @param Request                $request
-     * @param ProjectRepository      $projectRepository
-     * @param UserRepository         $userRepository
-     * @param PropertyValidator      $propertyValidator
-     * @param EntityManagerInterface $entityManager
+     * @param int                          $project_id
+     * @param Request                      $request
+     * @param ProjectRepository            $projectRepository
+     * @param UserRepository               $userRepository
+     * @param ContactIntegrationRepository $contactIntegrationRepository
+     * @param PropertyValidator            $propertyValidator
+     * @param EntityManagerInterface       $entityManager
      *
      * @return Response
      * @throws BadRequestException
      * @throws NotFoundException
      */
     public function deleteMembers(
-        int                    $project_id,
-        Request                $request,
-        ProjectRepository      $projectRepository,
-        UserRepository         $userRepository,
-        PropertyValidator      $propertyValidator,
-        EntityManagerInterface $entityManager
+        int                          $project_id,
+        Request                      $request,
+        ProjectRepository            $projectRepository,
+        UserRepository               $userRepository,
+        ContactIntegrationRepository $contactIntegrationRepository,
+        PropertyValidator            $propertyValidator,
+        EntityManagerInterface       $entityManager
     ): Response
     {
         $propertyValidator->validate($request->query->all(), [
@@ -402,6 +440,17 @@ class ProjectController extends AbstractController
         // Удаление ассоциаций.
         foreach ($users as $user) {
             $project->getMembers()->removeElement($user);
+
+            // Удаление параметра интеграции если есть.
+            $contactIntegration = $contactIntegrationRepository->findOneBy([
+                "user" => $user->getId(),
+                "project" => $project->getId()
+            ]);
+
+            if ($contactIntegration instanceof ContactIntegration) {
+                $contactIntegration->setDeleted(true);
+            }
+            // Удаление параметра интеграции если есть.
         }
 
         if ($project->getMembers()->isDirty()) {
