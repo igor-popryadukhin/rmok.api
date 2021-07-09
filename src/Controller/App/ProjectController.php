@@ -120,6 +120,82 @@ class ProjectController extends AbstractController
     }
 
     /**
+     * Редактирует проект.
+     *
+     * @Route(
+     *     path="/{id}",
+     *     methods={"PATCH"}
+     * )
+     * @param int                    $id
+     * @param Request                $request
+     * @param ProjectRepository      $projectRepository
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     * @throws NotFoundException
+     */
+    public function edit(
+        int                    $id,
+        Request                $request,
+        ProjectRepository      $projectRepository,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $project = $projectRepository->find($id);
+
+        if (!$project instanceof Project) {
+            throw new NotFoundException("The project was not found.");
+        }
+
+        $old_name = $project->getName();
+        $old_scenario = $project->getScenario();
+
+        $project->setName($request->get("name", $old_name));
+        $project->setScenario($request->get("scenario", $old_scenario));
+
+        $entityManager->flush();
+
+        $this->logInfo(LogActionType::PROJECT_EDIT, [
+            "old_name" => $old_name,
+            "old_scenario" => $old_scenario,
+            "new_name" => $project->getName(),
+            "new_scenario" => $project->getScenario()
+        ]);
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Удаление проекта.
+     *
+     * @Route(
+     *     path="/{project_id}",
+     *     methods={"DELETE"}
+     *     )
+     * @param int                    $project_id
+     * @param ProjectRepository      $projectRepository
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     */
+    public function delete(
+        int                    $project_id,
+        ProjectRepository      $projectRepository,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $project = $projectRepository->find($project_id);
+        $entityManager->remove($project);
+        $entityManager->flush();
+
+        $this->logInfo(LogActionType::PROJECT_DELETE, [
+            "id" => $project_id
+        ]);
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+    /**
      * Получить участников проекта.
      *
      * @Route(
@@ -461,36 +537,6 @@ class ProjectController extends AbstractController
 
         return new Response("", Response::HTTP_OK);
     }
-
-
-    /**
-     * @Route(
-     *     path="/{project_id}",
-     *     methods={"DELETE"}
-     *     )
-     * @param int                    $project_id
-     * @param ProjectRepository      $projectRepository
-     * @param EntityManagerInterface $entityManager
-     *
-     * @return Response
-     */
-    public function delete(
-        int $project_id,
-        ProjectRepository $projectRepository,
-        EntityManagerInterface $entityManager
-    ): Response
-    {
-        $project = $projectRepository->find($project_id);
-        $entityManager->remove($project);
-        $entityManager->flush();
-
-        $this->logInfo(LogActionType::PROJECT_DELETE, [
-            "id" => $project_id
-        ]);
-
-        return new Response("", Response::HTTP_NO_CONTENT);
-    }
-
 
     /**
      * @Route(
