@@ -182,7 +182,7 @@ class ProjectsController extends AbstractController
         $organization = $this->getCurrentOrganization();
 
 
-        $this->logger = $logger;
+       /* $this->logger = $logger;
         $rotatingFileHandler = new RotatingFileHandler(
             $this->getParameter("app.logs_openapi_dir") . 'open/log/' . $organization->getName() . '_Organization/OpenApi.log',
             0,
@@ -193,7 +193,7 @@ class ProjectsController extends AbstractController
         $this->logger->info(
             'Method  - getProjects ' .
             'Request - ' . json_encode($request->query->all())
-        );
+        );*/
 
 
         $violations = $requestValidator->validate(
@@ -221,7 +221,8 @@ class ProjectsController extends AbstractController
 
         $profiles = $projectIntegrationSettingsRepository->findBy(
             [
-                'externalProjectId' => $request->get("id")
+                'externalProjectId' => $request->get("id"),
+               // 'active'=> '1'
             ]
         );
         $profile = $profiles['0'];
@@ -245,11 +246,11 @@ class ProjectsController extends AbstractController
         }
 
         if (count($this->errors) > 0) {
-            $this->logger->error(
+            /*$this->logger->error(
                 'Response - ' .
                 'Status -' . '400' .
                 json_encode($this->errors)
-            );
+            );*/
             throw new BadRequestException(
                 $translator->trans("Bad request."),
                 "bad_request",
@@ -270,12 +271,12 @@ class ProjectsController extends AbstractController
             ],
             "data" => $info
         ]);
-
+/*
         $this->logger->info(
             'Response - ' .
             'Status - ' . '200' .
             $response
-        );
+        );*/
 
 
         return $response;
