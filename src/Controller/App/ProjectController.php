@@ -366,6 +366,9 @@ class ProjectController extends AbstractController
             throw new NotFoundException("The member is blocked or deleted.", "member_blocked_or_deleted");
         }
 
+        // Отключаю текущий проект пользователя.
+        $member->setProject(null);
+        // Отменяю членство.
         $project->getMembers()->removeElement($member);
 
         // Удаление параметра интеграции если есть.
@@ -379,12 +382,8 @@ class ProjectController extends AbstractController
         }
         // Удаление параметра интеграции если есть.
 
-        if ($project->getMembers()->isDirty()) {
-            $entityManager->flush();
-            return new Response("", Response::HTTP_OK);
-        }
-
-        throw new  NotFoundException("");
+        $entityManager->flush();
+        return new Response("", Response::HTTP_OK);
     }
 
     /**
@@ -433,17 +432,20 @@ class ProjectController extends AbstractController
             throw new NotFoundException("Project deleted or locked.", "project_deleted_or_locked");
         }
 
-        $users = $userRepository->findBy([
+        $members = $userRepository->findBy([
             "id" => $request->get("member_ids", [])
         ]);
 
         // Удаление ассоциаций.
-        foreach ($users as $user) {
-            $project->getMembers()->removeElement($user);
+        foreach ($members as $member) {
+            // Отключаю текущий проект пользователя.
+            $member->setProject(null);
+            // Отменяю членство.
+            $project->getMembers()->removeElement($member);
 
             // Удаление параметра интеграции если есть.
             $contactIntegration = $contactIntegrationRepository->findOneBy([
-                "user" => $user->getId(),
+                "user" => $member->getId(),
                 "project" => $project->getId()
             ]);
 
