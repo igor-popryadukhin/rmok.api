@@ -383,6 +383,7 @@ class ProjectController extends AbstractController
     {
         $propertyValidator->validate($request->query->all(), [
             "member_ids" => [
+                new Assert\NotBlank(),
                 new Assert\Type("array"),
                 new Assert\Count(["min" => 1]),
             ]
@@ -544,14 +545,14 @@ class ProjectController extends AbstractController
      *     path="/statuses",
      *     methods={"POST"}
      * )
-     * @param \Symfony\Component\HttpFoundation\Request $request
-     * @param ProjectRepository                         $projectRepository
-     * @param \Src\Repository\StatusGroupRepository     $statusGroupRepository
-     * @param \Doctrine\ORM\EntityManagerInterface      $entityManager
+     * @param Request                $request
+     * @param ProjectRepository      $projectRepository
+     * @param StatusGroupRepository  $statusGroupRepository
+     * @param EntityManagerInterface $entityManager
      *
-     * @return \Symfony\Component\HttpFoundation\Response
-     * @throws \Src\Exception\Http\NotFoundException
-     * @throws \Src\Exception\Http\UnprocessableEntity
+     * @return Response
+     * @throws NotFoundException
+     * @throws UnprocessableEntity
      */
     public function addStatuses(
         Request                $request,
@@ -595,13 +596,13 @@ class ProjectController extends AbstractController
      *     requirements={"id": "\d+"},
      *     methods={"GET"}
      * )
-     * @param int                                                          $id
-     * @param \Src\Repository\StatusRepository                             $statusRepository
-     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
+     * @param int                 $id
+     * @param StatusRepository    $statusRepository
+     * @param NormalizerInterface $normalizer
      *
-     * @return \Symfony\Component\HttpFoundation\Response
-     * @throws \Src\Exception\Http\NotFoundException
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @return Response
+     * @throws NotFoundException
+     * @throws ExceptionInterface
      */
     public function getStatusById(
         int                    $id,
@@ -628,13 +629,13 @@ class ProjectController extends AbstractController
      *     requirements={"id": "\d+"},
      *     methods={"PUT"}
      * )
-     * @param int                                       $id
-     * @param \Symfony\Component\HttpFoundation\Request $request
-     * @param \Src\Repository\StatusRepository          $statusRepository
-     * @param \Doctrine\ORM\EntityManagerInterface      $entityManager
+     * @param int                    $id
+     * @param Request                $request
+     * @param StatusRepository       $statusRepository
+     * @param EntityManagerInterface $entityManager
      *
-     * @return \Symfony\Component\HttpFoundation\Response
-     * @throws \Src\Exception\Http\NotFoundException
+     * @return Response
+     * @throws NotFoundException
      */
     public function editStatuses(
         int                    $id,
@@ -665,12 +666,12 @@ class ProjectController extends AbstractController
      *     requirements={"id": "\d+"},
      *     methods={"DELETE"}
      * )
-     * @param int                                  $id
-     * @param \Src\Repository\StatusRepository     $statusRepository
-     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
+     * @param int                    $id
+     * @param StatusRepository       $statusRepository
+     * @param EntityManagerInterface $entityManager
      *
-     * @return \Symfony\Component\HttpFoundation\Response
-     * @throws \Src\Exception\Http\NotFoundException
+     * @return Response
+     * @throws NotFoundException
      */
     public function deleteStatus(
         int                    $id,
@@ -697,12 +698,12 @@ class ProjectController extends AbstractController
      *     path="/statuses/groups",
      *     methods={"POST"}
      * )
-     * @param \Symfony\Component\HttpFoundation\Request $request
-     * @param ProjectRepository                         $projectRepository
-     * @param \Doctrine\ORM\EntityManagerInterface      $entityManager
+     * @param Request                $request
+     * @param ProjectRepository      $projectRepository
+     * @param EntityManagerInterface $entityManager
      *
-     * @return \Symfony\Component\HttpFoundation\Response
-     * @throws \Src\Exception\Http\NotFoundException
+     * @return Response
+     * @throws NotFoundException
      */
     public function addStatusesGroup(
         Request                $request,
@@ -738,13 +739,13 @@ class ProjectController extends AbstractController
      *     requirements={"id": "\d+"},
      *     methods={"GET"}
      * )
-     * @param int                                                          $id
-     * @param \Src\Repository\StatusGroupRepository                        $statusGroupRepository
-     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
+     * @param int                   $id
+     * @param StatusGroupRepository $statusGroupRepository
+     * @param NormalizerInterface   $normalizer
      *
-     * @return \Symfony\Component\HttpFoundation\Response
-     * @throws \Src\Exception\Http\NotFoundException
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @return Response
+     * @throws NotFoundException
+     * @throws ExceptionInterface
      */
     public function getStatusesGroup(
         int                   $id,
@@ -771,13 +772,13 @@ class ProjectController extends AbstractController
      *     requirements={"id": "\d+"},
      *     methods={"PUT"}
      * )
-     * @param int                                       $id
-     * @param \Symfony\Component\HttpFoundation\Request $request
-     * @param \Src\Repository\StatusGroupRepository     $statusGroupRepository
-     * @param \Doctrine\ORM\EntityManagerInterface      $entityManager
+     * @param int                    $id
+     * @param Request                $request
+     * @param StatusGroupRepository  $statusGroupRepository
+     * @param EntityManagerInterface $entityManager
      *
-     * @return \Symfony\Component\HttpFoundation\Response
-     * @throws \Src\Exception\Http\NotFoundException
+     * @return Response
+     * @throws NotFoundException
      */
     public function editStatusesGroup(
         int                    $id,
@@ -808,14 +809,14 @@ class ProjectController extends AbstractController
      *     requirements={"project_id": "\d+"},
      *     methods={"DELETE"}
      * )
-     * @param int                                   $group_id
-     * @param \Src\Repository\StatusGroupRepository $statusGroupRepository
-     * @param \Doctrine\ORM\EntityManagerInterface  $entityManager
+     * @param int                    $group_id
+     * @param StatusGroupRepository  $statusGroupRepository
+     * @param EntityManagerInterface $entityManager
      *
-     * @return \Symfony\Component\HttpFoundation\Response
-     * @throws \Src\Exception\Http\ForbiddenException
-     * @throws \Src\Exception\Http\NotFoundException
-     * @throws \Src\Exception\Http\InternalServerError
+     * @return Response
+     * @throws ForbiddenException
+     * @throws NotFoundException
+     * @throws InternalServerError
      */
     public function deleteStatusesGroup(
         int                    $group_id,
