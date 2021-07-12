@@ -11,7 +11,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * @ORM\Entity(repositoryClass=CommunicationQualityRepository::class)
  * @ORM\Table(name="communication_quality", indexes={
  *     @ORM\Index(
- *      columns={"user_id", "contact_id", "rating"}
+ *      columns={"owner_id", "contact_id", "rating"}
  *     )
  * })
  */
