@@ -29,19 +29,22 @@ class CommunicationQuality
      * @Assert\NotBlank()
      * @ORM\ManyToOne(targetEntity="User")
      */
-    private ?User $user;
+    private ?User $owner;
 
     /**
+     * Оценка.
+     *
      * @Assert\NotBlank()
      * @ORM\Column(type="integer")
      */
     private ?int $rating;
 
     /**
+     * Дополнительное описание.
+     *
      * @ORM\Column(type="text", nullable=true)
      */
     private ?string $description;
-
 
     /**
      *
@@ -96,19 +99,19 @@ class CommunicationQuality
     /**
      * @return User|null
      */
-    public function getUser(): ?User
+    public function getOwner(): ?User
     {
-        return $this->user;
+        return $this->owner;
     }
 
     /**
-     * @param User|null $user
+     * @param User|null $owner
      *
      * @return CommunicationQuality
      */
-    public function setUser(?User $user): CommunicationQuality
+    public function setOwner(?User $owner): CommunicationQuality
     {
-        $this->user = $user;
+        $this->owner = $owner;
         return $this;
     }
 
