@@ -59,6 +59,13 @@ class ExportService
 
     protected array $data = [];
 
+    /**
+     * Тип отчета для выгрузки
+     *
+     * @var string
+     */
+    protected string $typeReport = "";
+
     public function __construct()
     {
         $this->spreadsheet = new Spreadsheet();
@@ -74,13 +81,136 @@ class ExportService
     }
 
     /**
+     * @param ArrayCollection $data
+     * @param string          $typeReport
+     *
+     * @return $this|ArrayCollection|ExportService
+     */
+    public function setData(ArrayCollection $data, $typeReport = "export_contact")
+    {
+        switch ($typeReport) {
+            case "export_contact":
+            {
+                $data = $this->exportContact($data);
+                $this->typeReport = $typeReport;
+                break;
+            }
+            case "export_call_quality":
+            {
+                $data = $this->exportCallQuality($data);
+                $this->typeReport = $typeReport;
+                break;
+            }
+            default:
+            {
+                $data = $this->exportContact($data);
+                $this->typeReport = $typeReport;
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * @throws Exception
+     * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
+     */
+    public function generateXlsx()
+    {
+        switch ($this->typeReport) {
+            case "export_contact":
+            {
+                $file = $this->contactXlsx();
+                break;
+            }
+            case "export_call_quality":
+            {
+                $file = $this->callQualityXlsx();
+                break;
+            }
+            default:
+            {
+                $file = $this->contactXlsx();
+            }
+        }
+
+        return $file ?? null;
+    }
+
+    /**
+     * @throws Exception
+     * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
+     */
+    public function generateCsv()
+    {
+        switch ($this->typeReport) {
+            case "export_contact":
+            {
+                $file = $this->contactCsv();
+                break;
+            }
+            case "export_call_quality":
+            {
+                $file = $this->callQualityCsv();
+                break;
+            }
+            default:
+            {
+                $file = $this->contactCsv();
+            }
+        }
+
+        return $file ?? null;
+    }
+
+
+    /**
+     * Качество связи
+     *
+     * @param ArrayCollection $data
+     *
+     * @return ExportService
+     */
+    private function exportCallQuality(ArrayCollection $data): ExportService
+    {
+
+        $criteria[] = [
+            "Дата",
+            "Сотрудник",
+            "Контакт",
+            "Телефон, на который звонили",
+            "Рейтинг",
+            "Страна",
+            "Комментарий"
+        ];
+
+        foreach ($data as $val) {
+            $criteria[] = [
+                $val->getCreatedAt(),
+                $val->getUser()->getLastName() . ' ' . $val->getUser()->getFirstName() . ' ' . $val->getUser()->getMiddleName(),
+                $val->getContact()->getLastName() . ' ' . $val->getContact()->getFirstName() . ' ' . $val->getContact()->getMiddleName(),
+                $val->getContact()->getPhones()->map(function (ContactPhone $contact) {
+                    return $contact->getRaw();
+                })[0],
+                $val->getRating(),
+                $val->getCountry(),
+                $val->getDescription()
+            ];
+        }
+
+        $this->data = $criteria;
+
+        return $this;
+    }
+
+    /**
      * Подготовка данных
      *
      * @param ArrayCollection $data
      *
      * @return $this
      */
-    public function setData(ArrayCollection $data): ExportService
+    private function exportContact(ArrayCollection $data): ExportService
     {
         $criteria[] = [
             'Контакт',
@@ -96,7 +226,7 @@ class ExportService
             'Сотрудник'
         ];
 
-        /** @var Contact  $val */
+        /** @var Contact $val */
         foreach ($data as $val) {
             $criteria[] = [
                 $val->getLastName() . ' ' . $val->getFirstName() . ' ' . $val->getMiddleName(),
@@ -121,13 +251,61 @@ class ExportService
     }
 
     /**
+     * Качество связи
+     *
+     * @return false|string
+     * @throws Exception
+     * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
+     */
+    private function callQualityXlsx()
+    {
+        $this->spreadsheet->createSheet();
+        $this->spreadsheet->setActiveSheetIndex(0)->setTitle("Качество связи")
+            ->fromArray($this->data)
+            ->freezePane('A2');
+
+        $sheet = $this->spreadsheet->getActiveSheet();
+        $sheet->setSelectedCell("A1");
+
+        // Устанавливаем стили листа
+        $sheet->getColumnDimension("A")->setWidth($this->colWidth['150']);
+        $sheet->getColumnDimension("B")->setWidth($this->colWidth['150']);
+        $sheet->getColumnDimension("C")->setWidth($this->colWidth['200']);
+        $sheet->getColumnDimension("D")->setWidth($this->colWidth['150']);
+        $sheet->getColumnDimension("E")->setWidth($this->colWidth['100']);
+        $sheet->getColumnDimension("F")->setWidth($this->colWidth['150']);
+        $sheet->getColumnDimension("G")->setWidth($this->colWidth['150']);
+
+        $hColumn = $sheet->getHighestColumn();
+        $sheet->getStyle('A1:' . $hColumn . '1')->applyFromArray($this->style['header']);
+
+        // Перенос по словам
+        $hRow = $sheet->getHighestRow();
+
+        // Comments
+        $sheet->getStyle('G2:G' . $hRow)->getAlignment()->setWrapText(true);
+
+        $writer = new Xlsx($this->spreadsheet);
+        $writer->setPreCalculateFormulas(false);
+
+        $tempFile = tempnam(sys_get_temp_dir(), "contacts_");
+        $writer->save($tempFile);
+
+        // Чистим память
+        $this->spreadsheet->disconnectWorksheets();
+        unset($this->spreadsheet);
+
+        return $tempFile;
+    }
+
+    /**
      * Генерация файла в формате xlsx
      *
      * @return false|string
      * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
      * @throws Exception
      */
-    public function generateXlsx()
+    private function contactXlsx()
     {
 
         $this->spreadsheet->createSheet();
@@ -176,12 +354,38 @@ class ExportService
     }
 
     /**
+     * @return false|string
+     * @throws Exception
+     */
+    private function callQualityCsv()
+    {
+
+        $this->spreadsheet->createSheet();
+        $this->spreadsheet->setActiveSheetIndex(0)->fromArray($this->data);
+
+        $sheet = $this->spreadsheet->getActiveSheet();
+        $sheet->setSelectedCell("A1");
+
+        $writer = new Csv($this->spreadsheet);
+        $writer->setPreCalculateFormulas(false);
+
+        $tempFile = tempnam(sys_get_temp_dir(), "call_quality_");
+        $writer->save($tempFile);
+
+        // Чистим память
+        $this->spreadsheet->disconnectWorksheets();
+        unset($this->spreadsheet);
+
+        return $tempFile;
+    }
+
+    /**
      * Генерация файла в формате csv
      *
      * @return false|string
      * @throws Exception
      */
-    public function generateCsv()
+    private function contactCsv()
     {
 
         $this->spreadsheet->createSheet();
