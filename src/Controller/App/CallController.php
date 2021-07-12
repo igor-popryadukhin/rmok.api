@@ -243,8 +243,6 @@ class CallController extends AbstractController
             $fileExt = ".xlsx";
         }
 
-        $this->logInfo(LogActionType::CONTACTEXPORT_EXPORTCONTACTS);
-
         // Имя файла с датой
         $fileName = "call_quality_" . (new DateTime("NOW"))->format('dmY_Hi') . $fileExt;
 
