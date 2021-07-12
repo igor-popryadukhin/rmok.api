@@ -11,7 +11,7 @@ use Src\Repository\ContactIntegrationRepository;
  *     uniqueConstraints={@ORM\UniqueConstraint(columns={"project_id", "user_id"})}
  * )
  */
-class ContactIntegration implements OrganizationFilterableInterface
+class ContactIntegration implements OrganizationFilterableInterface, ContactIntegrationDeletedFilterableInterface
 {
     /**
      *
@@ -52,6 +52,14 @@ class ContactIntegration implements OrganizationFilterableInterface
      * @ORM\Column (type="boolean", nullable=true)
      */
     private bool $active = false;
+
+    /**
+     * Признак удалённой записи.
+     *
+     * @var bool
+     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
+     */
+    private bool $deleted = false;
 
     /**
      * @return Project|null
@@ -139,5 +147,21 @@ class ContactIntegration implements OrganizationFilterableInterface
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isDeleted(): bool
+    {
+        return $this->deleted;
+    }
+
+    /**
+     * @param bool $deleted
+     */
+    public function setDeleted(bool $deleted): void
+    {
+        $this->deleted = $deleted;
     }
 }

@@ -60,8 +60,8 @@ class ContactsIntegrationService
             ON u.id = ci.user_id
             WHERE pu.project_id = :pid
             AND ci.project_id = :pid
-            AND
-            ci.active = 1     
+            AND ci.deleted = 0
+            AND ci.active = 1     
             AND
             JSON_OVERLAPS(`schedule`, :cond )
             

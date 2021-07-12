@@ -27,6 +27,8 @@ The target users are not available.: Целевые пользователи н�
 The target contacts are not available.: Целевые контакты недоступны.
 Something went wrong while installing tags.: Что-то пошло не так при установке тегов.
 It is forbidden to perform this operation without installed filters.: Запрещено выполнять данную операцию без установленных фильтров.
+The group cannot be deleted. Already as it is already in use.: Группа не может быть удалена. Уже так, как уже используется.
+Internal server error.: Внутренняя Ошибка Сервера.
 Deleted: Удалён
 System users: Пользователи системы
 Contacts: Контакты
@@ -150,7 +152,7 @@ project_findprojects: Поиск проекта
 project_getbyid: Получить проект по ID
 project_myproject: Получить свои проект
 project_create: Создание проекта
-project_put: Обновление проекта
+project_edit: Изменение проекта
 project_delete: Удаление проекта
 project_add_members: Добавление пользователей в проект
 project_activate: Активация проекта
