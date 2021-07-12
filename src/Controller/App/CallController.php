@@ -5,7 +5,6 @@ namespace Src\Controller\App;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
-use libphonenumber\geocoding\PhoneNumberOfflineGeocoder;
 use libphonenumber\PhoneNumberFormat;
 use PhpOffice\PhpSpreadsheet\Exception;
 use Src\Classes\AbstractController;
@@ -127,7 +126,6 @@ class CallController extends AbstractController
      * @param EntityManagerInterface $entityManager
      * @param PropertyValidator      $propertyValidator
      * @param ContactRepository      $contactRepository
-     * @param LibPhoneNumber         $libPhoneNumber
      *
      * @return JsonResponse
      * @throws BadRequestException
@@ -137,8 +135,7 @@ class CallController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         PropertyValidator      $propertyValidator,
-        ContactRepository $contactRepository,
-        LibPhoneNumber $libPhoneNumber
+        ContactRepository $contactRepository
     ): JsonResponse
     {
         $propertyValidator->validate($request->request->all(), [
@@ -172,15 +169,6 @@ class CallController extends AbstractController
 
         $quality->setContact($contact);
 
-        // Номер телефона raw
-        $phone = $contact->getPhones()->map(function ($element) { return $element->getRaw(); })[0];
-
-        // Страна словами
-        $number = $libPhoneNumber->parsePhoneNumber($phone, "RU");
-        $geocoder = PhoneNumberOfflineGeocoder::getInstance();
-        $country = $geocoder->getDescriptionForNumber($number, "RU");
-        $quality->setCountry($country);
-
         $quality->setUser($this->getUser());
 
         $entityManager->persist($quality);
@@ -196,14 +184,13 @@ class CallController extends AbstractController
      *     path="/quality/export",
      *     methods={"POST"}
      * )
-     * @param Request               $request
-     * @param CommunicationQualityRepository $CommunicationQualityRepository
-     * @param ExportService         $exportService
+     * @param Request                        $request
+     * @param CommunicationQualityRepository $callQualityRepository
+     * @param ExportService                  $exportService
      *
      * @return BinaryFileResponse
      * @throws Exception
      * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
-     *
      */
     public function getQualityExport(
         Request $request,

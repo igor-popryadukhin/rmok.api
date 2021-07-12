@@ -44,12 +44,6 @@ class CommunicationQuality
 
 
     /**
-     * @var string|null
-     * @ORM\Column(type="string", length=18, nullable=true)
-     */
-    private ?string $country;
-
-    /**
      *
      * @Assert\NotBlank()
      * @ORM\ManyToOne(targetEntity="Contact")
@@ -99,7 +93,6 @@ class CommunicationQuality
         return $this;
     }
 
-
     /**
      * @return User|null
      */
@@ -130,22 +123,6 @@ class CommunicationQuality
             return $this->created_at->getTimestamp();
         }
         return $this->created_at;
-    }
-
-    /**
-     * @return string|null
-     */
-    public function getCountry(): ?string
-    {
-        return $this->country;
-    }
-
-    /**
-     * @param string|null $country
-     */
-    public function setCountry(?string $country): void
-    {
-        $this->country = $country;
     }
 
     /**
