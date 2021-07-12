@@ -4,11 +4,11 @@ namespace Src\Entity;
 
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\CallQualityRepository;
+use Src\Repository\CommunicationQualityRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * @ORM\Entity(repositoryClass=CallQualityRepository::class)
+ * @ORM\Entity(repositoryClass=CommunicationQualityRepository::class)
  * @ORM\Table(name="communication_quality", indexes={
  *     @ORM\Index(
  *      columns={"user_id", "contact_id", "rating"}

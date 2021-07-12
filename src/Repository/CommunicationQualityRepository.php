@@ -12,7 +12,7 @@ use Src\Entity\CommunicationQuality;
  * @method CommunicationQuality[]    findAll()
  * @method CommunicationQuality[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
-class CallQualityRepository extends ServiceEntityRepository
+class CommunicationQualityRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {

@@ -16,7 +16,7 @@ use Src\Entity\ContactPhone;
 use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
-use Src\Repository\CallQualityRepository;
+use Src\Repository\CommunicationQualityRepository;
 use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactRepository;
 use Src\Security\Voter\ContactVoter;
@@ -197,7 +197,7 @@ class CallController extends AbstractController
      *     methods={"POST"}
      * )
      * @param Request               $request
-     * @param CallQualityRepository $callQualityRepository
+     * @param CommunicationQualityRepository $CommunicationQualityRepository
      * @param ExportService         $exportService
      *
      * @return BinaryFileResponse
@@ -207,7 +207,7 @@ class CallController extends AbstractController
      */
     public function getQualityExport(
         Request $request,
-        CallQualityRepository $callQualityRepository,
+        CommunicationQualityRepository $callQualityRepository,
         ExportService $exportService
     ): BinaryFileResponse
     {
@@ -242,8 +242,6 @@ class CallController extends AbstractController
             $filesTemp = $exportService->setData($callQualityData, $reportType)->generateXlsx();
             $fileExt = ".xlsx";
         }
-
-        $this->logInfo(LogActionType::CONTACTEXPORT_EXPORTCONTACTS);
 
         // Имя файла с датой
         $fileName = "call_quality_" . (new DateTime("NOW"))->format('dmY_Hi') . $fileExt;
