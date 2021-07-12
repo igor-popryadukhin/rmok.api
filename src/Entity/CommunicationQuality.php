@@ -25,13 +25,6 @@ class CommunicationQuality
     private ?int $id;
 
     /**
-     *
-     * @Assert\NotBlank()
-     * @ORM\ManyToOne(targetEntity="User")
-     */
-    private ?User $owner;
-
-    /**
      * Оценка.
      *
      * @Assert\NotBlank()
@@ -49,9 +42,30 @@ class CommunicationQuality
     /**
      *
      * @Assert\NotBlank()
+     * @ORM\ManyToOne(targetEntity="User")
+     */
+    private ?User $owner;
+
+    /**
+     *
+     * @Assert\NotBlank()
      * @ORM\ManyToOne(targetEntity="Contact")
      */
     private ?Contact $contact;
+
+    /**
+     * Страна оценки качества.
+     *
+     * @Assert\NotBlank()
+     * @ORM\ManyToOne(targetEntity="Country")
+     */
+    private ?Country $country;
+
+    /**
+     * @var DateTime|null
+     * @ORM\Column(type="datetime")
+     */
+    private ?DateTime $created_at;
 
     /**
      * CallQuality constructor
@@ -60,12 +74,6 @@ class CommunicationQuality
     {
         $this->created_at = new DateTime();
     }
-
-    /**
-     * @var DateTime|null
-     * @ORM\Column(type="datetime")
-     */
-    private ?DateTime $created_at;
 
     public function getId(): ?int
     {
@@ -145,5 +153,21 @@ class CommunicationQuality
     {
         $this->contact = $contact;
         return $this;
+    }
+
+    /**
+     * @return Country|null
+     */
+    public function getCountry(): ?Country
+    {
+        return $this->country;
+    }
+
+    /**
+     * @param Country|null $country
+     */
+    public function setCountry(?Country $country): void
+    {
+        $this->country = $country;
     }
 }
