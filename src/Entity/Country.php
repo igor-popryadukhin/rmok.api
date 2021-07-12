@@ -6,8 +6,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Src\Repository\CountryRepository;
 
 /**
- * @ORM\Table(name="countries")
  * @ORM\Entity(repositoryClass=CountryRepository::class)
+ * @ORM\Table(name="countries")
  */
 class Country
 {
@@ -19,92 +19,80 @@ class Country
     private ?int $id;
 
     /**
+     * Наименование страны
+     *
      * @ORM\Column(type="string", length=255)
      */
     private ?string $name;
 
     /**
-     * @ORM\Column(type="string", length=255)
+     * Полное наименование страны
+     *
+     * @ORM\Column(type="string", length=255, nullable=true)
      */
-    private ?string $name_eng;
+    private ?string $full_name;
 
     /**
-     * @ORM\Column(type="string", length=24)
+     * ISO 3166-1
+     *
+     * @ORM\Column(type="string", length=2)
      */
     private ?string $code;
 
     /**
-     * @ORM\Column(type="string", length=120)
+     * @return int|null
      */
-    private ?string $calling_code;
-
-    /**
-     * @ORM\Column(type="string", length=255)
-     */
-    private ?string $region;
-
     public function getId(): ?int
     {
         return $this->id;
     }
 
+    /**
+     * @return string|null
+     */
     public function getName(): ?string
     {
         return $this->name;
     }
 
-    public function setName(string $name): self
+    /**
+     * @param string|null $name
+     */
+    public function setName(?string $name): void
     {
         $this->name = $name;
-
-        return $this;
     }
 
-    public function getNameEng(): ?string
+    /**
+     * @return string|null
+     */
+    public function getFullName(): ?string
     {
-        return $this->name_eng;
+        return $this->full_name;
     }
 
-    public function setNameEng(string $name_eng): self
+    /**
+     * @param string|null $full_name
+     */
+    public function setFullName(?string $full_name): void
     {
-        $this->name_eng = $name_eng;
-
-        return $this;
+        $this->full_name = $full_name;
     }
 
+    /**
+     * @return string|null
+     */
     public function getCode(): ?string
     {
         return $this->code;
     }
 
-    public function setCode(string $code): self
+    /**
+     * @param string|null $code
+     */
+    public function setCode(?string $code): void
     {
         $this->code = $code;
-
-        return $this;
     }
 
-    public function getCallingCode(): ?string
-    {
-        return $this->calling_code;
-    }
-
-    public function setCallingCode(string $calling_code): self
-    {
-        $this->calling_code = $calling_code;
-
-        return $this;
-    }
-
-    public function getRegion(): ?string
-    {
-        return $this->region;
-    }
-
-    public function setRegion(string $region): self
-    {
-        $this->region = $region;
-
-        return $this;
-    }
 }
