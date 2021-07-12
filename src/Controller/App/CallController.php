@@ -10,7 +10,7 @@ use libphonenumber\PhoneNumberFormat;
 use PhpOffice\PhpSpreadsheet\Exception;
 use Src\Classes\AbstractController;
 use Src\DBAL\LogActionType;
-use Src\Entity\CallQuality;
+use Src\Entity\CommunicationQuality;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
 use Src\Entity\User;
@@ -160,7 +160,7 @@ class CallController extends AbstractController
             ]
         ]);
 
-        $quality = new CallQuality();
+        $quality = new CommunicationQuality();
         $quality->setRating($request->get("rating"));
         $quality->setDescription($request->get("description"));
 

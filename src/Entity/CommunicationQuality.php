@@ -9,13 +9,13 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * @ORM\Entity(repositoryClass=CallQualityRepository::class)
- * @ORM\Table(name="call_qualitys", indexes={
+ * @ORM\Table(name="communication_quality", indexes={
  *     @ORM\Index(
  *      columns={"user_id", "contact_id", "rating"}
  *     )
  * })
  */
-class CallQuality
+class CommunicationQuality
 {
     /**
      * @ORM\Id
@@ -111,9 +111,9 @@ class CallQuality
     /**
      * @param User|null $user
      *
-     * @return CallQuality
+     * @return CommunicationQuality
      */
-    public function setUser(?User $user): CallQuality
+    public function setUser(?User $user): CommunicationQuality
     {
         $this->user = $user;
         return $this;
@@ -159,9 +159,9 @@ class CallQuality
     /**
      * @param Contact|null $contact
      *
-     * @return CallQuality
+     * @return CommunicationQuality
      */
-    public function setContact(?Contact $contact): CallQuality
+    public function setContact(?Contact $contact): CommunicationQuality
     {
         $this->contact = $contact;
         return $this;
