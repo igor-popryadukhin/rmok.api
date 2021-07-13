@@ -218,6 +218,13 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     private $schedule;
 
     /**
+     * Страна пользователя.
+     *
+     * @ORM\ManyToOne (targetEntity="Country")
+     */
+    private ?Country $country;
+
+    /**
      * User constructor.
      */
     public function __construct()
@@ -684,5 +691,21 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     public function setSchedule($schedule): void
     {
         $this->schedule = $schedule;
+    }
+
+    /**
+     * @return Country|null
+     */
+    public function getCountry(): ?Country
+    {
+        return $this->country;
+    }
+
+    /**
+     * @param Country|null $country
+     */
+    public function setCountry(?Country $country): void
+    {
+        $this->country = $country;
     }
 }

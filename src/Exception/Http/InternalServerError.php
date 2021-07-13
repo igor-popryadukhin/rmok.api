@@ -25,19 +25,19 @@ class InternalServerError extends Exception implements IHTTPStatus
 {
     const STATUS_CODE = 500;
 
-    private $error_message;
+    private string $error_message;
     private $error_code;
-    private $errors;
+    private array $errors;
 
     /**
      * NotFoundException constructor.
      *
      * @param string $error_message
-     * @param       $error_code
+     * @param string $error_code
      * @param array  $errors
      * @param       $previous
      */
-    public function __construct(string $error_message = "Internal Server Error", $error_code = "internal_server_error", $errors = [], $previous = null)
+    public function __construct(string $error_message = "Internal Server Error", string $error_code = "internal_server_error", $errors = [], $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 
@@ -65,7 +65,7 @@ class InternalServerError extends Exception implements IHTTPStatus
     /**
      * @return int
      */
-    public function getHttpStatusCode()
+    public function getHttpStatusCode(): int
     {
         return self::STATUS_CODE;
     }
@@ -73,7 +73,7 @@ class InternalServerError extends Exception implements IHTTPStatus
     /**
      * @return array|null
      */
-    public function getErrors()
+    public function getErrors(): ?array
     {
         return $this->errors;
     }
