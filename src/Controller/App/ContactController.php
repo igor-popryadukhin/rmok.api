@@ -7,9 +7,11 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\Persistence\Mapping\MappingException;
 use Exception;
 use libphonenumber\PhoneNumberFormat;
 use LogicException;
+use ReflectionException;
 use Src\Classes\AbstractController;
 use Src\Classes\FIOAnalyzerHelper;
 use Src\Classes\Functions;
@@ -722,21 +724,20 @@ class ContactController extends AbstractController
      *     methods={"POST"}
      * )
      *
-     * @param Request                  $request
-     * @param ProjectRepository        $projectRepository
-     * @param UserRepository           $userRepository
-     * @param ContactRepository        $contactRepository
-     * @param PropertyValidator        $propertyValidator
-     * @param ContactHistoryRepository $contactHistoryRepository
-     * @param EntityManagerInterface   $manager
+     * @param Request                $request
+     * @param ProjectRepository      $projectRepository
+     * @param UserRepository         $userRepository
+     * @param ContactRepository      $contactRepository
+     * @param PropertyValidator      $propertyValidator
+     * @param EntityManagerInterface $manager
      *
      * @return Response
      * @throws BadRequestException
      * @throws ConflictException
-     * @throws ConnectionException
      * @throws ForbiddenException
      * @throws UnprocessableEntity
-     * @throws Exception
+     * @throws MappingException
+     * @throws ReflectionException
      */
     public function transfer(
         Request $request,
@@ -745,7 +746,7 @@ class ContactController extends AbstractController
         ContactRepository $contactRepository,
         PropertyValidator $propertyValidator,
         EntityManagerInterface $manager
-    )
+    ): Response
     {
         set_time_limit(300);
 

@@ -4,6 +4,8 @@
 namespace Src\Service;
 
 use DatePeriod;
+use Doctrine\DBAL\Types\Type;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM as ORM;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Tools\Pagination\Paginator;
@@ -118,10 +120,9 @@ class Statistic
         // Группы
         if (count($group_ids) > 0) {
             $qb = $qb
-                ->leftJoin("ch.owner", "owner")
                 ->andWhere($this->entityManager
                     ->getExpressionBuilder()
-                    ->in("owner.group", ":group_ids"))
+                    ->in("ch.user_group", ":group_ids"))
                 ->setParameter("group_ids", $group_ids);
         }
 
@@ -238,10 +239,9 @@ class Statistic
         // Группы
         if (count($group_ids) > 0) {
             $qb = $qb
-                ->leftJoin("ch.owner", "owner")
                 ->andWhere($this->entityManager
                     ->getExpressionBuilder()
-                    ->in("owner.group", ":group_ids"))
+                    ->in("ch.user_group", ":group_ids"))
                 ->setParameter("group_ids", $group_ids);
         }
 
@@ -335,9 +335,9 @@ class Statistic
 
         // По группам
         if (count($group_ids) > 0) {
-            $qb = $qb->leftJoin("ch.owner", "owner");
-            $qb = $qb->andWhere($this->expr->in("owner.group", ":group_ids"));
-            $qb = $qb->setParameter("group_ids", $group_ids);
+            $qb = $qb->andWhere(
+                $this->expr->in("ch.user_group", ":group_ids")
+            )->setParameter("group_ids", $group_ids);
         }
 
         // Теги
@@ -455,17 +455,8 @@ class Statistic
             $qb = $qb
                 ->andWhere($this->entityManager
                     ->getExpressionBuilder()
-                    ->in("ch.owner", $this->entityManager
-                        ->createQueryBuilder()
-                        ->from(Entity\UserGroup::class, "ug")
-                        ->leftJoin("ug.users", "ug_user")
-                        ->distinct()
-                        ->select("ug_user.id")
-                        ->andWhere($qb
-                            ->expr()
-                            ->in("ug.id", ":group_ids")
-                        )->getDQL()))
-                ->setParameter("group_ids", $group_ids);
+                    ->in("ch.user_group", ":group_ids")
+                )->setParameter("group_ids", $group_ids);
         }
 
         // Теги
@@ -570,16 +561,6 @@ class Statistic
         $period = key_exists("period", $params) ? $params["period"] : null;
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
 
-        // Искусственное ограничение
-        if (count($user_ids) > 1000) {
-            throw new InvalidArgumentException("Maximum number of items in \"user_ids\" = 1000");
-        }
-
-        // Искусственное ограничение
-        if (count($group_ids) > 10) {
-            throw new InvalidArgumentException("Maximum number of items in \"group_ids\" = 1000");
-        }
-
         $qb = $this->entityManager
             ->createQueryBuilder()
             ->from(Entity\ContactHistory::class, "ch")
@@ -607,7 +588,7 @@ class Statistic
             $qb = $qb
                 ->andWhere($qb
                     ->expr()
-                    ->in("creator.group", ":target_groups"))
+                    ->in("ch.user_group", ":target_groups"))
                 ->setParameter("target_groups", $group_ids);
         }
 
@@ -705,7 +686,7 @@ class Statistic
             $qb = $qb
                 ->andWhere($qb
                     ->expr()
-                    ->in("owner.group", ":group_ids"));
+                    ->in("ch.user_group", ":group_ids"));
             $qb = $qb->setParameter("group_ids", $group_ids);
         }
 
