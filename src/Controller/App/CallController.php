@@ -190,7 +190,7 @@ class CallController extends AbstractController
     /**
      * @Route(
      *     path="/quality/export",
-     *     methods={"POST"}
+     *     methods={"GET"}
      * )
      * @param Request                        $request
      * @param CommunicationQualityRepository $callQualityRepository
