@@ -33,11 +33,11 @@ class CommunicationQuality
     private ?int $rating;
 
     /**
-     * Дополнительное описание.
+     * Комментарий к записи.
      *
      * @ORM\Column(type="text", nullable=true)
      */
-    private ?string $description;
+    private ?string $comment;
 
     /**
      *
@@ -92,14 +92,14 @@ class CommunicationQuality
         return $this;
     }
 
-    public function getDescription(): ?string
+    public function getComment(): ?string
     {
-        return $this->description;
+        return $this->comment;
     }
 
-    public function setDescription(?string $description): self
+    public function setComment(?string $comment): self
     {
-        $this->description = $description;
+        $this->comment = $comment;
 
         return $this;
     }

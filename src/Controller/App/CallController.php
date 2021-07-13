@@ -147,10 +147,10 @@ class CallController extends AbstractController
                 new Assert\Positive(),
                 new Assert\Range(["min" => 1, "max" => 5])
             ],
-            "description" => [
+            "comment" => [
                 new Assert\Optional([
                     "constraints" => [
-                        new Assert\Length(["max" => 255])
+                        new Assert\Length(["max" => 1000])
                     ]
                 ])
             ],
@@ -162,7 +162,7 @@ class CallController extends AbstractController
 
         $quality = new CommunicationQuality();
         $quality->setRating($request->get("rating"));
-        $quality->setDescription($request->get("description"));
+        $quality->setComment($request->get("comment"));
 
         $contact = $contactRepository->find($request->get("contact_id"));
 
