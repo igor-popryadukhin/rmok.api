@@ -194,7 +194,7 @@ class ExportService
                 })[0],
                 $val->getRating(),
                 $val->getCountry()->getName() ?? "",
-                $val->getDescription()
+                $val->getComment()
             ];
         }
 
