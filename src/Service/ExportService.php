@@ -187,13 +187,13 @@ class ExportService
         foreach ($data as $val) {
             $criteria[] = [
                 $val->getCreatedAt(),
-                $val->getUser()->getLastName() . ' ' . $val->getUser()->getFirstName() . ' ' . $val->getUser()->getMiddleName(),
+                $val->getOwner()->getLastName() . ' ' . $val->getOwner()->getFirstName() . ' ' . $val->getOwner()->getMiddleName(),
                 $val->getContact()->getLastName() . ' ' . $val->getContact()->getFirstName() . ' ' . $val->getContact()->getMiddleName(),
                 $val->getContact()->getPhones()->map(function (ContactPhone $contact) {
                     return $contact->getRaw();
                 })[0],
                 $val->getRating(),
-                $val->getCountry(),
+                $val->getCountry()->getName() ?? "",
                 $val->getDescription()
             ];
         }

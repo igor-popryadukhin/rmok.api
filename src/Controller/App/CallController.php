@@ -170,6 +170,7 @@ class CallController extends AbstractController
         $quality->setContact($contact);
 
         $quality->setOwner($this->getUser());
+        $quality->setCountry($this->getUser()->getCountry());
 
         $entityManager->persist($quality);
         $entityManager->flush();
