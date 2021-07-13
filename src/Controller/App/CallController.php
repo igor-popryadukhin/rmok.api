@@ -12,9 +12,12 @@ use Src\DBAL\LogActionType;
 use Src\Entity\CommunicationQuality;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
+use Src\Entity\Country;
 use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
+use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
+use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\CommunicationQualityRepository;
 use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactRepository;
@@ -129,7 +132,7 @@ class CallController extends AbstractController
      *
      * @return JsonResponse
      * @throws BadRequestException
-     * @throws NotFoundException
+     * @throws InternalServerError
      */
     public function setQuality(
         Request $request,
@@ -164,7 +167,11 @@ class CallController extends AbstractController
         $contact = $contactRepository->find($request->get("contact_id"));
 
         if (!$contact instanceof Contact) {
-            throw new NotFoundException("Contact not found", "contact_not_found");
+            throw new InternalServerError("Contact unavailable.", "contact_unavailable");
+        }
+
+        if (!$this->getUser()->getCountry() instanceof Country) {
+            throw new InternalServerError("It is required to indicate the country in your profile.", "country_unavailable");
         }
 
         $quality->setContact($contact);
