@@ -42,7 +42,7 @@ class DatabaseController extends AbstractController
         NormalizerInterface $normalizer
     ): JsonResponse
     {
-        $countries = $countryRepository->findAll();
+        $countries = $countryRepository->findBy(["code" => ["RU", "KZ", "UA", "UZ", "KG", "BY"]],['name' => 'ASC']);
         $countriesNormalized = $normalizer->normalize($countries);
         return $this->json($countriesNormalized);
     }
