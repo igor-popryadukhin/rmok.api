@@ -11,6 +11,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Csv;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Src\Entity\CommunicationQuality;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
 use Symfony\Component\Cache\Adapter\RedisAdapter;
@@ -184,17 +185,18 @@ class ExportService
             "Комментарий"
         ];
 
+        /** @var CommunicationQuality $val */
         foreach ($data as $val) {
             $criteria[] = [
-                $val->getCreatedAt(),
+                $val->getCreatedAt()->format("Y-m-d H:i:s"),
                 $val->getOwner()->getLastName() . ' ' . $val->getOwner()->getFirstName() . ' ' . $val->getOwner()->getMiddleName(),
                 $val->getContact()->getLastName() . ' ' . $val->getContact()->getFirstName() . ' ' . $val->getContact()->getMiddleName(),
                 $val->getContact()->getPhones()->map(function (ContactPhone $contact) {
                     return $contact->getRaw();
                 })[0],
                 $val->getRating(),
-                $val->getCountry()->getName() ?? "",
-                $val->getComment()
+                !is_null($val->getCountry()) ? $val->getCountry()->getName() : '-',
+                $val->getComment() ?? ""
             ];
         }
 
