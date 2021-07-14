@@ -176,7 +176,7 @@ class ExportService
     {
 
         $criteria[] = [
-            "Дата",
+            "Дата/Время",
             "Сотрудник",
             "Контакт",
             "Телефон, на который звонили",
@@ -188,7 +188,7 @@ class ExportService
         /** @var CommunicationQuality $val */
         foreach ($data as $val) {
             $criteria[] = [
-                $val->getCreatedAt()->format("Y-m-d H:i:s"),
+                $val->getCreatedAt()->format("d.m.Y H:i:s"),
                 $val->getOwner()->getLastName() . ' ' . $val->getOwner()->getFirstName() . ' ' . $val->getOwner()->getMiddleName(),
                 $val->getContact()->getLastName() . ' ' . $val->getContact()->getFirstName() . ' ' . $val->getContact()->getMiddleName(),
                 $val->getContact()->getPhones()->map(function (ContactPhone $contact) {
