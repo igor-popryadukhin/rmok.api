@@ -223,7 +223,6 @@ class ContactHistoryController extends AbstractController
         $manager->persist($contactHistory);
         $manager->flush();
 
-        $this->logInfo(LogActionType::CONTACTHISTORY_POSTHISTORY);
 
         return $this->json([
             "id" => $contactHistory->getId()
