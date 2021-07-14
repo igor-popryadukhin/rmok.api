@@ -1,11 +1,11 @@
 monolog:
-  channels: ["db"]
+  channels: ["db", "sip"]
   handlers:
     main:
       type: stream
       path: "%kernel.logs_dir%/%kernel.environment%.log"
       level: debug
-      channels: [ "!event" ]
+      channels: [ "!event", "!db", "!sip" ]
     # uncomment to get logging in your browser
     # you may have to allow bigger header sizes in your Web server configuration
     #firephp:
@@ -22,3 +22,11 @@ monolog:
       channels: ["db"]
       type: service
       id: Src\Service\LoggerDBHandler
+    sip:
+      channels: ["sip"]
+      type: rotating_file
+      path:  '%kernel.logs_dir%/sip/sip.log'
+      formatter: monolog.formatter.sip
+      max_files: 7
+
+
