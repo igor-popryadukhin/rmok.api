@@ -128,6 +128,8 @@ class ContactHistoryController extends AbstractController
 
 
     /**
+     * Создаёт историю звонка для контакта.
+     *
      * @Route(
      *     path="/contacts/{contact_id}/history",
      *     requirements={"contact_id": "\d+"},
@@ -145,7 +147,7 @@ class ContactHistoryController extends AbstractController
      * @throws ConflictException
      * @throws NotFoundException
      */
-    public function postHistory(
+    public function createHistory(
         int $contact_id,
         Request $request,
         ContactRepository $contactRepository,
@@ -216,6 +218,7 @@ class ContactHistoryController extends AbstractController
         $contactHistory->setComment($request->get("comment"));
         $contactHistory->setOwner($this->getUser()); // Владелец записи.
         $contactHistory->setCreator($this->getUser()); // Создатель записи.
+        $contactHistory->setUserGroup($this->getUser()->getGroup());
         $contactHistory->setAudioRecordingId($request->get("audio_record_id"));
         $contactHistory->setOrganization($contact->getOrganization());
         $contactHistory->setProject($contact->getProject()); // Устанавливаю проект контакта

@@ -249,7 +249,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
             $qbMain = $qbMain
                 ->andWhere($qbMain
                     ->expr()
-                    ->in("owner.group", ":group_ids"));
+                    ->in("ch.user_group", ":group_ids"));
             $qbMain = $qbMain->setParameter("group_ids", $group_ids);
         }
 
@@ -535,10 +535,10 @@ class ContactHistoryRepository extends ServiceEntityRepository
     /**
      * Отчет по количеству вызовов
      *
-     * @param array     $user_ids  Идентификаторы пользователей для выражения <code>IN (1,2,3,4,...)</code>
-     * @param array     $group_ids Идентификаторы групп пользователей для выражения <code>IN (1,2,3,4,...)</code>
-     * @param array     $tag_ids
-     * @param DateRange $dateRange
+     * @param array          $user_ids  Идентификаторы пользователей для выражения <code>IN (1,2,3,4,...)</code>
+     * @param array          $group_ids Идентификаторы групп пользователей для выражения <code>IN (1,2,3,4,...)</code>
+     * @param array          $tag_ids
+     * @param DateRange|null $dateRange
      *
      * @return array|int|string
      */
@@ -549,15 +549,6 @@ class ContactHistoryRepository extends ServiceEntityRepository
         ?DateRange $dateRange = null
     )
     {
-        // Искусственное ограничение
-        if (count($user_ids) > 1000) {
-            throw new InvalidArgumentException("Maximum number of items in \"target_users\" = 1000");
-        }
-
-        // Искусственное ограничение
-        if (count($group_ids) > 10) {
-            throw new InvalidArgumentException("Maximum number of items in \"target_users\" = 1000");
-        }
 
         $qbMain = $this->createQueryBuilder("ch")
             ->leftJoin("ch.contact", "contact")
@@ -586,7 +577,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
             $qbMain = $qbMain
                 ->andWhere($qbMain
                     ->expr()
-                    ->in("owner.group", ":target_groups"))
+                    ->in("ch.user_group", ":target_groups"))
                 ->setParameter("target_groups", $group_ids);
         }
 
