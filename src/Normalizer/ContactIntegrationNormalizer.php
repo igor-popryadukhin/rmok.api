@@ -49,6 +49,7 @@ class ContactIntegrationNormalizer implements ContextAwareNormalizerInterface, C
             "id" => $object->getId(),
             "user_id" => $object->getUser()->getId(),
             "user_name" => sprintf("%s %s", $object->getUser()->getFirstName(), $object->getUser()->getLastName()),
+            "user_is_deleted" => $object->getUser()->isDeletedAt(),
             "project_id" => $object->getProject()->getId(),
             "project_name" => $object->getProject()->getName(),
             "is_active" => $object->isActive(),

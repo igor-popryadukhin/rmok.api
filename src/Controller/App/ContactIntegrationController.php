@@ -40,10 +40,12 @@ class ContactIntegrationController extends AbstractController
     public function getIntegrations(
         Request                      $request,
         ContactIntegrationRepository $contactIntegrationRepository,
-        NormalizerInterface          $normalizer
+        NormalizerInterface          $normalizer,
+        EntityManagerInterface       $entityManager
     ): JsonResponse
     {
-
+        // Отключаю фильтрацию удалённых пользователей
+        $entityManager->getFilters()->disable("user_is_deleted");
         $criteria = [
             "q" => $request->get("q", ""),
             "user_id" => (int)$request->get("user_id", 0),
