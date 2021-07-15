@@ -31,6 +31,9 @@ deploy_review:
    - php bin/app cache:clear  # Очищаю кэш для ядра app
    - php bin/open cache:clear # Очищаю кэш для ядра open
    - php bin/app doctrine:schema:update --dump-sql --force
+   - php bin/app doctrine:cache:clear-result
+   - php bin/app doctrine:cache:clear-query
+   - php bin/app doctrine:cache:clear-metadata
    - cat $ACTIVITY_ENV_REVIEW | base64 -di > ~/rmok/services/activity/.env
    - npm install --prefix ~/rmok/services/activity # Установить зависимости для сервиса отслеживания активности пользователя
    - npm run build --prefix ~/rmok/services/activity # Сборка сервиса отслеживания активности пользователя
@@ -51,6 +54,9 @@ deploy_production:
     - cd /var/www/app.rmok
     - php bin/app cache:clear  # Очищаю кэш для ядра app
     - php bin/open cache:clear # Очищаю кэш для ядра open
+    - php bin/app doctrine:cache:clear-result
+    - php bin/app doctrine:cache:clear-query
+    - php bin/app doctrine:cache:clear-metadata
     - cat $ACTIVITY_ENV_PROD | base64 -di > /var/www/app.rmok/services/activity/.env
     - npm install --prefix /var/www/app.rmok/services/activity # Установить зависимости для сервиса отслеживания активности пользователя
     - npm run build --prefix /var/www/app.rmok/services/activity # Сборка сервиса отслеживания активности пользователя
