@@ -41,11 +41,11 @@ class ExceptionListener implements EventSubscriberInterface
         $this->request = $requestStack->getCurrentRequest();
 
         if ($kernel->getEnvironment() == "dev") {
-            $this->headers = array_merge($this->request->headers->all(), [
+            $this->headers = [
                 "Access-Control-Allow-Credentials" => "true",
                 "Access-Control-Allow-Origin" => $_ENV["CORS_ALLOW_ORIGIN"] ?? "*",
-                "Access-Control-Expose-Headers" => "link"
-            ]);
+                "Access-Control-Expose-Headers" => "*"
+            ];
         }else {
             $this->headers = array_merge($this->request->headers->all(), [
                 "Access-Control-Allow-Origin" => $_ENV["CORS_ALLOW_ORIGIN"] ?? "*"
@@ -82,33 +82,31 @@ class ExceptionListener implements EventSubscriberInterface
     /**
      * @param ExceptionEvent $event
      *
-     * @return JsonResponse|void
+     * @return void
      */
     public function onKernelException(ExceptionEvent $event)
     {
         $exception = $event->getThrowable();
-        do {
 
-            // API HTTP STATUS
-            if ($exception instanceof IHTTPStatus) {
-                return $this->handleHttpStatus($event, $exception);
-            }
+        // API HTTP STATUS
+        if ($exception instanceof IHTTPStatus) {
+            $event->setResponse($this->handleHttpStatus($event, $exception));
+            return;
+        }
 
-            // HTTP NOT FOUND
-            if ($exception instanceof NotFoundHttpException) {
-                $this->handleHttpNotFound($event, $exception);
-                return;
-            }
+        // HTTP NOT FOUND
+        if ($exception instanceof NotFoundHttpException) {
+            $event->setResponse($this->handleHttpNotFound($event, $exception));
+            return;
+        }
 
-            // HTTP NOT FOUND
-            if ($exception instanceof AccessDeniedHttpException) {
-                $this->handleHttpAccessDenied($event, $exception);
-                return;
-            }
+        // HTTP NOT FOUND
+        if ($exception instanceof AccessDeniedHttpException) {
+            $event->setResponse($this->handleHttpAccessDenied($event, $exception));
+            return;
+        }
 
-            $this->handleException($event, $exception);
-
-        } while (null !== $exception = $exception->getPrevious());
+        $event->setResponse($this->handleException($event, $exception));
     }
 
     /**
@@ -117,21 +115,20 @@ class ExceptionListener implements EventSubscriberInterface
      *
      * @return JsonResponse
      */
-    private function handleHttpStatus(ExceptionEvent $event, IHTTPStatus $exception)
+    private function handleHttpStatus(ExceptionEvent $event, IHTTPStatus $exception): JsonResponse
     {
-        $jr = new JsonResponse([
+        return new JsonResponse([
             "error_code" => $exception->getErrorCode(),
             "error_message" => $this->translator->trans($exception->getErrorMessage(), [], null, $this->request->getLocale()),
             "errors" => $exception->getErrors(),
         ], $exception->getHttpStatusCode(), $this->headers);
-        return $jr->send();
     }
 
     /**
      * @param ExceptionEvent $event
      * @param Throwable      $exception
      */
-    private function handleHttpNotFound(ExceptionEvent $event, Throwable $exception): void
+    private function handleHttpNotFound(ExceptionEvent $event, Throwable $exception): JsonResponse
     {
         if ($_SERVER['APP_ENV'] == "dev") {
             $for_dev = [
@@ -142,30 +139,33 @@ class ExceptionListener implements EventSubscriberInterface
             ];
         }
 
-        $jr = new JsonResponse(array_merge([
+        return new JsonResponse(array_merge([
             "error_code" => "http_not_found",
             "error_message" => "Передан неизвестный метод",
         ], $for_dev), Response::HTTP_NOT_FOUND, $this->headers);
-
-        $jr->send();
     }
 
-    private function handleHttpAccessDenied(ExceptionEvent $event, AccessDeniedHttpException $exception)
+    /**
+     * @param ExceptionEvent            $event
+     * @param AccessDeniedHttpException $exception
+     *
+     * @return JsonResponse
+     */
+    private function handleHttpAccessDenied(ExceptionEvent $event, AccessDeniedHttpException $exception): JsonResponse
     {
-        $jr = new JsonResponse([
+        return new JsonResponse([
             "error_code" => "access_denied",
             "error_message" => $this->translator->trans($exception->getMessage(), [], null, $this->request->getLocale()),
         ], $exception->getStatusCode(), $this->headers);
-        return $jr->send();
     }
 
     /**
      * @param ExceptionEvent $event
      * @param Throwable      $exception
      *
-     * @return void
+     * @return JsonResponse
      */
-    private function handleException(ExceptionEvent $event, Throwable $exception): void
+    private function handleException(ExceptionEvent $event, Throwable $exception): JsonResponse
     {
         $for_dev = [];
 
@@ -178,12 +178,10 @@ class ExceptionListener implements EventSubscriberInterface
             ];
         }
 
-        $jr = new JsonResponse(array_merge([
+        return new JsonResponse(array_merge([
             "error_code" => "unknown_error",
             "error_message" => "Неизвестная ошибка",
             "class" => get_class($exception),
         ], $for_dev), 520, $this->headers);
-
-        $jr->send();
     }
 }

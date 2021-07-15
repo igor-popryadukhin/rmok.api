@@ -6,6 +6,8 @@ use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Classes\AbstractController;
+use Src\Component\CommandBus\CommandBus;
+use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\DBAL\RoleUseType;
 use Src\Entity\ContactIntegration;
@@ -126,43 +128,31 @@ class ProjectController extends AbstractController
      *     path="/{id}",
      *     methods={"PATCH"}
      * )
-     * @param int                    $id
-     * @param Request                $request
-     * @param ProjectRepository      $projectRepository
-     * @param EntityManagerInterface $entityManager
+     * @param int        $id
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws NotFoundException
+     * @throws BadRequestException
      */
     public function edit(
-        int                    $id,
-        Request                $request,
-        ProjectRepository      $projectRepository,
-        EntityManagerInterface $entityManager
+        int        $id,
+        Request    $request,
+        CommandBus $commandBus
     ): Response
     {
-        $project = $projectRepository->find($id);
+        $input = new Input();
+        $input->setParameter("project_id", $id);
 
-        if (!$project instanceof Project) {
-            throw new NotFoundException("The project was not found.");
+        if ($request->request->has("name")) {
+            $input->setParameter("name", $request->get("name"));
         }
 
-        $old_name = $project->getName();
-        $old_scenario = $project->getScenario();
+        if ($request->request->has("scenario")) {
+            $input->setParameter("scenario", $request->get("scenario"));
+        }
 
-        $project->setName($request->get("name", $old_name));
-        $project->setScenario($request->get("scenario", $old_scenario));
-
-        $entityManager->flush();
-
-        $this->logInfo(LogActionType::PROJECT_EDIT, [
-            "old_name" => $old_name,
-            "old_scenario" => $old_scenario,
-            "new_name" => $project->getName(),
-            "new_scenario" => $project->getScenario()
-        ]);
-
-        return new Response("", Response::HTTP_NO_CONTENT);
+        return $commandBus->get("ProjectEdit")->handle($input);
     }
 
     /**
@@ -172,27 +162,25 @@ class ProjectController extends AbstractController
      *     path="/{project_id}",
      *     methods={"DELETE"}
      *     )
-     * @param int                    $project_id
-     * @param ProjectRepository      $projectRepository
-     * @param EntityManagerInterface $entityManager
+     * @param int        $project_id
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
-     * @return Response
+     * @return JsonResponse
+     * @throws BadRequestException
      */
     public function delete(
-        int                    $project_id,
-        ProjectRepository      $projectRepository,
-        EntityManagerInterface $entityManager
-    ): Response
+        int        $project_id,
+        Request    $request,
+        CommandBus $commandBus
+    ): JsonResponse
     {
-        $project = $projectRepository->find($project_id);
-        $entityManager->remove($project);
-        $entityManager->flush();
+        $input = new Input();
+        $input->setParameter("project_id", $project_id);
 
-        $this->logInfo(LogActionType::PROJECT_DELETE, [
-            "id" => $project_id
-        ]);
-
-        return new Response("", Response::HTTP_NO_CONTENT);
+        return $commandBus
+            ->get("ProjectDelete")
+            ->handle($input);
     }
 
     /**
@@ -203,44 +191,27 @@ class ProjectController extends AbstractController
      *     requirements={"project_id": "\d+"},
      *     methods={"GET"}
      * )
-     * @param int                 $project_id
-     * @param Request             $request
-     * @param ProjectRepository   $projectRepository
-     * @param NormalizerInterface $normalizer
+     * @param int        $project_id
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
-     * @throws NotFoundException
+     * @throws BadRequestException
      */
     public function getMembers(
-        int $project_id,
-        Request $request,
-        ProjectRepository $projectRepository,
-        NormalizerInterface $normalizer
+        int        $project_id,
+        Request    $request,
+        CommandBus $commandBus
     ): JsonResponse
     {
-        $project = $projectRepository->find($project_id);
+        $input = new Input();
+        $input->setParameter("project_id", $project_id);
+        $input->setParameter("offset", $request->get("offset", 0));
+        $input->setParameter("count", $request->get("count", 50));
 
-        if (!$project instanceof Project) {
-            throw new NotFoundException("The project was not found.");
-        }
-
-        $members = $project
-            ->getMembers()
-            ->slice(
-                $request->get("offset", 0),
-                $request->get("count", 50) // По умолчанию 50
-            );
-
-        $membersNormalized = $normalizer->normalize($members, null, []);
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $project->getMembers()->count()
-            ],
-            "data" => $membersNormalized
-        ]);
+        return $commandBus
+            ->get("ProjectGetMembers")
+            ->handle($input);
     }
 
 
@@ -283,39 +254,25 @@ class ProjectController extends AbstractController
      * Создаёт новый проект.
      *
      * @Route(methods={"POST"})
-     * @param Request                $request
-     * @param EntityManagerInterface $entityManager
-     * @param PropertyValidator      $propertyValidator
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
-     * @return JsonResponse
+     * @return void
      * @throws BadRequestException
      */
-    public function create(
-        Request                $request,
-        EntityManagerInterface $entityManager,
-        PropertyValidator      $propertyValidator
-    ): JsonResponse
+    public function create(Request $request, CommandBus $commandBus): JsonResponse
     {
-        $propertyValidator->validate($request->request->all(), [
-            "name" => [
-                new Assert\NotBlank(),
-                new Assert\Length(["max" => 255]),
-                new Assert\Regex(["pattern" => "/^[A-zА-я._\\-\\s+]+/i"])
-            ]
-        ]);
+        $input = new Input();
 
-        $project = new Project();
-        $project->setName($request->get("name"));
-        $project->setOrganization($this->getUser()->getOrganization());
+        if ($request->request->has("name")) {
+            $input->setParameter("name", $request->get("name"));
+        }
 
-        $entityManager->persist($project);
-        $entityManager->flush();
+        if ($request->request->has("scenario")) {
+            $input->setParameter("scenario", $request->get("scenario"));
+        }
 
-        $this->logInfo(LogActionType::PROJECT_CREATE);
-
-        return $this->json([
-            "id" => $project->getId()
-        ], Response::HTTP_CREATED);
+        return $commandBus->get("ProjectCreate")->handle($input);
     }
 
     /**
@@ -325,79 +282,19 @@ class ProjectController extends AbstractController
      *     path="/{project_id}/members",
      *     methods={"POST"}
      *  )
-     * @param int                          $project_id
-     * @param Request                      $request
-     * @param ProjectRepository            $projectRepository
-     * @param UserRepository               $userRepository
-     * @param ContactIntegrationRepository $contactIntegrationRepository
-     * @param EntityManagerInterface       $entityManager
+     * @param int        $project_id
+     * @param CommandBus $commandBus
      *
      * @return Response
      * @throws BadRequestException
-     * @throws NotFoundException
      */
-    public function addMembers(
-        int                          $project_id,
-        Request                      $request,
-        ProjectRepository            $projectRepository,
-        UserRepository               $userRepository,
-        ContactIntegrationRepository $contactIntegrationRepository,
-        EntityManagerInterface       $entityManager
-    ): Response
+    public function addMembers(int $project_id, CommandBus $commandBus): Response
     {
-        $project = $projectRepository->find($project_id);
+        $input = new Input();
+        $input->setParameter("project_id", $project_id);
+        $input->setParameter("user_ids", $project_id);
 
-        if (!$project instanceof Project) {
-            throw new NotFoundException("Project not found", "project_not_found");
-        }
-
-        $user_ids = $request->request->all();
-
-        if (!is_array($user_ids)) {
-            throw new BadRequestException("The request requires an array of identifiers.");
-        }
-
-        $users = $userRepository->findBy([
-            "id" => $request->request->all()
-        ]);
-
-        // Отключаю фильтр признака удаления параметров интеграции.
-        $entityManager->getFilters()->disable("contact_integration_deleted");
-
-        $new_members = [];
-        foreach ($users as $user) {
-            if (!$project->getMembers()->contains($user)) {
-                $new_members[] = [
-                    "login" => $user->getId(),
-                    "user_name" => join(" ", [$user->getFirstName(), $user->getLastName(), $user->getMiddleName()])
-                ];
-                $project->getMembers()->add($user);
-            }
-
-            // Достаю параметр интеграции если есть.
-            $contactIntegration = $contactIntegrationRepository->findOneBy([
-                "user" => $user->getId(),
-                "project" => $project->getId()
-            ]);
-
-            if ($contactIntegration instanceof ContactIntegration) {
-                // Отменяю удаление
-                $contactIntegration->setDeleted(false);
-            } else {
-                // Создание нового параметра интеграции.
-                $contactIntegration = new ContactIntegration();
-                $contactIntegration->setUser($user);
-                $contactIntegration->setProject($project);
-                $contactIntegration->setOrganization($this->getUser()->getOrganization());
-
-                $entityManager->persist($contactIntegration);
-            }
-        }
-
-        $this->logInfo(LogActionType::PROJECT_ADD_MEMBERS, $new_members);
-        $entityManager->flush();
-
-        return new Response("", Response::HTTP_OK);
+        return $commandBus->get("ProjectAddMembers")->handle($input);
     }
 
     /**
@@ -411,55 +308,20 @@ class ProjectController extends AbstractController
      *      },
      *     methods={"DELETE"}
      *  )
-     * @param int                          $project_id
-     * @param int                          $member_id
-     * @param ProjectRepository            $projectRepository
-     * @param UserRepository               $userRepository
-     * @param ContactIntegrationRepository $contactIntegrationRepository
-     * @param EntityManagerInterface       $entityManager
+     * @param int        $project_id
+     * @param int        $member_id
+     * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws NotFoundException
+     * @throws BadRequestException
      */
-    public function deleteMember(
-        int                          $project_id,
-        int                          $member_id,
-        ProjectRepository            $projectRepository,
-        UserRepository               $userRepository,
-        ContactIntegrationRepository $contactIntegrationRepository,
-        EntityManagerInterface       $entityManager
-    ): Response
+    public function deleteMember(int $project_id, int $member_id, CommandBus $commandBus): Response
     {
-        $project = $projectRepository->find($project_id);
+        $input = new Input();
+        $input->setParameter("project_id", $project_id);
+        $input->setParameter("user_ids", [$member_id]);
 
-        if (!$project instanceof Project) {
-            throw new NotFoundException("Project deleted or locked.", "project_deleted_or_locked");
-        }
-
-        $member = $userRepository->find($member_id);
-
-        if (!$member instanceof User) {
-            throw new NotFoundException("The member is blocked or deleted.", "member_blocked_or_deleted");
-        }
-
-        // Отключаю текущий проект пользователя.
-        $member->setProject(null);
-        // Отменяю членство.
-        $project->getMembers()->removeElement($member);
-
-        // Удаление параметра интеграции если есть.
-        $contactIntegration = $contactIntegrationRepository->findOneBy([
-            "user" => $member->getId(),
-            "project" => $project->getId()
-        ]);
-
-        if ($contactIntegration instanceof ContactIntegration) {
-            $contactIntegration->setDeleted(true);
-        }
-        // Удаление параметра интеграции если есть.
-
-        $entityManager->flush();
-        return new Response("", Response::HTTP_OK);
+        return $commandBus->get("ProjectDeleteMembers")->handle($input);
     }
 
     /**
@@ -472,70 +334,24 @@ class ProjectController extends AbstractController
      *      },
      *     methods={"DELETE"}
      *  )
-     * @param int                          $project_id
-     * @param Request                      $request
-     * @param ProjectRepository            $projectRepository
-     * @param UserRepository               $userRepository
-     * @param ContactIntegrationRepository $contactIntegrationRepository
-     * @param PropertyValidator            $propertyValidator
-     * @param EntityManagerInterface       $entityManager
+     * @param int        $project_id
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return Response
      * @throws BadRequestException
-     * @throws NotFoundException
      */
     public function deleteMembers(
-        int                          $project_id,
-        Request                      $request,
-        ProjectRepository            $projectRepository,
-        UserRepository               $userRepository,
-        ContactIntegrationRepository $contactIntegrationRepository,
-        PropertyValidator            $propertyValidator,
-        EntityManagerInterface       $entityManager
+        int        $project_id,
+        Request    $request,
+        CommandBus $commandBus
     ): Response
     {
-        $propertyValidator->validate($request->query->all(), [
-            "member_ids" => [
-                new Assert\NotBlank(),
-                new Assert\Type("array"),
-                new Assert\Count(["min" => 1]),
-            ]
-        ]);
+        $input = new Input();
+        $input->setParameter("project_id", $project_id);
+        $input->setParameter("user_ids", $request->get("member_ids"));
 
-        $project = $projectRepository->find($project_id);
-
-        if (!$project instanceof Project) {
-            throw new NotFoundException("Project deleted or locked.", "project_deleted_or_locked");
-        }
-
-        $members = $userRepository->findBy([
-            "id" => $request->get("member_ids", [])
-        ]);
-
-        // Удаление ассоциаций.
-        foreach ($members as $member) {
-            // Отключаю текущий проект пользователя.
-            $member->setProject(null);
-            // Отменяю членство.
-            $project->getMembers()->removeElement($member);
-
-            // Удаление параметра интеграции если есть.
-            $contactIntegration = $contactIntegrationRepository->findOneBy([
-                "user" => $member->getId(),
-                "project" => $project->getId()
-            ]);
-
-            if ($contactIntegration instanceof ContactIntegration) {
-                $contactIntegration->setDeleted(true);
-            }
-            // Удаление параметра интеграции если есть.
-        }
-
-        if ($project->getMembers()->isDirty()) {
-            $entityManager->flush();
-        }
-
-        return new Response("", Response::HTTP_OK);
+        return $commandBus->get("ProjectDeleteMembers")->handle($input);
     }
 
     /**
