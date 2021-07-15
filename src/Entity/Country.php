@@ -8,6 +8,7 @@ use Src\Repository\CountryRepository;
 /**
  * @ORM\Entity(repositoryClass=CountryRepository::class)
  * @ORM\Table(name="countries")
+ * @ORM\Cache(usage="READ_ONLY")
  */
 class Country
 {

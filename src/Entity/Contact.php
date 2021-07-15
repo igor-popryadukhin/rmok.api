@@ -101,6 +101,7 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
      *
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User", inversedBy="contacts", fetch="LAZY")
+     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?User $owner;
 
@@ -113,7 +114,7 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     /**
      * @var Project|null
      * @ORM\ManyToOne(targetEntity="Project", fetch="EXTRA_LAZY")
-     * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
+     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?Project $project;
 
@@ -126,6 +127,7 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     /**
      * @var Organization|null
      * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?Organization $organization;
 
