@@ -5,6 +5,7 @@ namespace Src\Repository;
 use DatePeriod;
 use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Cache;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
@@ -206,6 +207,10 @@ class ContactRepository extends ServiceEntityRepository
 
         $qb = $qb->setFirstResult($params->offset);
         $qb = $qb->setMaxResults($params->count);
+
+        $qb = $qb->setCacheMode(Cache::MODE_GET);
+        $qb = $qb->setCacheable(true);
+        $qb = $qb->setLifetime(300); // Test 5 min
 
         return new Paginator($qb->distinct()->getQuery(), false);
     }
