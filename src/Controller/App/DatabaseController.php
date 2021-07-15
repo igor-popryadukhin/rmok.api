@@ -7,6 +7,7 @@ use Src\DBAL\LogActionType;
 use Src\Entity\Contact;
 use Src\Entity\Project;
 use Src\Repository\ContactRepository;
+use Src\Repository\CountryRepository;
 use Src\Repository\StatusGroupRepository;
 use Src\Repository\StatusRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -23,6 +24,29 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  */
 class DatabaseController extends AbstractController
 {
+    /**
+     * Возвращает список стран.
+     *
+     * @Route(
+     *     path="/countries",
+     *     methods={"GET"}
+     * )
+     * @param CountryRepository   $countryRepository
+     * @param NormalizerInterface $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function getCountries(
+        CountryRepository $countryRepository,
+        NormalizerInterface $normalizer
+    ): JsonResponse
+    {
+        $countries = $countryRepository->findBy(["code" => ["RU", "KZ", "UA", "UZ", "KG", "BY"]],['name' => 'ASC']);
+        $countriesNormalized = $normalizer->normalize($countries);
+        return $this->json($countriesNormalized);
+    }
+
     /**
      * @Route(
      *     path="/countries/codes",

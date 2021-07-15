@@ -7,6 +7,7 @@ namespace Src\Normalizer;
 use DateTime;
 use Doctrine\ORM\PersistentCollection;
 use Exception;
+use Src\Entity\Country;
 use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\User;
@@ -97,6 +98,19 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
                         "created_at" => $project->getCreatedAt(true)
                     ];
                 });
+            }
+        }
+
+        // Страна
+        if (in_array("country", $context)) {
+            $normalized["country"] = null;
+            if ($object->getCountry() instanceof Country) {
+                $normalized["country"] = [
+                    "id" => $object->getCountry()->getId(),
+                    "name" => $object->getCountry()->getName(),
+                    "full_name" => $object->getCountry()->getFullName(),
+                    "code" => $object->getCountry()->getCode()
+                ];
             }
         }
 

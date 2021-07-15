@@ -48,8 +48,8 @@ class Helper
             $end = clone $start;
         }
 
-        $start->setTime(0, 0, 0);
-        $end->setTime(23, 59, 59);
+        $start = $start->setTime(0, 0);
+        $end = $end->setTime(23, 59, 59);
 
         return new DatePeriod($start, new DateInterval($interval_spec), $end);
     }

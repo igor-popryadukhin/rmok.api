@@ -1,5 +1,5 @@
 monolog:
-  channels: ["db"]
+  channels: ["db", "sip"]
   handlers:
     main:
       type: fingers_crossed
@@ -19,3 +19,9 @@ monolog:
       channels: [ "db" ]
       type: service
       id: Src\Service\LoggerDBHandler
+    sip:
+      channels: [ "sip" ]
+      type: rotating_file
+      path: '%kernel.logs_dir%/sip/sip.log'
+      formatter: monolog.formatter.sip
+      max_files: 7

@@ -136,3 +136,13 @@ services:
 
   Src\Service\LoggerDBHandler:
     arguments: ['@doctrine.orm.entity_manager']
+
+  # Логирование ошибок SIP
+  monolog.formatter.sip:
+    class: Monolog\Formatter\LineFormatter
+    arguments:
+      - "[%%datetime%%] %%channel%%.%%level_name%%: %%extra.user%% %%message%% %%context%% \n"
+
+  Src\Classes\SipProcessor:
+    tags:
+      - { name: monolog.processor, handler: sip }

@@ -12,6 +12,7 @@ use Src\Classes\AbstractController;
 use Src\DBAL\LogActionType;
 use Src\Entity\User;
 use Src\Exception\Http\UnauthorizedException;
+use Src\Repository\CountryRepository;
 use Src\Repository\UserRepository;
 use Src\Security\Open\JWTTokenStorage;
 use Src\Service\JWT;
@@ -194,18 +195,21 @@ class AccountController extends AbstractController
         $user = $this->getUser();
 
         $userNormalized = $normalizer->normalize($user, "json", [
-            "project", "organization", "role", "role.permissions"
+            "project", "organization", "role", "role.permissions", "country"
         ]);
         return $this->json($userNormalized);
     }
 
     /**
+     * Редактирует информацию текущего профиля.
+     *
      * @Route(
      *     path="/profile",
      *     methods={"PATCH"}
      * )
      * @param Request                $request
      * @param User                   $currentUser
+     * @param CountryRepository      $countryRepository
      * @param EntityManagerInterface $entityManager
      *
      * @return Response
@@ -213,6 +217,7 @@ class AccountController extends AbstractController
     public function updateProfile(
         Request $request,
         User $currentUser,
+        CountryRepository $countryRepository,
         EntityManagerInterface $entityManager
     )
     {
@@ -227,6 +232,10 @@ class AccountController extends AbstractController
 
         if ($request->request->has("tz")) {
             $currentUser->setTz(new DateTimeZone($request->get("tz")));
+        }
+
+        if ($request->request->has("country_id")) {
+            $currentUser->setCountry($countryRepository->find((int)$request->get("country_id")));
         }
 
         $this->logInfo(LogActionType::ACCOUNT_UPDATEPROFILE, [

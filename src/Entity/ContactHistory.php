@@ -122,6 +122,14 @@ class ContactHistory implements OrganizationFilterableInterface
     private ?User $creator;
 
     /**
+     * Группа владельца истории.
+     *
+     * @var UserGroup|null
+     * @ORM\ManyToOne(targetEntity="UserGroup")
+     */
+    private ?UserGroup $user_group;
+
+    /**
      * @var Organization|null
      * @ORM\ManyToOne(targetEntity="Organization")
      */
@@ -567,6 +575,22 @@ class ContactHistory implements OrganizationFilterableInterface
     public function setExecutiveWebhook(bool $executive_webhook): void
     {
         $this->executive_webhook = $executive_webhook;
+    }
+
+    /**
+     * @return UserGroup|null
+     */
+    public function getUserGroup(): ?UserGroup
+    {
+        return $this->user_group;
+    }
+
+    /**
+     * @param UserGroup|null $user_group
+     */
+    public function setUserGroup(?UserGroup $user_group): void
+    {
+        $this->user_group = $user_group;
     }
 
 }

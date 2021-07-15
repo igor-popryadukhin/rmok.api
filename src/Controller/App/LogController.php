@@ -2,20 +2,24 @@
 
 namespace Src\Controller\App;
 
+use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
 use Src\Classes\Helper;
 use Src\DBAL\LogActionType;
 use Src\Entity\Log;
+use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\LogRepository;
 use Src\Validator\PropertyValidator\Constraints\LogScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -76,7 +80,7 @@ class LogController extends AbstractController
             "count" => $request->get("count", 100),
         ]);
 
-        $logsNormalized = $normalizer->normalize($logs->getQuery()->getResult(), "json",  [AbstractNormalizer::ATTRIBUTES => [
+        $logsNormalized = $normalizer->normalize($logs->getQuery()->getResult(), "json", [AbstractNormalizer::ATTRIBUTES => [
             "id",
             "action",
             "ip",
@@ -87,7 +91,7 @@ class LogController extends AbstractController
                 // Названия действий в нормально виде
                 "action" => function ($inner) use ($translator) {
                     return $translator->trans($inner);
-            }]
+                }]
         ]);
 
         return $this->json([
@@ -115,7 +119,7 @@ class LogController extends AbstractController
     {
         $actionsLog = LogActionType::toArray();
         return $this->json([
-            "data" =>array_map(function ($e) use ($translator) {
+            "data" => array_map(function ($e) use ($translator) {
                 return [
                     "title" => $translator->trans($e),
                     "type" => $e
@@ -162,5 +166,46 @@ class LogController extends AbstractController
 
 
         return $this->json($logNormalized);
+    }
+
+    /**
+     *
+     * Логирование ошибок SIP
+     *
+     * @Route(
+     *     path="/sips",
+     *     methods={"POST"}
+     * )
+     * @param Request           $request
+     * @param LoggerInterface   $sipLogger
+     * @param PropertyValidator $propertyValidator
+     *
+     * @return Response
+     * @throws BadRequestException
+     */
+    public function sipFailure(
+        Request $request,
+        LoggerInterface $sipLogger,
+        PropertyValidator $propertyValidator
+    ): Response
+    {
+
+        $propertyValidator->validate($request->request->all(),
+            [
+                "message" => [
+                    new Assert\Optional([
+                        "constraints" => [new Assert\NotBlank()]
+                    ])],
+                "context" => [
+                    new Assert\Optional([
+                        "constraints" => []
+                    ])
+                ],
+            ]
+        );
+
+        $sipLogger->error($request->get("message"), [$request->get("context")]);
+
+        return new Response("", Response::HTTP_NO_CONTENT);
     }
 }
