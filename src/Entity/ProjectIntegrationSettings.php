@@ -40,6 +40,11 @@ class ProjectIntegrationSettings implements OrganizationFilterableInterface
 
 
     /**
+     * @ORM\Column (type="boolean", nullable=true)
+     */
+    private bool $active = false;
+
+    /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
@@ -171,6 +176,23 @@ class ProjectIntegrationSettings implements OrganizationFilterableInterface
     public function setCrossTag(?string $tagValue): void
     {
         $this->crossTag = $tagValue;
+    }
+
+
+    /**
+     * @return bool
+     */
+    public function isActive(): bool
+    {
+        return $this->active;
+    }
+
+    /**
+     * @param bool $active
+     */
+    public function setActive(bool $active): void
+    {
+        $this->active = $active;
     }
 
 

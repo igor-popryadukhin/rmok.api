@@ -359,4 +359,37 @@ class ProjectIntegrationSettingsController extends AbstractController
 
         return $this->json($profileNormalized);
     }
+
+
+    /**
+     * @Route(
+     *     path="/projectintegration/{id}/active/{state}",
+     *     methods={"GET"}
+     * )
+     * @param int                          $id
+     * @param int                          $state
+     * @param ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository
+     * @param EntityManagerInterface       $entityManager
+     *
+     * @return Response
+     * @throws NotFoundException
+     */
+    public function setActive(
+        int                          $id,
+        int                          $state,
+        ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository,
+        EntityManagerInterface       $entityManager
+    ): Response
+    {
+        $integrations = $projectIntegrationSettingsRepository->find($id);
+
+        if (!$integrations instanceof ProjectIntegrationSettings) {
+            throw new NotFoundException("The requested integration was not found.");
+        }
+
+        $integrations->setActive((boolean)$state);
+        $entityManager->flush();
+
+        return new Response("", Response::HTTP_OK);
+    }
 }

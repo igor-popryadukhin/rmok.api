@@ -85,7 +85,7 @@ class ContactsController extends AbstractController
     {
 
         $organization = $this->getCurrentOrganization();
-        $this->logger = $logger;
+       /* $this->logger = $logger;
         $rotatingFileHandler = new RotatingFileHandler(
             $this->getParameter("app.logs_openapi_dir") . 'open/log/' . $organization->getName() . '_Organization/OpenApi.log',
             0,
@@ -98,7 +98,7 @@ class ContactsController extends AbstractController
         $this->logger->info(
             'Method  - postContact ' .
             'Request - ' . json_encode($request->request->all())
-        );
+        );*/
 
         $violations = $requestValidator->validate(
             $request->request->all(),
@@ -153,6 +153,8 @@ class ContactsController extends AbstractController
                 }
             }
         }
+
+
 
         if (count($this->errors) > 0) {
             $this->logger->error(
@@ -292,11 +294,11 @@ class ContactsController extends AbstractController
                 "conflict");
         }
 
-        $this->logger->info(
+      /*  $this->logger->info(
             'Response - ' .
             'Status - ' . '200',
             ["id" => $contact->getId()]
-        );
+        );*/
 
         return $this->json([
             "id" => $contact->getId(),
