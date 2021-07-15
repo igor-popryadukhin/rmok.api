@@ -8,6 +8,7 @@ use Src\Repository\StatusRepository;
 /**
  * @ORM\Entity(repositoryClass=StatusRepository::class)
  * @ORM\Table(name="statuses")
+ * @ORM\Cache("NONSTRICT_READ_WRITE")
  */
 class Status implements OrganizationFilterableInterface
 {

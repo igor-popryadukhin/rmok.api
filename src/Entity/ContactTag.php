@@ -9,6 +9,7 @@ use Src\Repository\ContactTagRepository;
 /**
  * @ORM\Entity(repositoryClass=ContactTagRepository::class)
  * @ORM\Table(name="contacts_tags")
+ * @ORM\Cache("NONSTRICT_READ_WRITE")
  */
 class ContactTag
 {

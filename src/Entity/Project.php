@@ -12,6 +12,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * @ORM\Entity(repositoryClass=ProjectRepository::class)
  * @ORM\Table(name="projects")
+ * @ORM\Cache("NONSTRICT_READ_WRITE")
  */
 class Project implements OrganizationFilterableInterface
 {

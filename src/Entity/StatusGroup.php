@@ -10,6 +10,7 @@ use Src\Repository\StatusGroupRepository;
 /**
  * @ORM\Entity(repositoryClass=StatusGroupRepository::class)
  * @ORM\Table(name="statuses_groups")
+ * @ORM\Cache("NONSTRICT_READ_WRITE")
  */
 class StatusGroup implements OrganizationFilterableInterface
 {
