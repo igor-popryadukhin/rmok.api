@@ -16,6 +16,7 @@ use Src\Classes\AbstractController;
 use Src\Classes\FIOAnalyzerHelper;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
+use Src\Classes\PredisClient;
 use Src\DBAL\LogActionType;
 use Src\DBAL\RoleUseType;
 use Src\DTO\ContactRepositoryFindContactsParams;
@@ -102,7 +103,7 @@ class ContactController extends AbstractController
                     return $this->json([
                         "meta" => [
                             "type" => "array",
-                            "count" => 10
+                            "count" => 0
                         ],
                         "data" => []
                     ]);
@@ -200,14 +201,22 @@ class ContactController extends AbstractController
             ...$fields
         ]);
 
-        $this->logInfo(LogActionType::CONTACT_GETCONTACTS, [
-            "count" => $contacts->count()
-        ]);
+        // Механизм кэширования подсчёта количества.
+
+        if ($request->query->has("offset")) {
+            $request->query->remove("offset");
+        }
+        $countKey = md5(json_encode($request->query->all()) . $this->getUser()->getId());
+        if (!PredisClient::getInstance()->exists($countKey)) {
+            PredisClient::getInstance()->set($countKey, $contacts->count(), 'EX', 120);
+        }
+
+        $contactCount = PredisClient::getInstance()->get($countKey);
 
         return $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $contacts->count()
+                "count" => $contactCount
             ],
             "data" => $contactsNormalized
         ]);
