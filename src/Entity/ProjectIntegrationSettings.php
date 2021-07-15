@@ -40,7 +40,7 @@ class ProjectIntegrationSettings implements OrganizationFilterableInterface
 
 
     /**
-     * @ORM\Column (type="boolean", nullable=true)
+     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
      */
     private bool $active = false;
 
