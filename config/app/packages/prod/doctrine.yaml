@@ -12,3 +12,16 @@ doctrine:
     result_cache_driver:
       type: pool
       pool: doctrine.result_cache_pool
+
+services:
+  doctrine.result_cache_provider:
+    class: Symfony\Component\Cache\DoctrineProvider
+    public: false
+    arguments:
+      - '@doctrine.result_cache_pool'
+
+  doctrine.system_cache_provider:
+    class: Symfony\Component\Cache\DoctrineProvider
+    public: false
+    arguments:
+      - '@doctrine.system_cache_pool'
