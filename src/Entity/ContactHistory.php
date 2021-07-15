@@ -29,6 +29,7 @@ class ContactHistory implements OrganizationFilterableInterface
      *
      * @var Contact|null
      * @ORM\ManyToOne(targetEntity="Contact", inversedBy="history", cascade={"persist"}, fetch="EAGER")
+     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?Contact $contact;
 
@@ -110,6 +111,7 @@ class ContactHistory implements OrganizationFilterableInterface
      *
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User")
+     * @ORM\Cache("READ_ONLY")
      */
     private ?User $owner;
 
@@ -118,6 +120,7 @@ class ContactHistory implements OrganizationFilterableInterface
      *
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User")
+     * @ORM\Cache("READ_ONLY")
      */
     private ?User $creator;
 
@@ -126,18 +129,21 @@ class ContactHistory implements OrganizationFilterableInterface
      *
      * @var UserGroup|null
      * @ORM\ManyToOne(targetEntity="UserGroup")
+     * @ORM\Cache("READ_ONLY")
      */
     private ?UserGroup $user_group;
 
     /**
      * @var Organization|null
      * @ORM\ManyToOne(targetEntity="Organization")
+     * @ORM\Cache("READ_ONLY")
      */
     private ?Organization $organization;
 
     /**
      * @var Project|null
      * @ORM\ManyToOne(targetEntity="Project")
+     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?Project $project;
 
@@ -145,6 +151,7 @@ class ContactHistory implements OrganizationFilterableInterface
      * Статус
      *
      * @ORM\ManyToOne(targetEntity="Status")
+     * @ORM\Cache("READ_ONLY")
      */
     private ?Status $status = null;
 
