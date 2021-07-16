@@ -15,13 +15,23 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * @ORM\Entity(repositoryClass=UserRepository::class)
- * @ORM\Table(name="users")
- * @UniqueEntity(fields={"login"}, errorPath="login",message="The user with the specified login is already
- *                                 registered.")
- * @UniqueEntity(fields={"email"}, errorPath="email", message="The user with the specified email is already
- *                                 registered.")
- * @UniqueEntity(fields={"phone"}, errorPath="phone", message="The user with the specified number is already
- *                                 registered.")
+ * @ORM\Table(name="users", indexes={
+ *     @ORM\Index(columns={"first_name", "last_name", "middle_name", "login"}, flags={"fulltext"})}
+ *    )
+ * @UniqueEntity(
+ *     fields={"login"},
+ *     errorPath="login",message="The user with the specified login is already registered."
+ * )
+ * @UniqueEntity(
+ *     fields={"email"},
+ *     errorPath="email",
+ *     message="The user with the specified email is already registered."
+ * )
+ * @UniqueEntity(
+ *     fields={"phone"},
+ *     errorPath="phone",
+ *     message="The user with the specified number is already registered."
+ * )
  */
 class User implements UserInterface, OrganizationFilterableInterface, UserIsDeletedFilterableInterface
 {
@@ -144,15 +154,24 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany (targetEntity="Contact", mappedBy="responsible", cascade={"persist"}, orphanRemoval=true,
-     *                fetch="EXTRA_LAZY")
+     * @ORM\OneToMany (
+     *     targetEntity="Contact",
+     *     mappedBy="owner",
+     *     cascade={"persist"},
+     *     fetch="EXTRA_LAZY"
+     * )
      */
     private $contacts;
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany  (targetEntity="Task", mappedBy="performer", cascade={"persist"}, orphanRemoval=true,
-     *                 fetch="EXTRA_LAZY")
+     * @ORM\OneToMany(
+     *     targetEntity="Task",
+     *     mappedBy="performer",
+     *     cascade={"persist"},
+     *     orphanRemoval=true,
+     *     fetch="EXTRA_LAZY"
+     * )
      */
     private $tasks;
 
@@ -192,6 +211,18 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @ORM\Column(type="datetime", nullable=true)
      */
     private ?DateTime $last_login;
+
+    /**
+     * @ORM\Column(type="json", nullable=true)
+     */
+    private $schedule;
+
+    /**
+     * Страна пользователя.
+     *
+     * @ORM\ManyToOne (targetEntity="Country")
+     */
+    private ?Country $country;
 
     /**
      * User constructor.
@@ -584,11 +615,11 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     }
 
     /**
-     * @return DateTime|null
+     * @return bool
      */
-    public function isDeletedAt(): ?DateTime
+    public function isDeletedAt(): bool
     {
-        return $this->deleted_at;
+        return $this->deleted_at instanceof DateTime;
     }
 
     /**
@@ -644,5 +675,37 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     public function setLastLogin(?DateTime $last_login): void
     {
         $this->last_login = $last_login;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getSchedule()
+    {
+        return $this->schedule;
+    }
+
+    /**
+     * @param mixed $schedule
+     */
+    public function setSchedule($schedule): void
+    {
+        $this->schedule = $schedule;
+    }
+
+    /**
+     * @return Country|null
+     */
+    public function getCountry(): ?Country
+    {
+        return $this->country;
+    }
+
+    /**
+     * @param Country|null $country
+     */
+    public function setCountry(?Country $country): void
+    {
+        $this->country = $country;
     }
 }

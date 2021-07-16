@@ -27,7 +27,11 @@ The target users are not available.: Целевые пользователи н�
 The target contacts are not available.: Целевые контакты недоступны.
 Something went wrong while installing tags.: Что-то пошло не так при установке тегов.
 It is forbidden to perform this operation without installed filters.: Запрещено выполнять данную операцию без установленных фильтров.
+The group cannot be deleted. Already as it is already in use.: Группа не может быть удалена. Уже так, как уже используется.
+Internal server error.: Внутренняя Ошибка Сервера.
+It is required to indicate the country in your profile.: Требуется указать страну в вашем профиле.
 Deleted: Удалён
+Contact unavailable.: Контакт недоступен.
 System users: Пользователи системы
 Contacts: Контакты
 Reports: Отчёты
@@ -46,6 +50,9 @@ role:
 
 group:
   set_organization: Назначать организацию.
+  create: Разрешить создавать группы
+  edit: Разрешить редактировать группы
+  delete: Разрешить удалять группы
 
 restrictions:
   only_users_from_my_group: Видит пользователей только из своей группы.
@@ -62,9 +69,12 @@ user:
 contact:
   create: Разрешить создавать контакты
   view: Разрешить просматривать
+  view_outside_group: Разрешить просматривать контакты за пределами своей группы
   view_phone: Разрешить просматривать номер телефона
   edit: Разрешить изменять контакты.
   delete: Разрешить удалять контакты.
+  transfer: Разрешить передавать контакты
+  import: Разрешить импортировать контакты
 
 report:
   create: Разрешить создавать отчёты
@@ -91,3 +101,90 @@ hears_beeps: Слушает гудки
 coffee_break: На перерыве
 unauthorized_interruptions: Неучтенный перерыв
 unauthorized_breaks: Несанкционированные перерывы
+
+project:
+  view: Разрешить просматривать проекты
+
+account_authorization: Вход пользователя
+account_logout: Выход пользователя
+account_refreshtoken: Обновление токена
+account_getprofile: Просмотр профиля
+account_updateprofile: Обновление профиля
+account_setstatus: Выбор статуса оператором
+call_getcalls: Получение списка звонков
+configurations_getateconfigurations: Получение настроек SIP
+configurations_putateconfigurations: Сохранение настроек SIP
+contact_getcontacts: Запрос контакта
+contact_postcontacts: Создание контакта
+contact_patchcontacts: Обновление контакта
+contact_setdefaultphonenumber: Установка номера контакта по умолчанию
+contact_getbyid: Получение контакта по ID
+contact_getbyphonenumber: Получение контакта по номеру
+contact_delete: Удаление контакта
+contact_transfer: Передача контактов
+contactexport_exportcontacts: Экспорт контактов
+contacthistory_gethistory: Получение истории контактов
+contacthistory_gethistorybyid: Получение истории контакта по ID
+contacthistory_posthistory: Создание истории контактов
+contacthistory_patchhistory: Обновление истории контактов
+contacthistory_getaudiorecord: Прослушать запись
+contacthistory_getaudiofile: Скачать запись
+contactimport_importcontacts: Импорт контактов
+contacttag_gettags: Получение тегов
+contacttag_createtag: Создание тегов
+contacttag_settags: Установка тегов
+database_getcountrycodes: Получение списка стран
+database_getallstatuses: Получение списка статусов
+group_find: Поиск группы
+group_create: Создание группы
+group_edit: Редактирование группы
+group_delete: Удаление группы
+group_getbyid: Получение группы по ID
+lead_getleads: Получение ЛИДА
+lead_getnext: Следующий ЛИД
+organization_find: Поиск организации
+organization_my: Получение присвоенной организации
+organization_getbyid: Получение организации по ID
+organization_create: Создание организации
+organization_put: Обновление организации
+organization_delete: Удаление организации
+organization_gettags: Получение тегов организации
+organization_generatepersonalaccesstoken: Генерация токена доступа
+project_findprojects: Поиск проекта
+project_getbyid: Получить проект по ID
+project_myproject: Получить свои проект
+project_create: Создание проекта
+project_edit: Изменение проекта
+project_delete: Удаление проекта
+project_add_members: Добавление пользователей в проект
+project_activate: Активация проекта
+project_inactive: Деактивация проекта
+role_findroles: Получение ролей
+role_getbyid: Получение роли по ID
+role_create: Создание роли
+role_edit: Редактировать Роль
+role_delete: Удаление роли
+statistics_pie: Запрос круговой диаграммы
+statistics_gethistory: Статистика по последним вызовам
+statistics_callcount: Статистика по количеству вызовов
+statistics_statsactivity: Статистика по занятости сотрудников
+statistics_unauthorizedbreaks: Статистика несанкционированных перерывов
+statistics_totalcalls: Статистика по всем вызовам
+status_getallstatuses: Получение всех статусов
+status_getbyid: Получение статуса по ID
+system_activity: Активировать систему
+task_gettasks: Получение задачи
+task_gettaskscount: Получение количества задач
+task_gettaskbyid: Получение задачи по ID
+task_delete: Удаление задачи
+task_edit: Редактировать задачу
+task_create: Создание задачи
+task_setstate: Установка статуса задачи
+user_getusers: Получение списка пользователей
+user_usercreate: Создание пользователя
+user_useredit: Редактировать пользователя
+user_delete: Удалить пользователя
+user_getbyid: Получение пользователя по ID
+user_setproject: Установка проекта пользователю
+userschedule_getschedule: Получение графика работы
+userschedule_setschedule: Установка графика работы

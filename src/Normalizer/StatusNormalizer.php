@@ -40,16 +40,12 @@ class StatusNormalizer implements ContextAwareNormalizerInterface, CacheableSupp
      */
     public function normalize($object, string $format = null, array $context = []): ?array
     {
-        /** @var User $user */
-        $user = $this->security->getUser();
-
         $normalized = [
             "id" => $object->getId(),
             "name" => $object->getName(),
             "color" => $object->getGroup()->getColor(),
         ];
 
-        // Организация
         if (in_array("group", $context)) {
             $normalized["group"] = null;
             if ($object->getGroup() instanceof StatusGroup) {
@@ -58,6 +54,10 @@ class StatusNormalizer implements ContextAwareNormalizerInterface, CacheableSupp
                     "name" => $object->getGroup()->getName()
                 ];
             }
+        }
+
+        if (in_array("actions", $context)) {
+            $normalized["actions"] = $object->getActions();
         }
 
         return $normalized;

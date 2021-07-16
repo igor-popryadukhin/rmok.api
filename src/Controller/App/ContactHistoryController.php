@@ -11,7 +11,7 @@ use GuzzleHttp\Psr7\Stream;
 use Src\Classes\AbstractController;
 use Src\DBAL\ContactCallOriginatorType;
 use Src\DBAL\ContactHistoryType;
-use Src\DBAL\RoleUseType;
+use Src\DBAL\LogActionType;
 use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
 use Src\Entity\Project;
@@ -32,6 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -59,14 +60,15 @@ class ContactHistoryController extends AbstractController
     {
         $criteria["contact"] = $contact_id;
 
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            // Контакты только текущего оператора
-            $criteria["owner"] = $this->getUser()->getId();
-
-            if ($this->getUser()->getProject() instanceof Project) {
-                $criteria["project"] = $this->getUser()->getProject()->getId();
-            }
-        }
+        // TODO: УБРАТЬ, ДАТЬ ВОЗМОЖНОСТЬ ОПЕРАТОРУ ВИДЕТЬ ИСТОРИЮ
+//        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+//            // Контакты только текущего оператора
+//            $criteria["owner"] = $this->getUser()->getId();
+//
+//            if ($this->getUser()->getProject() instanceof Project) {
+//                $criteria["project"] = $this->getUser()->getProject()->getId();
+//            }
+//        }
 
         $orderBy["id"] = "DESC";
 
@@ -119,11 +121,15 @@ class ContactHistoryController extends AbstractController
             "status", "transform"
         ]);
 
+        $this->logInfo(LogActionType::CONTACTHISTORY_GETHISTORYBYID);
+
         return $this->json($contactHistoryNormalized);
     }
 
 
     /**
+     * Создаёт историю звонка для контакта.
+     *
      * @Route(
      *     path="/contacts/{contact_id}/history",
      *     requirements={"contact_id": "\d+"},
@@ -141,7 +147,7 @@ class ContactHistoryController extends AbstractController
      * @throws ConflictException
      * @throws NotFoundException
      */
-    public function postHistory(
+    public function createHistory(
         int $contact_id,
         Request $request,
         ContactRepository $contactRepository,
@@ -212,12 +218,14 @@ class ContactHistoryController extends AbstractController
         $contactHistory->setComment($request->get("comment"));
         $contactHistory->setOwner($this->getUser()); // Владелец записи.
         $contactHistory->setCreator($this->getUser()); // Создатель записи.
+        $contactHistory->setUserGroup($this->getUser()->getGroup());
         $contactHistory->setAudioRecordingId($request->get("audio_record_id"));
         $contactHistory->setOrganization($contact->getOrganization());
         $contactHistory->setProject($contact->getProject()); // Устанавливаю проект контакта
 
         $manager->persist($contactHistory);
         $manager->flush();
+
 
         return $this->json([
             "id" => $contactHistory->getId()
@@ -294,7 +302,8 @@ class ContactHistoryController extends AbstractController
         Request $request,
         ContactHistoryRepository $contactHistoryRepository,
         TranslatorInterface $translator,
-        FileCache $fileCache
+        FileCache $fileCache,
+        HttpClientInterface $client
     ): JsonResponse
     {
         $contactHistory = $contactHistoryRepository->find($history_id);
@@ -303,11 +312,30 @@ class ContactHistoryController extends AbstractController
             throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
         }
 
+        $audio_record_id = $contactHistory->getAudioRecordingId();
         $fileName = $contactHistory->getAudioRecordingId() . ".mp3";
 
         if ($fileCache->isStored($fileName)) {
             $url = $fileCache->resolve($fileName);
         } else {
+            // TODO: КОСТЫЛЬ ПО ПРОСЬБЕ ЯНУШКОВСКОГО АЛЕКСАНДРА.
+            $response = $client->request(
+                "GET",
+                "https://api.prod.rk-env.ru/callrecording/v1/bycallid/$audio_record_id?api_key=3f8ddc70-d01e-11eb-ba60-19cc747a7e82",
+                [
+                    "max_redirects" => 1
+                ]
+            );
+
+            if ( $response->getStatusCode() === 200) {
+                $fileCache->store($fileName, $response->getContent(false));
+                $url = $fileCache->resolve($fileName);
+
+                return $this->json([
+                    "url" => $url
+                ]);
+            }
+
             // Если файла в кеше нет, достаём его из S3
             // В конкретном случае, это временное решение
             // Логику можно вынести в отдельный сервис, мало ли где ещё понадобится доступ к внешнему хранилищу
@@ -350,6 +378,8 @@ class ContactHistoryController extends AbstractController
             $url = $fileCache->resolve($fileName);
         }
 
+        $this->logInfo(LogActionType::CONTACTHISTORY_GETAUDIORECORD);
+
         return $this->json([
             "url" => $url
         ]);
@@ -377,6 +407,9 @@ class ContactHistoryController extends AbstractController
     ): BinaryFileResponse
     {
         if ($fileCache->isStored($file_name)) {
+
+            $this->logInfo(LogActionType::CONTACTHISTORY_GETAUDIOFILE);
+
             return new BinaryFileResponse($fileCache->getFile($file_name), Response::HTTP_OK, [
                 "Content-Disposition" => "attachment; filename=\"$file_name\""
             ]);

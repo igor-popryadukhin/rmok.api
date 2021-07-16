@@ -132,7 +132,7 @@ class TaskRepository extends ServiceEntityRepository
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
         $state = key_exists("state", $params) ? (string)$params["state"] : "";
 
-        $qb = $this->createQueryBuilder("t")->select("count(t.state)");
+        $qb = $this->createQueryBuilder("t");
         $qb = $qb->select($qb->expr()->countDistinct("t"));
 
         if ($performer_id > 0) {
@@ -166,8 +166,8 @@ class TaskRepository extends ServiceEntityRepository
 
         if ($status_id > 0) {
             $qb = $qb->leftJoin("t.contact", "contact");
-            $qb = $qb->leftJoin("contact.history", "contact_history");
-            $qb = $qb->andWhere("contact_history.status = :status_id")
+            $qb = $qb->leftJoin("contact.last_status", "last_status");
+            $qb = $qb->andWhere("last_status.id = :status_id")
                 ->setParameter("status_id", $status_id);
         }
 

@@ -8,6 +8,7 @@ use Exception;
 use Src\Classes\AbstractController;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
+use Src\DBAL\LogActionType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
 use Src\Entity\ContactTag;
@@ -34,6 +35,12 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  */
 class ContactTagController extends AbstractController
 {
+
+    /**
+     * Лимит на переназначение тегов
+     */
+    private const LIMIT_TRANSFER_CONTACTS = 10000;
+
     /**
      * @Route(
      *     path="/tags",
@@ -76,6 +83,7 @@ class ContactTagController extends AbstractController
                 "name",
                 "color"
             ]]);
+
 
         return $this->json([
             "meta" => [
@@ -127,6 +135,8 @@ class ContactTagController extends AbstractController
         $manager->persist($tags);
         $manager->flush();
 
+        $this->logInfo(LogActionType::CONTACTTAG_CREATETAG);
+
         return $this->json([
             "id" => $tags->getId()
         ], Response::HTTP_CREATED);
@@ -169,12 +179,12 @@ class ContactTagController extends AbstractController
             // Если передали не пустой массив
             $target_contacts = new ArrayCollection($contactRepository->findBy([
                 "id" => (array)$request->get("contact_ids", [])
-            ], [], 1000)); // Не более 1000
+            ], [], self::LIMIT_TRANSFER_CONTACTS)); // Не более 10000
         } else {
             // Если передали пустой массив
             $params = new ContactRepositoryFindContactsParams();
             $params->count_amount = false; // Говорим, что нам не нужно считать количество возвращаемых элементов.
-            $params->count = 10000; // Физически не более 10 000 тыс. TODO: Могут быть проблемы, так как фактически будет создано 10 000 тыс объектов.
+            $params->count = self::LIMIT_TRANSFER_CONTACTS; // Физически не более 10 000 тыс. TODO: Могут быть проблемы, так как фактически будет создано 10 000 тыс объектов.
 
             // Фильтры для скрытых записей.
             if ($request->request->has("filters")) {
@@ -238,6 +248,8 @@ class ContactTagController extends AbstractController
         } catch (Exception $exception) {
             throw new UnprocessableEntity("Something went wrong while installing tags.", "conflict");
         }
+
+        $this->logInfo(LogActionType::CONTACTTAG_SETTAGS);
 
         return $this->json([
             "count" => $target_contacts->count() // Установлено тегов

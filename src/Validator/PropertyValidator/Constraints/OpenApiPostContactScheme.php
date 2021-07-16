@@ -19,33 +19,42 @@ class OpenApiPostContactScheme implements ConstraintInterface
     {
         $builder
             ->add("project_id", [
-                new Assert\NotBlank(),
-                new Assert\Positive()
+                new Assert\Optional()
             ])
             ->add("first_name", [
-                new Assert\NotBlank()
+                new Assert\Optional()
             ])
             ->add("last_name", [
-                new Assert\NotBlank()
+                new Assert\Optional()
             ])
             ->add("middle_name", [
-                new Assert\NotBlank()
+                new Assert\Optional()
             ])
             ->add("city", [
-                new Assert\NotBlank()
+                new Assert\Optional()
             ])
             ->add("region", [
-                new Assert\NotBlank()
+                new Assert\Optional()
             ])
             ->add("phones", [
                 new Assert\NotBlank()
+
             ])
-            ->add("external_id", [
-                new Assert\NotBlank()
+            ->add("external_lead_id", [
+                new Assert\Optional()
+            ])
+
+            ->add("external_project_id", [
+                new Assert\Optional()
             ])
             ->add("user_id", [
-                new Assert\NotBlank(),
-                new Assert\Positive()
+                new Assert\Optional()
+            ])
+            ->add("cross", [
+                new Assert\Optional()
+            ])
+            ->add("half", [
+                new Assert\Optional()
             ])
             ->add("emails", [
                 new Assert\Optional()

@@ -12,6 +12,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * @ORM\Entity(repositoryClass=ProjectRepository::class)
  * @ORM\Table(name="projects")
+ * @ORM\Cache("NONSTRICT_READ_WRITE")
  */
 class Project implements OrganizationFilterableInterface
 {
@@ -68,7 +69,7 @@ class Project implements OrganizationFilterableInterface
      * Статусы проекта
      *
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany (targetEntity="StatusGroup", mappedBy="project", cascade="ALL", fetch="EXTRA_LAZY")
+     * @ORM\OneToMany (targetEntity="StatusGroup", mappedBy="project", cascade={"ALL"}, fetch="EXTRA_LAZY")
      */
     private $statuses;
 

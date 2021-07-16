@@ -5,11 +5,13 @@ namespace Src\Controller\Open;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
+use Faker\Provider\cs_CZ\DateTime;
 use libphonenumber\PhoneNumberFormat;
 use Monolog\Handler\RotatingFileHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
+use Src\DQL\Date;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
@@ -19,8 +21,10 @@ use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
 use Src\Repository\ContactTagRepository;
+use Src\Repository\ProjectIntegrationSettingsRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\UserRepository;
+use Src\Service\ContactsIntegrationService;
 use Src\Service\LibPhoneNumber;
 use Src\Validator\PropertyValidator\Constraints\OpenApiPostContactScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
@@ -58,9 +62,9 @@ class ContactsController extends AbstractController
      * @param TranslatorInterface    $translator
      * @param EntityManagerInterface $manager
      * @param LibPhoneNumber         $libPhoneNumber
-     *
+
      * @param ContactTagRepository   $contactTagRepository
-     *
+     * @param ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository
      * @return Response
      * @throws BadRequestException
      * @throws ConflictException
@@ -74,10 +78,12 @@ class ContactsController extends AbstractController
         TranslatorInterface $translator,
         EntityManagerInterface $manager,
         LibPhoneNumber $libPhoneNumber,
-        ContactTagRepository $contactTagRepository
-
+        ContactsIntegrationService $contactsIntegrationService,
+        ContactTagRepository $contactTagRepository,
+        ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository
     )
     {
+
         $organization = $this->getCurrentOrganization();
         $this->logger = $logger;
         $rotatingFileHandler = new RotatingFileHandler(
@@ -108,21 +114,47 @@ class ContactsController extends AbstractController
             }
         }
 
-        $user = $userRepository->find($request->get("user_id", 0));
-        if (!$user instanceof User) {
-            $this->errors[] = ["error" => 'selected User does not exist'];
-        }
-
-        $project = $projectRepository->find($request->get("project_id", 0));
-        if (!$project instanceof Project) {
-            $this->errors[] = ["error" => 'Project not found'];
-        }
-
-        if ($user instanceof User and $project instanceof Project) {
-            if (!$userRepository->inProject($user->getId(), $project->getId())) {
-                $this->errors[] = ["error" => 'selected User is busy in other Project'];
+        if ($request->request->has("project_id")) {
+            $project = $projectRepository->find($request->get("project_id", 0));
+            if (!$project instanceof Project) {
+                $this->errors[] = ["error" => 'Project not found'];
+            }
+        }else{
+            if (!$request->request->has("external_project_id")) {
+                $this->errors[] = ["error" => 'external_project_id is required'];
+            }else{
+                $ololo=4;
+// @TODO реализовать внутренний подбор подходящего проекта по параметрам 'cross','05','external_project_id'
             }
         }
+
+
+
+        if ($request->request->has("user_id")) {
+            $user = $userRepository->find($request->get("user_id", 0));
+            if (!$user instanceof User) {
+                $this->errors[] = ["error" => 'selected User does not exist'];
+            }
+            // @TODO реализовать проверку, работает ли сейчас указанный юзер, и не превышены ли лимиты
+        }else{
+
+
+            $userId = $contactsIntegrationService->getNextOwner($project->getId());
+            if(is_null($userId)){
+                $this->errors[] = ["error" => 'there is no operators for lead'];
+                return $this->json([
+                    "errors" => $this->errors
+                ], Response::HTTP_NOT_ACCEPTABLE);
+
+            }else{
+                $user = $userRepository->find($userId);
+                if (!$user instanceof User) {
+                    $this->errors[] = ["error" => 'selected User does not exist'];
+                }
+            }
+        }
+
+
 
         if (count($this->errors) > 0) {
             $this->logger->error(
@@ -130,6 +162,7 @@ class ContactsController extends AbstractController
                 'Status -' . '400' .
                 json_encode($this->errors)
             );
+
             throw new BadRequestException(
                 $translator->trans("Bad request."),
                 "bad_request",
@@ -138,15 +171,15 @@ class ContactsController extends AbstractController
         }
 
         $contact = new Contact();
-        $contact->setFirstName($request->get("first_name"));
-        $contact->setLastName($request->get("last_name"));
+        $contact->setFirstName($request->get("first_name", null));
+        $contact->setLastName($request->get("last_name", null));
         $contact->setMiddleName($request->get("middle_name", null));
         $contact->setCity($request->get("city", null));
         $contact->setRegion($request->get("region", null));
         $contact->setOwner($user);
         $contact->setOrganization($this->getCurrentOrganization());
         $contact->setProject($project);
-        $contact->setExternalId($request->get("external_id"));
+        $contact->setExternalId($request->get("external_lead_id", null));
         $contact->setUtcOffset((int)$request->get("utc_offset", 0));
 
         // Emails
@@ -215,6 +248,42 @@ class ContactsController extends AbstractController
                 }
             }
         }
+        if ($request->request->has("external_project_id") &&
+            $request->request->has("cross") &&
+            $request->request->has("half")
+        ) {
+            $profile = $projectIntegrationSettingsRepository->findOneBy(
+                [
+                    'externalProjectId' => $request->get("external_project_id")
+                ]
+            );
+            if (!is_null($profile)){
+                $tag = $contactsIntegrationService->getTags(
+                    $profile,
+                    $request->get("cross"),
+                    $request->get("half")
+                );
+                if(!is_null($tag)){
+                    $oldTag = $contactTagRepository->findOneBy([
+                        "name" => $tag
+                    ]);
+
+                    if ($oldTag instanceof ContactTag) {
+                        $contact->addTags($oldTag);
+                    } else {
+                        $contactTag = new ContactTag();
+                        $contactTag->setName($tag);
+                        $contactTag->setColor('#' . str_pad(dechex(mt_rand(0, 0xFFFFFF)), 6, '0', STR_PAD_LEFT));
+                        $contactTag->setOrganization($organization);
+                        $contactTag->setContact($contact);
+
+                        $contact->addTags($contactTag);
+
+                        $manager->persist($contactTag);
+                    }
+                }
+            }
+        }
 
         try {
             $manager->persist($contact);
@@ -232,7 +301,8 @@ class ContactsController extends AbstractController
         );
 
         return $this->json([
-            "id" => $contact->getId()
+            "id" => $contact->getId(),
+            'operator'=>$user->getId()
         ], Response::HTTP_CREATED);
     }
 

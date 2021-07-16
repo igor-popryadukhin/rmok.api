@@ -4,6 +4,7 @@ namespace Src\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
+use Src\DBAL\LogActionType;
 use Src\Entity\Organization;
 use Src\Entity\User;
 use Src\Entity\UserGroup;
@@ -52,19 +53,20 @@ class GroupController extends AbstractController
             $groups = $userGroupRepository->findGroups(
                 $request->get("q", ""),
                 $request->get("offset", 0),
-                $request->get("count", 100)
+                $request->get("count", 100),
+                $request->get("project_id", 0),
             );
 
         }
 
-        $groupsNormalized = $normalizer->normalize($groups->getData(), "json", [
+        $groupsNormalized = $normalizer->normalize($groups->getQuery()->getResult(), "json", [
             "organization", "responsible"
         ]);
 
         return $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $groups->getCount()
+                "count" => $groups->count()
             ],
             "data" => $groupsNormalized
         ]);
@@ -129,6 +131,10 @@ class GroupController extends AbstractController
         $manager->persist($group);
         $manager->flush();
 
+        $this->logInfo(LogActionType::GROUP_CREATE, [
+            "id" => $group->getId()
+        ]);
+
         return $this->json([
             "id" => $group->getId()
         ], Response::HTTP_CREATED);
@@ -164,8 +170,10 @@ class GroupController extends AbstractController
             throw new NotFoundException("Group not found.", "group_not_found");
         }
 
+
+
         // Этот блок-условие пока не трогаем в рамках задачи #48
-        if ($request->request->has("responsible_id")) {
+        if ($request->request->has("responsible_id") && $request->get("responsible_id") != 0) {
             $userTarget = $userRepository->find($request->get("responsible_id", 0));
 
             if (!$userTarget instanceof User) {
@@ -174,6 +182,18 @@ class GroupController extends AbstractController
 
             $group->setTeamLeader($userTarget);
             $userTarget->setGroup($group);
+
+        } else {
+
+            if($group->getTeamLeader() instanceof User) {
+                $userTarget = $userRepository->find($group->getTeamLeader());
+
+                if ($userTarget instanceof User) {
+                    $userTarget->setGroup(null);
+                }
+            }
+
+            $group->setTeamLeader(null);
         }
 
         $group->setName($request->get("name"));
@@ -181,6 +201,10 @@ class GroupController extends AbstractController
         $this->denyAccessUnlessGranted(GroupVoter::EDIT, $group, "You are not allowed to change the parameters of the group.");
 
         $manager->flush();
+
+        $this->logInfo(LogActionType::GROUP_EDIT, [
+            "id" => $id
+        ]);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
@@ -211,6 +235,10 @@ class GroupController extends AbstractController
         $entityManager->remove($group);
         $entityManager->flush();
 
+        $this->logInfo(LogActionType::GROUP_DELETE, [
+            "id" => $id
+        ]);
+
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
@@ -239,6 +267,10 @@ class GroupController extends AbstractController
 
         $groupNormalized = $normalizer->normalize($group, "json", [
             "organization", "responsible"
+        ]);
+
+        $this->logInfo(LogActionType::GROUP_GETBYID, [
+            "id" => $id
         ]);
 
         return $this->json($groupNormalized);

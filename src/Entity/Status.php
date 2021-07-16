@@ -8,6 +8,7 @@ use Src\Repository\StatusRepository;
 /**
  * @ORM\Entity(repositoryClass=StatusRepository::class)
  * @ORM\Table(name="statuses")
+ * @ORM\Cache("NONSTRICT_READ_WRITE")
  */
 class Status implements OrganizationFilterableInterface
 {
@@ -95,9 +96,9 @@ class Status implements OrganizationFilterableInterface
     }
 
     /**
-     * @param string|null $actions
+     * @param array $actions
      */
-    public function setActions($actions): void
+    public function setActions(array $actions): void
     {
         $this->actions = $actions;
     }

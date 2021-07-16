@@ -27,7 +27,7 @@ class PhoneNumbersPlanRepository extends ServiceEntityRepository
      *
      * @return int|mixed|string|null
      */
-    public function getTimeZoneByPhones(int $zoneNumber, int $phone)
+    public function getTimeZoneByPhones(string $zoneNumber, string $phone)
     {
         try {
             $result = $this->createQueryBuilder("p")

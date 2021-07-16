@@ -77,6 +77,7 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
                 $normalized["creator"]["first_name"] = $object->getCreator()->getFirstName();
                 $normalized["creator"]["last_name"] = $object->getCreator()->getLastName();
                 $normalized["creator"]["middle_name"] = $object->getCreator()->getMiddleName();
+                $normalized["creator"]["is_deleted"] = $object->getCreator()->isDeletedAt();
             }
         } catch (Exception $exception) {
             $normalized["creator"] = null;

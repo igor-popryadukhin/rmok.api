@@ -10,6 +10,7 @@ use Src\Repository\StatusGroupRepository;
 /**
  * @ORM\Entity(repositoryClass=StatusGroupRepository::class)
  * @ORM\Table(name="statuses_groups")
+ * @ORM\Cache("NONSTRICT_READ_WRITE")
  */
 class StatusGroup implements OrganizationFilterableInterface
 {
@@ -32,7 +33,7 @@ class StatusGroup implements OrganizationFilterableInterface
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="Status", cascade="ALL", mappedBy="group", fetch="EXTRA_LAZY")
+     * @ORM\OneToMany(targetEntity="Status", cascade={"ALL"}, mappedBy="group", fetch="EXTRA_LAZY")
      */
     private $statuses;
 

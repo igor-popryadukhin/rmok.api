@@ -12,9 +12,9 @@ use Doctrine\ORM\NoResultException;
 use Exception;
 use LogicException;
 use Src\Classes\AbstractController;
-use Src\Classes\DateRange;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
+use Src\Classes\PredisClient;
 use Src\DBAL\RoleUseType;
 use Src\DBAL\StatsActivityType;
 use Src\Entity\ContactHistory;
@@ -22,8 +22,8 @@ use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
-use Src\Repository\ContactHistoryRepository;
 use Src\Repository\StatsActivityRepository;
+use Src\Security\Open\JWTTokenStorage;
 use Src\Security\Voter\ReportVoter;
 use Src\Service\Statistic;
 use Src\Validator\PropertyValidator\PropertyValidator;
@@ -45,6 +45,22 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class StatisticsController extends AbstractController
 {
     /**
+     * StatisticsController constructor.
+     *
+     * @param JWTTokenStorage        $JWTTokenStorage
+     * @param EntityManagerInterface $entityManager
+     */
+    public function __construct(JWTTokenStorage $JWTTokenStorage, EntityManagerInterface $entityManager)
+    {
+        parent::__construct($JWTTokenStorage);
+
+        // Отключаю глобальные фильтры для всех отчётов.
+        // Это позволит выбирать данные удалённых сотрудников и контактов.
+        $entityManager->getFilters()->disable("user_is_deleted");
+        $entityManager->getFilters()->disable("contact_deleted");
+    }
+
+    /**
      * @Route(
      *     path="/pie",
      *     methods={"GET"}
@@ -55,8 +71,6 @@ class StatisticsController extends AbstractController
      *
      * @return JsonResponse
      * @throws BadRequestException
-     * @throws NoResultException
-     * @throws NonUniqueResultException
      */
     public function pie(
         Request $request,
@@ -99,7 +113,16 @@ class StatisticsController extends AbstractController
         }
 
         $statusId = (integer)$request->get("status_id", 0);
-        $projectId = (integer)$request->get("project_id", 0);
+
+        // Только для кабинета оператора. Статусы пользователя из текущего проекта.
+        $currentUserProjectId = 0;
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            if ($this->getUser()->getProject() instanceof Project) {
+                $currentUserProjectId = $this->getUser()->getProject()->getId();
+            }
+        }
+
+        $projectId = (integer)$request->get("project_id", 0) ?? $currentUserProjectId;
 
         // Данные диаграммы.
         $pie = $statistic->pieCalls([
@@ -122,9 +145,30 @@ class StatisticsController extends AbstractController
         $pieSeries = [];
         $pieColors = [];
         foreach ($pie as $item) {
-            $pieLabels[] = $item["status_result"];
+            $pieLabels[] = sprintf("%s - %d (%s)", $item["status_result"], (int)$item["total"], $item["project_name"]);
             $pieSeries[] = (int)$item["total"];
             $pieColors[] = $item["status_color"];
+        }
+
+        // Нормализация статусов
+        $statuses = [];
+        foreach ($pie as $item) {
+            $exists = false;
+          foreach ($statuses as $status) {
+              if ($status["id"] == $item["status_id"]) {
+                  $exists = true;
+                  break;
+              }
+          }
+
+          if (!$exists) {
+              $statuses[] = [
+                  "id" => $item["status_id"],
+                  "name" => $item["status_result"],
+                  "color" => $item["status_color"],
+                  "project_name" => $item["project_name"]
+              ];
+          }
         }
 
         // Всего клиентов прозвонено
@@ -139,13 +183,14 @@ class StatisticsController extends AbstractController
         ]);
 
         return $this->json([
-            "total_clients" => $totalClients,           // Всего клиентов
-            "pie_chart" => [                            // Круговая диаграмма
+            "total_clients" => $totalClients,    // Всего клиентов
+            "pie_chart" => [                     // Круговая диаграмма
                 "labels" => $pieLabels,
                 "series" => $pieSeries,
                 "colors" => $pieColors
             ],
-            "pie_data" => $pie,                                                    // Полные данные пирога, могут понадобится для других нужд.
+            "statuses" => $statuses,              // Вспомогательные данные для фильтра
+            "pie_data" => $pie,                   // Полные данные пирога, могут понадобится для других нужд.
         ]);
     }
 
@@ -177,47 +222,35 @@ class StatisticsController extends AbstractController
             $period = Helper::unixtimeToDatePeriod($request->get("date_period"));
         }
 
+        // Сортировка
         $orderBy = [];
         if ($request->query->has("sort_by")) {
             foreach ((array)$request->get("sort_by", []) as $sortBy => $value) {
                 switch ($sortBy) {
                     case "contact":
-                        {
-                            $orderBy["contact.last_name"] = strtoupper($value);
-                            $orderBy["contact.first_name"] = strtoupper($value);
-                            break;
-                        }
+//                        $orderBy["contact.first_name"] = strtoupper($value);
+                        $orderBy["contact.last_name"] = strtoupper($value);
+//                        $orderBy["contact.middle_name"] = strtoupper($value);
+                        break;
                     case "created_at":
-                        {
-                            $orderBy["ch.created_at"] = strtoupper($value);
-                            break;
-                        }
+                        $orderBy["created_at"] = strtoupper($value);
+                        break;
                     case "status":
-                        {
-                            $orderBy["status.name"] = strtoupper($value);
-                            break;
-                        }
+                        $orderBy["status.name"] = strtoupper($value);
+                        break;
                     case "comment":
-                        {
-                            $orderBy["ch.comment"] = strtoupper($value);
-                            break;
-                        }
+                        $orderBy["comment"] = strtoupper($value);
+                        break;
                     case "call_duration":
-                        {
-                            $orderBy["call_duration_cmp"] = strtoupper($value);
-                            break;
-                        }
+                        $orderBy["call_duration_cmp"] = strtoupper($value);
+                        break;
                     case "session_duration":
-                        {
-                            $orderBy["session_duration_cmp"] = strtoupper($value);
-                            break;
-                        }
+                        $orderBy["session_duration_cmp"] = strtoupper($value);
+                        break;
                     case "creator":
-                        {
-                            $orderBy["creator.last_name"] = strtoupper($value);
-                            $orderBy["creator.first_name"] = strtoupper($value);
-                            break;
-                        }
+                        // $orderBy["creator.last_name"] = strtoupper($value);
+                        $orderBy["creator.first_name"] = strtoupper($value);
+                        break;
                 }
             }
         }
@@ -251,7 +284,16 @@ class StatisticsController extends AbstractController
 
         $creatorId = $request->get("creator_id", 0);
         $statusId = $request->get("status_id", 0);
-        $projectId = $request->get("project_id", 0);
+
+        // Только для кабинета оператора. Статусы пользователя из текущего проекта.
+        $currentUserProjectId = 0;
+        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+            if ($this->getUser()->getProject() instanceof Project) {
+                $currentUserProjectId = $this->getUser()->getProject()->getId();
+            }
+        }
+
+        $projectId = (integer)$request->get("project_id", 0) ?? $currentUserProjectId;
 
         // В зависимости от передаваемого параметра type меняется результат ответа
         // type = 'last' - Результат по последним вызовам
@@ -322,10 +364,21 @@ class StatisticsController extends AbstractController
             "contact", "status", "owner", "transform"
         ]);
 
+        // TODO: Кеширование подсчёта количества
+        if ($request->query->has("offset")) {
+            $request->query->remove("offset");
+        }
+        $countKey = md5(json_encode($request->query->all()) . $this->getUser()->getId());
+        if (!PredisClient::getInstance()->exists($countKey)) {
+            PredisClient::getInstance()->set($countKey, $contactHistoriesResult->count(), 'EX', 120);
+        }
+
+        $contactHistoryCount = PredisClient::getInstance()->get($countKey);
+
         return $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $contactHistoriesResult->count(),
+                "count" => $contactHistoryCount,
                 "statuses" => $statuses // Вспомогательные данные для фильтра
             ],
             "data" => $contactHistoriesNormalized
@@ -388,6 +441,12 @@ class StatisticsController extends AbstractController
             $item["total"] = (integer)$item["total"];
             return $item;
         }, $contactHistoryResult);
+
+        $contactHistoryResult = array_filter($contactHistoryResult, function ($e) {
+            return $e["id"];
+        });
+
+        $contactHistoryResult = array_values($contactHistoryResult);
 
         return $this->json([
             "meta" => [
@@ -794,7 +853,7 @@ class StatisticsController extends AbstractController
 
         // Итератор
         $collectionIterator = $collection->getIterator();
-        
+
         // Группировка массива
         $newCollection = []; // Новая коллекция
         while (true) {
@@ -1004,6 +1063,7 @@ class StatisticsController extends AbstractController
 
         $statusId = (integer)$request->get("status_id", 0);
         $projectId = (integer)$request->get("project_id", 0);
+
 
         return $this->json([
             "count" => $statistic->totalCallsCount([

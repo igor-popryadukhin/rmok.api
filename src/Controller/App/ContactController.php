@@ -7,12 +7,16 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
-use Exception;
+use Doctrine\Persistence\Mapping\MappingException;
 use libphonenumber\PhoneNumberFormat;
 use LogicException;
+use ReflectionException;
 use Src\Classes\AbstractController;
+use Src\Classes\FIOAnalyzerHelper;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
+use Src\Classes\PredisClient;
+use Src\DBAL\LogActionType;
 use Src\DBAL\RoleUseType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
@@ -23,12 +27,12 @@ use Src\Entity\ContactTag;
 use Src\Entity\Project;
 use Src\Entity\Task;
 use Src\Entity\User;
+use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
-use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\ContactTagRepository;
@@ -75,13 +79,35 @@ class ContactController extends AbstractController
     ): JsonResponse
     {
         $currentUser = $this->getUser();
+        $params = new ContactRepositoryFindContactsParams();
 
         /* Модификация параметров */
 
-        // Влияем на responsible_id и project_id
+        // Влияем на responsible_id, project_id и group_id
         if ($currentUser->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
             $responsible_id = $request->get("responsible_id", 0);
             $project_id = $request->get("project_id", 0);
+            $group_id = $request->get("group_id", 0);
+
+            // Если есть грант на просмотр контактов за группой
+            if ($this->isGranted(ContactVoter::VIEW_OUTSIDE_GROUP)) {
+                if ($group_id > 0) {
+                    $params->group_ids[] = $group_id;
+                }
+            } else {
+                if ($this->getUser()->getGroup() instanceof UserGroup) {
+                    $params->group_ids[] = $this->getUser()->getGroup()->getId();
+                } else {
+                    return $this->json([
+                        "meta" => [
+                            "type" => "array",
+                            "count" => 0
+                        ],
+                        "data" => []
+                    ]);
+                }
+            }
+
         } else if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
             $responsible_id = $currentUser->getId(); // Только мои контакты
             $project_id = $currentUser->getProject()->getId(); // Оператор должен видеть контакты текущего проекта
@@ -94,8 +120,6 @@ class ContactController extends AbstractController
         if ($request->query->has("last_call_at")) {
             $findContactOptions["last_call_at"] = boolval($request->get("last_call_at")); // yes или no
         }
-
-        $params = new ContactRepositoryFindContactsParams();
 
         if ($responsible_id) {
             $params->users_ids[] = $responsible_id;
@@ -168,16 +192,29 @@ class ContactController extends AbstractController
 
         $contacts = $contactRepository->findContacts($params);
 
+
         // Дополнительные поля в Response
         $fields = Functions::explode(",", $request->get("fields", ""), PHP_INT_MAX, 'trim');
         $contactsNormalized = $normalizer->normalize($contacts->getQuery()->getResult(), null, [
             ...$fields
         ]);
 
+        // Механизм кэширования подсчёта количества.
+
+        if ($request->query->has("offset")) {
+            $request->query->remove("offset");
+        }
+        $countKey = md5(json_encode($request->query->all()) . $this->getUser()->getId());
+        if (!PredisClient::getInstance()->exists($countKey)) {
+            PredisClient::getInstance()->set($countKey, $contacts->count(), 'EX', 120);
+        }
+
+        $contactCount = (integer)PredisClient::getInstance()->get($countKey);
+
         return $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $contacts->count()
+                "count" => $contactCount
             ],
             "data" => $contactsNormalized
         ]);
@@ -208,10 +245,13 @@ class ContactController extends AbstractController
         // Проверяю входящие данные
         $propertyValidator->validate($request->request->all(), ContactScheme::class);
 
+        $fio = "{$request->get("last_name")} {$request->get("first_name")} {$request->get("middle_name")}";
+        $fioNormal = (new FIOAnalyzerHelper())->fioNormalizer($fio);
+
         $contact = new Contact();
-        $contact->setFirstName($request->get("first_name"));
-        $contact->setLastName($request->get("last_name"));
-        $contact->setMiddleName($request->get("middle_name"));
+        $contact->setFirstName($fioNormal["first_name"]);
+        $contact->setLastName($fioNormal["last_name"]);
+        $contact->setMiddleName($fioNormal["middle_name"]);
         $contact->setNotes($request->get("notes"));
         $contact->setCity($request->get("city"));
         $contact->setRegion($request->get("region"));
@@ -290,6 +330,10 @@ class ContactController extends AbstractController
 
         $manager->persist($contact);
         $manager->flush();
+
+        $this->logInfo(LogActionType::CONTACT_POSTCONTACTS, [
+            "id" => $contact->getId()
+        ]);
 
         return $this->json([
             "id" => $contact->getId()
@@ -435,6 +479,10 @@ class ContactController extends AbstractController
             $manager->flush();
             $manager->getConnection()->commit();
 
+            $this->logInfo(LogActionType::CONTACT_PATCHCONTACTS, [
+                "id" => $contact_id
+            ]);
+
         } catch (ConnectionException $e) {
             $manager->getConnection()->rollBack();
             throw new ConflictException("Contact update error", "update_contacts_error");
@@ -487,6 +535,11 @@ class ContactController extends AbstractController
 
         $manager->flush();
 
+        $this->logInfo(LogActionType::CONTACT_SETDEFAULTPHONENUMBER, [
+            "contact_id" => $contact_id,
+            "phone_number_id" => $phone_number_id
+        ]);
+
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
@@ -523,7 +576,14 @@ class ContactController extends AbstractController
         $this->denyAccessUnlessGranted(ContactVoter::VIEW, $contact, "Этот контакт вам не принадлежит!");
 
         $contactsNormalized = $normalizer->normalize($contact, "json", [
-            "phones", "emails", "last_status", "tags", "responsible", "project"
+            "phones",
+            "emails",
+            "last_status",
+            "tags",
+            "responsible",
+            "project" => [
+                "statuses"
+            ]
         ]);
 
         // Вычисление временной зоны контакта по номеру телефона.
@@ -610,6 +670,10 @@ class ContactController extends AbstractController
             ]
         ]);
 
+        $this->logInfo(LogActionType::CONTACT_GETBYPHONENUMBER, [
+            "number" => $number
+        ]);
+
         return $this->json($contactsNormalized);
     }
 
@@ -647,6 +711,10 @@ class ContactController extends AbstractController
         $manager->persist($contact);
         $manager->flush();
 
+        $this->logInfo(LogActionType::CONTACT_DELETE, [
+            "id" => $id
+        ]);
+
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
@@ -659,21 +727,20 @@ class ContactController extends AbstractController
      *     methods={"POST"}
      * )
      *
-     * @param Request                  $request
-     * @param ProjectRepository        $projectRepository
-     * @param UserRepository           $userRepository
-     * @param ContactRepository        $contactRepository
-     * @param PropertyValidator        $propertyValidator
-     * @param ContactHistoryRepository $contactHistoryRepository
-     * @param EntityManagerInterface   $manager
+     * @param Request                $request
+     * @param ProjectRepository      $projectRepository
+     * @param UserRepository         $userRepository
+     * @param ContactRepository      $contactRepository
+     * @param PropertyValidator      $propertyValidator
+     * @param EntityManagerInterface $manager
      *
      * @return Response
      * @throws BadRequestException
      * @throws ConflictException
-     * @throws ConnectionException
      * @throws ForbiddenException
      * @throws UnprocessableEntity
-     * @throws Exception
+     * @throws MappingException
+     * @throws ReflectionException
      */
     public function transfer(
         Request $request,
@@ -682,8 +749,10 @@ class ContactController extends AbstractController
         ContactRepository $contactRepository,
         PropertyValidator $propertyValidator,
         EntityManagerInterface $manager
-    )
+    ): Response
     {
+        set_time_limit(300);
+
         $propertyValidator->validate($request->request->all(), ContactTransferScheme::class);
 
         $target_users = new ArrayCollection($userRepository->findBy(["id" => $request->get("target_users")]));
@@ -827,7 +896,21 @@ class ContactController extends AbstractController
             $target_user_iterator->next();
         }
 
+        // Очистить слушателей ContactHistory при передаче истории.
+        $metadata = $manager->getMetadataFactory()->getMetadataFor(ContactHistory::class);
+        foreach ($metadata->entityListeners as $event => $listeners) {
+            foreach ($listeners as $key => $listener) {
+                unset($listeners[$key]);
+            }
+            $metadata->entityListeners[$event] = $listeners;
+        }
+
         $manager->flush();
+
+        $this->logInfo(LogActionType::CONTACT_TRANSFER, [
+            "count" => $target_contacts->count(),
+            "target_users" => $request->get("target_users")
+        ]);
 
         return $this->json([
             "count" => $target_contacts->count() // Количество переданных контактов

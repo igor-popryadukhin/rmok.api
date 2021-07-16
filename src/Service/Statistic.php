@@ -4,6 +4,8 @@
 namespace Src\Service;
 
 use DatePeriod;
+use Doctrine\DBAL\Types\Type;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM as ORM;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Tools\Pagination\Paginator;
@@ -64,12 +66,14 @@ class Statistic
 
         $qb = $qb->leftJoin("ch.status", "ls");
         $qb = $qb->leftJoin("ls.group", "lsg");
+        $qb = $qb->leftJoin("ch.project", "ch_project");
 
         $qb = $qb
             ->select(
                 "ls.id as status_id",
                 "ls.name as status_result",
                 "lsg.color as status_color",
+                "ch_project.name as project_name",
                 "COUNT(ls.id) as total"
             );
 
@@ -116,10 +120,9 @@ class Statistic
         // Группы
         if (count($group_ids) > 0) {
             $qb = $qb
-                ->leftJoin("ch.owner", "owner")
                 ->andWhere($this->entityManager
                     ->getExpressionBuilder()
-                    ->in("owner.group", ":group_ids"))
+                    ->in("ch.user_group", ":group_ids"))
                 ->setParameter("group_ids", $group_ids);
         }
 
@@ -151,6 +154,7 @@ class Statistic
         $qb = $qb->addOrderBy("lsg.color", "ASC"); // Сортирую по цвету группы
 
         $qb = $qb->addGroupBy("ls.id");
+        $qb = $qb->addGroupBy("ch_project.name");
 
         $query = $qb->getQuery()->setLifetime(3600);
 
@@ -235,10 +239,9 @@ class Statistic
         // Группы
         if (count($group_ids) > 0) {
             $qb = $qb
-                ->leftJoin("ch.owner", "owner")
                 ->andWhere($this->entityManager
                     ->getExpressionBuilder()
-                    ->in("owner.group", ":group_ids"))
+                    ->in("ch.user_group", ":group_ids"))
                 ->setParameter("group_ids", $group_ids);
         }
 
@@ -332,9 +335,9 @@ class Statistic
 
         // По группам
         if (count($group_ids) > 0) {
-            $qb = $qb->leftJoin("ch.owner", "owner");
-            $qb = $qb->andWhere($this->expr->in("owner.group", ":group_ids"));
-            $qb = $qb->setParameter("group_ids", $group_ids);
+            $qb = $qb->andWhere(
+                $this->expr->in("ch.user_group", ":group_ids")
+            )->setParameter("group_ids", $group_ids);
         }
 
         // Теги
@@ -403,9 +406,11 @@ class Statistic
         $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
         $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
-        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
         $offset = key_exists("offset", $params) ? (int)$params["offset"] : 0;
         $count = key_exists("count", $params) ? (int)$params["count"] : 100;
+        $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
+
+        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
 
         $qb = $this->entityManager
             ->createQueryBuilder()
@@ -450,17 +455,8 @@ class Statistic
             $qb = $qb
                 ->andWhere($this->entityManager
                     ->getExpressionBuilder()
-                    ->in("ch.owner", $this->entityManager
-                        ->createQueryBuilder()
-                        ->from(Entity\UserGroup::class, "ug")
-                        ->leftJoin("ug.users", "ug_user")
-                        ->distinct()
-                        ->select("ug_user.id")
-                        ->andWhere($qb
-                            ->expr()
-                            ->in("ug.id", ":group_ids")
-                        )->getDQL()))
-                ->setParameter("group_ids", $group_ids);
+                    ->in("ch.user_group", ":group_ids")
+                )->setParameter("group_ids", $group_ids);
         }
 
         // Теги
@@ -488,8 +484,55 @@ class Statistic
                 ->setParameter("project_id", $project_id);
         }
 
-        foreach ($order_by as $field => $order) {
-            $qb = $qb->addOrderBy($field, strtoupper($order));
+        if ($contact_created_at instanceof DatePeriod) {
+            if (!in_array("contact", $qb->getAllAliases()))
+                $qb = $qb->leftJoin("ch.contact", "contact");
+            $qb = $qb
+                ->andWhere($qb
+                    ->expr()
+                    ->between("contact.created_at", ":contact_start_created_at", ":contact_end_created_at")
+                );
+
+            $qb = $qb->setParameter("contact_start_created_at", $contact_created_at->getStartDate());
+            $qb = $qb->setParameter("contact_end_created_at", $contact_created_at->getEndDate());
+        }
+
+        // Доступные присоединения
+        $available_joins = [
+            "contact",
+            "status",
+            "project",
+            "owner",
+            "creator",
+            "organization"
+        ];
+
+        foreach ($order_by as $field => $value) {
+
+            $matches = [];
+            if (preg_match("/(\w+)\.(\w+)/s", $field, $matches)) {
+                // Означает, что нужно присоединить таблицу для сортировки
+                if (in_array($matches[1], $available_joins) and !in_array($matches[1], $qb->getAllAliases())) {
+                    $qb = $qb->leftJoin("ch.$matches[1]", $matches[1])
+                        ->addSelect($matches[1]);
+                }
+
+                $qb = $qb->addOrderBy("$matches[1].$matches[2]", $value);
+                continue;
+            }
+
+            switch ($field) {
+                case "call_duration_cmp":
+                    $qb = $qb->addSelect('TIMEDIFF(ch.session_end_time, ch.session_start_time) AS HIDDEN session_duration_cmp');
+                    $qb = $qb->addOrderBy("session_duration_cmp", $value);
+                    break;
+                case "session_duration_cmp":
+                    $qb = $qb->addSelect("TIMEDIFF(ch.call_end_time, ch.call_start_time) AS HIDDEN call_duration_cmp");
+                    $qb = $qb->addOrderBy("call_duration_cmp", $value);
+                    break;
+                default:
+                    $qb = $qb->addOrderBy("ch.$field", $value);
+            }
         }
 
         // НЕ ЛОМАТЬ ПОЖАЛУЙСТА
@@ -518,23 +561,13 @@ class Statistic
         $period = key_exists("period", $params) ? $params["period"] : null;
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
 
-        // Искусственное ограничение
-        if (count($user_ids) > 1000) {
-            throw new InvalidArgumentException("Maximum number of items in \"user_ids\" = 1000");
-        }
-
-        // Искусственное ограничение
-        if (count($group_ids) > 10) {
-            throw new InvalidArgumentException("Maximum number of items in \"group_ids\" = 1000");
-        }
-
         $qb = $this->entityManager
             ->createQueryBuilder()
             ->from(Entity\ContactHistory::class, "ch")
             ->leftJoin("ch.contact", "contact")
             ->leftJoin("ch.creator", "creator")
             ->addGroupBy("ch.creator")
-            ->select($this->expr->countDistinct("creator.id"))
+            ->select("creator.id")
             ->addSelect("creator.first_name")
             ->addSelect("creator.last_name")
             ->addSelect("creator.middle_name")
@@ -555,7 +588,7 @@ class Statistic
             $qb = $qb
                 ->andWhere($qb
                     ->expr()
-                    ->in("creator.group", ":target_groups"))
+                    ->in("ch.user_group", ":target_groups"))
                 ->setParameter("target_groups", $group_ids);
         }
 
@@ -637,14 +670,15 @@ class Statistic
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
         $period = key_exists("period", $params) ? $params["period"] : null;
-        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
         $offset = key_exists("offset", $params) ? (int)$params["offset"] : 0;
         $count = key_exists("count", $params) ? (int)$params["count"] : 0;
+
+        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
 
         $qb = $this->entityManager->createQueryBuilder();
         $qb = $qb->select("ch");
         $qb = $qb->from(Entity\ContactHistory::class, "ch");
-        $qb = $qb->distinct();
+        // $qb = $qb->distinct();
         $qb = $qb->leftJoin("ch.contact", "contact");
         $qb = $qb->leftJoin("ch.owner", "owner");
 
@@ -652,7 +686,7 @@ class Statistic
             $qb = $qb
                 ->andWhere($qb
                     ->expr()
-                    ->in("owner.group", ":group_ids"));
+                    ->in("ch.user_group", ":group_ids"));
             $qb = $qb->setParameter("group_ids", $group_ids);
         }
 
@@ -719,8 +753,42 @@ class Statistic
                 ->setParameter("end_contact_created_at", $contact_created_at->getEndDate());
         }
 
-        foreach ($order_by as $field => $order) {
-            $qb = $qb->addOrderBy($field, strtoupper($order));
+        // Доступные присоединения
+        $available_joins = [
+            "contact",
+            "status",
+            "project",
+            "owner",
+            "creator",
+            "organization"
+        ];
+
+        foreach ($order_by as $field => $value) {
+
+            $matches = [];
+            if (preg_match("/(\w+)\.(\w+)/s", $field, $matches)) {
+                // Означает, что нужно присоединить таблицу для сортировки
+                if (in_array($matches[1], $available_joins) and !in_array($matches[1], $qb->getAllAliases())) {
+                    $qb = $qb->leftJoin("ch.$matches[1]", $matches[1])
+                        ->addSelect($matches[1]);
+                }
+
+                $qb = $qb->addOrderBy("$matches[1].$matches[2]", $value);
+                continue;
+            }
+
+            switch ($field) {
+                case "call_duration_cmp":
+                    $qb = $qb->addSelect('TIMEDIFF(ch.session_end_time, ch.session_start_time) AS HIDDEN session_duration_cmp');
+                    $qb = $qb->addOrderBy("session_duration_cmp", $value);
+                    break;
+                case "session_duration_cmp":
+                    $qb = $qb->addSelect("TIMEDIFF(ch.call_end_time, ch.call_start_time) AS HIDDEN call_duration_cmp");
+                    $qb = $qb->addOrderBy("call_duration_cmp", $value);
+                    break;
+                default:
+                    $qb = $qb->addOrderBy("ch.$field", $value);
+            }
         }
 
         // НЕ ЛОМАТЬ ПОЖАЛУЙСТА

@@ -2,20 +2,38 @@
 
 namespace Src\Controller\App;
 
+use DateTime;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\PhoneNumberFormat;
+use PhpOffice\PhpSpreadsheet\Exception;
+use Src\Classes\AbstractController;
+use Src\DBAL\LogActionType;
+use Src\Entity\CommunicationQuality;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
+use Src\Entity\Country;
 use Src\Entity\User;
+use Src\Exception\Http\BadRequestException;
+use Src\Exception\Http\InternalServerError;
+use Src\Exception\Http\NotFoundException;
+use Src\Exception\Http\UnprocessableEntity;
+use Src\Repository\CommunicationQualityRepository;
 use Src\Repository\ContactHistoryRepository;
+use Src\Repository\ContactRepository;
 use Src\Security\Voter\ContactVoter;
+use Src\Service\ExportService;
 use Src\Service\LibPhoneNumber;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Src\Validator\PropertyValidator\PropertyValidator;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Class CallController
@@ -90,9 +108,139 @@ class CallController extends AbstractController
             ]
         ]);
 
+        $this->logInfo(LogActionType::CALL_GETCALLS, [
+            "count" => $contactsCount
+        ]);
+
         return $this->json([
             "count" => $contactsCount,
             "items" => $contactsNormalized
         ]);
+    }
+
+    /**
+     * Рейтинг качества звонка (1-5)
+     *
+     * @Route(
+     *     path="/quality",
+     *     methods={"POST"}
+     * )
+     * @param Request                $request
+     * @param EntityManagerInterface $entityManager
+     * @param PropertyValidator      $propertyValidator
+     * @param ContactRepository      $contactRepository
+     *
+     * @return JsonResponse
+     * @throws BadRequestException
+     * @throws InternalServerError
+     */
+    public function setQuality(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        PropertyValidator      $propertyValidator,
+        ContactRepository $contactRepository
+    ): JsonResponse
+    {
+        $propertyValidator->validate($request->request->all(), [
+            "rating" => [
+                new Assert\NotBlank(),
+                new Assert\Positive(),
+                new Assert\Range(["min" => 1, "max" => 5])
+            ],
+            "comment" => [
+                new Assert\Optional([
+                    "constraints" => [
+                        new Assert\Length(["max" => 1000])
+                    ]
+                ])
+            ],
+            "contact_id" => [
+               new Assert\NotBlank(),
+               new Assert\Positive()
+            ]
+        ]);
+
+        $quality = new CommunicationQuality();
+        $quality->setRating($request->get("rating"));
+        $quality->setComment($request->get("comment"));
+
+        $contact = $contactRepository->find($request->get("contact_id"));
+
+        if (!$contact instanceof Contact) {
+            throw new InternalServerError("Contact unavailable.", "contact_unavailable");
+        }
+
+        if (!$this->getUser()->getCountry() instanceof Country) {
+            throw new InternalServerError("It is required to indicate the country in your profile.", "country_unavailable");
+        }
+
+        $quality->setContact($contact);
+
+        $quality->setOwner($this->getUser());
+        $quality->setCountry($this->getUser()->getCountry());
+
+        $entityManager->persist($quality);
+        $entityManager->flush();
+
+        return $this->json([
+            "id" => $quality->getId()
+        ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * @Route(
+     *     path="/quality/export",
+     *     methods={"GET"}
+     * )
+     * @param Request                        $request
+     * @param CommunicationQualityRepository $callQualityRepository
+     * @param ExportService                  $exportService
+     *
+     * @return BinaryFileResponse
+     * @throws Exception
+     * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
+     */
+    public function getQualityExport(
+        Request $request,
+        CommunicationQualityRepository $callQualityRepository,
+        ExportService $exportService
+    ): BinaryFileResponse
+    {
+        // @TODO: Сделать параметры фильтрации
+        $callQualityData = new ArrayCollection($callQualityRepository->findAll());
+
+        // Тип отчета для экспорта в эксель
+        $reportType = "export_call_quality";
+
+        // Проверяем тип файла
+        if ($request->request->has("format")) {
+            switch ($request->get("format", "excel")) {
+                case "excel":
+                {
+                    $filesTemp = $exportService->setData($callQualityData, $reportType)->generateXlsx();
+                    $fileExt = ".xlsx";
+                    break;
+                }
+                case "csv":
+                {
+                    $filesTemp = $exportService->setData($callQualityData, $reportType)->generateCsv();
+                    $fileExt = ".csv";
+                    break;
+                }
+                default:
+                {
+                    $filesTemp = $exportService->setData($callQualityData, $reportType)->generateXlsx();
+                    $fileExt = ".xlsx";
+                }
+            }
+        } else {
+            $filesTemp = $exportService->setData($callQualityData, $reportType)->generateXlsx();
+            $fileExt = ".xlsx";
+        }
+
+        // Имя файла с датой
+        $fileName = "call_quality_" . (new DateTime("NOW"))->format('dmY_Hi') . $fileExt;
+
+        return $this->file($filesTemp, $fileName);
     }
 }

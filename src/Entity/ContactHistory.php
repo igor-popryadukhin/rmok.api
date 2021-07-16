@@ -29,6 +29,7 @@ class ContactHistory implements OrganizationFilterableInterface
      *
      * @var Contact|null
      * @ORM\ManyToOne(targetEntity="Contact", inversedBy="history", cascade={"persist"}, fetch="EAGER")
+     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?Contact $contact;
 
@@ -110,6 +111,7 @@ class ContactHistory implements OrganizationFilterableInterface
      *
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User")
+     * @ORM\Cache("READ_ONLY")
      */
     private ?User $owner;
 
@@ -118,18 +120,30 @@ class ContactHistory implements OrganizationFilterableInterface
      *
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User")
+     * @ORM\Cache("READ_ONLY")
      */
     private ?User $creator;
 
     /**
+     * Группа владельца истории.
+     *
+     * @var UserGroup|null
+     * @ORM\ManyToOne(targetEntity="UserGroup")
+     * @ORM\Cache("READ_ONLY")
+     */
+    private ?UserGroup $user_group;
+
+    /**
      * @var Organization|null
      * @ORM\ManyToOne(targetEntity="Organization")
+     * @ORM\Cache("READ_ONLY")
      */
     private ?Organization $organization;
 
     /**
      * @var Project|null
      * @ORM\ManyToOne(targetEntity="Project")
+     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?Project $project;
 
@@ -137,6 +151,7 @@ class ContactHistory implements OrganizationFilterableInterface
      * Статус
      *
      * @ORM\ManyToOne(targetEntity="Status")
+     * @ORM\Cache("READ_ONLY")
      */
     private ?Status $status = null;
 
@@ -567,6 +582,22 @@ class ContactHistory implements OrganizationFilterableInterface
     public function setExecutiveWebhook(bool $executive_webhook): void
     {
         $this->executive_webhook = $executive_webhook;
+    }
+
+    /**
+     * @return UserGroup|null
+     */
+    public function getUserGroup(): ?UserGroup
+    {
+        return $this->user_group;
+    }
+
+    /**
+     * @param UserGroup|null $user_group
+     */
+    public function setUserGroup(?UserGroup $user_group): void
+    {
+        $this->user_group = $user_group;
     }
 
 }

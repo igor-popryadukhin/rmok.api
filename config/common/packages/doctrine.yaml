@@ -13,6 +13,7 @@ doctrine:
       user_status:  Src\DBAL\UserStatusType
       role_use:  Src\DBAL\RoleUseType
       stats_activity_type:  Src\DBAL\StatsActivityType
+      log_action_type: Src\DBAL\LogActionType
       tz: Src\DBAL\DateTimeZoneType
       # Override default
       datetime: Src\DBAL\UTCDateTimeType
@@ -33,9 +34,14 @@ doctrine:
         class:   Src\SQLFilter\UserIsDeletedFilter
         enabled: true
 
-      # Фильтрация удалённых контактов
+      # Фильтрация удалённых контактов.
       contact_deleted:
         class:   Src\SQLFilter\ContactDeletedFilter
+        enabled: true
+
+      # Фильтрация удалённых параметров интеграции.
+      contact_integration_deleted:
+        class:   Src\SQLFilter\ContactIntegrationDeletedFilter
         enabled: true
 
     dql:
@@ -163,3 +169,7 @@ doctrine:
         substring_index: DoctrineExtensions\Query\Mysql\SubstringIndex
         unhex: DoctrineExtensions\Query\Mysql\Unhex
         uuid_short: DoctrineExtensions\Query\Mysql\UuidShort
+        # MYSQL JSON
+        json_overlaps: Src\DQL\Mysql\JsonOverlaps
+        json_extract: Scienta\DoctrineJsonFunctions\Query\AST\Functions\Mysql\JsonExtract
+        json_search: Scienta\DoctrineJsonFunctions\Query\AST\Functions\Mysql\JsonSearch

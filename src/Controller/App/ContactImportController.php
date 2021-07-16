@@ -9,11 +9,12 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\Exception;
 use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
+use Src\Classes\FIOAnalyzerHelper;
+use Src\DBAL\LogActionType;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
 use Src\Exception\Http\MimeTypeException;
 use Src\Service\LibPhoneNumber;
-use Src\Validator\PropertyValidator\Constraints\ContactScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -53,7 +54,6 @@ class ContactImportController extends AbstractController
         Request $request,
         EntityManagerInterface $manager,
         LibPhoneNumber $libPhoneNumber,
-        PropertyValidator $propertyValidator,
         ValidatorInterface $validator,
         LoggerInterface $logger
     ): JsonResponse
@@ -91,17 +91,18 @@ class ContactImportController extends AbstractController
             $countInsertRow = 0;
             // Размер пакета для вставки
             $batchSize = 40;
+            $fioNormalInstance = new FIOAnalyzerHelper();
             foreach ($sheetData as $key => $row) {
                 try {
                     // Удаляем все лишние пробелы
-                    $rowA = preg_replace('/^ +| +$|( ) +/m', '$1', $row["A"]);
-                    $fio = explode(" ", $rowA, 3);
+                    $rowFIO = preg_replace('/^ +| +$|( ) +/m', '$1', $row["A"]);
+                    $fioNormal = $fioNormalInstance->fioNormalizer($rowFIO);
                     $phones = explode(",", $row["C"]);
 
                     $importData = [
-                        "first_name" => $fio[0] ?? null,
-                        "last_name" => $fio[1] ?? null,
-                        "middle_name" => $fio[2] ?? null,
+                        "first_name" => $fioNormal["first_name"] ?? null,
+                        "last_name" => $fioNormal["last_name"] ?? null,
+                        "middle_name" => $fioNormal["middle_name"] ?? null,
                         "phones" => [],
                         "notes" => $row["D"] ?? null,
                         "city" => $row["F"] ?? null,
@@ -115,9 +116,6 @@ class ContactImportController extends AbstractController
                             "value" => $phone
                         ];
                     }
-
-                    // Проверяем на сопоставление полей с БД
-                    $propertyValidator->validate($importData, ContactScheme::class);
 
                     $contact = new Contact();
                     $contact->setFirstName($importData["first_name"]);
@@ -159,6 +157,10 @@ class ContactImportController extends AbstractController
         } catch (Exception $e) {
             throw new MimeTypeException($e->getMessage());
         }
+
+        $this->logInfo(LogActionType::CONTACTIMPORT_IMPORTCONTACTS, [
+            "count_insert_contacts" => $countInsertRow
+        ]);
 
         return $this->json([
             "data" => [

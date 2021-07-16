@@ -1,5 +1,15 @@
 framework:
   cache:
+    default_redis_provider: '%env(resolve:REDIS_URL)%'
+
+    pools:
+      doctrine.result_cache_pool:
+        adapter: cache.adapter.redis
+
+      doctrine.system_cache_pool:
+        adapter: cache.adapter.redis
+
+
   # Unique name of your app: used to compute stable namespaces for cache keys.
   #prefix_seed: your_vendor_name/app_name
 

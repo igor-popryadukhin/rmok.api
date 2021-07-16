@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Classes\AbstractController;
 use Src\Classes\Helper;
+use Src\DBAL\LogActionType;
 use Src\DBAL\RoleUseType;
 use Src\DBAL\TaskType;
 use Src\Entity\Contact;
@@ -58,10 +59,10 @@ class TaskController extends AbstractController
     ): JsonResponse
     {
         $state = $request->get("state", "pending"); // Состояние задачи
-        $performer_id = $request->get("performer_id", 0);
-        $project_id = $request->get("project_id", 0);
-        $status_id = $request->get("status_id", 0);
-        $contact_id = $request->get("contact_id", 0);
+        $performer_id = (integer)$request->get("performer_id", 0);
+        $project_id = (integer)$request->get("project_id", 0);
+        $status_id = (integer)$request->get("status_id", 0);
+        $contact_id = (integer)$request->get("contact_id", 0);
 
         if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
             $performer_id = $this->getUser()->getId();
@@ -118,6 +119,12 @@ class TaskController extends AbstractController
             $dateStart->setTime(0, 0);
             $dateEnd->setTime(23, 59, 59);
             $planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
+        }
+
+        // $contact_id противоречит $performer_id
+        // $contact_id имеет приоритет над $performer_id
+        if ($contact_id > 0) {
+            $performer_id = 0;
         }
 
         // Поиск задач...
@@ -284,6 +291,10 @@ class TaskController extends AbstractController
 
         $entityManager->flush();
 
+        $this->logInfo(LogActionType::TASK_DELETE, [
+            "id" => $tasks_ids
+        ]);
+
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
@@ -340,6 +351,10 @@ class TaskController extends AbstractController
         }
 
         $entityManager->flush();
+
+        $this->logInfo(LogActionType::TASK_EDIT, [
+            "id" => $tasks_id
+        ]);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
@@ -418,6 +433,10 @@ class TaskController extends AbstractController
         $entityManager->persist($task);
         $entityManager->flush();
 
+        $this->logInfo(LogActionType::TASK_CREATE, [
+            "id" => $task->getId()
+        ]);
+
         return $this->json([
             "id" => $task->getId()
         ], Response::HTTP_CREATED);
@@ -452,6 +471,7 @@ class TaskController extends AbstractController
         $task->setState($state);
 
         $entityManager->flush();
+
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 }

@@ -18,6 +18,10 @@ class ContactVoter extends AbstractVoter implements VoterInterface
 {
     public const CREATE = 'contact.create';
     public const VIEW = 'contact.view';
+    /**
+     * Просмотр контактов за пределами своей группы
+     */
+    public const VIEW_OUTSIDE_GROUP = 'contact.view_outside_group';
     public const EDIT = 'contact.edit';
     public const DELETE = 'contact.delete';
     public const VIEW_PHONE = 'contact.view_phone';
@@ -41,10 +45,6 @@ class ContactVoter extends AbstractVoter implements VoterInterface
             return false;
         }
 
-        if (!$subject instanceof Contact) {
-            return false;
-        }
-
         return true;
     }
 
@@ -56,6 +56,7 @@ class ContactVoter extends AbstractVoter implements VoterInterface
         return [
             self::CREATE,
             self::VIEW,
+            self::VIEW_OUTSIDE_GROUP,
             self::EDIT,
             self::DELETE,
             self::VIEW_PHONE,
@@ -75,22 +76,11 @@ class ContactVoter extends AbstractVoter implements VoterInterface
     {
         $user = $token->getUser();
 
-        if (!$user instanceof User) {
-            return false;
-        }
-
         if ($user->isSuperAdmin()) {
             return true;
         }
 
-        switch ($attribute) {
-            case self::TRANSFER:
-                return $this->canTransfer($subject, $user);
-            case self::VIEW:
-                return $this->canView($subject, $user);
-        }
-
-        throw new LogicException('This code should not be reached!');
+        return $this->hasAttribute($user, $attribute);
     }
 
     /**

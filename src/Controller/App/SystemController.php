@@ -71,6 +71,7 @@ class SystemController extends AbstractController
         $entityManager->persist($stateActivity);
         $entityManager->flush();
 
+
         return $this->json([
             "id" => $stateActivity->getId()
         ], Response::HTTP_CREATED);

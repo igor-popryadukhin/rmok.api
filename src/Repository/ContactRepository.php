@@ -5,6 +5,7 @@ namespace Src\Repository;
 use DatePeriod;
 use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Cache;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
@@ -41,11 +42,7 @@ class ContactRepository extends ServiceEntityRepository
     public function findContacts(ContactRepositoryFindContactsParams $params): Paginator
     {
         $qb = $this->createQueryBuilder("c");
-
-        // Добавить в выборку для того, что бы повысить производительность
         $qb = $qb->leftJoin("c.owner", "owner");
-        $qb = $qb->addSelect('owner');
-
 
         if (count($params->ids) > 1) {
             $qb = $qb->andWhere($qb->expr()->in("c.id", ":id"))
@@ -55,10 +52,12 @@ class ContactRepository extends ServiceEntityRepository
                 ->setParameter("id", $params->ids[0]);
         }
 
+        // Полнотекстовый поиск.
         if (!empty($params->q)) {
+            $q = $params->q;
             $qb = $qb
-                ->andWhere("MATCH(c.first_name, c.last_name, c.middle_name) AGAINST(:q) > 0.2")
-                ->setParameter("q", $params->q);
+                ->andWhere("MATCH(c.first_name, c.last_name, c.middle_name) AGAINST(:q IN BOOLEAN MODE) > 1")
+                ->setParameter("q", "*$q*");
         }
 
         // Фильтрация по пользователям.
@@ -78,6 +77,16 @@ class ContactRepository extends ServiceEntityRepository
                     $qb->expr()
                         ->in("project.id", ":project_id")
                 )->setParameter("project_id", $params->project_ids);
+        }
+
+        // Фильтрация по группам.
+        if (count($params->group_ids) > 0) {
+            $qb = $qb
+                ->leftJoin("owner.group", "g")
+                ->andWhere(
+                    $qb->expr()
+                        ->in("g.id", ":group_id")
+                )->setParameter("group_id", $params->group_ids);
         }
 
         // Фильтрация по статусам
@@ -141,7 +150,9 @@ class ContactRepository extends ServiceEntityRepository
             if ($params->task == "available") {
 
                 // Выбрать контакты у которых есть задачи
-                $qb = $qb->andWhere("c.tasks is not empty");
+                $qb = $qb
+                    ->andWhere("(c.tasks is not empty AND tasks.state = :state)")
+                    ->setParameter("state", TaskStateType::convert("pending"));
             } elseif ($params->task == "unavailable") {
 
                 // Выбрать контакты у которых нет задач
@@ -191,6 +202,10 @@ class ContactRepository extends ServiceEntityRepository
 
         $qb = $qb->setFirstResult($params->offset);
         $qb = $qb->setMaxResults($params->count);
+
+        $qb = $qb->setCacheMode(Cache::MODE_GET);
+        $qb = $qb->setCacheable(true);
+        $qb = $qb->setLifetime(300); // Test 5 min
 
         return new Paginator($qb->distinct()->getQuery(), false);
     }
