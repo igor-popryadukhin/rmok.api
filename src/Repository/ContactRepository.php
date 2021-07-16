@@ -42,12 +42,7 @@ class ContactRepository extends ServiceEntityRepository
     public function findContacts(ContactRepositoryFindContactsParams $params): Paginator
     {
         $qb = $this->createQueryBuilder("c");
-
-        // Добавить в выборку для того, что бы повысить производительность.
-        // owner.group также используется для фильтрации по группам.
         $qb = $qb->leftJoin("c.owner", "owner");
-        $qb = $qb->addSelect('owner');
-
 
         if (count($params->ids) > 1) {
             $qb = $qb->andWhere($qb->expr()->in("c.id", ":id"))
