@@ -52,7 +52,7 @@ class ContactIntegrationController extends AbstractController
             "project_id" => (int)$request->get("project_id", 0)
         ];
         $integrations = $contactIntegrationRepository
-            ->get($criteria, [], (int)$request->get("offset", 0), (int)$request->get("count", 50));
+            ->get($criteria, [], (int)$request->get("offset", 0), (int)$request->get("count", 100));
 
         $contactsNormalized = $normalizer->normalize($integrations->getQuery()->getResult(), null);
 
