@@ -278,8 +278,6 @@ class ContactHistoryController extends AbstractController
 
         $manager->flush();
 
-        $this->logInfo(LogActionType::CONTACTHISTORY_PATCHHISTORY);
-
         return $this->json("", Response::HTTP_NO_CONTENT);
     }
 
