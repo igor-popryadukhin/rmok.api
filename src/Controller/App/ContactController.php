@@ -8,7 +8,6 @@ use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\Persistence\Mapping\MappingException;
-use Exception;
 use libphonenumber\PhoneNumberFormat;
 use LogicException;
 use ReflectionException;
@@ -34,7 +33,6 @@ use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
-use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\ContactTagRepository;
@@ -600,10 +598,6 @@ class ContactController extends AbstractController
                 }
             }
         }
-
-        $this->logInfo(LogActionType::CONTACT_GETBYID, [
-            "id" => $id
-        ]);
 
         return $this->json($contactsNormalized);
     }
