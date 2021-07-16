@@ -211,7 +211,7 @@ class ContactController extends AbstractController
             PredisClient::getInstance()->set($countKey, $contacts->count(), 'EX', 120);
         }
 
-        $contactCount = PredisClient::getInstance()->get($countKey);
+        $contactCount = (integer)PredisClient::getInstance()->get($countKey);
 
         return $this->json([
             "meta" => [
