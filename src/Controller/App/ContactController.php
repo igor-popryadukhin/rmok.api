@@ -73,9 +73,9 @@ class ContactController extends AbstractController
      * @throws ExceptionInterface
      */
     public function getContacts(
-        Request $request,
-        ContactRepository $contactRepository,
-        NormalizerInterface $normalizer
+        Request                $request,
+        ContactRepository      $contactRepository,
+        NormalizerInterface    $normalizer
     ): JsonResponse
     {
         $currentUser = $this->getUser();
@@ -130,6 +130,18 @@ class ContactController extends AbstractController
         }
 
         if ($request->query->has("q")) {
+            // Поиск только по номеру
+            if (preg_match("/^(\+7|8)[0-9 -]+/m", $request->get("q"))) {
+                $contactPhoneQuery = $contactRepository->findByPhoneNumber($request->get("q"));
+                return $this->json([
+                    "meta" => [
+                        "type" => "array",
+                        "count" => $contactPhoneQuery->count()
+                    ],
+                    "data" => $normalizer->normalize($contactPhoneQuery->getQuery()->getResult())
+                ]);
+            }
+
             $params->q = (string)$request->get("q");
         }
 

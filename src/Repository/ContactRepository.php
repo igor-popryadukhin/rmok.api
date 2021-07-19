@@ -211,23 +211,24 @@ class ContactRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param string $phoneNumber
+     * Возвращает список контактов в соответствии с заданным критерием поиска.
      *
-     * @return int|mixed|string
-     * @throws NonUniqueResultException
+     * @param string $phone
+     * @param int    $offset
+     * @param int    $count
+     *
+     * @return Paginator
      */
-    public function findByPhoneNumber(string $phoneNumber)
+    public function findByPhoneNumber(string $phone, int $offset = 0, int $count = 100): Paginator
     {
-        $qb = $this->createQueryBuilder("c");
-
-        $qb = $qb->leftJoin("c.phones", "phones");
-        $qb = $qb->andWhere("phones.raw = :phone_number")
-            ->setParameter("phone_number", $phoneNumber);
-
-        return $qb
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult();
+        return new Paginator($this->createQueryBuilder("c")
+            ->leftJoin("c.phones", "c_phones")
+            ->select("c")
+            ->andWhere("c_phones.raw like :phone")
+            ->setParameter("phone", "%$phone%")
+            ->setFirstResult($offset)
+            ->setMaxResults($count)
+            ->getQuery());
     }
 
 
