@@ -75,3 +75,14 @@ services:
       - api
     environment:
       TZ: "Europe/Moscow"
+
+  redis:
+    image: redis:latest
+    container_name: rmok.redis
+    restart: always
+    ports:
+      - 6379:6379
+    expose:
+      - 6379
+    networks:
+      - api
