@@ -10,6 +10,14 @@ class Input implements InputInterface
     protected array $parameters = [];
 
     /**
+     * @param array $parameters
+     */
+    public function __construct(array $parameters = [])
+    {
+        $this->parameters = $parameters;
+    }
+
+    /**
      * @return array
      */
     public function getParameters(): array

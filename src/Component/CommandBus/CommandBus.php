@@ -58,7 +58,8 @@ class CommandBus implements ServiceSubscriberInterface
             // Контакты
             "ContactCreate" => Command\Contact\ContactCreate::class,
             // Интеграции
-            "ContactIntegrationAdd" => Command\Integration\ContactIntegrationAdd::class
+            "ContactIntegrationAdd" => Command\Integration\ContactIntegrationAdd::class,
+            "ContactIntegrationGet" => Command\Integration\ContactIntegrationGet::class
         ];
     }
 }
