@@ -16,6 +16,8 @@ use Src\Classes\FIOAnalyzerHelper;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
 use Src\Classes\PredisClient;
+use Src\Component\CommandBus\CommandBus;
+use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\DBAL\RoleUseType;
 use Src\DTO\ContactRepositoryFindContactsParams;
@@ -236,120 +238,21 @@ class ContactController extends AbstractController
      * @Route(
      *     methods={"POST"}
      * )
-     * @param Request                $request
-     * @param EntityManagerInterface $manager
-     * @param LibPhoneNumber         $libPhoneNumber
-     * @param PropertyValidator      $propertyValidator
-     * @param ContactTagRepository   $contactTagRepository
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return Response
      * @throws BadRequestException
-     * @throws UnprocessableEntity
      */
-    public function postContacts(
-        Request $request,
-        EntityManagerInterface $manager,
-        LibPhoneNumber $libPhoneNumber,
-        PropertyValidator $propertyValidator,
-        ContactTagRepository $contactTagRepository
+    public function createContact(
+        Request     $request,
+        CommandBus  $commandBus
     ): Response
     {
-        // Проверяю входящие данные
-        $propertyValidator->validate($request->request->all(), ContactScheme::class);
+        $input = new Input();
+        $input->setParameters($request->request->all());
 
-        $fio = "{$request->get("last_name")} {$request->get("first_name")} {$request->get("middle_name")}";
-        $fioNormal = (new FIOAnalyzerHelper())->fioNormalizer($fio);
-
-        $contact = new Contact();
-        $contact->setFirstName($fioNormal["first_name"]);
-        $contact->setLastName($fioNormal["last_name"]);
-        $contact->setMiddleName($fioNormal["middle_name"]);
-        $contact->setNotes($request->get("notes"));
-        $contact->setCity($request->get("city"));
-        $contact->setRegion($request->get("region"));
-        $contact->setAddress($request->get("address"));
-
-        $contact->setOwner($this->getUser());
-        $contact->setOrganization($this->getUser()->getOrganization());
-
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            // Когда оператор создаёт контакт, что мало вероятно
-            // Он создаёт контакт в текущем проекте.
-            $contact->setProject($this->getUser()->getProject());
-        } else {
-            // Все остальные (администраторы) без проекта
-            $contact->setProject(null); // Новый контакт без проекта
-        }
-
-        // Emails
-        $emails = $request->get("emails", []);
-        foreach ($emails as $item) {
-
-            $contactEmail = new ContactEmail();
-            $contactEmail->setValue($item["value"]);
-            $contactEmail->setLabel($item["label"]);
-            $contactEmail->setContact($contact);
-
-            $manager->persist($contactEmail);
-        }
-
-        // Phones
-        $phones = $request->get("phones", []);
-        $country_code = "RU";
-        foreach ($phones as $item) {
-            $number = $libPhoneNumber->parsePhoneNumber($item["value"], $country_code); // TODO: Region code optional
-
-            $contactPhone = new ContactPhone();
-            $contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
-            $contactPhone->setCountryCode($country_code);
-            $contactPhone->setCountryCallingCode($number->getCountryCode());
-            $contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
-            $contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);
-            $contactPhone->setContact($contact);
-
-            $manager->persist($contactPhone);
-        }
-
-        // Tags
-        $tags = $request->get("tags", []);
-        foreach ($tags as $item) {
-            if (!isset($item["id"]) || $item["id"] <= 0) {
-
-                // Проверка на уникальность. UNIQ в entity не добавить т.к. в разных
-                // организациях могут быть одинаковые имена.
-                if ($contactTagRepository->findOneBy(["name" => $item["name"]])) {
-                    throw new UnprocessableEntity("Tag \"{$item["name"]}\" not unique", "tag_not_unique");
-                }
-
-                // Создания новых тегов
-                $tags = new ContactTag();
-                $tags->setName($item["name"]);
-                $tags->setColor($item["color"]);
-                $tags->setOrganization($this->getUser()->getOrganization());
-                $manager->persist($tags);
-                $contact->addTags($tags);
-            } else {
-                // Привязка существующих тегов
-                $tags = $contactTagRepository->find($item["id"]);
-                if ($tags) {
-                    if ($tags instanceof ContactTag) {
-                        $manager->persist($tags);
-                        $contact->addTags($tags);
-                    }
-                }
-            }
-        }
-
-        $manager->persist($contact);
-        $manager->flush();
-
-        $this->logInfo(LogActionType::CONTACT_POSTCONTACTS, [
-            "id" => $contact->getId()
-        ]);
-
-        return $this->json([
-            "id" => $contact->getId()
-        ], Response::HTTP_CREATED);
+        return $commandBus->get("ContactCreate")->handle($input);
     }
 
 
