@@ -114,8 +114,7 @@ class ProjectAddMembers extends AbstractCommand implements CommandBusHandleInter
 
                     "user_ids" => [
                         new Assert\NotBlank(),
-                        new Assert\Type(["type" => "array"]),
-                        new Assert\Length(["min" => 1, "max" => 100])
+                        new Assert\Type(["type" => "array"])
                     ]
                 ])
             );

@@ -56,7 +56,9 @@ class CommandBus implements ServiceSubscriberInterface
             "ProjectGetMembers" => Command\Project\ProjectGetMembers::class,
             "ProjectDeleteMembers" => Command\Project\ProjectDeleteMembers::class,
             // Контакты
-            "ContactCreate" => Command\Contact\ContactCreate::class
+            "ContactCreate" => Command\Contact\ContactCreate::class,
+            // Интеграции
+            "ContactIntegrationAdd" => Command\Integration\ContactIntegrationAdd::class
         ];
     }
 }

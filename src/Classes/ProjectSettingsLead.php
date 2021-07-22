@@ -20,7 +20,9 @@ class ProjectSettingsLead
      *
      * @var array|int[]
      */
-    protected array $allowOperatorIDs = [];
+    protected array $allowOperatorIDs = [
+        17 // Милана Проценко
+    ];
 
 
     /**
@@ -47,7 +49,7 @@ class ProjectSettingsLead
                 "call_time" => null, // Время звонка
                 "call_count" => null, // Кол-во звонков
                 "days" => null, // Кол-во дней к сегодняшней дате
-                "status" => "Поздний лид" // Статус звонка*
+                "status" => null //"Поздний лид" // Статус звонка*
             ],
             [
                 "rang_sort" => 2,

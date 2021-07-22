@@ -10,30 +10,24 @@ use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\DBAL\RoleUseType;
-use Src\Entity\ContactIntegration;
 use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\StatusGroup;
-use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
-use Src\Repository\ContactIntegrationRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\StatusGroupRepository;
 use Src\Repository\StatusRepository;
-use Src\Repository\UserRepository;
 use Src\Security\Voter\ProjectVoter;
-use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -283,16 +277,17 @@ class ProjectController extends AbstractController
      *     methods={"POST"}
      *  )
      * @param int        $project_id
+     * @param Request    $request
      * @param CommandBus $commandBus
      *
      * @return Response
      * @throws BadRequestException
      */
-    public function addMembers(int $project_id, CommandBus $commandBus): Response
+    public function addMembers(int $project_id, Request $request, CommandBus $commandBus): Response
     {
         $input = new Input();
         $input->setParameter("project_id", $project_id);
-        $input->setParameter("user_ids", $project_id);
+        $input->setParameter("user_ids", $request->request->all());
 
         return $commandBus->get("ProjectAddMembers")->handle($input);
     }

@@ -4,15 +4,12 @@ namespace Src\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
+use Src\Component\CommandBus\CommandBus;
+use Src\Component\CommandBus\Input\Input;
 use Src\Entity\ContactIntegration;
-use Src\Entity\Project;
-use Src\Entity\User;
-use Src\Exception\Http\ConflictException;
+use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
-use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ContactIntegrationRepository;
-use Src\Repository\ProjectRepository;
-use Src\Repository\UserRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -70,61 +67,22 @@ class ContactIntegrationController extends AbstractController
      *     path="/projects/{project_id}/users/{user_id}/add",
      *     methods={"GET"}
      * )
-     * @param int                          $project_id
-     * @param int                          $user_id
-     * @param ProjectRepository            $projectRepository
-     * @param UserRepository               $userRepository
-     * @param ContactIntegrationRepository $contactIntegrationRepository
-     * @param EntityManagerInterface       $entityManager
+     * @param int        $project_id
+     * @param int        $user_id
+     * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws ConflictException
-     * @throws UnprocessableEntity
+     * @throws BadRequestException
      */
-    public function add(
-        int                          $project_id,
-        int                          $user_id,
-        ProjectRepository            $projectRepository,
-        UserRepository               $userRepository,
-        ContactIntegrationRepository $contactIntegrationRepository,
-        EntityManagerInterface       $entityManager
-    ): Response
+    public function add(int $project_id, int $user_id, CommandBus $commandBus): Response
     {
-        $integration = $contactIntegrationRepository->findOneBy([
-            "project" => $project_id,
-            "user" => $user_id
+        $input = new Input();
+        $input->setParameters([
+            "project_id" => $project_id,
+            "user_id" => $user_id
         ]);
 
-        if ($integration instanceof ContactIntegration) {
-            throw new ConflictException("Integration already exists.", "integration_already_exists");
-        }
-
-        $userForIntegration = $userRepository->find($user_id);
-        $projectForIntegration = $projectRepository->find($project_id);
-
-        if (!$userForIntegration instanceof User) {
-            throw new UnprocessableEntity("User unavailable.");
-        }
-
-        if (!$projectForIntegration instanceof Project) {
-            throw new UnprocessableEntity("Project unavailable.");
-        }
-
-        if (!$userForIntegration->getProjects()->contains($projectForIntegration)) {
-            throw new UnprocessableEntity("Указанный пользователь не является участником данного проекта.");
-        }
-
-        $integration = new ContactIntegration();
-        $integration->setUser($userForIntegration);
-        $integration->setProject($projectForIntegration);
-        $integration->setOrganization($this->getUser()->getOrganization());
-
-        $entityManager->persist($integration);
-        $entityManager->flush();
-
-        return $this->json([
-            "id" => $integration->getId()
-        ]);
+        return $commandBus->get("ContactIntegrationAdd")->handle($input);
     }
 
     /**
