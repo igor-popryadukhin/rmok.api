@@ -27,39 +27,18 @@ class ContactIntegrationController extends AbstractController
      * @Route(
      *     methods={"GET"}
      * )
-     * @param Request                      $request
-     * @param ContactIntegrationRepository $contactIntegrationRepository
-     * @param NormalizerInterface          $normalizer
+     * @param Request                              $request
+     * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function getIntegrations(
-        Request                      $request,
-        ContactIntegrationRepository $contactIntegrationRepository,
-        NormalizerInterface          $normalizer,
-        EntityManagerInterface       $entityManager
+        Request    $request,
+        CommandBus $commandBus
     ): JsonResponse
     {
-        // Отключаю фильтрацию удалённых пользователей
-        $entityManager->getFilters()->disable("user_is_deleted");
-        $criteria = [
-            "q" => $request->get("q", ""),
-            "user_id" => (int)$request->get("user_id", 0),
-            "project_id" => (int)$request->get("project_id", 0)
-        ];
-        $integrations = $contactIntegrationRepository
-            ->get($criteria, [], (int)$request->get("offset", 0), (int)$request->get("count", 100));
-
-        $contactsNormalized = $normalizer->normalize($integrations->getQuery()->getResult(), null);
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $integrations->count()
-            ],
-            "data" => $contactsNormalized
-        ]);
+        return $commandBus->get("ContactIntegrationGet")->handle(new Input($request->query->all()));
     }
 
     /**

@@ -44,7 +44,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\r\n    \"login\": \"igor.popryadukhin\",\r\n    \"password\": \"iZhJVgw5YstBWp8\"\r\n}",
+							"raw": "{\r\n    \"login\": \"igor.popryadukhin\",\r\n    \"password\": \"1\"\r\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -316,7 +316,7 @@
 								"coffee_break"
 							]
 						},
-						"description": "Устанавливает статус пользователя<br>\n<b>Типы статусов на данный момент:</b>\n<ul>\n<li>available</li>\n<li>do_not_disturb</li>\n<li>coffee_break</li>\n</ul>\n\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/account/status/available</code>"
+						"description": "Устанавливает статуспользователя<br>\n<b>Типы статусов на данный момент:</b>\n<ul>\n<li>available</li>\n<li>do_not_disturb</li>\n<li>coffee_break</li>\n</ul>\n\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/account/status/available</code>"
 					},
 					"response": []
 				}
@@ -372,6 +372,25 @@
 							]
 						},
 						"description": "Получиение списка всех звонков данаого пользователя\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/calls</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Скачать результаты опроса качества связи",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/calls/quality/export",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"calls",
+								"quality",
+								"export"
+							]
+						}
 					},
 					"response": []
 				}
@@ -502,7 +521,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\r\n    \"type\":\"call\",\r\n    \"direction\":\"outgoing\",\r\n    \"start_timestamp\":\"{{$timestamp}}\",\r\n    \"end_timestamp\": \"{{$timestamp}}\",\r\n\r\n    \"session_start_time\": \"{{$timestamp}}\",\r\n    \"session_end_time\": \"{{$timestamp}}\",\r\n\r\n    \"comment\": \"{{$randomLoremText}}\"\r\n}",
+							"raw": "{\r\n    \"cause\": \"Terminated\",\r\n    \"direction\": \"outgoing\",\r\n    \"originator\": \"remote\",\r\n    \"session_end_time\": 1620668496.526,\r\n    \"session_start_time\": 1620668480.238,\r\n    \"type\": \"call\",\r\n    \"audio_record_id\": \"7f10b2d6-77c4-401b-aeb1-6e57504b0fbf\",\r\n    \"start_timestamp\": 1620668495.114,\r\n    \"end_timestamp\": 1620668496.522,\r\n    \"target\": \"+79256041055\"\r\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -510,13 +529,13 @@
 							}
 						},
 						"url": {
-							"raw": "{{ENDPOINT_APP}}/contacts/53/history",
+							"raw": "{{ENDPOINT_APP}}/contacts/37665/history",
 							"host": [
 								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"contacts",
-								"53",
+								"37665",
 								"history"
 							]
 						},
@@ -542,7 +561,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\r\n    \"comment\": \"Туц вфеф\",\r\n    \"status_id\": 36\r\n}",
+							"raw": "{\r\n    \"comment\": \"Туц вфеф9\",\r\n    \"status_id\": 36\r\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -550,14 +569,14 @@
 							}
 						},
 						"url": {
-							"raw": "{{ENDPOINT_APP}}/contacts/history/56625",
+							"raw": "{{ENDPOINT_APP}}/contacts/history/2",
 							"host": [
 								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"contacts",
 								"history",
-								"56625"
+								"2"
 							]
 						},
 						"description": "Изменение записи истории контакта\n<br>\n<b>Пример:</b>\n<br>\n<code>PATCH https://127.0.0.1/contacts/history/1</code>"
@@ -655,15 +674,15 @@
 							}
 						},
 						"url": {
-							"raw": "{{ENDPOINT}}/contacts/history/audio/filename.mp3",
+							"raw": "{{ENDPOINT_APP}}/contacts/history/audio/1154407d-052a-4184-abff-f609a529fd82.mp3",
 							"host": [
-								"{{ENDPOINT}}"
+								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"contacts",
 								"history",
 								"audio",
-								"filename.mp3"
+								"1154407d-052a-4184-abff-f609a529fd82.mp3"
 							]
 						},
 						"description": "Получение звукозаписи по имени файла<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/contacts/history/audio/filename.mp3</code>"
@@ -810,7 +829,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\r\n    \"first_name\": \"{{$firstName}}\",\r\n    \"last_name\": \"{{$lastName}}\",\r\n    \"middle_name\": \"{{$lastName}}\",\r\n    \"emails\": [\r\n        {\r\n            \"label\": \"Частный\",\r\n            \"value\": \"{{$email}}\"\r\n        }\r\n    ],\r\n    \"phones\": [\r\n        {\r\n            \"country_code\": \"RU\",\r\n            \"country_calling_code\": \"7\",\r\n            \"label\": \"Частный\",\r\n            \"raw\": \"{{$phone}}\"\r\n        }\r\n    ],\r\n    \"notes\": \"{{$randomLoremText}}\",\r\n    \"city\": \"{{$randomCity}}\",\r\n    \"address\": \"{{$randomStreetAddress}}\"\r\n}",
+							"raw": "{\r\n    \"first_name\": \"{{$firstName}}\",\r\n    \"last_name\": \"{{$lastName}}\",\r\n    \"middle_name\": \"{{$lastName}}\",\r\n    \"emails\": [\r\n        {\r\n            \"label\": \"Частный\",\r\n            \"value\": \"{{$email}}\"\r\n        }\r\n    ],\r\n    \"phones\": [\r\n        {\r\n            \"label\": \"Частный\",\r\n            \"value\": \"{{$phone}}\"\r\n        }\r\n    ],\r\n    \"notes\": \"{{$randomLoremText}}\",\r\n    \"city\": \"{{$randomCity}}\",\r\n    \"address\": \"{{$randomStreetAddress}}\"\r\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -848,7 +867,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\r\n    \"filters\": {\r\n        \"tasks\": \"unavailable\",\r\n        \"project_id\": 9,\r\n        \"responsible_id\": 24,\r\n        \"call_up\": 0\r\n    },\r\n    \"target_users\": [\r\n        87\r\n    ],\r\n    \"target_contacts\": []\r\n}",
+							"raw": "{\r\n    \"filters\": {\r\n        \"responsible_id\": 19,\r\n        \"tasks\": \"unavailable\",\r\n        \"call_up\": false\r\n    },\r\n    \"target_contacts\": [],\r\n    \"target_project\": 12,\r\n    \"target_users\": [\r\n        19\r\n    ],\r\n    \"transfer_history\": false\r\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -863,6 +882,46 @@
 							"path": [
 								"contacts",
 								"transfer"
+							]
+						},
+						"description": "Выполнить передачу контактов по заданным параметрам.\n<br>\n\n| Параметр | Обязательный | Тип | Описание |\n| --------------- | -------------- |:-------------:| ---------:|\n| target_users | Да | array | Массив идентификаторов пользователей. |\n| target_contacts | Да | array | Массив идентификаторов контактов. |\n| target_project | Нет | integer | Идентификатор проекта. |\n| new_date | Нет | integer | Новая дата создания контакта в формате **unixtime**. Если параметр отсутствует, то оставляем текущую дату. |"
+					},
+					"response": []
+				},
+				{
+					"name": "Массовая установка тегов",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"contact_ids\": [\r\n        28146,\r\n        28147,\r\n        28148,\r\n        28149,\r\n        28150,\r\n        28151,\r\n        28152,\r\n        28153,\r\n        28154,\r\n        28155,\r\n        28156,\r\n        28157,\r\n        28158,\r\n        28159,\r\n        28160,\r\n        28161,\r\n        28162,\r\n        28163,\r\n        28164,\r\n        28165,\r\n        28166,\r\n        28167,\r\n        28168,\r\n        28169,\r\n        28170,\r\n        28171,\r\n        28172,\r\n        28173,\r\n        28174,\r\n        28175,\r\n        28176,\r\n        28177,\r\n        28178,\r\n        28179,\r\n        28180,\r\n        28181,\r\n        28182,\r\n        28183,\r\n        28184,\r\n        28185,\r\n        28186,\r\n        28187,\r\n        28188,\r\n        28189,\r\n        28190,\r\n        28191,\r\n        28193,\r\n        28194,\r\n        28195,\r\n        28196\r\n    ],\r\n    \"filters\": {\r\n        \"tasks\": \"unavailable\"\r\n    },\r\n    \"tag_ids\": [\r\n        2\r\n    ]\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/contacts/tags/set",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"contacts",
+								"tags",
+								"set"
 							]
 						},
 						"description": "Выполнить передачу контактов по заданным параметрам.\n<br>\n\n| Параметр | Обязательный | Тип | Описание |\n| --------------- | -------------- |:-------------:| ---------:|\n| target_users | Да | array | Массив идентификаторов пользователей. |\n| target_contacts | Да | array | Массив идентификаторов контактов. |\n| target_project | Нет | integer | Идентификатор проекта. |\n| new_date | Нет | integer | Новая дата создания контакта в формате **unixtime**. Если параметр отсутствует, то оставляем текущую дату. |"
@@ -909,6 +968,46 @@
 					"response": []
 				},
 				{
+					"name": "Импорт",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "files",
+									"type": "file",
+									"src": "/D:/Downloads/901_08.05.xls"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/contacts/import",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"contacts",
+								"import"
+							]
+						},
+						"description": "Выполнить передачу контактов по заданным параметрам.\n<br>\n\n| Параметр | Обязательный | Тип | Описание |\n| --------------- | -------------- |:-------------:| ---------:|\n| target_users | Да | array | Массив идентификаторов пользователей. |\n| target_contacts | Да | array | Массив идентификаторов контактов. |\n| target_project | Нет | integer | Идентификатор проекта. |\n| new_date | Нет | integer | Новая дата создания контакта в формате **unixtime**. Если параметр отсутствует, то оставляем текущую дату. |"
+					},
+					"response": []
+				},
+				{
 					"name": "Список контактов",
 					"event": [
 						{
@@ -946,12 +1045,6 @@
 									"disabled": true
 								},
 								{
-									"key": "organization_id",
-									"value": "",
-									"description": "Идентификатор организации.",
-									"disabled": true
-								},
-								{
 									"key": "project_id",
 									"value": "",
 									"description": "Идентификатор проекта.",
@@ -977,7 +1070,7 @@
 								},
 								{
 									"key": "last_call_at",
-									"value": "1",
+									"value": "198765432",
 									"description": "###### Принимает следующие значения\n- 0 — Вернёт все контакты по которым ещё не было совершено ни одного звонка.\n- 1 — Вернёт все контакты по которым были совершены звонки.\n\nОтсутствие параметра вернёт и те и другие контакты.",
 									"disabled": true
 								},
@@ -1004,13 +1097,70 @@
 									"disabled": true
 								},
 								{
-									"key": "sort_by[last_name]",
-									"value": "ASC",
+									"key": "tag_ids",
+									"value": "1,2,3",
+									"description": "Перечисленные через запятую идентификаторы тегов.",
 									"disabled": true
 								},
 								{
-									"key": "sort_by[middle_name]",
-									"value": "ASC",
+									"key": "call_up",
+									"value": "1",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Получение списка контактов\n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/contacts</code>\n<br>\n<br>\n<b>Заметка</b><ul><li>если запрос производится под администратором ищутся все контакты <i>(по всем пользователям, всем организациям и всем проектам)</i></li><li>если под руководителем, то все производится поиск контактов его организации <i>(по всем пользователям организации, и всем проектам)</i></li><li>если залогинены под оператором производится поиск только из контактов данного оператора в данной организации и всем проектам</li></ul>"
+					},
+					"response": []
+				},
+				{
+					"name": "Список тегов",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/contacts/tags",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"contacts",
+								"tags"
+							],
+							"query": [
+								{
+									"key": "tag_ids",
+									"value": "",
+									"description": "Перечисленные через запятую идентификаторы тегов. Имеет приоритет над всеми остальными параметрами.",
+									"disabled": true
+								},
+								{
+									"key": "q",
+									"value": "",
+									"description": "Поиск по совпадению в имени тега.",
+									"disabled": true
+								},
+								{
+									"key": "offset",
+									"value": "",
+									"description": "Смещение относительно первого найденного тега для выборки определенного подмножества.",
+									"disabled": true
+								},
+								{
+									"key": "count",
+									"value": "",
+									"description": "Количество возвращаемых тегов.",
 									"disabled": true
 								}
 							]
@@ -1036,13 +1186,13 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{ENDPOINT_APP}}/contacts/28184",
+							"raw": "{{ENDPOINT_APP}}/contacts/28165",
 							"host": [
 								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"contacts",
-								"28184"
+								"28165"
 							]
 						},
 						"description": "Получение одгого контакта по его Id \n<br>\n<b>Пример:</b>\n<br>\n<code>GET https://127.0.0.1/contacts/1</code>"
@@ -1168,7 +1318,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\r\n    \"first_name\": \"{{$firstName}}\",\r\n    \"last_name\": \"{{$lastName}}\",\r\n    \"middle_name\": \"\",\r\n    \"emails\": [\r\n        {\r\n            \"label\": \"Частный\",\r\n            \"value\": \"{{$email}}\"\r\n        }\r\n    ],\r\n    \"phones\": [\r\n        {\r\n            \"country_code\": \"RU\",\r\n            \"country_calling_code\": \"7\",\r\n            \"label\": \"Частный\",\r\n            \"raw\": \"{{$phone1}}\"\r\n        },\r\n        {\r\n            \"country_code\": \"RU\",\r\n            \"country_calling_code\": \"7\",\r\n            \"label\": \"Частный\",\r\n            \"raw\": \"{{$phone2}}\"\r\n        },\r\n        {\r\n            \"country_code\": \"RU\",\r\n            \"country_calling_code\": \"7\",\r\n            \"label\": \"Частный\",\r\n            \"raw\": \"{{$phone3}}\"\r\n        }\r\n\r\n    ],\r\n    \"notes\": \"{{$randomLoremText}}\",\r\n    \"city\": \"{{$randomCity}}\",\r\n    \"address\": \"{{$randomStreetAddress}}\"\r\n}",
+							"raw": "{\r\n    \"address\": \"\",\r\n    \"city\": \"КРАСНОЯРСК\",\r\n    \"emails\": [],\r\n    \"first_name\": \"ВЯЧЕСЛАВ\",\r\n    \"last_name\": \"ПЕЧКОВ\",\r\n    \"middle_name\": \"ИГОРЕВИЧ\",\r\n    \"notes\": null,\r\n    \"phones\": [\r\n        {\r\n            \"label\": \"Персональный\",\r\n            \"value\": \"+79131887766\"\r\n        }\r\n    ],\r\n    \"region\": \"КРАСНОЯРСКИЙ КРАЙ\",\r\n    \"tags\": [\r\n        {\r\n            \"color\": \"red\",\r\n            \"id\": 1,\r\n            \"name\": \"One\"\r\n        },\r\n        {\r\n            \"color\": \"green\",\r\n            \"id\": 2,\r\n            \"name\": \"Two\"\r\n        }\r\n    ]\r\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1176,13 +1326,13 @@
 							}
 						},
 						"url": {
-							"raw": "{{ENDPOINT}}/contacts/1",
+							"raw": "{{ENDPOINT_APP}}/contacts/5671",
 							"host": [
-								"{{ENDPOINT}}"
+								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"contacts",
-								"1"
+								"5671"
 							]
 						},
 						"description": "Изменение контакта по его Id \n<br>\n<b>Пример:</b>\n<br>\n<code>PATCH https://127.0.0.1/contacts/1</code>"
@@ -1812,6 +1962,34 @@
 					"response": []
 				},
 				{
+					"name": "Возвращает список участников проекта",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/projects/9/members",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"projects",
+								"9",
+								"members"
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "",
+									"description": "строка поискового запроса. Например, Мой проект.",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Возвращает список проектов в соответствии с заданным критерием поиска.\n"
+					},
+					"response": []
+				},
+				{
 					"name": "Создать проект",
 					"event": [
 						{
@@ -1829,7 +2007,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\r\n    \"name\": \"{{$randomCompanyName}}\",\r\n    \"statuses\": [\r\n        {\r\n            \"name\": \"name\",\r\n            \"color\": \"color\",\r\n            \"children\": [\r\n                {\r\n                \"name\": 1\r\n                }\r\n            ]\r\n        }\r\n    ],\r\n    \"members\": [\r\n        {\r\n            \"id\":1\r\n        }\r\n    ]\r\n}",
+							"raw": "{\r\n    \"name\": \"{{$randomProductName}}\",\r\n    \"scenarios\": \"{{$randomLoremText}}\"\r\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1837,12 +2015,81 @@
 							}
 						},
 						"url": {
-							"raw": "{{ENDPOINT}}/projects",
+							"raw": "{{ENDPOINT_APP}}/projects",
 							"host": [
-								"{{ENDPOINT}}"
+								"{{ENDPOINT_APP}}"
 							],
 							"path": [
 								"projects"
+							]
+						},
+						"description": "Создание организации\n<br>\n<b>Пример:</b>\n<br>\n<code>POST https://127.0.0.1/organizations</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Редактирует проект",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"name\": \"{{$randomProductName}}\",\r\n    \"scenarios\": \"{{$randomLoremText}}\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/projects/40",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"projects",
+								"40"
+							]
+						},
+						"description": "Создание организации\n<br>\n<b>Пример:</b>\n<br>\n<code>POST https://127.0.0.1/organizations</code>"
+					},
+					"response": []
+				},
+				{
+					"name": "Удаляет проект",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/projects/43",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"projects",
+								"43"
 							]
 						},
 						"description": "Создание организации\n<br>\n<b>Пример:</b>\n<br>\n<code>POST https://127.0.0.1/organizations</code>"
@@ -1860,12 +2107,12 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{ENDPOINT_APP}}/reports/pie?date=yesterday",
+							"raw": "{{ENDPOINT_APP}}/statistics/pie?date_period=1619816400,1617829199",
 							"host": [
 								"{{ENDPOINT_APP}}"
 							],
 							"path": [
-								"reports",
+								"statistics",
 								"pie"
 							],
 							"query": [
@@ -1876,12 +2123,57 @@
 									"disabled": true
 								},
 								{
-									"key": "date",
-									"value": "yesterday"
+									"key": "date_period",
+									"value": "1619816400,1617829199"
 								},
 								{
 									"key": "status_id",
-									"value": "25",
+									"value": "-1",
+									"disabled": true
+								},
+								{
+									"key": "group_ids",
+									"value": "2,3",
+									"disabled": true
+								},
+								{
+									"key": "owner_id",
+									"value": "17",
+									"disabled": true
+								},
+								{
+									"key": "contact_created_at",
+									"value": "1620086400,1620259200",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Возвращает список проектов в соответствии с заданным критерием поиска.\n"
+					},
+					"response": []
+				},
+				{
+					"name": "Количество совершонных звонков",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ENDPOINT_APP}}/statistics/total-calls?date_period=1620334800,1619816399",
+							"host": [
+								"{{ENDPOINT_APP}}"
+							],
+							"path": [
+								"statistics",
+								"total-calls"
+							],
+							"query": [
+								{
+									"key": "date_period",
+									"value": "1620334800,1619816399"
+								},
+								{
+									"key": "status_id",
+									"value": "27",
 									"disabled": true
 								},
 								{
@@ -1890,13 +2182,14 @@
 									"disabled": true
 								},
 								{
-									"key": "owner_id",
-									"value": "13",
+									"key": "creator_id",
+									"value": "17",
+									"description": "Создатель",
 									"disabled": true
 								},
 								{
 									"key": "contact_created_at",
-									"value": "",
+									"value": "1620086400,1620259200",
 									"disabled": true
 								}
 							]
@@ -1911,12 +2204,12 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{ENDPOINT_APP}}/reports/history?date=month",
+							"raw": "{{ENDPOINT_APP}}/statistics/history?date=month",
 							"host": [
 								"{{ENDPOINT_APP}}"
 							],
 							"path": [
-								"reports",
+								"statistics",
 								"history"
 							],
 							"query": [
@@ -1944,6 +2237,11 @@
 									"key": "contact_created_at",
 									"value": "1618704000,1618790400",
 									"disabled": true
+								},
+								{
+									"key": "type",
+									"value": "all",
+									"disabled": true
 								}
 							]
 						},
@@ -1957,30 +2255,22 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{ENDPOINT_APP}}/reports/call-count?target_users[]=13&target_users[]=18&target_users[]=19&date=month",
+							"raw": "{{ENDPOINT_APP}}/statistics/call-count?user_ids=13,18,33,43&date_period=1620334800,1620421199&group_ids=2,3,4,5",
 							"host": [
 								"{{ENDPOINT_APP}}"
 							],
 							"path": [
-								"reports",
+								"statistics",
 								"call-count"
 							],
 							"query": [
 								{
-									"key": "target_users[]",
-									"value": "13"
+									"key": "user_ids",
+									"value": "13,18,33,43"
 								},
 								{
-									"key": "target_users[]",
-									"value": "18"
-								},
-								{
-									"key": "target_users[]",
-									"value": "19"
-								},
-								{
-									"key": "date",
-									"value": "month"
+									"key": "date_period",
+									"value": "1620334800,1620421199"
 								},
 								{
 									"key": "status_id",
@@ -1988,13 +2278,12 @@
 									"disabled": true
 								},
 								{
-									"key": "target_groups",
-									"value": "2",
-									"disabled": true
+									"key": "group_ids",
+									"value": "2,3,4,5"
 								},
 								{
-									"key": "target_groups[]",
-									"value": "3",
+									"key": "tag_ids",
+									"value": "1,2,3,4,5",
 									"disabled": true
 								}
 							]
@@ -2009,12 +2298,12 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{ENDPOINT_APP}}/reports/stats-activity?date=month&not_work_time=true",
+							"raw": "{{ENDPOINT_APP}}/statistics/stats-activity?date=month&not_work_time=true",
 							"host": [
 								"{{ENDPOINT_APP}}"
 							],
 							"path": [
-								"reports",
+								"statistics",
 								"stats-activity"
 							],
 							"query": [
@@ -2136,6 +2425,157 @@
 			"item": []
 		},
 		{
+			"name": "Интеграции",
+			"item": [
+				{
+					"name": "Интеграция контактов",
+					"item": [
+						{
+							"name": "Получить список всех интеграций",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{ENDPOINT_APP}}/contacts/integrations?project_id=9&offset=0&count=3",
+									"host": [
+										"{{ENDPOINT_APP}}"
+									],
+									"path": [
+										"contacts",
+										"integrations"
+									],
+									"query": [
+										{
+											"key": "project_id",
+											"value": "9",
+											"description": "Идентификатор проекта."
+										},
+										{
+											"key": "user_id",
+											"value": "17",
+											"description": "Идентификатор пользователя.",
+											"disabled": true
+										},
+										{
+											"key": "is_active",
+											"value": "1",
+											"description": "0 - Все не активные параметры.\\\n1 - Все активные параметры.",
+											"disabled": true
+										},
+										{
+											"key": "offset",
+											"value": "0",
+											"description": "Cмещение относительно первого найденного элемента, для выборки определенного подмножества."
+										},
+										{
+											"key": "count",
+											"value": "3",
+											"description": "Количество возвращаемых элементов."
+										}
+									]
+								}
+							},
+							"response": [
+								{
+									"name": "Получить список всех интеграций",
+									"originalRequest": {
+										"method": "GET",
+										"header": [],
+										"url": {
+											"raw": "{{ENDPOINT_APP}}/contacts/integrations?project_id=9&offset=0&count=3",
+											"host": [
+												"{{ENDPOINT_APP}}"
+											],
+											"path": [
+												"contacts",
+												"integrations"
+											],
+											"query": [
+												{
+													"key": "project_id",
+													"value": "9",
+													"description": "Идентификатор проекта."
+												},
+												{
+													"key": "user_id",
+													"value": "17",
+													"description": "Идентификатор пользователя.",
+													"disabled": true
+												},
+												{
+													"key": "is_active",
+													"value": "1",
+													"description": "0 - Все не активные параметры.\\\n1 - Все активные параметры.",
+													"disabled": true
+												},
+												{
+													"key": "offset",
+													"value": "0",
+													"description": "Cмещение относительно первого найденного элемента, для выборки определенного подмножества."
+												},
+												{
+													"key": "count",
+													"value": "3",
+													"description": "Количество возвращаемых элементов."
+												}
+											]
+										}
+									},
+									"status": "OK",
+									"code": 200,
+									"_postman_previewlanguage": "json",
+									"header": [
+										{
+											"key": "Server",
+											"value": "nginx/1.18.0 (Ubuntu)"
+										},
+										{
+											"key": "Content-Type",
+											"value": "application/json"
+										},
+										{
+											"key": "Transfer-Encoding",
+											"value": "chunked"
+										},
+										{
+											"key": "Connection",
+											"value": "keep-alive"
+										},
+										{
+											"key": "Cache-Control",
+											"value": "no-cache, private"
+										},
+										{
+											"key": "Date",
+											"value": "Thu, 22 Jul 2021 21:02:15 GMT"
+										},
+										{
+											"key": "X-Debug-Token",
+											"value": "79d441"
+										},
+										{
+											"key": "X-Debug-Token-Link",
+											"value": "https://app.rmok.online/_profiler/79d441"
+										},
+										{
+											"key": "X-Robots-Tag",
+											"value": "noindex"
+										},
+										{
+											"key": "Set-Cookie",
+											"value": "XDEBUG_SESSION=PHPSTORM;Path=/;Max-Age=100000"
+										}
+									],
+									"cookie": [],
+									"body": "{\n    \"meta\": {\n        \"type\": \"array\",\n        \"count\": 119\n    },\n    \"data\": [\n        {\n            \"id\": 4,\n            \"user_id\": 9,\n            \"user_name\": \"Елена Солодухина\",\n            \"user_is_deleted\": false,\n            \"project_id\": 9,\n            \"project_name\": \"Халва - активации\",\n            \"is_active\": false,\n            \"limit\": 200\n        },\n        {\n            \"id\": 7,\n            \"user_id\": 13,\n            \"user_name\": \"Евгения  Куимова\",\n            \"user_is_deleted\": false,\n            \"project_id\": 9,\n            \"project_name\": \"Халва - активации\",\n            \"is_active\": false,\n            \"limit\": 0\n        },\n        {\n            \"id\": 12,\n            \"user_id\": 17,\n            \"user_name\": \"Милана Проценко\",\n            \"user_is_deleted\": false,\n            \"project_id\": 9,\n            \"project_name\": \"Халва - активации\",\n            \"is_active\": false,\n            \"limit\": 200\n        }\n    ]\n}"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "Список пользователей Copy",
 			"request": {
 				"auth": {
@@ -2151,13 +2591,26 @@
 				"method": "GET",
 				"header": [],
 				"url": {
-					"raw": "{{ENDPOINT_APP}}/permissions/1",
+					"raw": "{{ENDPOINT_APP}}/bridge/call/find",
 					"host": [
 						"{{ENDPOINT_APP}}"
 					],
 					"path": [
-						"permissions",
-						"1"
+						"bridge",
+						"call",
+						"find"
+					],
+					"query": [
+						{
+							"key": "q",
+							"value": "1",
+							"disabled": true
+						},
+						{
+							"key": "two",
+							"value": "2",
+							"disabled": true
+						}
 					]
 				}
 			},
