@@ -6,6 +6,8 @@ use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Classes\AbstractController;
+use Src\Component\CommandBus\CommandBus;
+use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\DBAL\UserStatusType;
 use Src\Entity\Contact;
@@ -271,128 +273,20 @@ class UserController extends AbstractController
      *     requirements={"id": "\d+"},
      *     methods={"PATCH"}
      *     )
-     * @param int                    $id
-     * @param Request                $request
-     * @param UserRepository         $userRepository
-     * @param UserRoleRepository     $userRoleRepository
-     * @param UserGroupRepository    $userGroupRepository
-     * @param ProjectRepository      $projectRepository
-     * @param EntityManagerInterface $entityManager
-     * @param TranslatorInterface    $translator
-     * @param PropertyValidator      $propertyValidator
+     * @param int        $id
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return Response
      * @throws BadRequestException
-     * @throws NotFoundException
      */
     public function userEdit(
-        int $id,
-        Request $request,
-        UserRepository $userRepository,
-        UserRoleRepository $userRoleRepository,
-        UserGroupRepository $userGroupRepository,
-        ProjectRepository $projectRepository,
-        EntityManagerInterface $entityManager,
-        TranslatorInterface $translator,
-        PropertyValidator $propertyValidator
+        int        $id,
+        Request    $request,
+        CommandBus $commandBus
     ): Response
     {
-        $propertyValidator->validate($request->request->all(), UserScheme::class);
-
-        $targetUser = $userRepository->find($id);
-
-        if (!$targetUser instanceof User) {
-            throw new NotFoundException($translator->trans("User not found."), "user_not_found");
-        }
-
-        $this->denyAccessUnlessGranted(UserVoter::EDIT, $targetUser);
-
-        $targetUser->setLogin($request->get("login", $targetUser->getLogin()));
-
-        if ($request->request->has("password")) {
-            $targetUser->setPassword(password_hash($request->get("password"), PASSWORD_BCRYPT));
-        }
-
-        $targetUser->setFirstName($request->get("first_name", $targetUser->getFirstName()));
-        $targetUser->setLastName($request->get("last_name", $targetUser->getLastName()));
-        $targetUser->setMiddleName($request->get("middle_name", $targetUser->getMiddleName()));
-        $targetUser->setEmail($request->get("email", $targetUser->getEmail()));
-        $targetUser->setPhone($request->get("phone", $targetUser->getPhone()));
-
-        if ($request->request->has("project_id")) {
-            $this->denyAccessUnlessGranted(UserVoter::SET_PROJECT, $targetUser);
-            $targetUser->setProject($entityManager->getRepository(Project::class)->find($request->get("project_id")));
-        }
-
-        if ($request->request->has("organization_id")) {
-            $targetUser->setOrganization($entityManager->getRepository(Organization::class)->find($request->get("organization_id")));
-        }
-
-        // Role
-        if ($request->request->has("role_id")) {
-            $role = $userRoleRepository->find($request->get("role_id"));
-            $targetUser->setRole($role);
-        }
-
-        // Group
-        if ($request->request->has("group_id")) {
-            $group = $userGroupRepository->find($request->get("group_id"));
-            $targetUser->setGroup($group);
-        } else {
-            $targetUser->setGroup(null);
-        }
-
-        // PBX Config
-        if ($request->request->has("pbx_config")) {
-            $config = $request->get("pbx_config");
-
-            $PBXConfig = $targetUser->getPbxConfig() ?? new UserPBXConfig();
-            $PBXConfig->setDisplayName($config["display_name"]);
-            $PBXConfig->setLogin($config["login"]);
-            $PBXConfig->setPassword($config["password"]);
-            $PBXConfig->setServer($config["server"]);
-            $PBXConfig->setPort($config["port"]);
-            $PBXConfig->setUser($targetUser);
-
-            $propertyValidator->validateEntity($PBXConfig, null, [
-                "message" => "An error occurred while filling in the PBX parameters!"
-            ]);
-
-            $targetUser->setPbxConfig($PBXConfig);
-        }
-
-        if ($request->request->has("projects")) {
-
-            /** @var Project $project */
-            foreach ($targetUser->getProjects() as $project) {
-                $targetUser->getProjects()->removeElement($project);
-                $project->getMembers()->removeElement($targetUser);
-            }
-            $entityManager->flush();
-
-            foreach ($request->get("projects", []) as $projectId) {
-                $project = $projectRepository->find($projectId);
-                if (!$targetUser->getProjects()->contains($project)) {
-                    $targetUser->getProjects()->add($project);
-                    $project->getMembers()->add($targetUser);
-                }
-            }
-        }
-
-        $propertyValidator->validateEntity($targetUser, null, [
-            "message" => "Произошла ошибка, во время обновления данных пользователя."
-        ]);
-
-        // Проверяем, а то вдруг изменили данные которые нельзя изменять ))
-        $this->denyAccessUnlessGranted(UserVoter::EDIT, $targetUser);
-
-        $entityManager->flush();
-
-        $this->logInfo(LogActionType::USER_USEREDIT, [
-            "id" => $id
-        ]);
-
-        return new Response("", Response::HTTP_NO_CONTENT);
+        return $commandBus->get("UserEdit")->handle(new Input($request->request->all()));
     }
 
 

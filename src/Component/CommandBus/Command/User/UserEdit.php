@@ -1,0 +1,150 @@
+<?php
+
+namespace Src\Component\CommandBus\Command\User;
+use Src\Component\CommandBus\AbstractCommand;
+use Src\Component\CommandBus\CommandBusHandleInterface;
+use Src\Component\CommandBus\CommandBusValidator;
+use Src\Component\CommandBus\Input\InputInterface;
+use Src\Entity as Entity;
+use Src\Exception\Http\InternalServerError;
+use Src\Exception\Http\NotFoundException;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
+
+/**
+ * Редактирует информацию пользователя.
+ *
+ * UserEdit
+ */
+class UserEdit extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+{
+    /**
+     * @param InputInterface $input
+     *
+     * @return JsonResponse
+     * @throws NotFoundException
+     * @throws InternalServerError
+     */
+    public function handle(InputInterface $input): JsonResponse
+    {
+        $userRepository = $this->getRepository(Entity\User::class);
+
+        $targetUser = $userRepository->find($input->getParameter("user_id"));
+
+        if (!$targetUser instanceof Entity\User) {
+            throw new NotFoundException("User not found.");
+        }
+
+        $targetUser->setLogin($input->getParameter("login", $targetUser->getLogin()));
+
+        if ($input->hasParameter("password")) {
+            $targetUser->setPassword(password_hash($input->getParameter("password"), PASSWORD_BCRYPT));
+        }
+
+        $targetUser->setFirstName($input->getParameter("first_name", $targetUser->getFirstName()));
+        $targetUser->setLastName($input->getParameter("last_name", $targetUser->getLastName()));
+        $targetUser->setMiddleName($input->getParameter("middle_name", $targetUser->getMiddleName()));
+        $targetUser->setEmail($input->getParameter("email", $targetUser->getEmail()));
+        $targetUser->setPhone($input->getParameter("phone", $targetUser->getPhone()));
+
+        // идентификатор страны пользователя.
+        if ($input->hasParameter("country_id")) {
+            $country = $this->getRepository(Entity\Country::class)->find(($input->getParameter("country_id")));
+
+            if (!$country instanceof Entity\Country) {
+                throw new InternalServerError("Country unavailable");
+            }
+
+            $targetUser->setCountry($country);
+        }
+
+
+        // Role
+        if ($input->hasParameter("role")) {
+            $targetUser->setRoles([$input->getParameter("role")]);
+        }
+
+        // Группа
+        if ($input->hasParameter("group_id")) {
+            $group = $this->getRepository(Entity\UserGroup::class)->find($input->getParameter("group_id"));
+            $targetUser->setGroup($group);
+        }
+
+        // PBX Config
+        if ($input->hasParameter("pbx_config")) {
+            $config = $input->getParameter("pbx_config");
+
+            $PBXConfig = $targetUser->getPbxConfig() ?? new Entity\UserPBXConfig();
+            $PBXConfig->setDisplayName($config["display_name"]);
+            $PBXConfig->setLogin($config["login"]);
+            $PBXConfig->setPassword($config["password"]);
+            $PBXConfig->setServer($config["server"]);
+            $PBXConfig->setPort($config["port"]);
+            $PBXConfig->setUser($targetUser);
+
+            $targetUser->setPbxConfig($PBXConfig);
+        }
+
+        $this->getEntityManager()->flush();
+
+        return $this->json([
+            "message" => "Successfully"
+        ]);
+    }
+
+    /**
+     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
+     *
+     * @param InputInterface $input
+     * @return ConstraintViolationListInterface
+     */
+    public function validate(InputInterface $input): ConstraintViolationListInterface
+    {
+        return $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    "first_name" => [
+                        new Assert\Optional([
+                            new Assert\NotBlank(),
+                            new Assert\Length(["min" => 1, "max" => 255])
+                        ])
+                    ],
+                    "last_name" => [
+                        new Assert\Optional([
+                            new Assert\NotBlank(),
+                            new Assert\Length(["min" => 1, "max" => 255])
+                        ])
+                    ],
+                    "middle_name" => [
+                        new Assert\Optional([
+                            new Assert\Length(["max" => 255])
+                        ])
+                    ],
+                    "login" => [
+                        new Assert\Optional([
+                            new Assert\Length(["max" => 255])
+                        ])
+                    ],
+                    "project_ids" => [
+                        new Assert\Optional([
+                            new Assert\Type("array")
+                        ])
+                    ],
+                    "role" => [
+                        new Assert\Optional([
+                            new Assert\Choice(["choices" => [
+                                "ROLE_ADMIN",
+                                "ROLE_RCC",
+                                "ROLE_TEAM_LEADER",
+                                "ROLE_HEAD_OF_DEPARTMENT",
+                                "ROLE_PROJECT_TEAM_LEADER",
+                                "ROLE_OPERATOR",
+                            ], "multiple" => false])
+                        ])
+                    ]
+                ])
+            );
+    }
+}

@@ -63,7 +63,8 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "is_locked" => $object->getLockedAt() instanceof DateTime,
             "tz" => $object->getTz(),
             "last_login" => $object->getLastLogin(true),
-            "schedule_available" => (bool)$object->getSchedule()        // True = Расписание установлено
+            "schedule_available" => (bool)$object->getSchedule(),      // True = Расписание установлено
+            "roles" => $object->getRoles()
         ];
 
         $normalized["created_at"] = null;

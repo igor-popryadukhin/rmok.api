@@ -56,6 +56,11 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     private ?string $password;
 
     /**
+     * @ORM\Column(type="json", nullable=true)
+     */
+    private ?array $roles = [];
+
+    /**
      * @var string|null
      * @ORM\Column(type="string", unique=true, nullable=true)
      */
@@ -434,9 +439,13 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         $this->locked_at = $lockedAt;
     }
 
-    public function getRoles()
+    public function getRoles(): array
     {
-        return [];
+        $roles = $this->roles ?? [];
+        // guarantee every user at least has ROLE_OPERATOR
+        $roles[] = 'ROLE_OPERATOR';
+
+        return array_unique($roles);
     }
 
     public function getSalt()
@@ -708,4 +717,15 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     {
         $this->country = $country;
     }
+
+    /**
+     * @param array|null $roles
+     *
+     * @return User
+     */
+    public function setRoles(?array $roles): User
+    {
+        $this->roles = $roles;
+        return $this;
+}
 }

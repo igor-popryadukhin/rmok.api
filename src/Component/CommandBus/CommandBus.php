@@ -48,6 +48,8 @@ class CommandBus implements ServiceSubscriberInterface
     public static function getSubscribedServices(): array
     {
         return [
+            // Пользователи
+            "UserEdit" => Command\User\UserEdit::class,
             // Проекты
             "ProjectCreate" => Command\Project\ProjectCreate::class,
             "ProjectEdit" => Command\Project\ProjectEdit::class,
