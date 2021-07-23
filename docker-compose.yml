@@ -43,6 +43,8 @@ services:
       MYSQL_ROOT_PASSWORD: 7jH8wj2Aqkpc2C29sA7w
       MYSQL_DATABASE: rmok
       TZ: "Europe/Moscow"
+    volumes:
+      - ./docker/mysql/FIAS:/var/lib/mysql
 
   nginx-app:
     container_name: rmok.nginx-app
