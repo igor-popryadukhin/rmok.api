@@ -7,9 +7,12 @@ use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Cache;
 use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\Query\ResultSetMapping;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
+use Src\Classes\ObjectResult;
 use Src\DBAL\TaskStateType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity as Entity;
@@ -189,7 +192,7 @@ class ContactRepository extends ServiceEntityRepository
                     ->andWhere($qb->expr()->in("tags.id", ":tags"))
                     ->setParameter("tags", $params->tag_ids);
             }
-         }
+        }
 
         // Сортировка
         if (!empty($params->sort_by)) {
@@ -211,23 +214,24 @@ class ContactRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param string $phoneNumber
+     * Возвращает список контактов в соответствии с заданным критерием поиска.
      *
-     * @return int|mixed|string
-     * @throws NonUniqueResultException
+     * @param string $phone
+     * @param int    $offset
+     * @param int    $count
+     *
+     * @return Paginator
      */
-    public function findByPhoneNumber(string $phoneNumber)
+    public function findByPhoneNumber(string $phone, int $offset = 0, int $count = 100): Paginator
     {
-        $qb = $this->createQueryBuilder("c");
-
-        $qb = $qb->leftJoin("c.phones", "phones");
-        $qb = $qb->andWhere("phones.raw = :phone_number")
-            ->setParameter("phone_number", $phoneNumber);
-
-        return $qb
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult();
+        return new Paginator($this->createQueryBuilder("c")
+            ->leftJoin("c.phones", "c_phones")
+            ->select("c")
+            ->andWhere("c_phones.raw like :phone")
+            ->setParameter("phone", "%$phone%")
+            ->setFirstResult($offset)
+            ->setMaxResults($count)
+            ->getQuery());
     }
 
 
@@ -407,5 +411,133 @@ class ContactRepository extends ServiceEntityRepository
         $qb = $qb->setMaxResults($params->count);
 
         return $qb->getQuery()->getArrayResult();
+    }
+
+    /**
+     * @param array $params
+     *
+     * @return int|mixed|string
+     */
+    public function findSmartSortLeads($params = [])
+    {
+        $offset = (integer)$params["offset"] ?? 0;
+        $count = (integer)$params["count"] ?? 100;
+        $owner = (integer)$params["owner_id"] ?? 0;
+        $projectSettings = $params["projectSettings"];
+        $project_id = (integer)$params["project_id"] ?? 0;
+
+        $sql = [];
+
+        // Формируем запросы на основе настроек условий выборки у проекта
+        foreach ($projectSettings as $key => $value) {
+
+            $sql[$key] = $this->createQueryBuilder("c");
+
+            // Порядок сортировки
+            if ($value["rang_sort"]) {
+                $sql[$key]->addSelect("{$value["rang_sort"]} AS rang");
+            }
+
+            // Общие параметры выборки, привязка юзера и текущего проекта
+            $sql[$key]->leftJoin("c.owner", "owner")
+                ->where("owner.id = {$owner}")
+                ->leftJoin("c.project", "project")
+                ->andWhere("project.id = {$project_id}");
+
+            // Время у контакта по его timezone
+            if ($value["contact_time"]) {
+                $sql[$key]->andWhere("TIME(CONVERT_TZ(NOW(), 'SYSTEM', c.timezone)) >= '{$value["contact_time"]}'");
+            }
+
+            // Признак нового Лида
+            if ($value["new_lead"]) {
+                $sql[$key]->andWhere("c.used = '{$value["new_lead"]}'");
+            }
+
+            // Условие для времени звонка и время звонка
+            if ($value["call_time_condition"] && $value["call_time"]) {
+                // TIME(c.last_call_at) < '09:00'
+                $sql[$key]->andWhere("TIME(c.last_call_at) {$value["call_time_condition"]} '{$value["call_time"]}'");
+            }
+
+            // Кол-во дней к сегодняшней дате
+            if ($value["days"]) {
+                $sql[$key]->andWhere("c.last_call_at >= DATE_ADD(CURRENT_DATE(), '-{$value["days"]}', 'day')");
+            }
+
+            // Кол-во звонков
+            if ($value["call_count"]) {
+                $sql[$key]->leftJoin(Entity\ContactHistory::class, "ch");
+                $sql[$key]->andWhere("ch.contact = c.id");
+                $sql[$key]->groupBy("c.id");
+                $sql[$key]->having("COUNT(ch.contact) = {$value["call_count"]}");
+            }
+
+            // Статусы
+            if ($value["status"]) {
+                $sql[$key]->leftJoin("c.last_status", "t")
+                    ->andWhere("t.name = '{$value["status"]}'");
+            }
+        }
+
+        $rsm = new ResultSetMapping();
+        $rsm->addEntityResult($this->getClassName(), "c");
+        $rsm->addFieldResult("c", "id_0", "id");
+        $rsm->addFieldResult("c", "first_name_1", "first_name");
+        $rsm->addFieldResult("c", "last_name_2", "last_name");
+        $rsm->addFieldResult("c", "middle_name_3", "middle_name");
+        $rsm->addFieldResult("c", "city_4", "city");
+        $rsm->addFieldResult("c", "region_5", "region");
+        $rsm->addFieldResult("c", "address_6", "address");
+        $rsm->addFieldResult("c", "notes_7", "notes");
+        $rsm->addFieldResult("c", "created_at_8", "created_at");
+        $rsm->addFieldResult("c", "last_call_at_9", "last_call_at");
+
+        [$totalCount, $union] = $this->unionQueryBuilders($sql, $offset, $count);
+
+        $qb = $this->_em->createNativeQuery($union, $rsm);
+
+        $qb = $qb->setCacheMode(Cache::MODE_GET);
+        $qb = $qb->setCacheable(true);
+        $qb = $qb->setLifetime(600); // 10 min
+
+        return  new ObjectResult(array_sum($totalCount), $qb->getResult());
+    }
+
+    /**
+     *
+     * Вспомогательный метод для findSmartSortLeads
+     *
+     * @param array $queryBuilders
+     * @param int   $offset
+     * @param int   $count
+     *
+     * @return array
+     */
+    private function unionQueryBuilders(array $queryBuilders, int $offset = 0, int $count = 100): array
+    {
+
+        /**
+         * Костыль для пагинации. Лучше пока не придумал. createNativeQuery не работает с Paginator да и ObjectResult.
+         * @TODO Реализовать нормальную поддержку пагинации
+         * @DEBUG Тут можно посмотреть количество лидов по отдельным запросам
+         */
+        $totalCount = array_map(function (QueryBuilder $q) {
+            $q2 = clone $q;
+            try {
+                return $q2->select("count(c)")
+                    ->getQuery()
+                    ->enableResultCache(3600)
+                    ->getSingleScalarResult();
+            } catch (\Exception $e) {
+            }
+        }, $queryBuilders);
+
+        $imploded = implode(") UNION (", array_map(function (QueryBuilder $q) {
+             return $q->getQuery()->getSQL();
+        }, $queryBuilders));
+
+        // ORDER BY sclr_14 ASC
+        return [$totalCount, "(" . $imploded . ") ORDER BY sclr_15 ASC LIMIT {$offset}, {$count}"];
     }
 }

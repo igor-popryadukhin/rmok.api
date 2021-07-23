@@ -7,6 +7,7 @@ use Doctrine\ORM\NoResultException;
 use Exception;
 use Src\Classes\AbstractController;
 use Src\Classes\ObjectResult;
+use Src\Classes\ProjectSettingsLead;
 use Src\DBAL\LogActionType;
 use Src\Entity\Project;
 use Src\Exception\Http\BadRequestException;
@@ -179,5 +180,68 @@ class LeadController extends AbstractController
         return $this->json([
             "contact_id" => $next_contact_id
         ]);
+    }
+
+    /**
+     *
+     * Очередь Лидов с настраиваемой сортировкой
+     *
+     * @Route(
+     *     path="/queue",
+     *     methods={"GET"}
+     * )
+     * @param Request             $request
+     * @param ContactRepository   $contactRepository
+     * @param NormalizerInterface $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     * @throws ForbiddenException
+     */
+    public function getLeadsSmartSort(
+        Request $request,
+        ContactRepository $contactRepository,
+        NormalizerInterface $normalizer): JsonResponse
+    {
+
+        // Проект текущего пользователя
+        $currentProject = $this->getUser()->getProject();
+        $ownerId = $this->getUser()->getId();
+        $projectSettings = new ProjectSettingsLead();
+
+        // Проверяем доступность по ID для тестов
+        if (!$projectSettings->allowOperatorId($ownerId)) {
+            throw new ForbiddenException("Раздел не доступен", "no_project");
+        }
+
+        if (!$currentProject instanceof Project) {
+            throw new ForbiddenException("Проект не установлен", "no_project");
+        }
+
+        // Получаем настройки проекта для построения запросов
+        $projectSettings = $projectSettings->getSettings($currentProject->getName());
+
+        if (!$projectSettings) {
+            throw new ForbiddenException("Параметры очередности проекта не установлены", "no_settings_project");
+        }
+
+        $contacts = $contactRepository->findSmartSortLeads([
+            "owner_id" => $ownerId,
+            "projectSettings" => $projectSettings,
+            "project_id" => $currentProject->getId(),
+            "offset" => $request->get("offset", 0),
+            "count" => $request->get("count", 100),
+        ]);
+
+        $contactsNormalized = $normalizer->normalize($contacts->getData(), "json");
+
+        return $this->json([
+            "meta" => [
+                "type" => "array",
+                "count" => $contacts->getCount()
+            ],
+            "data" => $contactsNormalized
+        ]);
+
     }
 }

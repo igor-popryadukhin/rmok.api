@@ -192,6 +192,13 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
      */
     private $tags;
 
+    /**
+     * Тайм зона на основе номера телефона, генерируется через CLI
+     *
+     * @ORM\Column(type="string", length=140, nullable=true)
+     */
+    private ?string $timezone;
+
 
     /**
      * Contact constructor.
@@ -629,6 +636,26 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
         if ($this->tags->contains($tag)) {
             $this->tags->removeElement($tag);
         }
+
+        return $this;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getTimezone(): ?string
+    {
+        return $this->timezone;
+    }
+
+    /**
+     * @param string|null $timezone
+     *
+     * @return $this
+     */
+    public function setTimezone(?string $timezone): self
+    {
+        $this->timezone = $timezone;
 
         return $this;
     }

@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * @ORM\Table(name="projects")
  * @ORM\Cache("NONSTRICT_READ_WRITE")
  */
-class Project implements OrganizationFilterableInterface
+class Project implements ProjectInterface, OrganizationFilterableInterface
 {
     /**
      * @ORM\Id
@@ -80,10 +80,22 @@ class Project implements OrganizationFilterableInterface
     private ?string $scenario;
 
     /**
+     * @var boolean
+     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
+     */
+    private bool $deleted = false;
+
+    /**
      * Project constructor.
      */
-    public function __construct()
+    public function __construct(
+        string $name,
+        Organization $organization
+    )
     {
+        $this->name = $name;
+        $this->organization = $organization;
+
         $this->statuses = new ArrayCollection();
         $this->members = new ArrayCollection();
         $this->users = new ArrayCollection();
@@ -227,5 +239,21 @@ class Project implements OrganizationFilterableInterface
     public function setScenario(?string $scenario): void
     {
         $this->scenario = $scenario;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isDeleted()
+    {
+        return $this->deleted;
+    }
+
+    /**
+     * @param bool $deleted
+     */
+    public function setDeleted(bool $deleted): void
+    {
+        $this->deleted = $deleted;
     }
 }

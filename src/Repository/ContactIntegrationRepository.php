@@ -34,6 +34,7 @@ class ContactIntegrationRepository extends ServiceEntityRepository
         $q = (string)$criteria["q"] ?? "";
         $project_id = (int)$criteria["project_id"] ?? 0;
         $user_id = (int)$criteria["user_id"] ?? 0;
+        $is_active = $criteria["is_active"] ?? null;
 
         $qb = $this->createQueryBuilder("ci");
 
@@ -57,6 +58,11 @@ class ContactIntegrationRepository extends ServiceEntityRepository
         if ($user_id > 0) {
             $qb = $qb->andWhere("ci.user = :user_id")
                 ->setParameter("user_id", $user_id);
+        }
+
+        if (!is_null($is_active)) {
+            $qb = $qb->andWhere("ci.active = :active")
+                ->setParameter("active", (boolean)$is_active);
         }
 
         $qb = $qb
