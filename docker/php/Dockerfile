@@ -1,5 +1,7 @@
 FROM php:7.4-fpm
 
+RUN groupadd -g 1000 localuser && useradd -u 1000 -g 1000 --create-home -s /bin/bash localuser
+
 RUN mkdir -p /www \
       && mkdir -p /www/var/log \
       && mkdir -p /www/var/cache \
@@ -50,3 +52,4 @@ COPY . .
 
 RUN chmod -R 777 /www/var/log \
     && chmod -R 777 /www/var
+USER localuser
