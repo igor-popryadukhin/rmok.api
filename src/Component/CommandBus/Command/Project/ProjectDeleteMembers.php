@@ -6,11 +6,8 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
-use Src\Entity\ContactIntegration;
-use Src\Entity\Project;
-use Src\Entity\User;
+use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
-use Src\Repository\ContactIntegrationRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
@@ -32,13 +29,13 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
      */
     public function handle(InputInterface $input): JsonResponse
     {
-        $projectRepository =  $this->getEntityManager()->getRepository(Project::class);
-        $userRepository =  $this->getEntityManager()->getRepository(User::class);
-        $contactIntegrationRepository =  $this->getEntityManager()->getRepository(ContactIntegrationRepository::class);
+        $projectRepository =  $this->getEntityManager()->getRepository(Entity\Project::class);
+        $userRepository =  $this->getEntityManager()->getRepository(Entity\User::class);
+        $contactIntegrationRepository =  $this->getEntityManager()->getRepository(Entity\ContactIntegration::class);
 
         $project = $projectRepository->find($input->getParameter("project_id"));
 
-        if (!$project instanceof Project) {
+        if (!$project instanceof Entity\Project) {
             throw new NotFoundException("Project deleted or locked.", "project_deleted_or_locked");
         }
 
@@ -59,7 +56,7 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
                 "project" => $project->getId()
             ]);
 
-            if ($contactIntegration instanceof ContactIntegration) {
+            if ($contactIntegration instanceof Entity\ContactIntegration) {
                 $contactIntegration->setDeleted(true);
             }
             // Удаление параметра интеграции если есть.
@@ -94,8 +91,7 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
 
                     "user_ids" => [
                         new Assert\NotBlank(),
-                        new Assert\Type(["type" => "array"]),
-                        new Assert\Length(["min" => 1, "max" => 100])
+                        new Assert\Type("array")
                     ]
                 ])
             );
