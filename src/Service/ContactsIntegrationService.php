@@ -4,6 +4,7 @@
 namespace Src\Service;
 
 use DateTime;
+use Doctrine\DBAL\Exception;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -32,7 +33,7 @@ class ContactsIntegrationService
      * @param int $projectId
      *
      * @return int $id
-     * @throws \Doctrine\DBAL\Exception
+     * @throws Exception
      */
     public function getNextOwner(int $projectId)
     {
@@ -47,6 +48,7 @@ class ContactsIntegrationService
         $day = ($day==0) ? 7 :$day;
         $conn = $this->entityManager->getConnection();
 
+        // TODO: Переписать на DQL
         $sql = 'SELECT u.id, ci.limit_contact,
 
         (SELECT COUNT(*) from contacts where owner_id = u.id and (created_at BETWEEN :bdate AND :edate)
@@ -59,6 +61,7 @@ class ContactsIntegrationService
             JOIN contacts_integrations ci
             ON u.id = ci.user_id
             WHERE pu.project_id = :pid
+            AND u.deleted_at IS NULL
             AND ci.project_id = :pid
             AND ci.deleted = 0
             AND ci.active = 1     
