@@ -21,7 +21,7 @@ class ProjectSettingsLead
      * @var array|int[]
      */
     protected array $allowOperatorIDs = [
-        17 // Милана Проценко
+        87,153,79,19
     ];
 
 
