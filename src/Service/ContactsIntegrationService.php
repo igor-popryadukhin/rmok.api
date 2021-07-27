@@ -59,6 +59,7 @@ class ContactsIntegrationService
             JOIN contacts_integrations ci
             ON u.id = ci.user_id
             WHERE pu.project_id = :pid
+            AND u.deleted_at IS NULL
             AND ci.project_id = :pid
             AND ci.deleted = 0
             AND ci.active = 1     
