@@ -51,6 +51,7 @@ class UserStatsActivityListener
 
             // Если статус изменили и статус означает факт перерыва то создаём соответствующую запись в базе данных.
             // Только оператор может измерять прибывание на перерыве
+            // TODO: ROLE_FIX
             if ($entity->getStatus() === UserStatusType::COFFEE_BREAK and $entity->getRole()->getUse() === RoleUseType::FOR_CALLS) {
 
                 // Начался перерыв
@@ -65,6 +66,7 @@ class UserStatsActivityListener
                 $this->entityManager->persist($statsActivity);
                 $this->entityManager->flush();
 
+                                                                                        // TODO: ROLE_FIX
             } else if ($entity->getStatus() === UserStatusType::AVAILABLE and $entity->getRole()->getUse() === RoleUseType::FOR_CALLS) {
                 // Если это условие выполнено то это означает что пользователь установил статус UserStatusType::AVAILABLE
                 // Перерыв закончился

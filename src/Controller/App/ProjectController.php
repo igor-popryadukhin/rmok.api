@@ -53,6 +53,7 @@ class ProjectController extends AbstractController
 
         $member_id = $request->get("member_id", 0);
 
+        // TODO: ROLE_FIX
         if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
             // Операторы видят только свои проекты
             $member_id = $currentUser->getId();

@@ -73,8 +73,10 @@ class RoleFixtures extends Fixture
         foreach (self::$roles as $role_item) {
             $role = new UserRole();
             $role->setName($role_item['name']);
+            // TODO: ROLE_FIX
             $role->setUse($role_item['use']);
 
+            // TODO: ROLE_FIX
             foreach ($role_item['permissions'] as $permissions_name) {
                 $role->getValue()->add(new Permission($permissions_name, $role));
             }

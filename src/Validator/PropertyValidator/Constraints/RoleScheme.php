@@ -9,7 +9,7 @@ use Src\Security\{Voter\ContactVoter,
     Voter\ProjectVoter,
     Voter\ReportVoter,
     Voter\RoleVoter,
-    Voter\SectionsVoter,
+    Voter\SectionVoter,
     Voter\TaskVoter,
     Voter\UserVoter};
 use Src\Validator\PropertyValidator\ConstraintBuilder;
@@ -69,7 +69,7 @@ class RoleScheme implements ConstraintInterface
             TaskVoter::getPermissions(),
             DevToolVoter::getPermissions(),
             ReportVoter::getPermissions(),
-            SectionsVoter::getPermissions(),
+            SectionVoter::getPermissions(),
             ProjectVoter::getPermissions(),
             GroupVoter::getPermissions(),
             RoleVoter::getPermissions(),

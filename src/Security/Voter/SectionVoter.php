@@ -8,14 +8,15 @@ use Src\Entity\User;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 
 /**
- * Class SectionsVoter
+ * Class SectionVoter
  *
  * @package Src\Security\Voter
  */
-class SectionsVoter extends AbstractVoter implements VoterInterface
+class SectionVoter extends AbstractVoter implements VoterInterface
 {
     public const LEADS = 'section.leads';
     public const USERS = 'section.users';
+    public const ROLES = 'section.roles';
     public const GROUPS = 'section.groups';
     public const PROJECTS = 'section.projects';
     public const STATISTICS = 'section.statistics';
@@ -33,6 +34,7 @@ class SectionsVoter extends AbstractVoter implements VoterInterface
     {
         return [
             self::CONTACTS,
+            self::ROLES,
             self::PROJECTS,
             self::STATISTICS,
             self::USERS,

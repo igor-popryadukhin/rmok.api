@@ -26,14 +26,14 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
      */
     public function beforeHandle(InputInterface $input)
     {
-        // Грант на возможность просматривать пользователей за пределами своей группы
-//        if (!$this->isGranted("ROLE_SEX")) {
+        // TODO: Проверить и изменить входящие параметры в зависимости от разрешений
+//        if (!$this->isGranted("role.edit")) {
 //            $input->getParameter("group_id", -1);
 //        }
 
-        if ($this->getUser()->getGroup() instanceof UserGroup) {
-            $input->getParameter("group_id", $this->getUser()->getGroup()->getId());
-        }
+//        if ($this->getUser()->getGroup() instanceof UserGroup) {
+//            $input->getParameter("group_id", $this->getUser()->getGroup()->getId());
+//        }
     }
 
     /**

@@ -5,6 +5,8 @@ namespace Src\Controller\App;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
+use Src\Component\CommandBus\CommandBus;
+use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\Entity\Permission;
 use Src\Entity\UserRole;
@@ -31,18 +33,15 @@ class RoleController extends AbstractController
 {
     /**
      * @Route(methods={"GET"})
-     * @param UserRoleRepository  $userRoleRepository
-     * @param NormalizerInterface $normalizer
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
+     * @throws BadRequestException
      */
-    public function findRoles(UserRoleRepository $userRoleRepository, NormalizerInterface $normalizer): JsonResponse
+    public function getRoles(Request $request, CommandBus $commandBus): JsonResponse
     {
-        $roles = $userRoleRepository->findAll();
-        $rolesNormalized = $normalizer->normalize($roles);
-
-        return $this->json($rolesNormalized);
+        return $commandBus->get("RoleGet")->handle(new Input($request->query->all()));
     }
 
     /**
@@ -101,10 +100,12 @@ class RoleController extends AbstractController
 
         $role = new UserRole();
         $role->setName($request->get("name"));
+        // TODO: ROLE_FIX
         $role->setUse($request->get("use"));
         $role->setOrganization($this->getUser()->getOrganization());
 
         // Устанавливаю разрешения
+        // TODO: ROLE_FIX
         foreach ($request->get("permissions", []) as $permission) {
             $role->getValue()->add(new Permission($permission, $role));
         }
@@ -167,12 +168,14 @@ class RoleController extends AbstractController
         $role->setName($request->get("name", $role->getName()));
 
         // Аннулировать все предыдущие разрешения, далее установим новые
+        // TODO: ROLE_FIX
         $role->getValue()->map(function ($e) use ($entityManager) {
             $entityManager->remove($e);
         });
         $entityManager->flush();
 
         // Устанавливаю новые разрешения
+        // TODO: ROLE_FIX
         foreach ($request->get("permissions", []) as $permission) {
             $role->getValue()->add(new Permission($permission, $role));
         }

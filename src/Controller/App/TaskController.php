@@ -64,21 +64,8 @@ class TaskController extends AbstractController
         $status_id = (integer)$request->get("status_id", 0);
         $contact_id = (integer)$request->get("contact_id", 0);
 
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            $performer_id = $this->getUser()->getId();
-
-            if ($this->getUser()->getProject() instanceof Project) {
-                $project_id = $this->getUser()->getProject()->getId();
-            } else {
-                // Если у оператора не установлен проект, верни пустой массив.
-                return $this->json([
-                    "meta" => [
-                        "type" => "array",
-                        "count" => 0,
-                    ],
-                    "data" => []
-                ]);
-            }
+        if ($this->getUser()->getProject() instanceof Project) {
+            $project_id = $this->getUser()->getProject()->getId();
         }
 
         $sorting = [];
@@ -184,6 +171,7 @@ class TaskController extends AbstractController
         $status_id = $request->get("status_id", 0);
         $state = $request->get("state", "all");
 
+        // TODO: ROLE_FIX
         if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
             $performer_id = $this->getUser()->getId();
 

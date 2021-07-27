@@ -4,6 +4,7 @@
 namespace Src\Normalizer;
 
 
+use Src\Entity\Permission;
 use Src\Entity\UserRole;
 use Src\Security\Voter\VoterInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -44,14 +45,11 @@ class RoleNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
     {
         $normalized = [
             "id" => $object->getId(),
-            "name" => $object->getName(),
-            "use" => $object->getUse(),
+            "name" => $object->getName()
         ];
 
         if (in_array("permissions", $context)) {
-            $normalized["permissions"] = $object->getValue()->map(function ($permission) {
-                return $permission->getName();
-            });
+            $normalized["permissions"] = $object->getPermissions();
 
             $permissions = [];
             foreach ($this->params->get("app.voters") as $item) {

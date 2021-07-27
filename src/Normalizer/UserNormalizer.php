@@ -148,6 +148,7 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
                 $normalized["role"] = [
                     "id" => $object->getRole()->getId(),
                     "name" => $object->getRole()->getName(),
+                    // TODO: ROLE_FIX
                     "value" => $object->getRole()->getValue()
                 ];
 

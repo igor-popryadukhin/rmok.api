@@ -116,6 +116,7 @@ class StatisticsController extends AbstractController
 
         // Только для кабинета оператора. Статусы пользователя из текущего проекта.
         $currentUserProjectId = 0;
+        // TODO: ROLE_FIX
         if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
             if ($this->getUser()->getProject() instanceof Project) {
                 $currentUserProjectId = $this->getUser()->getProject()->getId();
@@ -1057,6 +1058,7 @@ class StatisticsController extends AbstractController
 
 
         $creatorId = $request->get("creator_id", 0);
+        // TODO: ROLE_FIX
         if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
             $creatorId = $this->getUser()->getId();
         }
@@ -1204,6 +1206,7 @@ class StatisticsController extends AbstractController
                 }
             }
 
+            // TODO: ROLE_FIX
         } else if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
             $groupId = 0; // Оператор не имеет право влиять на параметр $groupId
             $creatorId = $this->getUser()->getId(); // Оператор видит только свои отчёты
