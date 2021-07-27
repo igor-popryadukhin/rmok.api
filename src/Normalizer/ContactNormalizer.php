@@ -139,19 +139,6 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
             }
         }
 
-        // Только супер администратор видит организацию
-        if ($this->user->isSuperAdmin()) {
-            if (in_array("organization", $context) or key_exists("organization", $context)) {
-                $normalized["organization"] = null;
-                if ($object->getOrganization() instanceof Organization) {
-                    $normalized["organization"] = [
-                        "id" => $object->getOrganization()->getId(),
-                        "name" => $object->getOrganization()->getName()
-                    ];
-                }
-            }
-        }
-
         // Проект
         if ($this->hasContextOption("project", $context)) {
             $normalized["project"] = null;

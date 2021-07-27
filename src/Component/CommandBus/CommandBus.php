@@ -49,7 +49,14 @@ class CommandBus implements ServiceSubscriberInterface
     {
         return [
             // Пользователи
+            "UserCreate" => Command\User\UserCreate::class,
             "UserEdit" => Command\User\UserEdit::class,
+            "UserGet" => Command\User\UserGet::class,
+            "UserPBXConfigSave" => Command\User\UserPBXConfigSave::class,
+            "UserPBXConfigDelete" => Command\User\UserPBXConfigDelete::class,
+            "UserPBXConfigGet" => Command\User\UserPBXConfigGet::class,
+            // Группы пользователей
+            "UserGroupGet" => Command\UserGroup\UserGroupGet::class,
             // Проекты
             "ProjectCreate" => Command\Project\ProjectCreate::class,
             "ProjectEdit" => Command\Project\ProjectEdit::class,

@@ -76,7 +76,7 @@ class RoleFixtures extends Fixture
             $role->setUse($role_item['use']);
 
             foreach ($role_item['permissions'] as $permissions_name) {
-                $role->getPermissions()->add(new Permission($permissions_name, $role));
+                $role->getValue()->add(new Permission($permissions_name, $role));
             }
 
             $this->setReference($role_item['reference'], $role);

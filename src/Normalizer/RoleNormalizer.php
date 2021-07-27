@@ -49,7 +49,7 @@ class RoleNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
         ];
 
         if (in_array("permissions", $context)) {
-            $normalized["permissions"] = $object->getPermissions()->map(function ($permission) {
+            $normalized["permissions"] = $object->getValue()->map(function ($permission) {
                 return $permission->getName();
             });
 

@@ -9,13 +9,12 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 
 /**
  * Class SectionsVoter
- * Не принимает участие в голосовании
- * Используется по большей части как контейнер констант першименов
  *
  * @package Src\Security\Voter
  */
 class SectionsVoter extends AbstractVoter implements VoterInterface
 {
+    public const LEADS = 'section.leads';
     public const USERS = 'section.users';
     public const GROUPS = 'section.groups';
     public const PROJECTS = 'section.projects';

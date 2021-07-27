@@ -106,7 +106,7 @@ class RoleController extends AbstractController
 
         // Устанавливаю разрешения
         foreach ($request->get("permissions", []) as $permission) {
-            $role->getPermissions()->add(new Permission($permission, $role));
+            $role->getValue()->add(new Permission($permission, $role));
         }
 
         $this->denyAccessUnlessGranted(RoleVoter::CREATE, $role, "You do not have sufficient rights to perform this action");
@@ -167,14 +167,14 @@ class RoleController extends AbstractController
         $role->setName($request->get("name", $role->getName()));
 
         // Аннулировать все предыдущие разрешения, далее установим новые
-        $role->getPermissions()->map(function ($e) use ($entityManager) {
+        $role->getValue()->map(function ($e) use ($entityManager) {
             $entityManager->remove($e);
         });
         $entityManager->flush();
 
         // Устанавливаю новые разрешения
         foreach ($request->get("permissions", []) as $permission) {
-            $role->getPermissions()->add(new Permission($permission, $role));
+            $role->getValue()->add(new Permission($permission, $role));
         }
 
         $entityManager->flush();

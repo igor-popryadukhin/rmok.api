@@ -54,7 +54,7 @@ class Input implements InputInterface
      * @param string $name
      * @param        $value
      */
-    public function setParameter(string $name, $value)
+    public function setParameter(string $name, $value = null)
     {
         $this->parameters[$name] = $value;
     }

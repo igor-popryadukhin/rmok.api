@@ -9,6 +9,7 @@ use Doctrine\ORM\PersistentCollection;
 use Exception;
 use Src\Entity\Country;
 use Src\Entity\Organization;
+use Src\Entity\Permission;
 use Src\Entity\Project;
 use Src\Entity\User;
 use Src\Entity\UserGroup;
@@ -147,12 +148,12 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
                 $normalized["role"] = [
                     "id" => $object->getRole()->getId(),
                     "name" => $object->getRole()->getName(),
-                    "use" => $object->getRole()->getUse()
+                    "value" => $object->getRole()->getValue()
                 ];
 
                 if (in_array("role.permissions", $context)) {
-                    $normalized["role"]["permissions"] = $object->getRole()->getPermissions()->map(function ($inner) {
-                        return $inner->getName();
+                    $normalized["role"]["permissions"] = $object->getRole()->getPermissions()->map(function (Permission $inner) {
+                        return $inner->getValue();
                     });
                 }
             }

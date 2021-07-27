@@ -4,6 +4,8 @@ namespace Src\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
+use Src\Component\CommandBus\CommandBus;
+use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\Entity\Organization;
 use Src\Entity\User;
@@ -24,52 +26,29 @@ use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * Class GroupController
+ * Class UserGroupController
  *
  * @package Src\Controller\App
  * @Route("/groups")
  */
-class GroupController extends AbstractController
+class UserGroupController extends AbstractController
 {
     /**
+     * Возвращает список групп пользователей.
+     *
      * @Route(methods={"GET"})
-     * @param Request             $request
-     * @param UserGroupRepository $userGroupRepository
-     * @param NormalizerInterface $normalizer
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
+     * @throws BadRequestException
      */
     public function find(
-        Request $request,
-        UserGroupRepository $userGroupRepository,
-        NormalizerInterface $normalizer
+        Request    $request,
+        CommandBus $commandBus
     ): JsonResponse
     {
-
-        if ($request->query->has("target_groups")) {
-            $groups = $userGroupRepository->findByIds($request->get("target_groups"));
-        } else {
-            $groups = $userGroupRepository->findGroups(
-                $request->get("q", ""),
-                $request->get("offset", 0),
-                $request->get("count", 100),
-                $request->get("project_id", 0),
-            );
-
-        }
-
-        $groupsNormalized = $normalizer->normalize($groups->getQuery()->getResult(), "json", [
-            "organization", "responsible"
-        ]);
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $groups->count()
-            ],
-            "data" => $groupsNormalized
-        ]);
+        return $commandBus->get("UserGroupGet")->handle(new Input($request->query->all()));
     }
 
     /**

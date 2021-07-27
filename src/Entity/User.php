@@ -56,11 +56,6 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     private ?string $password;
 
     /**
-     * @ORM\Column(type="json", nullable=true)
-     */
-    private ?array $roles = [];
-
-    /**
      * @var string|null
      * @ORM\Column(type="string", unique=true, nullable=true)
      */
@@ -441,11 +436,14 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
 
     public function getRoles(): array
     {
-        $roles = $this->roles ?? [];
-        // guarantee every user at least has ROLE_OPERATOR
-        $roles[] = 'ROLE_OPERATOR';
-
-        return array_unique($roles);
+        $role = $this->role;
+        if ($role instanceof UserRole) {
+            return $role->getPermissions()
+                ->map(function (Permission $permission) {
+                    return $permission->getValue();
+                })->toArray();
+        }
+        return ['ROLE_OPERATOR'];
     }
 
     public function getSalt()
@@ -480,7 +478,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     }
 
     /**
-     * @return mixed
+     * @return UserRole|null
      */
     public function getRole()
     {
@@ -490,7 +488,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * @param mixed $role
      */
-    public function setRole($role): void
+    public function setRole(UserRole $role): void
     {
         $this->role = $role;
     }
@@ -727,5 +725,5 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     {
         $this->roles = $roles;
         return $this;
-}
+    }
 }

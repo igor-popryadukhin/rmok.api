@@ -16,6 +16,7 @@ The request could not be fulfilled due to the lack of a responsible person.: З�
 The request could not be fulfilled due to the lack of configuration for connecting to the PBX.: Запрос не может быть выполнен из-за отсутствия конфигурации подключения к АТС.
 The current user is not a member of any group: Текущий пользователь не состоит ни в одной группе
 Access denied!: Доступ запрещён!
+There are no parameters for connecting to the PBX.: Параметры для подключения к АТС отсутствуют.
 You are not authorized to perform this action.: Нет прав для выполнения этого действия.
 You do not have sufficient rights to perform this action: У вас недостаточно прав для выполнения этого действия.
 Bad request.: Неверный запрос.

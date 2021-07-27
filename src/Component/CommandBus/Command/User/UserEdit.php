@@ -1,11 +1,14 @@
 <?php
 
 namespace Src\Component\CommandBus\Command\User;
+use Doctrine\DBAL\Exception\DriverException;
+use Exception;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Entity as Entity;
+use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -23,8 +26,10 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
      * @param InputInterface $input
      *
      * @return JsonResponse
-     * @throws NotFoundException
+     * @throws ConflictException
+     * @throws DriverException
      * @throws InternalServerError
+     * @throws NotFoundException
      */
     public function handle(InputInterface $input): JsonResponse
     {
@@ -62,13 +67,25 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
 
         // Role
         if ($input->hasParameter("role")) {
-            $targetUser->setRoles([$input->getParameter("role")]);
+            $role = $this->getRepository(Entity\UserRole::class)->findOneBy(["value" => $input->getParameter("role")]);
+
+            if (!$role instanceof Entity\UserRole) {
+                throw new InternalServerError("Role unavailable");
+            }
+
+            $targetUser->setRole($role);
         }
 
         // Группа
         if ($input->hasParameter("group_id")) {
             $group = $this->getRepository(Entity\UserGroup::class)->find($input->getParameter("group_id"));
             $targetUser->setGroup($group);
+        }
+
+        // Страна
+        if ($input->hasParameter("country_id")) {
+            $country = $this->getRepository(Entity\Country::class)->find($input->getParameter("country_id"));
+            $targetUser->setCountry($country);
         }
 
         // PBX Config
@@ -86,7 +103,17 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
             $targetUser->setPbxConfig($PBXConfig);
         }
 
-        $this->getEntityManager()->flush();
+        try {
+            $this->getEntityManager()->flush();
+        } catch (Exception $exception) {
+            if ($exception instanceof DriverException) {
+                if ($exception->getErrorCode() == 1062) {
+                    throw new ConflictException("The user already exists.");
+                }
+            }
+
+            throw $exception;
+        }
 
         return $this->json([
             "message" => "Successfully"
@@ -105,6 +132,10 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
+                    "user_id" => [
+                        new Assert\Required(),
+                        new Assert\Positive()
+                    ],
                     "first_name" => [
                         new Assert\Optional([
                             new Assert\NotBlank(),
@@ -130,6 +161,24 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
                     "project_ids" => [
                         new Assert\Optional([
                             new Assert\Type("array")
+                        ])
+                    ],
+                    "group_id" => [
+                        new Assert\Optional([
+                            new Assert\Positive()
+                        ])
+                    ],
+                    "country_id" => [
+                        new Assert\Optional([
+                            new Assert\Positive()
+                        ])
+                    ],
+                    "phone" => [
+                        new Assert\Optional([])
+                    ],
+                    "email" => [
+                        new Assert\Optional([
+                            new Assert\Email()
                         ])
                     ],
                     "role" => [
