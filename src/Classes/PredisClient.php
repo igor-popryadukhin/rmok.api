@@ -20,8 +20,8 @@ class PredisClient
         if (!self::$client instanceof Client) {
             self::$client = new Client([
                 "scheme" => "redis",
-                "host" => "127.0.0.1",
-                "port" => 6379,
+                "host" => $_ENV["REDIS_HOST"] ?? "127.0.0.1",
+                "port" => $_ENV["REDIS_PORT"] ?? 6379,
             ]);
         }
 
