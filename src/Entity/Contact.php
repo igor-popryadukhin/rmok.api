@@ -302,6 +302,46 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     }
 
     /**
+     * Полное имя контакта.
+     *
+     * @return string|null
+     */
+    public function getName(): ?string
+    {
+        $chunks = [];
+
+        if (!empty($this->last_name)) {
+            $chunks[] = $this->last_name;
+        }
+
+        if (!empty($this->first_name)) {
+            $chunks[] = $this->first_name;
+        }
+
+        if (!empty($this->middle_name)) {
+            $chunks[] = $this->middle_name;
+        }
+
+        $name = implode(" ", $chunks);
+
+        if (!empty($name)) {
+            return $name;
+        }
+
+
+        if ($this->default_phone instanceof ContactPhone) {
+            return $this->default_phone->getInternational();
+        }
+
+        $phoneFirst = $this->getPhones()->first();
+        if ($phoneFirst instanceof ContactPhone) {
+            return $phoneFirst->getInternational();
+        }
+
+        return "Без имени";
+    }
+
+    /**
      * @return string|null
      */
     public function getCity(): ?string
