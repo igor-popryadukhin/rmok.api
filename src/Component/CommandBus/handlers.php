@@ -25,6 +25,7 @@ return [
     "ProjectAddMembers" => Command\Project\ProjectAddMembers::class,
     "ProjectGetMembers" => Command\Project\ProjectGetMembers::class,
     "ProjectDeleteMembers" => Command\Project\ProjectDeleteMembers::class,
+    "ProjectFind" => Command\Project\ProjectFind::class,
     // Контакты
     "ContactCreate" => Command\Contact\ContactCreate::class,
     // Интеграции
