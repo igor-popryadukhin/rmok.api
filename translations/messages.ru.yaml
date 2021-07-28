@@ -75,7 +75,7 @@ contact:
   edit: Разрешить изменять контакты.
   delete: Разрешить удалять контакты.
   transfer: Разрешить передавать контакты
-  import: Разрешить импортировать контакты
+  import_export: Импорт/Экспорт
 
 report:
   create: Разрешить создавать отчёты
@@ -89,12 +89,20 @@ task:
   set_responsible: Разрешить устанавливать исполнителя другим пользователям
 
 section:
-  organization: Разрешить раздел "Организации"
-  users: Разрешить раздел "Пользователи"
-  groups: Разрешить раздел "Группы"
-  projects: Разрешить раздел "Проекты"
-  statistics: Разрешить раздел "Статистика"
-  contacts: Разрешить раздел "Контакты"
+  calling: Прозвон
+  users: Пользователи
+  roles: Роли
+  groups: Группы
+  projects: Проекты
+  statistics: Статистика
+  statistics_recent_calls: Статистика по последним вызовам
+  statistics_all_calls: Статистика по всем вызовам
+  statistics_call_count: Статистика по количеству звонков
+  statistics_activity: Статистика активности
+  statistics_unauthorized_breaks: Статистика несанкционированных перерывов
+  contacts: Контакты
+  dev_tools: Инструменты разработчика
+  integrations: Интеграции
 
 card_filling: Заполняет карточку
 speaking_time: Время в разговорах

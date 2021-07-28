@@ -10,7 +10,6 @@ parameters:
     - Src\Security\Voter\UserVoter
     - Src\Security\Voter\ContactVoter
     - Src\Security\Voter\ReportVoter
-    - Src\Security\Voter\DevToolVoter
     - Src\Security\Voter\TaskVoter
     - Src\Security\Voter\SectionVoter
     - Src\Security\Voter\ProjectVoter

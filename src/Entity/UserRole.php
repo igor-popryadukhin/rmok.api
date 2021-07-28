@@ -46,7 +46,7 @@ class UserRole implements OrganizationFilterableInterface
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany (targetEntity="Permission", mappedBy="role")
+     * @ORM\OneToMany (targetEntity="Permission", mappedBy="role", cascade={"ALL"})
      */
     private $permissions;
 

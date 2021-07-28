@@ -18,6 +18,7 @@ class ContactVoter extends AbstractVoter implements VoterInterface
 {
     public const CREATE = 'contact.create';
     public const VIEW = 'contact.view';
+    public const IMPORT_EXPORT = 'contact.import_export';
     /**
      * Просмотр контактов за пределами своей группы
      */
@@ -26,7 +27,6 @@ class ContactVoter extends AbstractVoter implements VoterInterface
     public const DELETE = 'contact.delete';
     public const VIEW_PHONE = 'contact.view_phone';
     public const TRANSFER = 'contact.transfer';
-    public const IMPORT = 'contact.import';
 
     static public function getName(): string
     {
@@ -61,7 +61,7 @@ class ContactVoter extends AbstractVoter implements VoterInterface
             self::DELETE,
             self::VIEW_PHONE,
             self::TRANSFER,
-            self::IMPORT
+            self::IMPORT_EXPORT
         ];
     }
 

@@ -15,6 +15,7 @@ return [
     "UserPBXConfigGet" => Command\User\UserPBXConfigGet::class,
     // Роли
     "RoleGet" => Command\Role\RoleGet::class,
+    "RoleEdit" => Command\Role\RoleEdit::class,
     // Группы пользователей
     "UserGroupGet" => Command\UserGroup\UserGroupGet::class,
     // Проекты
