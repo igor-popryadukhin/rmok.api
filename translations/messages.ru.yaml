@@ -76,6 +76,14 @@ contact:
   delete: Разрешить удалять контакты.
   transfer: Разрешить передавать контакты
   import_export: Импорт/Экспорт
+  filter_project: Фильтр по проектам
+  filter_status: Фильтр по статусам
+  filter_user: Фильтр по ответственным
+  filter_group: Фильтр по группам
+  filter_tag: Фильтр по тегам
+  filter_task: Фильтр по задачам
+  filter_call: Фильтр по звонкам
+  filter_created: Фильтр по дате создания
 
 report:
   create: Разрешить создавать отчёты
