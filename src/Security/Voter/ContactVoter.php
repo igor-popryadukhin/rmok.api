@@ -19,6 +19,14 @@ class ContactVoter extends AbstractVoter implements VoterInterface
     public const CREATE = 'contact.create';
     public const VIEW = 'contact.view';
     public const IMPORT_EXPORT = 'contact.import_export';
+    public const FILTER_PROJECT = 'contact.filter_project';
+    public const FILTER_STATUS = 'contact.filter_status';
+    public const FILTER_USER = 'contact.filter_user';
+    public const FILTER_GROUP = 'contact.filter_group';
+    public const FILTER_TAG = 'contact.filter_tag';
+    public const FILTER_TASK = 'contact.filter_task';
+    public const FILTER_CALL = 'contact.filter_call';
+    public const FILTER_CREATED = 'contact.filter_created';
     /**
      * Просмотр контактов за пределами своей группы
      */
@@ -63,7 +71,15 @@ class ContactVoter extends AbstractVoter implements VoterInterface
             self::DELETE,
             self::VIEW_PHONE,
             self::TRANSFER,
-            self::IMPORT_EXPORT
+            self::IMPORT_EXPORT,
+            self::FILTER_PROJECT,
+            self::FILTER_STATUS,
+            self::FILTER_USER,
+            self::FILTER_GROUP,
+            self::FILTER_TAG,
+            self::FILTER_TASK,
+            self::FILTER_CALL,
+            self::FILTER_CREATED,
         ];
     }
 
