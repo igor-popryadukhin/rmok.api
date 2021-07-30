@@ -28,6 +28,9 @@ return [
     "ProjectFind" => Command\Project\ProjectFind::class,
     // Контакты
     "ContactCreate" => Command\Contact\ContactCreate::class,
+    "ContactGet" => Command\Contact\ContactGet::class,
+    "ContactFindByPhoneNumber" => Command\Contact\ContactFindByPhoneNumber::class,
+    "ContactsGetListOfNew" => Command\Contact\ContactsGetListOfNew::class,
     // Интеграции
     "ContactIntegrationAdd" => Command\Integration\ContactIntegrationAdd::class,
     "ContactIntegrationGet" => Command\Integration\ContactIntegrationGet::class

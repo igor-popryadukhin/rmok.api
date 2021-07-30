@@ -23,6 +23,7 @@ class ContactVoter extends AbstractVoter implements VoterInterface
      * Просмотр контактов за пределами своей группы
      */
     public const VIEW_OUTSIDE_GROUP = 'contact.view_outside_group';
+    public const VIEW_OUTSIDE_PROJECT = 'contact.view_outside_project';
     public const EDIT = 'contact.edit';
     public const DELETE = 'contact.delete';
     public const VIEW_PHONE = 'contact.view_phone';
@@ -57,6 +58,7 @@ class ContactVoter extends AbstractVoter implements VoterInterface
             self::CREATE,
             self::VIEW,
             self::VIEW_OUTSIDE_GROUP,
+            self::VIEW_OUTSIDE_PROJECT,
             self::EDIT,
             self::DELETE,
             self::VIEW_PHONE,

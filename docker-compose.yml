@@ -5,6 +5,9 @@ networks:
 
 volumes:
   symfony_var_cache_audio:
+  sse_data:
+  sse_config:
+
 
 services:
 
@@ -34,7 +37,7 @@ services:
     container_name: rmok.db
     restart: always
     ports:
-      - 3310:3306
+      - "3310:3306"
     expose:
       - 3306
     networks:
@@ -51,7 +54,7 @@ services:
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
     ports:
-      - 8901:80
+      - "8901:80"
     depends_on:
       - app
     expose:
@@ -66,7 +69,7 @@ services:
     restart: always
     build: docker/nginx/open
     ports:
-      - 8902:80
+      - "8902:80"
     depends_on:
       - app
     expose:
@@ -81,8 +84,32 @@ services:
     container_name: rmok.redis
     restart: always
     ports:
-      - 6379:6379
+      - "6380:6379"
     expose:
       - 6379
     networks:
       - api
+
+  sse:
+    image: dunglas/mercure:latest
+    restart: always
+    environment:
+      # Uncomment the following line to disable HTTPS
+      DEBUG: "debug"
+      SERVER_NAME: ':80'
+      MERCURE_PUBLISHER_JWT_KEY: '27HshH810JJS93jJalOqey53dcbn8Drtjsw20JzxBdwosp5P'
+      MERCURE_SUBSCRIBER_JWT_KEY: '27HshH810JJS93jJalOqey53dcbn8Drtjsw20JzxBdwosp5P'
+      MERCURE_EXTRA_DIRECTIVES: |-
+        publish "https://app.rmok.online"
+        cors_origins "https://develop.rmok.online"
+        anonymous
+        ui
+        demo
+
+    # Uncomment the following line to enable the development mode
+    #command: /usr/bin/caddy run -config /etc/caddy/Caddyfile.dev
+    ports:
+      - "8903:80"
+    volumes:
+      - sse_data:/data
+      - sse_config:/config

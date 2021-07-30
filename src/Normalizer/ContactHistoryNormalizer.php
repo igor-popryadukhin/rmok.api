@@ -60,7 +60,6 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
             "audio_recording_id" => $object->getAudioRecordingId(),
             "type" => $object->getType(),
             "target" => $object->getTarget(),
-
             "call_start_time" => $object->getCallStartTime(),
             "call_end_time" => $object->getCallEndTime(),
             "session_start_time" => $object->getSessionStartTime(),
@@ -103,21 +102,13 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
 
             $normalized["contact"] = null;
             if ($contact instanceof Contact) {
-                /* [AlexZ] Здесь случается такое что контакт может быть "удалён" (т.е. его deleted_at != NULL) и поэтому он глобально отфильтровывается SQL-фильтром.
-                           Фильтр отключать не хочется. Поэтому Doctrine  "спотыкается" при выдаче ФИО/города контакта, но с Id всё в порядке, Doctrine позволяет получить Id.
-                           Поскольку на фронте будут проблемы если мы не передадим в JSON ФИО и город, то мы, когда "споткнёмся" об Exception, заполним эти поля заглушкой "Удалён"
-                           (перевод есть в messages.ru.yaml). Думаю заглушки "удалён" вполне достаточно, ведь контакт удалён, нахрена нам знать детали - ФИО/город.
-                 */
-                try {
-                    $normalized["contact"]["id"] = $contact->getId();
-                    $normalized["contact"]["owner_id"] = $contact->getOwner()->getId();
-                    $normalized["contact"]["first_name"] = $contact->getFirstName();
-                    $normalized["contact"]["last_name"] = $contact->getLastName();
-                    $normalized["contact"]["middle_name"] = $contact->getMiddleName();
-                    $normalized["contact"]["city"] = $contact->getCity();
-                } catch (Exception $e) {
-                    $normalized["contact"] = null;
-                }
+                $normalized["contact"]["id"] = $contact->getId();
+                $normalized["contact"]["owner_id"] = $contact->getOwner()->getId();
+                $normalized["contact"]["first_name"] = $contact->getFirstName();
+                $normalized["contact"]["last_name"] = $contact->getLastName();
+                $normalized["contact"]["middle_name"] = $contact->getMiddleName();
+                $normalized["contact"]["name"] = $contact->getName();
+                $normalized["contact"]["city"] = $contact->getCity();
             }
         }
 

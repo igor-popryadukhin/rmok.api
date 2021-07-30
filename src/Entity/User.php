@@ -726,4 +726,32 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         $this->roles = $roles;
         return $this;
     }
+
+    /**
+     * @return string|null
+     */
+    public function getFullName (): ?string
+    {
+        $chunks = [];
+
+        if (!empty($this->last_name)) {
+            $chunks[] = $this->last_name;
+        }
+
+        if (!empty($this->first_name)) {
+            $chunks[] = $this->first_name;
+        }
+
+        if (!empty($this->middle_name)) {
+            $chunks[] = $this->middle_name;
+        }
+
+        $name = implode(" ", $chunks);
+
+        if (!empty($name)) {
+            return $name;
+        }
+
+        return "Без имени";
+    }
 }

@@ -45,7 +45,8 @@ class ProjectNormalizer implements ContextAwareNormalizerInterface
         $normalized = [
             "id" => $object->getId(),
             "name" => $object->getName(),
-            "description" => $object->getDescription()
+            "description" => $object->getDescription(),
+            "created_at" => $object->getCreatedAt(true)
         ];
 
         if (in_array("scenario", $context)) {
@@ -108,8 +109,6 @@ class ProjectNormalizer implements ContextAwareNormalizerInterface
                 });
             }
         }
-
-        $normalized["created_at"] = $object->getCreatedAt(true);
 
         return $normalized;
     }

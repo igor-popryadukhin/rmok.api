@@ -54,6 +54,7 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "first_name" => $object->getFirstName(),
             "last_name" => $object->getLastName(),
             "middle_name" => $object->getMiddleName(),
+            "full_name" => $object->getFullName(),
             "userpic" => $object->getUserpic(),
             "login" => $object->getLogin(),
             "email" => $object->getEmail(),
@@ -160,7 +161,6 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             }
         }
 
-        // Роль
         if (in_array("pbx_config", $context)) {
             $normalized["pbx_config"] = null;
             if ($object->getPbxConfig() instanceof UserPBXConfig) {

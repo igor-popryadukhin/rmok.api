@@ -78,7 +78,15 @@ class AccountController extends AbstractController
             $access_token = $JWT->makeAccessToken([
                 "user_id" => $user->getId(),
                 "organization_id" => $user->getOrganization()->getId(),
-                "login" => $user->getLogin()
+                "login" => $user->getLogin(),
+                "mercure" => [
+                    "publish" => [
+                        "*"
+                    ],
+                    "subscribe" => [
+                        "https://develop.rmok.online"
+                    ]
+                ]
             ]);
 
             // make refresh token
@@ -195,7 +203,7 @@ class AccountController extends AbstractController
         $user = $this->getUser();
 
         $userNormalized = $normalizer->normalize($user, "json", [
-            "project", "organization", "role", "role.permissions", "country"
+            "project", "organization", "role", "role.permissions", "country", "pbx_config"
         ]);
         return $this->json($userNormalized);
     }

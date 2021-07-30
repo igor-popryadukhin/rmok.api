@@ -4,7 +4,6 @@
 namespace Src\Normalizer;
 
 
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\PersistentCollection;
 use Exception;
 use Psr\Log\LoggerInterface;
@@ -13,16 +12,13 @@ use Src\Entity\ContactEmail;
 use Src\Entity\ContactHistory;
 use Src\Entity\ContactPhone;
 use Src\Entity\ContactTag;
-use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\StatusGroup;
 use Src\Entity\User;
 use Symfony\Component\Security\Core\Security;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
-use function Aws\map;
 
 /**
  * Class ContactNormalizer
@@ -68,6 +64,7 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
             "first_name" => $object->getFirstName(),
             "last_name" => $object->getLastName(),
             "middle_name" => $object->getMiddleName(),
+            "contact_name" => $object->getName(),
             "city" => $object->getCity(),
             "region" => $object->getRegion(),
             "address" => $object->getAddress(),
@@ -104,24 +101,24 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
         }
 
         // Ответственный
-        if (in_array("responsible", $context) or key_exists("responsible", $context)) {
-            $normalized["responsible"] = null;
+        if (in_array("owner", $context) or key_exists("owner", $context)) {
+            $normalized["owner"] = null;
             try {
                 if ($object->getOwner() instanceof User) {
-                    $normalized["responsible"] = [
+                    $normalized["owner"] = [
                         "id" => $object->getOwner()->getId(),
                         "first_name" => $object->getOwner()->getFirstName(),
-                        "last_name" => $object->getOwner()->getLastName()
+                        "last_name" => $object->getOwner()->getLastName(),
+                        "full_name" => $object->getOwner()->getFullName(),
                     ];
                 }
             } catch (Exception $exception) {
-                $this->logger->critical($exception->getMessage());
-                $normalized["responsible"] = null;
+                $normalized["owner"] = null;
             }
         }
 
         // Теги
-        if (in_array("tags", $context) or key_exists("responsible", $context)) {
+        if (in_array("tags", $context) or key_exists("tags", $context)) {
             $normalized["tags"] = [];
             try {
                 if ($object->getOwner() instanceof User) {
@@ -142,51 +139,36 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
         // Проект
         if ($this->hasContextOption("project", $context)) {
             $normalized["project"] = null;
-            try {
-                if ($object->getProject() instanceof Project) {
+            if ($object->getProject() instanceof Project) {
+                $normalized["project"] = [
+                  "id" => $object->getProject()->getId(),
+                  "name" => $object->getProject()->getName()
+                ];
 
-                    $attributes = [
-                        "id",
-                        "name",
-                        "description",
-                        "createdAt",
-                    ];
-
-                    if ($this->hasContextOption("statuses", $context["project"] ?? [])) {
-                        $attributes = array_merge($attributes, ["statuses"]);
-                    }
-
-                    $normalized["project"] = $this->normalizer->normalize($object->getProject(), null, [
-                        AbstractNormalizer::ATTRIBUTES => $attributes,
-                        AbstractNormalizer::CALLBACKS => [
-                            "statuses" => function ($inner) use ($context) {
-                                if ($inner instanceof PersistentCollection) {
-                                    return array_map(function (StatusGroup $statusGroup) {
-                                        return [
-                                            "id" => $statusGroup->getId(),
-                                            "name" => $statusGroup->getName(),
-                                            "color" => $statusGroup->getColor(),
-                                            "children" => array_map(function (Status $s) {
-                                                return [
-                                                    "id" => $s->getId(),
-                                                    "name" => $s->getName(),
-                                                ];
-                                            }, $statusGroup->getStatuses()->toArray())
-                                        ];
-                                    }, $inner->toArray());
-                                }
-
-                                return [];
-                            }
-                        ]
-                    ]);
+                if ($this->hasContextOption("scenario", $context["project"] ?? [])) {
+                    $normalized["project"]["scenario"] = $object->getProject()->getScenario();
                 }
-            } catch (Exception $exception) {
-                $this->logger->critical($exception->getMessage());
-                $normalized["project"] = null;
+
+                if ($this->hasContextOption("statuses", $context["project"] ?? [])) {
+                    $normalized["project"]["statuses"] = $object->getProject()
+                        ->getStatuses()
+                        ->map(function (StatusGroup $sg) {
+                            return [
+                                "id" => $sg->getId(),
+                                "name" => $sg->getName(),
+                                "color" => $sg->getColor(),
+                                "children" => $sg->getStatuses()
+                                    ->map(function (Status $s) {
+                                        return [
+                                            "id" => $s->getId(),
+                                            "name" => $s->getName(),
+                                        ];
+                                    }),
+                            ];
+                        });
+                }
             }
         }
-
 
         // Телефоны
         if (in_array("phones", $context)) {

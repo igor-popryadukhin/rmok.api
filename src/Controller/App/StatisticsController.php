@@ -93,7 +93,7 @@ class StatisticsController extends AbstractController
         }
 
         // модификация параметров реквеста в зависимости от разных условий
-        $this->resolveRequest($request);
+        // $this->resolveRequest($request);
 
         $creatorId = $request->get("creator_id", 0);
 
@@ -117,11 +117,11 @@ class StatisticsController extends AbstractController
         // Только для кабинета оператора. Статусы пользователя из текущего проекта.
         $currentUserProjectId = 0;
         // TODO: ROLE_FIX
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            if ($this->getUser()->getProject() instanceof Project) {
-                $currentUserProjectId = $this->getUser()->getProject()->getId();
-            }
-        }
+//        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+//            if ($this->getUser()->getProject() instanceof Project) {
+//                $currentUserProjectId = $this->getUser()->getProject()->getId();
+//            }
+//        }
 
         $projectId = (integer)$request->get("project_id", 0) ?? $currentUserProjectId;
 
@@ -262,7 +262,7 @@ class StatisticsController extends AbstractController
         }
 
         // модификация параметров реквеста в зависимости от разных условий
-        $this->resolveRequest($request);
+        // $this->resolveRequest($request);
 
         $groupIds = [];
         if ($request->query->has("group_ids")) {
@@ -288,11 +288,12 @@ class StatisticsController extends AbstractController
 
         // Только для кабинета оператора. Статусы пользователя из текущего проекта.
         $currentUserProjectId = 0;
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            if ($this->getUser()->getProject() instanceof Project) {
-                $currentUserProjectId = $this->getUser()->getProject()->getId();
-            }
-        }
+        // TODO: BUGFIX
+//        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+//            if ($this->getUser()->getProject() instanceof Project) {
+//                $currentUserProjectId = $this->getUser()->getProject()->getId();
+//            }
+//        }
 
         $projectId = (integer)$request->get("project_id", 0) ?? $currentUserProjectId;
 
@@ -1059,9 +1060,9 @@ class StatisticsController extends AbstractController
 
         $creatorId = $request->get("creator_id", 0);
         // TODO: ROLE_FIX
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            $creatorId = $this->getUser()->getId();
-        }
+//        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+//            $creatorId = $this->getUser()->getId();
+//        }
 
         $statusId = (integer)$request->get("status_id", 0);
         $projectId = (integer)$request->get("project_id", 0);

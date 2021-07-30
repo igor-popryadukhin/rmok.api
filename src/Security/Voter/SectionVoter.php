@@ -28,6 +28,7 @@ class SectionVoter extends AbstractVoter implements VoterInterface
     public const CONTACTS = 'section.contacts';
     public const DEV_TOOLS = 'section.dev_tools';
     public const INTEGRATIONS = 'section.integrations';
+    public const QUEUE = 'section.queue';
 
     static public function getName(): string
     {
@@ -54,6 +55,7 @@ class SectionVoter extends AbstractVoter implements VoterInterface
             self::GROUPS,
             self::DEV_TOOLS,
             self::INTEGRATIONS,
+            self::QUEUE,
         ];
     }
 
@@ -77,12 +79,6 @@ class SectionVoter extends AbstractVoter implements VoterInterface
      */
     protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
     {
-        $user = $token->getUser();
-
-        if (!$user instanceof User) {
-            return false;
-        }
-
         return false;
     }
 }
