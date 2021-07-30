@@ -1,0 +1,33 @@
+###> База данных ###
+DB_DRIVER=mysql
+DB_NAME=rmok
+DB_HOST=db
+DB_PORT=3306
+DB_USER=rmok
+DB_PASSWORD=zS0mK5i%Z2haR1b@
+DB_VERSION=8.0.23
+###> ============================================================================================================= ###
+DATABASE_URL=${DB_DRIVER}://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}?serverVersion=${DB_VERSION}
+###> База данных ###
+
+JWT_EXP=86400 ### Время жизни JWT
+JWT_KEY="!ChangeMe!" ### Ключ для подписаня JWT
+
+# Доступ к внешнему хранилищу
+AWS_ACCESS_KEY_ID=-bCwNFP9z9VXbbVxelwv
+AWS_SECRET_ACCESS_KEY=d6kRgmlYhvyeSvj4H7UqXge-b-9tshjHDeMMu3xJ
+
+###> Системные параметры ###
+CORS_ALLOW_ORIGIN=*
+###> Системные параметры ###
+
+###> Кэширование ###
+FILE_CACHE_DOMAIN=https://app.rmok.online
+REDIS_URL=redis://redis:6380
+###> Кэширование ###
+
+###> symfony/mercure-bundle ###
+MERCURE_URL=https://sse.rmok.online/.well-known/mercure
+MERCURE_PUBLIC_URL=https://sse.rmok.online/.well-known/mercure
+MERCURE_JWT="eyJhbGciOiJIUzUxMiJ9.eyJtZXJjdXJlIjp7InB1Ymxpc2giOlsiKiJdfX0.M5MsbCjv_6DikLV-B-p1iP1tn72nUIzms_386Q_2UMmVBUrKlFcQkginYooDtddK4C9aTcF2JIHlDxwt0dMD4A"
+###< symfony/mercure-bundle ###

@@ -26,6 +26,8 @@ return [
     "ProjectGetMembers" => Command\Project\ProjectGetMembers::class,
     "ProjectDeleteMembers" => Command\Project\ProjectDeleteMembers::class,
     "ProjectFind" => Command\Project\ProjectFind::class,
+    // Задачи
+    "TaskGet" => Command\Task\TaskGet::class,
     // Контакты
     "ContactCreate" => Command\Contact\ContactCreate::class,
     "ContactGet" => Command\Contact\ContactGet::class,

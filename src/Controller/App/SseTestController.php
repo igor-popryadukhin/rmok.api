@@ -4,6 +4,7 @@ namespace Src\Controller\App;
 
 use Src\Classes\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Mercure\Hub;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Routing\Annotation\Route;
@@ -26,14 +27,14 @@ class SseTestController extends AbstractController
      *     methods={"GET"}
      * )
      *
-     * @param \Symfony\Component\Mercure\Hub $hub
+     * @param Hub $hub
      *
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @return Response
      */
     public function sse(HubInterface $hub): Response
     {
-        $topics = ["foo"];
-        $update = new Update($topics, json_encode(['status' => 'OutOfStock']));
+        $topic = "user-" . $this->getUser()->getId(); // Only browser
+        $update = new Update([$topic], "Hi - " . $this->getUser()->getFullName() . $topic, false, null, $topic);
 
         // The Publisher service is an invokable object
         $hub->publish($update);

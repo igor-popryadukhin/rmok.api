@@ -12,7 +12,10 @@ use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\ForbiddenException;
+use Src\Repository\ContactRepository;
+use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Возвращает список новых контактов.
@@ -22,10 +25,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 class ContactsGetListOfNew extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
 {
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param InputInterface $input
      *
      * @return void
-     * @throws \Src\Exception\Http\ForbiddenException
+     * @throws ForbiddenException
      */
     public function beforeHandle(InputInterface $input)
     {
@@ -35,14 +38,14 @@ class ContactsGetListOfNew extends AbstractCommand implements CommandBusHandleIn
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param InputInterface $input
      *
      * @return mixed
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @throws ExceptionInterface
      */
     public function handle(InputInterface $input)
     {
-        /** @var \Src\Repository\ContactRepository $contactRepository */
+        /** @var ContactRepository $contactRepository */
         $contactRepository = $this->getRepository(Entity\Contact::class);
 
         // Разрази меня гром, напишу запрос непосредственно в контроллере, так как это больше негде не используется
@@ -62,7 +65,7 @@ class ContactsGetListOfNew extends AbstractCommand implements CommandBusHandleIn
 
         // И не показываем использованные (то есть мы уже им позвонили)
         $qb = $qb
-            ->andWhere($qb->expr()->isNull("c.last_call_at"));
+            ->andWhere("SIZE(c.history) = 0");
 
         $qb = $qb->select("c");
         $qb = $qb->orderBy("c.id", "ASC");
@@ -88,7 +91,7 @@ class ContactsGetListOfNew extends AbstractCommand implements CommandBusHandleIn
      *
      * @param InputInterface $input
      *
-     * @return \Symfony\Component\Validator\ConstraintViolationListInterface
+     * @return ConstraintViolationListInterface
      */
     public function validate(InputInterface $input)
     {
@@ -118,21 +121,5 @@ class ContactsGetListOfNew extends AbstractCommand implements CommandBusHandleIn
     public function finallyHandle ()
     {
         // Метод будет вызван после выполнения handle функции
-    }
-
-    /**
-     * @param string $text
-     * @param string $defaultRegion
-     *
-     * @return bool
-     */
-    private function ValidatePhoneNumber(string $text, $defaultRegion = "RU"): bool
-    {
-        $util = PhoneNumberUtil::getInstance();
-        try {
-            return $util->isValidNumber($util->parse($text, $defaultRegion));
-        } catch (Exception $exception) {
-            return false;
-        }
     }
 }

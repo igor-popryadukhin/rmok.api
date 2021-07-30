@@ -16,6 +16,7 @@ class SectionVoter extends AbstractVoter implements VoterInterface
 {
     public const CALLING = 'section.calling';
     public const USERS = 'section.users';
+    public const TASKS = 'section.tasks';
     public const ROLES = 'section.roles';
     public const GROUPS = 'section.groups';
     public const PROJECTS = 'section.projects';
@@ -45,6 +46,7 @@ class SectionVoter extends AbstractVoter implements VoterInterface
             self::CONTACTS,
             self::ROLES,
             self::PROJECTS,
+            self::TASKS,
             self::STATISTICS,
             self::STATISTICS_RECENT_CALLS,
             self::STATISTICS_ALL_CALLS,

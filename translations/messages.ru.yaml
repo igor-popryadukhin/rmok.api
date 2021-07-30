@@ -103,6 +103,7 @@ section:
   roles: Роли
   groups: Группы
   projects: Проекты
+  tasks: Задачи
   statistics: Статистика
   statistics_recent_calls: Статистика по последним вызовам
   statistics_all_calls: Статистика по всем вызовам

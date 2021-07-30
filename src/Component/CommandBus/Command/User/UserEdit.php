@@ -192,7 +192,41 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
                                 "ROLE_OPERATOR",
                             ], "multiple" => false])
                         ])
-                    ]
+                    ],
+                    "pbx_config" => [
+                        new Assert\Optional([
+                            new Assert\Collection([
+                                "display_name" => [
+                                    new Assert\Optional([
+                                        new Assert\Length(["max" => 10])
+                                    ])
+                                ],
+
+                                "login" => [
+                                    new Assert\Required(),
+                                    new Assert\Length(["max" => 255])
+                                ],
+
+                                "password" => [
+                                    new Assert\Optional([
+                                        new Assert\Length(["max" => 255])
+                                    ])
+                                ],
+
+                                "server" => [
+                                    new Assert\Required()
+                                ],
+
+                                "port" => [
+                                    new Assert\Required(),
+                                    new Assert\Positive()
+                                ]
+                            ])
+                        ])
+                    ],
+                    "tz" => [
+                        new Assert\Optional()
+                    ],
                 ])
             );
     }
