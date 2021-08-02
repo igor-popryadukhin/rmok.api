@@ -49,7 +49,7 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local
 
 WORKDIR ${WORKDIR}
 RUN chown -R ${USER_NAME}:${USER_NAME} ${WORKDIR}
-USER ${USER_NAME}
+#USER ${USER_NAME}
 
 COPY . .
 
