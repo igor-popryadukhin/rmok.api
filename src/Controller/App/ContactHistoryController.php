@@ -9,6 +9,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use GuzzleHttp\Psr7\Stream;
 use Src\Classes\AbstractController;
+use Src\Component\CommandBus\CommandBus;
+use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\ContactCallOriginatorType;
 use Src\DBAL\ContactHistoryType;
 use Src\DBAL\LogActionType;
@@ -135,101 +137,24 @@ class ContactHistoryController extends AbstractController
      *     requirements={"contact_id": "\d+"},
      *     methods={"POST"}
      * )
-     * @param int                    $contact_id
-     * @param Request                $request
-     * @param ContactRepository      $contactRepository
-     * @param EntityManagerInterface $manager
-     * @param TranslatorInterface    $translator
-     * @param PropertyValidator      $propertyValidator
+     * @param int        $contact_id
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return Response
      * @throws BadRequestException
-     * @throws ConflictException
-     * @throws NotFoundException
      */
     public function createHistory(
-        int $contact_id,
-        Request $request,
-        ContactRepository $contactRepository,
-        EntityManagerInterface $manager,
-        TranslatorInterface $translator,
-        PropertyValidator $propertyValidator
+        int        $contact_id,
+        Request    $request,
+        CommandBus $commandBus
     ): Response
     {
-        // Проверяю входящие данные
-        $propertyValidator->validate($request->request->all(), HistoryScheme::class);
-
-        $contact = $contactRepository->find($contact_id);
-
-        if (!$contact instanceof Contact) {
-            throw new NotFoundException("Contact not found");
-        }
-
-        /*
-         * Если контакт вне проекта, не разрешать выполнение запроса, конфликт интересов.
-         * Такого в принципе не произойдёт, но мало ли.
-         * Потому что, далее это проект будет записан в историю.
-         */
-        if (!$contact->getProject() instanceof Project) {
-            throw new ConflictException("Project unavailable", "project_unavailable");
-        }
-
-        $contact->setUsed(true); // Помечаю, факт использования
-        $contact->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
-
-        $contactHistory = new ContactHistory();
-
-        // Session time
-        if ($request->get("type") == ContactHistoryType::CALL) {
-            if (!$request->request->has("session_start_time") or !$request->request->has("session_end_time")) {
-                throw new BadRequestException($translator->trans("Falsch formulierte Anfrage", [], null, $request->getLocale()));
-            }
-            $sessionStartTime = new DateTime();
-            $sessionStartTime->setTimestamp($request->get("session_start_time"));
-
-            $sessionEndTime = new DateTime();
-            $sessionEndTime->setTimestamp($request->get("session_end_time"));
-
-            $contactHistory->setSessionStartTime($sessionStartTime);
-            $contactHistory->setSessionEndTime($sessionEndTime);
-        }
-
-        $callStartTime = null;
-        $callEndTime = null;
-
-        if ($request->request->has("start_timestamp") and $request->request->has("end_timestamp")) {
-            // Объект Date, указывающий время начала сеанса звонка.
-            $callStartTime = new DateTime();
-            $callStartTime->setTimestamp($request->get("start_timestamp", $callStartTime->getTimestamp()));
-
-            // Объект Date, указывающий время окончания сеанса звонка.
-            $callEndTime = new DateTime();
-            $callEndTime->setTimestamp($request->get("end_timestamp", $callEndTime->getTimestamp()));
-        }
-
-        $contactHistory->setContact($contact);
-        $contactHistory->setCallStartTime($callStartTime);
-        $contactHistory->setCallEndTime($callEndTime);
-        $contactHistory->setType($request->get("type"));
-        $contactHistory->setOriginator($request->get("originator", ContactCallOriginatorType::UNDEFINED));
-        $contactHistory->setCause($request->get("cause", 0));
-        $contactHistory->setDirection($request->get("direction"));
-        $contactHistory->setTarget($request->get("target"));
-        $contactHistory->setComment($request->get("comment"));
-        $contactHistory->setOwner($this->getUser()); // Владелец записи.
-        $contactHistory->setCreator($this->getUser()); // Создатель записи.
-        $contactHistory->setUserGroup($this->getUser()->getGroup());
-        $contactHistory->setAudioRecordingId($request->get("audio_record_id"));
-        $contactHistory->setOrganization($contact->getOrganization());
-        $contactHistory->setProject($contact->getProject()); // Устанавливаю проект контакта
-
-        $manager->persist($contactHistory);
-        $manager->flush();
-
-
-        return $this->json([
-            "id" => $contactHistory->getId()
-        ], Response::HTTP_CREATED);
+        return $commandBus
+            ->get("ContactHistoryCreate")
+            ->handle(new Input(array_merge($request->request->all(), [
+                "contact_id" => $contact_id
+            ])));
     }
 
 

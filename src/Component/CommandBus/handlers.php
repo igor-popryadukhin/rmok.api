@@ -33,6 +33,7 @@ return [
     "ContactGet" => Command\Contact\ContactGet::class,
     "ContactFindByPhoneNumber" => Command\Contact\ContactFindByPhoneNumber::class,
     "ContactsGetListOfNew" => Command\Contact\ContactsGetListOfNew::class,
+    "ContactHistoryCreate" => Command\Contact\ContactHistoryCreate::class,
     // Интеграции
     "ContactIntegrationAdd" => Command\Integration\ContactIntegrationAdd::class,
     "ContactIntegrationGet" => Command\Integration\ContactIntegrationGet::class

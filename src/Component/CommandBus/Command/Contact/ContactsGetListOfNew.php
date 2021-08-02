@@ -33,7 +33,10 @@ class ContactsGetListOfNew extends AbstractCommand implements CommandBusHandleIn
     public function beforeHandle(InputInterface $input)
     {
         if (!$this->getUser()->getProject() instanceof Entity\Project) {
-            throw new ForbiddenException("Проект не установлен", "no_project");
+            throw new ForbiddenException(
+                "Для получения списка, требуется установить проект.",
+                "require_set_project"
+            );
         }
     }
 
