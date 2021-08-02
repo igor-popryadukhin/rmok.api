@@ -366,21 +366,10 @@ class StatisticsController extends AbstractController
             "contact", "status", "owner", "transform"
         ]);
 
-        // TODO: Кеширование подсчёта количества
-        if ($request->query->has("offset")) {
-            $request->query->remove("offset");
-        }
-        $countKey = md5(json_encode($request->query->all()) . $this->getUser()->getId());
-        if (!PredisClient::getInstance()->exists($countKey)) {
-            PredisClient::getInstance()->set($countKey, $contactHistoriesResult->count(), 'EX', 120);
-        }
-
-        $contactHistoryCount = PredisClient::getInstance()->get($countKey);
-
         return $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $contactHistoryCount,
+                "count" => $contactHistoriesResult->count(),
                 "statuses" => $statuses // Вспомогательные данные для фильтра
             ],
             "data" => $contactHistoriesNormalized
