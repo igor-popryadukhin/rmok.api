@@ -69,7 +69,7 @@ class RoleNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
                 /** @var $item VoterInterface */
                 $permissions[] = [
                     "title" => $this->translator->trans($item::getName()),
-                    "permissions" => $attributes
+                    "attributes" => $attributes
                 ];
             }
 

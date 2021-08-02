@@ -22,7 +22,7 @@ class RoleEdit extends AbstractCommand implements CommandBusHandleInterface, Com
     /**
      * @param InputInterface $input
      *
-     * @return \Symfony\Component\HttpFoundation\JsonResponse
+     * @return JsonResponse
      * @throws ExceptionInterface
      */
     public function handle(InputInterface $input): JsonResponse
@@ -48,7 +48,7 @@ class RoleEdit extends AbstractCommand implements CommandBusHandleInterface, Com
         $this->getEntityManager()->flush();
 
         // Устанавливаю новые разрешения
-        foreach ($input->getParameter("permissions", []) as $permission) {
+        foreach ($input->getParameter("attributes", []) as $permission) {
             $role->getPermissions()->add(new Entity\Permission($permission, $role));
         }
 
@@ -79,7 +79,7 @@ class RoleEdit extends AbstractCommand implements CommandBusHandleInterface, Com
                         new Assert\Optional([])
                     ],
 
-                    "permissions" => [
+                    "attributes" => [
                         new Assert\Optional([
                             new Assert\Type("array")
                         ])
