@@ -1,6 +1,7 @@
 <?php
 
 namespace Src\Component\CommandBus\Command\User;
+use DateTimeZone;
 use Doctrine\DBAL\Exception\DriverException;
 use Exception;
 use Src\Component\CommandBus\AbstractCommand;
@@ -52,6 +53,7 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
         $targetUser->setMiddleName($input->getParameter("middle_name", $targetUser->getMiddleName()));
         $targetUser->setEmail($input->getParameter("email", $targetUser->getEmail()));
         $targetUser->setPhone($input->getParameter("phone", $targetUser->getPhone()));
+        $targetUser->setTz(new DateTimeZone($input->getParameter("tz", "Europe/Moscow")));
 
         // идентификатор страны пользователя.
         if ($input->hasParameter("country_id")) {
@@ -225,7 +227,12 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
                         ])
                     ],
                     "tz" => [
-                        new Assert\Optional()
+                        new Assert\Optional([
+                            new Assert\Choice([
+                                "multiple" => false,
+                                "choices" => DateTimeZone::listIdentifiers()
+                            ])
+                        ])
                     ],
                 ])
             );
