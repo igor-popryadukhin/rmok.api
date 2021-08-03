@@ -1,4 +1,5 @@
 <?php
+
 use Src\Component\CommandBus\Command as Command;
 
 /**
@@ -26,8 +27,12 @@ return [
     "ProjectGetMembers" => Command\Project\ProjectGetMembers::class,
     "ProjectDeleteMembers" => Command\Project\ProjectDeleteMembers::class,
     "ProjectFind" => Command\Project\ProjectFind::class,
+    // Статусы
+    "StatusFind" => Command\Status\StatusFind::class,
     // Задачи
     "TaskGet" => Command\Task\TaskGet::class,
+    "TaskPendingCount" => Command\Task\TaskPendingCount::class,
+    "TaskCalculateCount" => Command\Task\TaskCalculateCount::class,
     // Контакты
     "ContactCreate" => Command\Contact\ContactCreate::class,
     "ContactGet" => Command\Contact\ContactGet::class,

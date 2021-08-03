@@ -5,19 +5,46 @@ namespace Src\Component\CommandBus\Command\Task;
 use DateInterval;
 use DatePeriod;
 use DateTime;
+use Exception;
 use Src\Classes\Helper;
 use Src\Component\CommandBus\AbstractCommand;
+use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Entity as Entity;
 use Src\Repository as Repository;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  *
  */
-class TaskGet extends AbstractCommand implements CommandBusHandleInterface
+class TaskGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusBeforeHandle
 {
+
+    /**
+     * @param InputInterface $input
+     *
+     * @return void
+     * @throws Exception
+     */
+    public function beforeHandle(InputInterface $input)
+    {
+        // Только задачи назначенные на меня
+        $input->setParameter("performer_id", $this->getUser()->getId());
+
+        if ($input->hasParameter("planned_for")) {
+            $plannedForPeriod = Helper::unixtimeToDatePeriod($input->getParameter("planned_for"));
+            $input->setParameter("planned_for", $plannedForPeriod);
+        } else {
+            $dateStart = new DateTime();
+            $dateEnd = new DateTime();
+
+            $dateStart->sub(new DateInterval("P1M"));
+            $dateStart->setTime(0, 0);
+            $dateEnd->setTime(23, 59, 59);
+            $input->setParameter("planned_for", new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd));
+        }
+    }
 
     /**
      * @return mixed
@@ -27,62 +54,12 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface
         /** @var Repository\TaskRepository $taskRepository */
         $taskRepository = $this->getRepository(Entity\Task::class);
 
-        $contact_id = $input->getParameter("contact_id", 0);
-
-        if ($this->getUser()->getProject() instanceof Entity\Project) {
-            $project_id = $this->getUser()->getProject()->getId();
-        }
-
         $sorting = [];
-
-        if ($input->hasParameter("sort")) {
-            if ($input->getParameter("sort") == "created_asc") {
-                $sorting = [
-                    "created_at" => "ASC"
-                ];
-            } else if ($input->getParameter("sort") == "created_desc") {
-                $sorting = [
-                    "created_at" => "DESC"
-                ];
-            }
-
-        } else {
-            $sorting = [
-                "state" => "ASC",
-                "planned_for" => "ASC"
-            ];
-        }
-
-        $sorting["contact"] = "ASC";
-
-        $planned_for = null;
-
-        if ($input->hasParameter("planned_for")) {
-
-            if (preg_match("/(\d+,\d+)|(\d+)/s", $input->getParameter("planned_for"))) {
-                $planned_for = Helper::unixtimeToDatePeriod($input->getParameter("planned_for"));
-            }
-
-        } else {
-            $dateStart = new DateTime();
-            $dateEnd = new DateTime();
-
-            $dateStart->sub(new DateInterval("P1M"));
-            $dateStart->setTime(0, 0);
-            $dateEnd->setTime(23, 59, 59);
-            $planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
-        }
-
-        // $contact_id противоречит $performer_id
-        // $contact_id имеет приоритет над $performer_id
-        if ($contact_id > 0) {
-            $performer_id = 0;
-        }
 
         // Поиск задач...
         $tasks = $taskRepository->findTasks([
                 "performer_id" => $input->getParameter("performer_id", 0),
-                "planned_for" => $input->getParameter("planned_for", 0),
+                "planned_for" => $input->getParameter("planned_for"),
                 "contact_id" => $input->getParameter("contact_id", 0),
                 "project_id" => $input->getParameter("project_id", 0),
                 "status_id" => $input->getParameter("status_id", 0),
@@ -109,13 +86,31 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface
         ]);
     }
 
-//    /**
-//     * @param InputInterface $input
-//     *
-//     * @return mixed
-//     */
-//    public function validate(InputInterface $input)
-//    {
-//        // TODO: Implement validate() method.
-//    }
+    /**
+     * @param InputInterface $input
+     *
+     * @return mixed
+     */
+    public function validate(InputInterface $input)
+    {
+        return $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    "fields" => [
+                        "planned_for" => [
+                            new Assert\Optional([
+                                new Assert\Regex("/^(\d+),(\d+)$/m")
+                            ])
+                        ],
+                        "status_id" => [
+                            new Assert\Optional([
+                                new Assert\Positive()
+                            ])
+                        ]
+                    ]
+                ])
+            );
+    }
+
 }

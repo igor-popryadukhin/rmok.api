@@ -96,6 +96,8 @@ dev_tool:
 
 task:
   set_responsible: Разрешить устанавливать исполнителя другим пользователям
+  filter_by_projects: Фильтр по проектам
+
 
 section:
   calling: Прозвон

@@ -33,9 +33,17 @@ class SseTestController extends AbstractController
      */
     public function sse(HubInterface $hub): Response
     {
-        $topic = "user-" . $this->getUser()->getId(); // Only browser
-        $update = new Update([$topic], "Hi - " . $this->getUser()->getFullName() . $topic, false, null, $topic);
+        $userId = 17;
 
+        $topics = [
+            "http://84.201.160.194:3000/user/{$userId}/event"
+        ];
+
+        $data = [
+            "event" => "new-task",
+            "state" => "my state",
+        ];
+        $update = new Update($topics, json_encode($data));
         // The Publisher service is an invokable object
         $hub->publish($update);
 

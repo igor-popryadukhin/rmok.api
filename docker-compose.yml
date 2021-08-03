@@ -33,6 +33,9 @@ services:
     environment:
       PHP_INI_SCAN_DIR: ":/usr/local/etc/php/custom.d"
       TZ: "Europe/Moscow"
+      XDEBUG_CONFIG: "client_host=0.tcp.ngrok.io client_port=18584"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   db:
     image: library/mysql:8.0.23

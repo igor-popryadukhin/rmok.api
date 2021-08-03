@@ -8,12 +8,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Faker as Faker;
 use Src\Entity as Entity;
+use Src\Service\SSEPublisher;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 
 /**
  * MakeContact
@@ -23,18 +21,18 @@ use Symfony\Component\Mercure\Update;
 class MakeContact extends Command
 {
     private EntityManagerInterface $entityManager;
-    private HubInterface $hub;
+    private SSEPublisher $SSEPublisher;
 
     /**
      * MakeUser constructor.
      *
      * @param EntityManagerInterface $entityManager
      */
-    public function __construct(EntityManagerInterface $entityManager, HubInterface $hub)
+    public function __construct(EntityManagerInterface $entityManager, SSEPublisher $SSEPublisher)
     {
         parent::__construct();
         $this->entityManager = $entityManager;
-        $this->hub = $hub;
+        $this->SSEPublisher = $SSEPublisher;
     }
 
     /**
@@ -85,21 +83,11 @@ class MakeContact extends Command
         $this->entityManager->persist($contact);
         $this->entityManager->flush();
 
-        $this->ssePublish($randomUser);
+        $this->SSEPublisher->publishEvent("contacts-new", [
+
+        ], $randomUser->getId());
 
         return 0;
-    }
-
-    /**
-     * @return void
-     */
-    private function ssePublish (Entity\User $user)
-    {
-        $topic = sprintf("user-%d-new-contact", $user->getId()); // Only browser
-        $update = new Update([$topic], "", false, null, $topic);
-
-        // The Publisher service is an invokable object
-        $this->hub->publish($update);
     }
 
     /**
@@ -113,7 +101,6 @@ class MakeContact extends Command
         $users = new ArrayCollection($userRepository->findBy([
             "login" => [
                 "milana.procenko",
-                "igor.popryadukhin",
                 "alieva.janna",
             ]
         ], null, 1000));

@@ -54,11 +54,51 @@ class TaskController extends AbstractController
      * @throws BadRequestException
      */
     public function getTasks(
-        Request $request,
+        Request    $request,
         CommandBus $commandBus
     ): JsonResponse
     {
         return $commandBus->get("TaskGet")->handle(new Input($request->query->all()));
+    }
+
+    /**
+     * Возвращает количество открытых задач текущего пользователя.
+     *
+     * @Route(
+     *     path="/count/pending",
+     *     methods={"GET"}
+     * )
+     * @param CommandBus $commandBus
+     *
+     * @return JsonResponse
+     * @throws BadRequestException
+     */
+    public function taskPendingCount(
+        CommandBus $commandBus
+    ): JsonResponse
+    {
+        return $commandBus->get("TaskPendingCount")->handle();
+    }
+
+
+    /**
+     *
+     * @Route(
+     *     path="/count/calculate",
+     *     methods={"POST"}
+     * )
+     * @param Request    $request
+     * @param CommandBus $commandBus
+     *
+     * @return JsonResponse
+     * @throws BadRequestException
+     */
+    public function taskCalculateCount(
+        Request    $request,
+        CommandBus $commandBus
+    ): JsonResponse
+    {
+        return $commandBus->get("TaskCalculateCount")->handle(new Input($request->request->all()));
     }
 
     /**
