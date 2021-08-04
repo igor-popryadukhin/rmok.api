@@ -3,8 +3,6 @@
 namespace Src\Component\CommandBus\Command\Contact;
 
 use Doctrine\ORM\Tools\Pagination\Paginator;
-use Exception;
-use libphonenumber\PhoneNumberUtil;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
@@ -74,7 +72,7 @@ class ContactsGetListOfNew extends AbstractCommand implements CommandBusHandleIn
         $qb = $qb->orderBy("c.id", "ASC");
 
         $qb = $qb->setFirstResult($input->getParameter("offset", 0));
-        $qb = $qb->setMaxResults($input->getParameter("count", 100));
+        $qb = $qb->setMaxResults($input->getParameter("count", 50));
 
         $contacts = new Paginator($qb->getQuery());
 
