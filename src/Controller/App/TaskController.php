@@ -392,31 +392,23 @@ class TaskController extends AbstractController
      *     path="/{task_id}/{state}",
      *     methods={"GET"}
      * )
-     * @param int                    $task_id
-     * @param string                 $state
-     * @param TaskRepository         $taskRepository
-     * @param EntityManagerInterface $entityManager
+     * @param int        $task_id
+     * @param string     $state
+     * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws NotFoundException
+     * @throws BadRequestException
      */
     public function setState(
-        int $task_id,
-        string $state,
-        TaskRepository $taskRepository,
-        EntityManagerInterface $entityManager
-    )
+        int        $task_id,
+        string     $state,
+        CommandBus $commandBus
+    ): Response
     {
-        $task = $taskRepository->find($task_id);
-
-        if (!$task instanceof Task) {
-            throw new NotFoundException("Task not found.", "task_not_found");
-        }
-
-        $task->setState($state);
-
-        $entityManager->flush();
-
-        return new Response("", Response::HTTP_NO_CONTENT);
+        return $commandBus->get("TaskSetState")
+            ->handle(new Input([
+                "task_id" => $task_id,
+                "state" => $state,
+            ]));
     }
 }
