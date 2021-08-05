@@ -284,7 +284,7 @@ class StatisticsController extends AbstractController
         }
 
         $creatorId = $request->get("creator_id", 0);
-        $statusId = $request->get("status_id", 0);
+        $statusIds = $request->get("status_ids", []);
 
         // Только для кабинета оператора. Статусы пользователя из текущего проекта.
         $currentUserProjectId = 0;
@@ -309,7 +309,7 @@ class StatisticsController extends AbstractController
                 "group_ids" => $groupIds,
                 "tag_ids" => $tagIds,
                 "owner_id" => $creatorId, // По владельцу
-                "status_id" => $statusId,
+                "status_ids" => $statusIds,
                 "project_id" => $projectId,
                 "order_by" => $orderBy,
                 "contact_created_at" => $contactCreatedAt,
@@ -326,7 +326,7 @@ class StatisticsController extends AbstractController
                 "group_ids" => $groupIds,
                 "tag_ids" => $tagIds,
                 "creator_id" => $creatorId,
-                "status_id" => $statusId,
+                "status_ids" => $statusIds,
                 "project_id" => $projectId,
                 "order_by" => $orderBy,
                 "contact_created_at" => $contactCreatedAt,
@@ -1118,10 +1118,10 @@ class StatisticsController extends AbstractController
                     ]
                 ])
             ],
-            "status_id" => [
+            "status_ids" => [
                 new Assert\Optional([
                     "constraints" => [
-                        new Assert\Positive()
+                        new Assert\Optional()
                     ]
                 ])
             ],
