@@ -3,10 +3,9 @@
 namespace Src\Controller\App;
 
 use Src\Classes\AbstractController;
+use Src\Service\SSEPublisher;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mercure\Hub;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Routing\Annotation\Route;
 
 /**
@@ -31,21 +30,13 @@ class SseTestController extends AbstractController
      *
      * @return Response
      */
-    public function sse(HubInterface $hub): Response
+    public function sse(SSEPublisher $SSEPublisher): Response
     {
-        $userId = 17;
+        $userId = 18;
 
-        $topics = [
-            "http://84.201.160.194:3000/user/{$userId}/event"
-        ];
-
-        $data = [
-            "event" => "new-task",
-            "state" => "my state",
-        ];
-        $update = new Update($topics, json_encode($data));
-        // The Publisher service is an invokable object
-        $hub->publish($update);
+        $SSEPublisher->publishEvent("new-tasks", [
+            "message" => "Hi"
+        ], $userId);
 
         return new Response('published!');
     }

@@ -33,8 +33,10 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
         $input->setParameter("performer_id", $this->getUser()->getId());
 
         if ($input->hasParameter("planned_for")) {
-            $plannedForPeriod = Helper::unixtimeToDatePeriod($input->getParameter("planned_for"));
-            $input->setParameter("planned_for", $plannedForPeriod);
+            if (trim(strtolower($input->getParameter("planned_for"))) !== "all") {
+                $plannedForPeriod = Helper::unixtimeToDatePeriod($input->getParameter("planned_for"));
+                $input->setParameter("planned_for", $plannedForPeriod);
+            }
         } else {
             $dateStart = new DateTime();
             $dateEnd = new DateTime();
@@ -54,7 +56,9 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
         /** @var Repository\TaskRepository $taskRepository */
         $taskRepository = $this->getRepository(Entity\Task::class);
 
-        $sorting = [];
+        $sorting = [
+            "planned_for" => "ASC"
+        ];
 
         // Поиск задач...
         $tasks = $taskRepository->findTasks([
@@ -100,10 +104,28 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
                     "fields" => [
                         "planned_for" => [
                             new Assert\Optional([
-                                new Assert\Regex("/^(\d+),(\d+)$/m")
+                                new Assert\Regex("/^all|(\d+),(\d+)$/m")
                             ])
                         ],
                         "status_id" => [
+                            new Assert\Optional([
+                                new Assert\Positive()
+                            ])
+                        ],
+                        "state" => [
+                            new Assert\Optional([
+                                new Assert\Choice([
+                                    "choices" => ["all", "pending", "done"],
+                                    "multiple" => false
+                                ])
+                            ])
+                        ],
+                        "offset" => [
+                            new Assert\Optional([
+                                new Assert\PositiveOrZero()
+                            ])
+                        ],
+                        "count" => [
                             new Assert\Optional([
                                 new Assert\Positive()
                             ])
