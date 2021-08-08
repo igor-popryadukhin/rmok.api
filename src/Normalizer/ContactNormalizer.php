@@ -75,28 +75,30 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
         ];
 
         // Номер телефона по умолчанию.
-        $normalized["default_phone"] = null;
-        if ($object->getDefaultPhone() instanceof ContactPhone) {
-            $normalized["default_phone"] = [
-                "id" => $object->getDefaultPhone()->getId(),
-                "raw" => $object->getDefaultPhone()->getRaw(), // todo: Супер администратор не должен видеть телефоны
-                "international" => $object->getDefaultPhone()->getInternational(), // todo: Супер администратор не должен видеть телефоны
-                "label" => $object->getDefaultPhone()->getLabel(),
-                "country_code" => $object->getDefaultPhone()->getCountryCode(),
-                "country_calling_code" => $object->getDefaultPhone()->getCountryCallingCode()
-            ];
-        } else {
-            // Если не выбран по умолчанию, то выбираем первый из списка
-            $phoneFirst = $object->getPhones()->first();
-            if ($phoneFirst instanceof ContactPhone) {
+        if ($this->hasContextOption("default_phone", $context)) {
+            $normalized["default_phone"] = null;
+            if ($object->getDefaultPhone() instanceof ContactPhone) {
                 $normalized["default_phone"] = [
-                    "id" => $phoneFirst->getId(),
-                    "raw" => $phoneFirst->getRaw(), // todo: Супер администратор не должен видеть телефоны
-                    "international" => $phoneFirst->getInternational(), // todo: Супер администратор не должен видеть телефоны
-                    "label" => $phoneFirst->getLabel(),
-                    "country_code" => $phoneFirst->getCountryCode(),
-                    "country_calling_code" => $phoneFirst->getCountryCallingCode()
+                    "id" => $object->getDefaultPhone()->getId(),
+                    "raw" => $object->getDefaultPhone()->getRaw(), // todo: Супер администратор не должен видеть телефоны
+                    "international" => $object->getDefaultPhone()->getInternational(), // todo: Супер администратор не должен видеть телефоны
+                    "label" => $object->getDefaultPhone()->getLabel(),
+                    "country_code" => $object->getDefaultPhone()->getCountryCode(),
+                    "country_calling_code" => $object->getDefaultPhone()->getCountryCallingCode()
                 ];
+            } else {
+                // Если не выбран по умолчанию, то выбираем первый из списка
+                $phoneFirst = $object->getPhones()->first();
+                if ($phoneFirst instanceof ContactPhone) {
+                    $normalized["default_phone"] = [
+                        "id" => $phoneFirst->getId(),
+                        "raw" => $phoneFirst->getRaw(), // todo: Супер администратор не должен видеть телефоны
+                        "international" => $phoneFirst->getInternational(), // todo: Супер администратор не должен видеть телефоны
+                        "label" => $phoneFirst->getLabel(),
+                        "country_code" => $phoneFirst->getCountryCode(),
+                        "country_calling_code" => $phoneFirst->getCountryCallingCode()
+                    ];
+                }
             }
         }
 
