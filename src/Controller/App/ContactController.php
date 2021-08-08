@@ -62,16 +62,16 @@ class ContactController extends AbstractController
      * @Route(
      *     methods={"GET"}
      * )
-     * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws BadRequestException
      */
     public function getContacts(Request $request, CommandBus $commandBus): JsonResponse
     {
         // Поиск исключительно по номеру телефона
-        if (preg_match("/^(\+7|8)[0-9 -]+/m", $request->get("q", ""))) {
+        if (preg_match("/^[0-9+]+/s", $request->get("q", ""))) {
             return $commandBus->get("ContactFindByPhoneNumber")
                 ->handle(new Input([
                     "q" => $request->get("q", ""),
@@ -103,7 +103,9 @@ class ContactController extends AbstractController
                 "status_ids" => $request->get("status_ids"),
                 "fields" => $request->get("fields"),
                 "offset" => $request->get("offset"),
-                "count" => $request->get("count")
+                "count" => $request->get("count"),
+                "order_by" => $request->get("order_by"),
+                "order_direction" => $request->get("order_direction")
             ]));
     }
 
