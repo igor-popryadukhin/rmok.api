@@ -31,7 +31,7 @@ class Status implements OrganizationFilterableInterface
 
     /**
      * @var Project|null
-     * @ORM\ManyToOne(targetEntity="Project", inversedBy="statuses", fetch="EAGER")
+     * @ORM\ManyToOne(targetEntity="Project", inversedBy="statuses")
      */
     private ?Project $project;
 

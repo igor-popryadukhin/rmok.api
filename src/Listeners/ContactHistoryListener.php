@@ -5,7 +5,6 @@ namespace Src\Listeners;
 
 use DateInterval;
 use DateTime;
-use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use InvalidArgumentException;
@@ -13,11 +12,7 @@ use Psr\Log\LoggerInterface;
 use Src\DBAL\ContactHistoryType;
 use Src\DBAL\StatsActivityType;
 use Src\DBAL\TaskStateType;
-use Src\Entity\Contact;
-use Src\Entity\ContactHistory;
-use Src\Entity\StatsActivity;
-use Src\Entity\Status;
-use Src\Entity\Task;
+use Src\Entity as Entity;
 use Src\Service\WebHookService;
 use Symfony\Component\Security\Core\Security;
 
@@ -32,7 +27,7 @@ class ContactHistoryListener
 {
 
     protected Security $security;
-    private ?Status $oldStatus = null;
+    private ?Entity\Status $oldStatus = null;
     private EntityManagerInterface $entityManager;
     private LoggerInterface $logger;
 
@@ -50,10 +45,10 @@ class ContactHistoryListener
 
 
     /**
-     * @param ContactHistory $contactHistory
+     * @param Entity\ContactHistory $contactHistory
      *
      */
-    public function prePersist(ContactHistory $contactHistory)
+    public function prePersist(Entity\ContactHistory $contactHistory)
     {
         $this->statusProcessing($contactHistory);
 
@@ -78,7 +73,7 @@ class ContactHistoryListener
     /**
      * @param $entity
      */
-    public function postPersist(ContactHistory $entity)
+    public function postPersist(Entity\ContactHistory $entity)
     {
         // TODO: Implement logic
     }
@@ -86,7 +81,7 @@ class ContactHistoryListener
     /**
      * @param $entity
      */
-    public function postLoad(ContactHistory $entity)
+    public function postLoad(Entity\ContactHistory $entity)
     {
         $this->oldStatus = $entity->getStatus();
     }
@@ -96,37 +91,37 @@ class ContactHistoryListener
      *
      * @param $contactHistory
      */
-    public function postUpdate(ContactHistory $contactHistory)
+    public function postUpdate(Entity\ContactHistory $contactHistory)
     {
+        // Установить последний статус
+        if ($contactHistory->getContact() instanceof Entity\Contact) {
+            $contactHistory->getContact()->setLastStatus($contactHistory->getStatus());
+        }
+
         $this->statusProcessing($contactHistory);
     }
 
     /**
      * Будет выполняться каждый раз, перед обновлением сущности ContactHistory
      *
-     * @param ContactHistory $contactHistory
+     * @param Entity\ContactHistory $contactHistory
      */
-    public function preUpdate (ContactHistory $contactHistory)
+    public function preUpdate (Entity\ContactHistory $contactHistory)
     {
 
     }
 
     /**
-     * @param ContactHistory $contactHistory
+     * @param Entity\ContactHistory $contactHistory
      */
-    private function statusProcessing (ContactHistory $contactHistory)
+    private function statusProcessing (Entity\ContactHistory $contactHistory)
     {
         // Все дальнейшие действия при наличии статуса
-        if ($contactHistory->getStatus() instanceof Status) {
+        if ($contactHistory->getStatus() instanceof Entity\Status) {
 
             if (!$contactHistory->isExecutiveWebhook()) {
                 // Выполни вызов конечной точки
                 $this->callWebhook($contactHistory);
-            }
-
-            // Установить последний статус
-            if ($contactHistory->getContact() instanceof Contact) {
-                $contactHistory->getContact()->setLastStatus($contactHistory->getStatus());
             }
 
             // Выполнение действий (единожды)
@@ -150,9 +145,9 @@ class ContactHistoryListener
     }
 
     /**
-     * @param ContactHistory $contactHistory
+     * @param Entity\ContactHistory $contactHistory
      */
-    private function callWebhook (ContactHistory $contactHistory)
+    private function callWebhook (Entity\ContactHistory $contactHistory)
     {
         try {
             $contact = $contactHistory->getContact();
@@ -187,11 +182,11 @@ class ContactHistoryListener
 
     /**
      * @param                $action
-     * @param ContactHistory $contactHistory
+     * @param Entity\ContactHistory $contactHistory
      *
      * @throws Exception
      */
-    private function executeAction($action, ContactHistory $contactHistory)
+    private function executeAction($action, Entity\ContactHistory $contactHistory)
     {
         if (!key_exists("type", $action)) {
             throw new InvalidArgumentException("Не задан тип действия.");
@@ -212,11 +207,11 @@ class ContactHistoryListener
 
     /**
      * @param                $data
-     * @param ContactHistory $contactHistory
+     * @param Entity\ContactHistory $contactHistory
      *
      * @throws Exception
      */
-    private function createTask($data, ContactHistory $contactHistory)
+    private function createTask($data, Entity\ContactHistory $contactHistory)
     {
         if (!key_exists("type", $data)) {
             throw new InvalidArgumentException("Не задан тип действия.");
@@ -234,7 +229,7 @@ class ContactHistoryListener
             throw new InvalidArgumentException("Не задано описание.");
         }
 
-        $task = new Task();
+        $task = new Entity\Task();
         $task->setType($data["type"]);
         $task->setDescription($data["description"]);
         $task->setAuthor($contactHistory->getOwner());
@@ -266,9 +261,9 @@ class ContactHistoryListener
 
     /**
      * @param                $data
-     * @param ContactHistory $contactHistory
+     * @param Entity\ContactHistory $contactHistory
      */
-    private function sendEmail($data, ContactHistory $contactHistory)
+    private function sendEmail($data, Entity\ContactHistory $contactHistory)
     {
 
     }
@@ -276,12 +271,12 @@ class ContactHistoryListener
     /**
      * Сохранить статистику разговора в базу данных
      *
-     * @param ContactHistory $contactHistory
+     * @param Entity\ContactHistory $contactHistory
      */
-    private function speakingTime(ContactHistory $contactHistory)
+    private function speakingTime(Entity\ContactHistory $contactHistory)
     {
         if (($contactHistory->getCallStartTime() instanceof DateTime) and ($contactHistory->getCallEndTime() instanceof DateTime)) {
-            $stats_activity = new StatsActivity();
+            $stats_activity = new Entity\StatsActivity();
             $stats_activity->setOrganization($contactHistory->getOwner()->getOrganization());
             $stats_activity->setUser($contactHistory->getOwner());
             $stats_activity->setGroup($contactHistory->getOwner()->getGroup());
@@ -297,9 +292,9 @@ class ContactHistoryListener
     /**
      * Сохранить статистику прослушивания гудков в базу данных
      *
-     * @param ContactHistory $contactHistory
+     * @param Entity\ContactHistory $contactHistory
      */
-    private function hearsBeeps(ContactHistory $contactHistory)
+    private function hearsBeeps(Entity\ContactHistory $contactHistory)
     {
         if ($contactHistory->getCallStartTime() instanceof DateTime) {
             // Если есть время разговора, запишем его как точку завершения гудков
@@ -309,7 +304,7 @@ class ContactHistoryListener
             $endActionAt = $contactHistory->getSessionEndTime();
         }
 
-        $stats_activity = new StatsActivity();
+        $stats_activity = new Entity\StatsActivity();
         $stats_activity->setOrganization($contactHistory->getOwner()->getOrganization());
         $stats_activity->setUser($contactHistory->getOwner());
         $stats_activity->setGroup($contactHistory->getOwner()->getGroup());

@@ -7,44 +7,27 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
-use Doctrine\Persistence\Mapping\MappingException;
+use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
-use LogicException;
-use ReflectionException;
 use Src\Classes\AbstractController;
-use Src\Classes\FIOAnalyzerHelper;
-use Src\Classes\Functions;
-use Src\Classes\Helper;
-use Src\Classes\PredisClient;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
-use Src\DBAL\RoleUseType;
-use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
-use Src\Entity\ContactHistory;
 use Src\Entity\ContactPhone;
 use Src\Entity\ContactTag;
-use Src\Entity\Project;
-use Src\Entity\Task;
-use Src\Entity\User;
-use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
-use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\ContactTagRepository;
-use Src\Repository\ProjectRepository;
-use Src\Repository\UserRepository;
 use Src\Security\Voter\ContactVoter;
 use Src\Service\LibPhoneNumber;
 use Src\Service\TimeZoneByPhone;
 use Src\Validator\PropertyValidator\Constraints\ContactScheme;
-use Src\Validator\PropertyValidator\Constraints\ContactTransferScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -67,171 +50,51 @@ class ContactController extends AbstractController
      * @Route(
      *     methods={"GET"}
      * )
-     * @param Request             $request
-     * @param ContactRepository   $contactRepository
-     * @param NormalizerInterface $normalizer
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
+     * @throws BadRequestException
      */
-    public function getContacts(
-        Request                $request,
-        ContactRepository      $contactRepository,
-        NormalizerInterface    $normalizer
-    ): JsonResponse
+    public function getContacts(Request $request, CommandBus $commandBus): JsonResponse
     {
-        $currentUser = $this->getUser();
-        $params = new ContactRepositoryFindContactsParams();
-
-        /* Модификация параметров */
-
-        // Влияем на responsible_id, project_id и group_id
-        if ($currentUser->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
-            $responsible_id = $request->get("responsible_id", 0);
-            $project_id = $request->get("project_id", 0);
-            $group_id = $request->get("group_id", 0);
-
-            // Если есть грант на просмотр контактов за группой
-            if ($this->isGranted(ContactVoter::VIEW_OUTSIDE_GROUP)) {
-                if ($group_id > 0) {
-                    $params->group_ids[] = $group_id;
-                }
-            } else {
-                if ($this->getUser()->getGroup() instanceof UserGroup) {
-                    $params->group_ids[] = $this->getUser()->getGroup()->getId();
-                } else {
-                    return $this->json([
-                        "meta" => [
-                            "type" => "array",
-                            "count" => 0
-                        ],
-                        "data" => []
-                    ]);
-                }
-            }
-
-        } else if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            $responsible_id = $currentUser->getId(); // Только мои контакты
-            $project_id = $currentUser->getProject()->getId(); // Оператор должен видеть контакты текущего проекта
-        } else {
-            throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
+        // Поиск исключительно по номеру телефона
+        if (preg_match("/^[0-9+]+/s", $request->get("q", ""))) {
+            return $commandBus->get("ContactFindByPhoneNumber")
+                ->handle(new Input([
+                    "q" => $request->get("q", ""),
+                    "fields" => $request->get("fields", "")
+                ]));
         }
 
-        $findContactOptions = [];
-
-        if ($request->query->has("last_call_at")) {
-            $findContactOptions["last_call_at"] = boolval($request->get("last_call_at")); // yes или no
+        // Только новые контакты
+        if ($request->get("only_new", false)) {
+            return $commandBus->get("ContactsGetListOfNew")
+                ->handle(new Input([
+                    "offset" => $request->get("offset", 0),
+                    "count" => $request->get("count", 50)
+                ]));
         }
 
-        if ($responsible_id) {
-            $params->users_ids[] = $responsible_id;
-        }
-
-        if ($project_id) {
-            $params->project_ids[] = $project_id;
-        }
-
-        if ($request->query->has("q")) {
-            // Поиск только по номеру
-            if (preg_match("/^(\+7|8)[0-9 -]+/m", $request->get("q"))) {
-                $contactPhoneQuery = $contactRepository->findByPhoneNumber($request->get("q"));
-                return $this->json([
-                    "meta" => [
-                        "type" => "array",
-                        "count" => $contactPhoneQuery->count()
-                    ],
-                    "data" => $normalizer->normalize($contactPhoneQuery->getQuery()->getResult())
-                ]);
-            }
-
-            $params->q = (string)$request->get("q");
-        }
-
-        if ($request->query->has("task")) {
-            $params->task = $request->get("task");
-        }
-
-        if ($request->query->has("sort_by")) {
-            foreach ((array)$request->get("sort_by", []) as $orderBy => $value) {
-                switch ($orderBy) {
-                    case "contact":
-                    {
-                        $params->sort_by["c.last_name"] = strtoupper($value);
-                        $params->sort_by["c.first_name"] = strtoupper($value);
-                        break;
-                    }
-                    case "responsible":
-                    {
-                        $params->sort_by["owner.last_name"] = strtoupper($value);
-                        $params->sort_by["owner.first_name"] = strtoupper($value);
-                        break;
-                    }
-                    case "project":
-                    {
-                        $params->sort_by["project.name"] = strtoupper($value);
-                        break;
-                    }
-                    case "last_call_at":
-                    {
-                        $params->sort_by["c.last_call_at"] = strtoupper($value);
-                        break;
-                    }
-                }
-            }
-        }
-
-        if ($request->query->has("call_up")) {
-            $params->call_up = (boolean)$request->get("call_up", null);
-        }
-
-        if ($request->query->has("last_call_at")) {
-            $params->last_call_at = $request->get("last_call_at", null);
-        }
-
-        if ($request->query->has("contact_created_at")) {
-            $params->created_at = Helper::unixtimeToDatePeriod($request->get("contact_created_at"));
-        }
-
-        if ($request->query->has("tag_ids")) {
-            $params->tag_ids = Functions::explode(",", $request->get("tag_ids"), PHP_INT_MAX, ["trim", "intval"]);
-        }
-
-        // Статусы
-        if ($request->query->has("status_ids")) {
-            $params->status_ids = Functions::explode(",", $request->get("status_ids"), PHP_INT_MAX, ["trim", "intval"]);
-        }
-
-        $params->offset = (int)$request->get("offset", 0);
-        $params->count = (int)$request->get("count", 50);
-
-        $contacts = $contactRepository->findContacts($params);
-
-
-        // Дополнительные поля в Response
-        $fields = Functions::explode(",", $request->get("fields", ""), PHP_INT_MAX, 'trim');
-        $contactsNormalized = $normalizer->normalize($contacts->getQuery()->getResult(), null, [
-            ...$fields
-        ]);
-
-        // Механизм кэширования подсчёта количества.
-
-        if ($request->query->has("offset")) {
-            $request->query->remove("offset");
-        }
-        $countKey = md5(json_encode($request->query->all()) . $this->getUser()->getId());
-        if (!PredisClient::getInstance()->exists($countKey)) {
-            PredisClient::getInstance()->set($countKey, $contacts->count(), 'EX', 120);
-        }
-
-        $contactCount = (integer)PredisClient::getInstance()->get($countKey);
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $contactCount
-            ],
-            "data" => $contactsNormalized
-        ]);
+        // Расширенный поиск
+        return $commandBus->get("ContactGet")
+            ->handle(new Input([
+                "owner_id" => $request->get("owner_id"),
+                "project_id" => $request->get("project_id"),
+                "group_id" => $request->get("group_id"),
+                "q" => $request->get("q"),
+                "task" => $request->get("task"),
+                "call_up" => $request->get("call_up"),
+                "last_call_at" => $request->get("last_call_at"),
+                "contact_created_at" => $request->get("contact_created_at"),
+                "tag_ids" => $request->get("tag_ids"),
+                "status_ids" => $request->get("status_ids"),
+                "fields" => $request->get("fields"),
+                "offset" => $request->get("offset"),
+                "count" => $request->get("count"),
+                "order_by" => $request->get("order_by"),
+                "order_direction" => $request->get("order_direction")
+            ]));
     }
 
     /**
@@ -474,6 +337,7 @@ class ContactController extends AbstractController
      * @return JsonResponse
      * @throws ExceptionInterface
      * @throws NotFoundException
+     * @throws NumberParseException
      */
     public function getById(
         int $id,
@@ -488,16 +352,16 @@ class ContactController extends AbstractController
             throw new NotFoundException("Contact not found", "contact_not_found");
         }
 
-        $this->denyAccessUnlessGranted(ContactVoter::VIEW, $contact, "Этот контакт вам не принадлежит!");
-
-        $contactsNormalized = $normalizer->normalize($contact, "json", [
+        $contactsNormalized = $normalizer->normalize($contact, null, [
             "phones",
+            "default_phone",
             "emails",
             "last_status",
             "tags",
-            "responsible",
+            "owner",
             "project" => [
-                "statuses"
+                "statuses",
+                "scenario"
             ]
         ]);
 
@@ -642,193 +506,18 @@ class ContactController extends AbstractController
      *     methods={"POST"}
      * )
      *
-     * @param Request                $request
-     * @param ProjectRepository      $projectRepository
-     * @param UserRepository         $userRepository
-     * @param ContactRepository      $contactRepository
-     * @param PropertyValidator      $propertyValidator
-     * @param EntityManagerInterface $manager
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return Response
      * @throws BadRequestException
-     * @throws ConflictException
-     * @throws ForbiddenException
-     * @throws UnprocessableEntity
-     * @throws MappingException
-     * @throws ReflectionException
      */
     public function transfer(
         Request $request,
-        ProjectRepository $projectRepository,
-        UserRepository $userRepository,
-        ContactRepository $contactRepository,
-        PropertyValidator $propertyValidator,
-        EntityManagerInterface $manager
+        CommandBus $commandBus
     ): Response
     {
         set_time_limit(300);
-
-        $propertyValidator->validate($request->request->all(), ContactTransferScheme::class);
-
-        $target_users = new ArrayCollection($userRepository->findBy(["id" => $request->get("target_users")]));
-
-        if ($target_users->count() == 0) {
-            throw new ConflictException("The target users are not available.", "users_unavailable");
-        }
-
-
-        if (count((array)$request->get("target_contacts", [])) > 0) {
-            // Если передали не пустой массив
-            $target_contacts = new ArrayCollection($contactRepository->findBy([
-                "id" => (array)$request->get("target_contacts", [])
-            ]));
-        } else {
-            // Если передали пустой массив
-            $params = new ContactRepositoryFindContactsParams();
-            $params->count_amount = false; // Говорим, что нам не нужно считать количество возвращаемых элементов.
-            $params->count = 10000; // Физически не более 10 000 тыс. TODO: Могут быть проблемы, так как фактически будет создано 10000 тыс объектов.
-
-            $filters = $request->get("filters", []);
-
-            // Если нет параметров, запрещаем передачу.
-            if (empty($filters)) {
-                throw new ForbiddenException("It is forbidden to perform this operation without installed filters.");
-            }
-
-            if (isset($filters["tasks"])) {
-                $params->task = $filters["tasks"];
-            }
-
-            if (isset($filters["project_id"])) {
-                $params->project_ids[] = $filters["project_id"];
-            }
-
-            if (isset($filters["tag_ids"])) {
-                $params->tag_ids = Functions::explode(",", $filters["tag_ids"], 1000, ["trim", "intval"]);
-            }
-
-            if (isset($filters["status_ids"])) {
-                $params->status_ids = Functions::explode(",", $filters["status_ids"], PHP_INT_MAX, ["trim", "intval"]);
-            }
-
-            if (isset($filters["responsible_id"])) {
-                $params->users_ids[] = $filters["responsible_id"];
-            }
-
-            if (isset($filters["last_call_at"])) {
-                $params->last_call_at = $filters["last_call_at"];
-            }
-
-            if (isset($filters["call_up"])) {
-                $params->call_up = $filters["call_up"];
-            }
-
-            if (isset($filters["contact_created_at"])) {
-                $params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
-            }
-
-            $target_contacts = new ArrayCollection($contactRepository->findContacts($params)->getQuery()->getResult());
-        }
-
-
-        if ($target_contacts->count() == 0) {
-            throw new ConflictException("The target contacts are not available.", "contacts_unavailable");
-        }
-
-        $project = null;
-        if ($request->request->has("target_project")) {
-            $project = $projectRepository->find($request->get("target_project", 0));
-            if (!$project instanceof Project) {
-                throw new ConflictException("Project unavailable", "project_unavailable");
-            }
-        }
-
-        $new_date_time = null;
-        if ($request->request->has("new_date")) {
-            $new_date_time = new DateTime();
-            $new_date_time->setTimestamp($request->get("new_date"));
-        }
-
-        /**
-         * Итератор пользователей (получателей контактов)
-         */
-        $target_user_iterator = $target_users->getIterator();
-
-        if($target_users->count() > $target_contacts->count()) {
-            throw new UnprocessableEntity("Logical parameters count error", "logical_parameters_count_error");
-        }
-
-
-        /**
-         * В цикле реализован механизм передачи контактов следующему пользователю.
-         *
-         * @var Contact $target_contact
-         */
-        foreach ($target_contacts as $target_contact) {
-
-            if (!$target_user_iterator->current() instanceof User) {
-                // Перехожу в начало массива
-                $target_user_iterator->rewind();
-            }
-
-            /**@var User $targetUser */
-            $targetUser = $target_user_iterator->current();
-
-            // Устанавливаю нового владельца контакта.
-            $target_contact->setOwner($targetUser);
-
-            // Опционально меняем проект контакта.
-            if ($project instanceof Project) {
-                $target_contact->setProject($project);
-                $target_contact->setLastCallAt(null);
-            } else {
-                // Передача истории
-
-                $target_contact->getHistory()->forAll(function ($key, $entity) use ($targetUser) {
-                    /** @var ContactHistory $entity */
-                    $entity->setOwner($targetUser);
-
-                    return true;
-                });
-
-                // Механизм передачи задач закреплённых за контактом
-                $target_contact->getTasks()->forAll(function ($key, $task) use ($target_contact, $target_user_iterator) {
-
-                    /** @var Task $task */
-                    $task->setPerformer($target_user_iterator->current()); // Устанавливаю нового исполнителя.
-                    $task->setContact($target_contact);
-                    $task->setProject($target_contact->getProject()); // Текущий проект контакта передаём задаче.
-
-                    return true;
-                });
-            }
-
-            // Если требуется установить новую дату создания контакта
-            if ($new_date_time instanceof DateTime) {
-                $target_contact->setCreatedAt($new_date_time);
-            }
-
-            $target_user_iterator->next();
-        }
-
-        // Очистить слушателей ContactHistory при передаче истории.
-        $metadata = $manager->getMetadataFactory()->getMetadataFor(ContactHistory::class);
-        foreach ($metadata->entityListeners as $event => $listeners) {
-            foreach ($listeners as $key => $listener) {
-                unset($listeners[$key]);
-            }
-            $metadata->entityListeners[$event] = $listeners;
-        }
-
-        $manager->flush();
-
-        $this->logInfo(LogActionType::CONTACT_TRANSFER, [
-            "count" => $target_contacts->count(),
-            "target_users" => $request->get("target_users")
-        ]);
-
-        return $this->json([
-            "count" => $target_contacts->count() // Количество переданных контактов
-        ]);
+        return $commandBus->get("")->handle(new Input($request->request->all()));
     }
 }

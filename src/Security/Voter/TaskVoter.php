@@ -17,6 +17,7 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 class TaskVoter extends AbstractVoter implements VoterInterface
 {
     public const SET_RESPONSIBLE = 'task.set_responsible';
+    public const FILTER_BY_PROJECTS = 'task.filter_by_projects';
 
     static public function getName(): string
     {
@@ -49,6 +50,7 @@ class TaskVoter extends AbstractVoter implements VoterInterface
     {
         return [
             self::SET_RESPONSIBLE,
+            self::FILTER_BY_PROJECTS,
         ];
     }
 

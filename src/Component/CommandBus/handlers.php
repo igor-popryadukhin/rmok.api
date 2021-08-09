@@ -1,0 +1,47 @@
+<?php
+
+use Src\Component\CommandBus\Command as Command;
+
+/**
+   Зарегистрируй пользовательский обработчик
+ */
+
+return [
+    // Пользователи
+    "UserCreate" => Command\User\UserCreate::class,
+    "UserEdit" => Command\User\UserEdit::class,
+    "UserGet" => Command\User\UserGet::class,
+    "UserPBXConfigSave" => Command\User\UserPBXConfigSave::class,
+    "UserPBXConfigDelete" => Command\User\UserPBXConfigDelete::class,
+    "UserPBXConfigGet" => Command\User\UserPBXConfigGet::class,
+    // Роли
+    "RoleGet" => Command\Role\RoleGet::class,
+    "RoleEdit" => Command\Role\RoleEdit::class,
+    // Группы пользователей
+    "UserGroupGet" => Command\UserGroup\UserGroupGet::class,
+    // Проекты
+    "ProjectCreate" => Command\Project\ProjectCreate::class,
+    "ProjectEdit" => Command\Project\ProjectEdit::class,
+    "ProjectDelete" => Command\Project\ProjectDelete::class,
+    "ProjectAddMembers" => Command\Project\ProjectAddMembers::class,
+    "ProjectGetMembers" => Command\Project\ProjectGetMembers::class,
+    "ProjectDeleteMembers" => Command\Project\ProjectDeleteMembers::class,
+    "ProjectFind" => Command\Project\ProjectFind::class,
+    // Статусы
+    "StatusFind" => Command\Status\StatusFind::class,
+    // Задачи
+    "TaskGet" => Command\Task\TaskGet::class,
+    "TaskSetState" => Command\Task\TaskSetState::class,
+    "TaskPendingCount" => Command\Task\TaskPendingCount::class,
+    "TaskCalculateCount" => Command\Task\TaskCalculateCount::class,
+    // Контакты
+    "ContactCreate" => Command\Contact\ContactCreate::class,
+    "ContactGet" => Command\Contact\ContactGet::class,
+    "ContactFindByPhoneNumber" => Command\Contact\ContactFindByPhoneNumber::class,
+    "ContactsGetListOfNew" => Command\Contact\ContactsGetListOfNew::class,
+    "ContactHistoryCreate" => Command\Contact\ContactHistoryCreate::class,
+    "ContactTransfer" => Command\Contact\ContactTransfer::class,
+    // Интеграции
+    "ContactIntegrationAdd" => Command\Integration\ContactIntegrationAdd::class,
+    "ContactIntegrationGet" => Command\Integration\ContactIntegrationGet::class
+];

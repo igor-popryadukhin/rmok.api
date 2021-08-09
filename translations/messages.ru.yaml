@@ -16,6 +16,7 @@ The request could not be fulfilled due to the lack of a responsible person.: З�
 The request could not be fulfilled due to the lack of configuration for connecting to the PBX.: Запрос не может быть выполнен из-за отсутствия конфигурации подключения к АТС.
 The current user is not a member of any group: Текущий пользователь не состоит ни в одной группе
 Access denied!: Доступ запрещён!
+There are no parameters for connecting to the PBX.: Параметры для подключения к АТС отсутствуют.
 You are not authorized to perform this action.: Нет прав для выполнения этого действия.
 You do not have sufficient rights to perform this action: У вас недостаточно прав для выполнения этого действия.
 Bad request.: Неверный запрос.
@@ -70,11 +71,20 @@ contact:
   create: Разрешить создавать контакты
   view: Разрешить просматривать
   view_outside_group: Разрешить просматривать контакты за пределами своей группы
+  view_outside_project: Разрешить просматривать контакты за пределами своего проекта
   view_phone: Разрешить просматривать номер телефона
   edit: Разрешить изменять контакты.
   delete: Разрешить удалять контакты.
   transfer: Разрешить передавать контакты
-  import: Разрешить импортировать контакты
+  import_export: Импорт/Экспорт
+  filter_project: Фильтр по проектам
+  filter_status: Фильтр по статусам
+  filter_user: Фильтр по ответственным
+  filter_group: Фильтр по группам
+  filter_tag: Фильтр по тегам
+  filter_task: Фильтр по задачам
+  filter_call: Фильтр по звонкам
+  filter_created: Фильтр по дате создания
 
 report:
   create: Разрешить создавать отчёты
@@ -86,14 +96,26 @@ dev_tool:
 
 task:
   set_responsible: Разрешить устанавливать исполнителя другим пользователям
+  filter_by_projects: Фильтр по проектам
+
 
 section:
-  organization: Разрешить раздел "Организации"
-  users: Разрешить раздел "Пользователи"
-  groups: Разрешить раздел "Группы"
-  projects: Разрешить раздел "Проекты"
-  statistics: Разрешить раздел "Статистика"
-  contacts: Разрешить раздел "Контакты"
+  calling: Прозвон
+  users: Пользователи
+  roles: Роли
+  groups: Группы
+  projects: Проекты
+  tasks: Задачи
+  statistics: Статистика
+  statistics_recent_calls: Статистика по последним вызовам
+  statistics_all_calls: Статистика по всем вызовам
+  statistics_call_count: Статистика по количеству звонков
+  statistics_activity: Статистика активности
+  statistics_unauthorized_breaks: Статистика несанкционированных перерывов
+  contacts: Контакты
+  dev_tools: Инструменты разработчика
+  integrations: Интеграции
+  queue: Очередь
 
 card_filling: Заполняет карточку
 speaking_time: Время в разговорах

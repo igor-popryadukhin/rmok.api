@@ -21,7 +21,9 @@ use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ProjectRepository;
 use Src\Repository\StatusGroupRepository;
 use Src\Repository\StatusRepository;
+use Src\Security\Voter\PermissionVoter;
 use Src\Security\Voter\ProjectVoter;
+use Src\Security\Voter\SectionVoter;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,40 +42,15 @@ class ProjectController extends AbstractController
 {
     /**
      * @Route(methods={"GET"})
-     * @param Request             $request
-     * @param ProjectRepository   $projectRepository
-     * @param NormalizerInterface $normalizer
+     * @param Request                              $request
+     * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
+     * @throws \Src\Exception\Http\BadRequestException
      */
-    public function findProjects(Request $request, ProjectRepository $projectRepository, NormalizerInterface $normalizer): JsonResponse
+    public function findProjects(Request $request, CommandBus $commandBus): JsonResponse
     {
-        $currentUser = $this->getUser();
-
-        $member_id = $request->get("member_id", 0);
-
-        if ($currentUser->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            // Операторы видят только свои проекты
-            $member_id = $currentUser->getId();
-        }
-
-        $projects = $projectRepository->findProjects([
-            "q" => $request->get("q", ""),
-            "member_id" => $member_id,
-            "offset" => $request->get("offset", 0),
-            "count" => $request->get("count", 100),
-        ]);
-
-        $projectsNormalized = $normalizer->normalize($projects->getQuery()->getResult(), null, []);
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $projects->count()
-            ],
-            "data" => $projectsNormalized
-        ]);
+        return $commandBus->get("ProjectFind")->handle(new Input($request->query->all()));
     }
 
     /**
@@ -101,8 +78,6 @@ class ProjectController extends AbstractController
     ): JsonResponse
     {
         $project = $projectRepository->find($project_id);
-
-        $this->denyAccessUnlessGranted(ProjectVoter::VIEW, $project);
 
         if (!$project instanceof Project) {
             throw new NotFoundException($translator->trans("The project was not found.", [], null, $request->getLocale()));
@@ -135,6 +110,8 @@ class ProjectController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
+        $this->denyAccessUnlessGranted(SectionVoter::class);
+
         $input = new Input();
         $input->setParameter("project_id", $id);
 
@@ -157,17 +134,12 @@ class ProjectController extends AbstractController
      *     methods={"DELETE"}
      *     )
      * @param int        $project_id
-     * @param Request    $request
      * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws BadRequestException
+     * @throws \Src\Exception\Http\BadRequestException
      */
-    public function delete(
-        int        $project_id,
-        Request    $request,
-        CommandBus $commandBus
-    ): JsonResponse
+    public function delete(int $project_id, CommandBus $commandBus): JsonResponse
     {
         $input = new Input();
         $input->setParameter("project_id", $project_id);

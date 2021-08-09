@@ -14,6 +14,7 @@ use Src\Entity\Organization;
 class OrganizationFixtures extends Fixture
 {
 
+    public static string $ORGANIZATION_REFERENCE = "organization_reference";
 
     /**
      * @param ObjectManager $manager
@@ -24,7 +25,7 @@ class OrganizationFixtures extends Fixture
         $organization->setName('ООО "Голосовые технологии"');
         $organization->setCity("Москва");
 
-        $this->setReference("organization", $organization);
+        $this->setReference(self::$ORGANIZATION_REFERENCE, $organization);
 
         $manager->persist($organization);
         $manager->flush();

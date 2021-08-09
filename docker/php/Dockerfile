@@ -1,13 +1,12 @@
 FROM php:7.4-fpm
 
-RUN groupadd -g 1000 localuser && useradd -u 1000 -g 1000 --create-home -s /bin/bash localuser
+ENV USER_NAME=user
+ENV WORKDIR=/www
+ENV GUID=1000
+ENV UID=1000
 
-RUN mkdir -p /www \
-      && mkdir -p /www/var/log \
-      && mkdir -p /www/var/cache \
-      && mkdir -p /www/var/media
-
-WORKDIR /www
+RUN groupadd -g ${GUID} ${USER_NAME} \
+  && useradd -u ${UID} -g ${GUID} --create-home -s /bin/bash ${USER_NAME}
 
 # Download script to install PHP extensions and dependencies
 ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
@@ -48,8 +47,10 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
 # Install Composer.
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
+WORKDIR ${WORKDIR}
+RUN chown -R ${USER_NAME}:${USER_NAME} ${WORKDIR}
+#USER ${USER_NAME}
+
 COPY . .
 
-RUN chmod -R 777 /www/var/log \
-    && chmod -R 777 /www/var
-USER localuser
+RUN composer install --ignore-platform-reqs

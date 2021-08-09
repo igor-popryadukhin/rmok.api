@@ -9,7 +9,6 @@ use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
-use Src\Classes\ObjectResult;
 use Src\DBAL\TaskStateType;
 use Src\Entity\Task;
 
@@ -32,18 +31,18 @@ class TaskRepository extends ServiceEntityRepository
      *
      * @return Paginator
      */
-    public function findTasks(array $params = [])
+    public function findTasks(array $params = []): Paginator
     {
-        $planned_for = key_exists("planned_for", $params) ? $params["planned_for"] : null;
-        $performer_id = key_exists("performer_id", $params) ? (int)$params["performer_id"] : 0;
-        $contact_id = key_exists("contact_id", $params) ? (int)$params["contact_id"] : 0;
-        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
-        $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
-        $state = key_exists("state", $params) ? (string)$params["state"] : "";
-        $q = key_exists("q", $params) ? (string)$params["q"] : "";
-        $offset = key_exists("offset", $params) ? (int)$params["offset"] : 0;
-        $count = key_exists("count", $params) ? (int)$params["count"] : 100;
-        $sorting = key_exists("sorting", $params) ? (array)$params["sorting"] :[];
+        $planned_for = $params["planned_for"] ?? null;
+        $performer_id = (integer)($params["performer_id"] ?? 0);
+        $contact_id = (integer)($params["contact_id"] ?? 0);
+        $project_id = (integer)($params["project_id"] ?? 0);
+        $status_id = (integer)($params["status_id"] ?? 0);
+        $state = $params["state"] ?? "";
+        $q = $params["q"] ?? "";
+        $offset = (integer)$params["offset"] ?? 0;
+        $count = (integer)$params["count"] ?? 50;
+        $sorting = (array)($params["sorting"] ?? []);
 
         $available_states = array_merge(["all"], TaskStateType::toArray()); // Доступные варианты
 
@@ -123,13 +122,13 @@ class TaskRepository extends ServiceEntityRepository
      *
      * @return int
      */
-    public function calcCount(array $params)
+    public function calcCount(array $params): int
     {
         $planned_for = key_exists("planned_for", $params) ? $params["planned_for"] : null;
         $performer_id = key_exists("performer_id", $params) ? (int)$params["performer_id"] : 0;
         $contact_id = key_exists("contact_id", $params) ? (int)$params["contact_id"] : 0;
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
-        $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
+        $status_id = (int)($params["status_id"] ?? 0);
         $state = key_exists("state", $params) ? (string)$params["state"] : "";
 
         $qb = $this->createQueryBuilder("t");
@@ -173,9 +172,7 @@ class TaskRepository extends ServiceEntityRepository
 
         try {
             return (integer)$qb->getQuery()->getSingleScalarResult();
-        } catch (NoResultException $e) {
-            return 0;
-        } catch (NonUniqueResultException $e) {
+        } catch (NoResultException | NonUniqueResultException $e) {
             return 0;
         }
     }

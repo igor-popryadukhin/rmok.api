@@ -11,6 +11,7 @@ use Symfony\Contracts\Service\ServiceSubscriberInterface;
 class CommandBus implements ServiceSubscriberInterface
 {
     private ContainerInterface $locator;
+    private static $services = [];
 
     /**
      * @param ContainerInterface  $locator
@@ -47,19 +48,10 @@ class CommandBus implements ServiceSubscriberInterface
      */
     public static function getSubscribedServices(): array
     {
-        return [
-            // Проекты
-            "ProjectCreate" => Command\Project\ProjectCreate::class,
-            "ProjectEdit" => Command\Project\ProjectEdit::class,
-            "ProjectDelete" => Command\Project\ProjectDelete::class,
-            "ProjectAddMembers" => Command\Project\ProjectAddMembers::class,
-            "ProjectGetMembers" => Command\Project\ProjectGetMembers::class,
-            "ProjectDeleteMembers" => Command\Project\ProjectDeleteMembers::class,
-            // Контакты
-            "ContactCreate" => Command\Contact\ContactCreate::class,
-            // Интеграции
-            "ContactIntegrationAdd" => Command\Integration\ContactIntegrationAdd::class,
-            "ContactIntegrationGet" => Command\Integration\ContactIntegrationGet::class
-        ];
+        $path = dirname(__FILE__) . '/handlers.php';
+        if (is_file($path) and empty(self::$services)) {
+            return self::$services = include_once $path;
+        }
+        return self::$services;
     }
 }

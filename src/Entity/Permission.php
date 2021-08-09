@@ -15,22 +15,12 @@ class Permission
 
     /**
      * @var string|null
-     * @Assert\NotBlank
      * @ORM\Id
      * @ORM\Column(type="string", length=100)
      */
-    private ?string $name;
-//
-//		/**
-//		 * todo: На будущее, зависимость разрешений
-//		 * @var string|null
-//		 * @ORM\ManyToOne(targetEntity="Permission")
-//		 * @ORM\JoinColumn(name="depends", referencedColumnName="name", onDelete="CASCADE", nullable=true)
-//		 */
-//		private ?string $depends;
+    private ?string $value;
 
     /**
-     * @Assert\NotBlank
      * @ORM\Id
      * @ORM\ManyToOne (targetEntity="UserRole", inversedBy="permissions", fetch="LAZY")
      */
@@ -45,23 +35,23 @@ class Permission
     public function __construct(?string $name = null, ?UserRole $role = null)
     {
         $this->role = $role;
-        $this->name = $name;
+        $this->value = $name;
     }
 
     /**
      * @return string|null
      */
-    public function getName(): ?string
+    public function getValue(): ?string
     {
-        return $this->name;
+        return $this->value;
     }
 
     /**
-     * @param string|null $name
+     * @param string|null $value
      */
-    public function setName(?string $name): void
+    public function setValue(?string $value): void
     {
-        $this->name = $name;
+        $this->value = $value;
     }
 
     /**

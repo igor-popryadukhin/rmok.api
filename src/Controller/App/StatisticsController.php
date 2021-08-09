@@ -93,7 +93,7 @@ class StatisticsController extends AbstractController
         }
 
         // модификация параметров реквеста в зависимости от разных условий
-        $this->resolveRequest($request);
+        // $this->resolveRequest($request);
 
         $creatorId = $request->get("creator_id", 0);
 
@@ -116,11 +116,12 @@ class StatisticsController extends AbstractController
 
         // Только для кабинета оператора. Статусы пользователя из текущего проекта.
         $currentUserProjectId = 0;
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            if ($this->getUser()->getProject() instanceof Project) {
-                $currentUserProjectId = $this->getUser()->getProject()->getId();
-            }
-        }
+        // TODO: ROLE_FIX
+//        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+//            if ($this->getUser()->getProject() instanceof Project) {
+//                $currentUserProjectId = $this->getUser()->getProject()->getId();
+//            }
+//        }
 
         $projectId = (integer)$request->get("project_id", 0) ?? $currentUserProjectId;
 
@@ -261,7 +262,7 @@ class StatisticsController extends AbstractController
         }
 
         // модификация параметров реквеста в зависимости от разных условий
-        $this->resolveRequest($request);
+        // $this->resolveRequest($request);
 
         $groupIds = [];
         if ($request->query->has("group_ids")) {
@@ -283,15 +284,16 @@ class StatisticsController extends AbstractController
         }
 
         $creatorId = $request->get("creator_id", 0);
-        $statusId = $request->get("status_id", 0);
+        $statusIds = $request->get("status_ids", []);
 
         // Только для кабинета оператора. Статусы пользователя из текущего проекта.
         $currentUserProjectId = 0;
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            if ($this->getUser()->getProject() instanceof Project) {
-                $currentUserProjectId = $this->getUser()->getProject()->getId();
-            }
-        }
+        // TODO: BUGFIX
+//        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+//            if ($this->getUser()->getProject() instanceof Project) {
+//                $currentUserProjectId = $this->getUser()->getProject()->getId();
+//            }
+//        }
 
         $projectId = (integer)$request->get("project_id", 0) ?? $currentUserProjectId;
 
@@ -307,7 +309,7 @@ class StatisticsController extends AbstractController
                 "group_ids" => $groupIds,
                 "tag_ids" => $tagIds,
                 "owner_id" => $creatorId, // По владельцу
-                "status_id" => $statusId,
+                "status_ids" => $statusIds,
                 "project_id" => $projectId,
                 "order_by" => $orderBy,
                 "contact_created_at" => $contactCreatedAt,
@@ -324,7 +326,7 @@ class StatisticsController extends AbstractController
                 "group_ids" => $groupIds,
                 "tag_ids" => $tagIds,
                 "creator_id" => $creatorId,
-                "status_id" => $statusId,
+                "status_ids" => $statusIds,
                 "project_id" => $projectId,
                 "order_by" => $orderBy,
                 "contact_created_at" => $contactCreatedAt,
@@ -364,21 +366,10 @@ class StatisticsController extends AbstractController
             "contact", "status", "owner", "transform"
         ]);
 
-        // TODO: Кеширование подсчёта количества
-        if ($request->query->has("offset")) {
-            $request->query->remove("offset");
-        }
-        $countKey = md5(json_encode($request->query->all()) . $this->getUser()->getId());
-        if (!PredisClient::getInstance()->exists($countKey)) {
-            PredisClient::getInstance()->set($countKey, $contactHistoriesResult->count(), 'EX', 120);
-        }
-
-        $contactHistoryCount = PredisClient::getInstance()->get($countKey);
-
         return $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $contactHistoryCount,
+                "count" => $contactHistoriesResult->count(),
                 "statuses" => $statuses // Вспомогательные данные для фильтра
             ],
             "data" => $contactHistoriesNormalized
@@ -1057,9 +1048,10 @@ class StatisticsController extends AbstractController
 
 
         $creatorId = $request->get("creator_id", 0);
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            $creatorId = $this->getUser()->getId();
-        }
+        // TODO: ROLE_FIX
+//        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
+//            $creatorId = $this->getUser()->getId();
+//        }
 
         $statusId = (integer)$request->get("status_id", 0);
         $projectId = (integer)$request->get("project_id", 0);
@@ -1126,10 +1118,10 @@ class StatisticsController extends AbstractController
                     ]
                 ])
             ],
-            "status_id" => [
+            "status_ids" => [
                 new Assert\Optional([
                     "constraints" => [
-                        new Assert\Positive()
+                        new Assert\Optional()
                     ]
                 ])
             ],
@@ -1204,6 +1196,7 @@ class StatisticsController extends AbstractController
                 }
             }
 
+            // TODO: ROLE_FIX
         } else if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
             $groupId = 0; // Оператор не имеет право влиять на параметр $groupId
             $creatorId = $this->getUser()->getId(); // Оператор видит только свои отчёты

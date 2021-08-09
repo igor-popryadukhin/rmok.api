@@ -33,10 +33,10 @@ class UserRole implements OrganizationFilterableInterface
     private ?Organization $organization;
 
     /**
-     * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="Permission", mappedBy="role", cascade={"ALL"}, fetch="EXTRA_LAZY")
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true)
      */
-    private $permissions;
+    private ?string $value = null;
 
     /**
      * @var ArrayCollection|PersistentCollection
@@ -45,10 +45,10 @@ class UserRole implements OrganizationFilterableInterface
     private $users;
 
     /**
-     * @var string|null
-     * @ORM\Column(name ="`use`", type="role_use", nullable=true)
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany (targetEntity="Permission", mappedBy="role", cascade={"ALL"})
      */
-    private ?string $use;
+    private $permissions;
 
     /**
      * UserRole constructor.
@@ -56,6 +56,7 @@ class UserRole implements OrganizationFilterableInterface
     public function __construct()
     {
         $this->users = new ArrayCollection();
+        $this->value = new ArrayCollection();
         $this->permissions = new ArrayCollection();
     }
 
@@ -84,19 +85,19 @@ class UserRole implements OrganizationFilterableInterface
     }
 
     /**
-     * @return ArrayCollection|PersistentCollection
+     * @return ArrayCollection
      */
-    public function getPermissions()
+    public function getValue()
     {
-        return $this->permissions;
+        return $this->value;
     }
 
     /**
-     * @param ArrayCollection $permissions
+     * @param ArrayCollection $value
      */
-    public function setPermissions($permissions): void
+    public function setValue($value): void
     {
-        $this->permissions = $permissions;
+        $this->value = $value;
     }
 
     /**
@@ -145,6 +146,22 @@ class UserRole implements OrganizationFilterableInterface
     public function setOrganization(?Organization $organization): void
     {
         $this->organization = $organization;
+    }
+
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getPermissions()
+    {
+        return $this->permissions;
+    }
+
+    /**
+     * @param ArrayCollection|PersistentCollection $permissions
+     */
+    public function setPermissions(ArrayCollection $permissions): void
+    {
+        $this->permissions = $permissions;
     }
 
 }

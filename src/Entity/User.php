@@ -434,9 +434,16 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         $this->locked_at = $lockedAt;
     }
 
-    public function getRoles()
+    public function getRoles(): array
     {
-        return [];
+        $role = $this->role;
+        if ($role instanceof UserRole) {
+            return $role->getPermissions()
+                ->map(function (Permission $permission) {
+                    return $permission->getValue();
+                })->toArray();
+        }
+        return ['ROLE_OPERATOR'];
     }
 
     public function getSalt()
@@ -471,7 +478,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     }
 
     /**
-     * @return mixed
+     * @return UserRole|null
      */
     public function getRole()
     {
@@ -481,7 +488,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * @param mixed $role
      */
-    public function setRole($role): void
+    public function setRole(UserRole $role): void
     {
         $this->role = $role;
     }
@@ -707,5 +714,44 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     public function setCountry(?Country $country): void
     {
         $this->country = $country;
+    }
+
+    /**
+     * @param array|null $roles
+     *
+     * @return User
+     */
+    public function setRoles(?array $roles): User
+    {
+        $this->roles = $roles;
+        return $this;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getFullName (): ?string
+    {
+        $chunks = [];
+
+        if (!empty($this->last_name)) {
+            $chunks[] = $this->last_name;
+        }
+
+        if (!empty($this->first_name)) {
+            $chunks[] = $this->first_name;
+        }
+
+        if (!empty($this->middle_name)) {
+            $chunks[] = $this->middle_name;
+        }
+
+        $name = implode(" ", $chunks);
+
+        if (!empty($name)) {
+            return $name;
+        }
+
+        return "Без имени";
     }
 }

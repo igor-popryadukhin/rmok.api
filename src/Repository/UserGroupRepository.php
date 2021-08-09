@@ -27,29 +27,20 @@ class UserGroupRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param string $q
-     * @param int    $offset
-     * @param int    $count
-     * @param int    $project_id
+     * @param array $params
      *
      * @return Paginator
      */
-    public function findGroups(string $q = '', int $offset = 0, int $count = 100, $project_id = 0): Paginator
+    public function findGroups(array $params = []): Paginator
     {
-        $qb = $this->createQueryBuilder('ug');
+        $q = $params["q"] ?? "";
+        $offset = $params["offset"] ?? 0;
+        $count = $params["count"] ?? 50;
 
-        $qb = $qb->leftJoin("ug.organization", "organization");
+        $qb = $this->createQueryBuilder('ug');
 
         if (!empty($q)) {
             $qb = $qb->andWhere("ug.name like :name")->setParameter("name", "%$q%");
-        }
-
-        if ($project_id > 0) {
-            $qb = $qb->leftJoin("ug.users", "users");
-            $qb = $qb->andWhere($qb->expr()->isNotNull("users.group"))
-                ->andWhere("users.project = :project_id")
-                ->setParameter("project_id", $project_id)
-                ->groupBy("users.group");
         }
 
         $qb = $qb->setFirstResult($offset);

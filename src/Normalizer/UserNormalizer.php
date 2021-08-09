@@ -9,6 +9,7 @@ use Doctrine\ORM\PersistentCollection;
 use Exception;
 use Src\Entity\Country;
 use Src\Entity\Organization;
+use Src\Entity\Permission;
 use Src\Entity\Project;
 use Src\Entity\User;
 use Src\Entity\UserGroup;
@@ -53,6 +54,7 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "first_name" => $object->getFirstName(),
             "last_name" => $object->getLastName(),
             "middle_name" => $object->getMiddleName(),
+            "full_name" => $object->getFullName(),
             "userpic" => $object->getUserpic(),
             "login" => $object->getLogin(),
             "email" => $object->getEmail(),
@@ -63,7 +65,8 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "is_locked" => $object->getLockedAt() instanceof DateTime,
             "tz" => $object->getTz(),
             "last_login" => $object->getLastLogin(true),
-            "schedule_available" => (bool)$object->getSchedule()        // True = Расписание установлено
+            "schedule_available" => (bool)$object->getSchedule(),      // True = Расписание установлено
+            "roles" => $object->getRoles()
         ];
 
         $normalized["created_at"] = null;
@@ -146,18 +149,18 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
                 $normalized["role"] = [
                     "id" => $object->getRole()->getId(),
                     "name" => $object->getRole()->getName(),
-                    "use" => $object->getRole()->getUse()
+                    // TODO: ROLE_FIX
+                    "value" => $object->getRole()->getValue()
                 ];
 
                 if (in_array("role.permissions", $context)) {
-                    $normalized["role"]["permissions"] = $object->getRole()->getPermissions()->map(function ($inner) {
-                        return $inner->getName();
+                    $normalized["role"]["permissions"] = $object->getRole()->getPermissions()->map(function (Permission $inner) {
+                        return $inner->getValue();
                     });
                 }
             }
         }
 
-        // Роль
         if (in_array("pbx_config", $context)) {
             $normalized["pbx_config"] = null;
             if ($object->getPbxConfig() instanceof UserPBXConfig) {

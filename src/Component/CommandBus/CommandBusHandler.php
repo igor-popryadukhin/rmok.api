@@ -31,8 +31,9 @@ class CommandBusHandler
      */
     public function handle(?Input $input = null)
     {
+        // Validate
         if (method_exists($this->busHandle, "validate")) {
-            $violations = $this->busHandle->validate($input);
+            $violations = $this->busHandle->validate($input ?? new Input());
 
             if (count($violations) > 0) {
                 $errors = [];
@@ -48,6 +49,12 @@ class CommandBusHandler
                 throw new BadRequestException("Bad Request", "bad_request", $errors);
             }
         }
+
+        // Before handle
+        if (method_exists($this->busHandle, "beforeHandle")) {
+            $this->busHandle->beforeHandle($input ?? new Input());
+        }
+
         try {
             return $this->busHandle->handle($input ?? new Input());
         } finally {

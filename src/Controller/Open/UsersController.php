@@ -136,14 +136,14 @@ class UsersController extends AbstractController
         }
 
 
-        $usersNormalized = $normalizer->normalize($usersObjectResult->getData(), "json", [
+        $usersNormalized = $normalizer->normalize($usersObjectResult->getQuery()->getResult(), "json", [
             "role"
         ]);
 
         $response = $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $usersObjectResult->getCount()
+                "count" => $usersObjectResult->count()
             ],
             "data" => $usersNormalized
         ]);

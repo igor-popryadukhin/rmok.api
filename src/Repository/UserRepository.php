@@ -59,17 +59,15 @@ class UserRepository extends ServiceEntityRepository
      *
      * @param array $params
      *
-     * @return ObjectResult { count, items }
+     * @return Paginator
      */
-    public function findUsers(array $params = []): ObjectResult
+    public function findUsers(array $params = []): Paginator
     {
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
         $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
         $roles = key_exists("roles", $params) ? (array)$params["roles"] : [];
         $role_use = key_exists("role_use", $params) ? (array)$params["role_use"] : [];
-        $hydration_mode = key_exists("hydration_mode", $params) ? $params["hydration_mode"] : AbstractQuery::HYDRATE_OBJECT;
-        $calculate_count = key_exists("calculate_count", $params) ? $params["calculate_count"] : true;
         $lifetime = key_exists("lifetime", $params) ? $params["lifetime"] : 0;
         $offset = key_exists("offset", $params) ? $params["offset"] : 0;
         $count = key_exists("count", $params) ? $params["count"] : 100;
@@ -135,18 +133,6 @@ class UserRepository extends ServiceEntityRepository
                 ->setParameter("role_use", RoleUseType::convert($role_use));
         }
 
-        if ($calculate_count) {
-            try {
-                $lastQueryCount = $qb
-                    ->select("count(u)")
-                    ->getQuery()
-                    ->enableResultCache(3600)
-                    ->getSingleScalarResult();
-            } catch (NoResultException | NonUniqueResultException $e) {
-                $lastQueryCount = 0;
-            }
-        }
-
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
@@ -158,9 +144,7 @@ class UserRepository extends ServiceEntityRepository
             $qb = $qb->addOrderBy($field, $order);
         }
 
-        return new ObjectResult($lastQueryCount, $qb->select("u")
-            ->getQuery()
-            ->getResult($hydration_mode));
+        return new Paginator($qb->getQuery());
     }
 
 
@@ -169,11 +153,9 @@ class UserRepository extends ServiceEntityRepository
      *
      * @param array $ids Действительные идентификаторы пользователя
      *
-     * @return ObjectResult
+     * @return Paginator
      */
-    public function findUsersByIds(
-        array $ids
-    )
+    public function findUsersByIds(array $ids): Paginator
     {
         $qb = $this->createQueryBuilder("u");
 
@@ -182,7 +164,7 @@ class UserRepository extends ServiceEntityRepository
 
         $qb = $qb->addOrderBy("u.first_name", "ASC");
 
-        return new ObjectResult(count($qb->getQuery()->getResult()), $qb->getQuery()->getResult());
+        return new Paginator($qb->getQuery());
     }
 
 

@@ -1,0 +1,13 @@
+[
+  {
+    "comment": "DISABLED",
+    "schedule": "# */5 * * * *",
+    "command": "hostname -f"
+  },
+  {
+    "comment": "Run command in separate container",
+    "schedule": "@every 1m",
+    "command": "pwd",
+    "container": "app"
+  }
+]

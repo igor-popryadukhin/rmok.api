@@ -91,7 +91,8 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
 
                     "user_ids" => [
                         new Assert\NotBlank(),
-                        new Assert\Type("array")
+                        new Assert\Type(["type" => "array"]),
+                        new Assert\Length(["min" => 1, "max" => 100])
                     ]
                 ])
             );

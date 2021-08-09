@@ -404,7 +404,7 @@ class Statistic
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
         $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
-        $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
+        $status_ids = $params['status_ids'] ?? [];
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $offset = key_exists("offset", $params) ? (int)$params["offset"] : 0;
         $count = key_exists("count", $params) ? (int)$params["count"] : 100;
@@ -433,9 +433,8 @@ class Statistic
             $qb = $qb->setParameter("end_created_at", $period->getEndDate());
         }
 
-        if ($status_id > 0) {
-            $qb = $qb->andWhere("ch.status = :status_id")
-                ->setParameter("status_id", $status_id);
+        if (count($status_ids) > 0) {
+            $qb->add('where', $qb->expr()->in('ch.status', $status_ids));
         }
 
         // Владелец
@@ -666,7 +665,7 @@ class Statistic
         $creator_id = key_exists("creator_id", $params) ? (int)$params["creator_id"] : 0;
         $group_ids = key_exists("group_ids", $params) ? (array)$params["group_ids"] : [];
         $tag_ids = key_exists("tag_ids", $params) ? (array)$params["tag_ids"] : [];
-        $status_id = key_exists("status_id", $params) ? (int)$params["status_id"] : 0;
+        $status_ids = $params['status_ids'] ?? [];
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
         $period = key_exists("period", $params) ? $params["period"] : null;
@@ -720,9 +719,8 @@ class Statistic
         }
 
         // Статус
-        if ($status_id > 0) {
-            $qb = $qb->andWhere("ch.status = :status_id");
-            $qb = $qb->setParameter("status_id", $status_id);
+        if (count($status_ids) > 0) {
+            $qb->add('where', $qb->expr()->in('ch.status', $status_ids));
         }
 
         // Проект

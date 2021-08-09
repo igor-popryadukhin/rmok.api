@@ -18,6 +18,7 @@ doctrine:
       # Override default
       datetime: Src\DBAL\UTCDateTimeType
       datetimetz: Src\DBAL\UTCDateTimeType
+      array_collection: Src\DBAL\ArrayCollectionType
     mapping_types:
       enum: string
 

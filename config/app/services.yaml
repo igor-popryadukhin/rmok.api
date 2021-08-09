@@ -10,9 +10,8 @@ parameters:
     - Src\Security\Voter\UserVoter
     - Src\Security\Voter\ContactVoter
     - Src\Security\Voter\ReportVoter
-    - Src\Security\Voter\DevToolVoter
     - Src\Security\Voter\TaskVoter
-    - Src\Security\Voter\SectionsVoter
+    - Src\Security\Voter\SectionVoter
     - Src\Security\Voter\ProjectVoter
     - Src\Security\Voter\GroupVoter
     - Src\Security\Voter\RoleVoter
@@ -32,6 +31,7 @@ services:
       - '%kernel.project_dir%/src/Entity/'
       - '%kernel.project_dir%/src/Kernel.php'
       - '%kernel.project_dir%/src/Tests/'
+      - '%kernel.project_dir%/src/Component/CommandBus/handlers.php'
 
   # controllers are imported separately to make sure services can be injected
   # as action arguments even if you don't extend any base controller class
@@ -50,11 +50,22 @@ services:
       $jwt_key: '%env(JWT_KEY)%'
       $jwt_exp: '%env(JWT_EXP)%'
 
-  Src\Listeners\UserPhoneNumberListener:
+  Src\Listeners\EntityTaskListener:
     tags:
       - name: 'doctrine.orm.entity_listener'
-        event: 'prePersist'
-        entity: Src\Entity\User
+        event: 'postPersist'
+        entity: Src\Entity\Task
+        lazy: true
+      - name: 'doctrine.orm.entity_listener'
+        event: 'postUpdate'
+        entity: Src\Entity\Task
+        lazy: true
+
+  Src\Listeners\EntityContactListener:
+    tags:
+      - name: 'doctrine.orm.entity_listener'
+        event: 'preUpdate'
+        entity: Src\Entity\Contact
         lazy: true
 
   Src\Listeners\ContactHistoryListener:
