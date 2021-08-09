@@ -7,39 +7,27 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
-use Doctrine\Persistence\Mapping\MappingException;
+use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
-use ReflectionException;
 use Src\Classes\AbstractController;
-use Src\Classes\Functions;
-use Src\Classes\Helper;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
-use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
-use Src\Entity\ContactHistory;
 use Src\Entity\ContactPhone;
 use Src\Entity\ContactTag;
-use Src\Entity\Project;
-use Src\Entity\Task;
-use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
-use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\ContactTagRepository;
-use Src\Repository\ProjectRepository;
-use Src\Repository\UserRepository;
 use Src\Security\Voter\ContactVoter;
 use Src\Service\LibPhoneNumber;
 use Src\Service\TimeZoneByPhone;
 use Src\Validator\PropertyValidator\Constraints\ContactScheme;
-use Src\Validator\PropertyValidator\Constraints\ContactTransferScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -349,6 +337,7 @@ class ContactController extends AbstractController
      * @return JsonResponse
      * @throws ExceptionInterface
      * @throws NotFoundException
+     * @throws NumberParseException
      */
     public function getById(
         int $id,
@@ -363,8 +352,9 @@ class ContactController extends AbstractController
             throw new NotFoundException("Contact not found", "contact_not_found");
         }
 
-        $contactsNormalized = $normalizer->normalize($contact, "json", [
+        $contactsNormalized = $normalizer->normalize($contact, null, [
             "phones",
+            "default_phone",
             "emails",
             "last_status",
             "tags",
@@ -516,193 +506,18 @@ class ContactController extends AbstractController
      *     methods={"POST"}
      * )
      *
-     * @param Request                $request
-     * @param ProjectRepository      $projectRepository
-     * @param UserRepository         $userRepository
-     * @param ContactRepository      $contactRepository
-     * @param PropertyValidator      $propertyValidator
-     * @param EntityManagerInterface $manager
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return Response
      * @throws BadRequestException
-     * @throws ConflictException
-     * @throws ForbiddenException
-     * @throws UnprocessableEntity
-     * @throws MappingException
-     * @throws ReflectionException
      */
     public function transfer(
         Request $request,
-        ProjectRepository $projectRepository,
-        UserRepository $userRepository,
-        ContactRepository $contactRepository,
-        PropertyValidator $propertyValidator,
-        EntityManagerInterface $manager
+        CommandBus $commandBus
     ): Response
     {
         set_time_limit(300);
-
-        $propertyValidator->validate($request->request->all(), ContactTransferScheme::class);
-
-        $target_users = new ArrayCollection($userRepository->findBy(["id" => $request->get("target_users")]));
-
-        if ($target_users->count() == 0) {
-            throw new ConflictException("The target users are not available.", "users_unavailable");
-        }
-
-
-        if (count((array)$request->get("target_contacts", [])) > 0) {
-            // Если передали не пустой массив
-            $target_contacts = new ArrayCollection($contactRepository->findBy([
-                "id" => (array)$request->get("target_contacts", [])
-            ]));
-        } else {
-            // Если передали пустой массив
-            $params = new ContactRepositoryFindContactsParams();
-            $params->count_amount = false; // Говорим, что нам не нужно считать количество возвращаемых элементов.
-            $params->count = 10000; // Физически не более 10 000 тыс. TODO: Могут быть проблемы, так как фактически будет создано 10000 тыс объектов.
-
-            $filters = $request->get("filters", []);
-
-            // Если нет параметров, запрещаем передачу.
-            if (empty($filters)) {
-                throw new ForbiddenException("It is forbidden to perform this operation without installed filters.");
-            }
-
-            if (isset($filters["tasks"])) {
-                $params->task = $filters["tasks"];
-            }
-
-            if (isset($filters["project_id"])) {
-                $params->project_ids[] = $filters["project_id"];
-            }
-
-            if (isset($filters["tag_ids"])) {
-                $params->tag_ids = Functions::explode(",", $filters["tag_ids"], 1000, ["trim", "intval"]);
-            }
-
-            if (isset($filters["status_ids"])) {
-                $params->status_ids = Functions::explode(",", $filters["status_ids"], PHP_INT_MAX, ["trim", "intval"]);
-            }
-
-            if (isset($filters["responsible_id"])) {
-                $params->users_ids[] = $filters["responsible_id"];
-            }
-
-            if (isset($filters["last_call_at"])) {
-                $params->last_call_at = $filters["last_call_at"];
-            }
-
-            if (isset($filters["call_up"])) {
-                $params->call_up = $filters["call_up"];
-            }
-
-            if (isset($filters["contact_created_at"])) {
-                $params->created_at = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
-            }
-
-            $target_contacts = new ArrayCollection($contactRepository->findContacts($params)->getQuery()->getResult());
-        }
-
-
-        if ($target_contacts->count() == 0) {
-            throw new ConflictException("The target contacts are not available.", "contacts_unavailable");
-        }
-
-        $project = null;
-        if ($request->request->has("target_project")) {
-            $project = $projectRepository->find($request->get("target_project", 0));
-            if (!$project instanceof Project) {
-                throw new ConflictException("Project unavailable", "project_unavailable");
-            }
-        }
-
-        $new_date_time = null;
-        if ($request->request->has("new_date")) {
-            $new_date_time = new DateTime();
-            $new_date_time->setTimestamp($request->get("new_date"));
-        }
-
-        /**
-         * Итератор пользователей (получателей контактов)
-         */
-        $target_user_iterator = $target_users->getIterator();
-
-        if($target_users->count() > $target_contacts->count()) {
-            throw new UnprocessableEntity("Logical parameters count error", "logical_parameters_count_error");
-        }
-
-
-        /**
-         * В цикле реализован механизм передачи контактов следующему пользователю.
-         *
-         * @var Contact $target_contact
-         */
-        foreach ($target_contacts as $target_contact) {
-
-            if (!$target_user_iterator->current() instanceof User) {
-                // Перехожу в начало массива
-                $target_user_iterator->rewind();
-            }
-
-            /**@var User $targetUser */
-            $targetUser = $target_user_iterator->current();
-
-            // Устанавливаю нового владельца контакта.
-            $target_contact->setOwner($targetUser);
-
-            // Опционально меняем проект контакта.
-            if ($project instanceof Project) {
-                $target_contact->setProject($project);
-                $target_contact->setLastCallAt(null);
-            } else {
-                // Передача истории
-
-                $target_contact->getHistory()->forAll(function ($key, $entity) use ($targetUser) {
-                    /** @var ContactHistory $entity */
-                    $entity->setOwner($targetUser);
-
-                    return true;
-                });
-
-                // Механизм передачи задач закреплённых за контактом
-                $target_contact->getTasks()->forAll(function ($key, $task) use ($target_contact, $target_user_iterator) {
-
-                    /** @var Task $task */
-                    $task->setPerformer($target_user_iterator->current()); // Устанавливаю нового исполнителя.
-                    $task->setContact($target_contact);
-                    $task->setProject($target_contact->getProject()); // Текущий проект контакта передаём задаче.
-
-                    return true;
-                });
-            }
-
-            // Если требуется установить новую дату создания контакта
-            if ($new_date_time instanceof DateTime) {
-                $target_contact->setCreatedAt($new_date_time);
-            }
-
-            $target_user_iterator->next();
-        }
-
-        // Очистить слушателей ContactHistory при передаче истории.
-        $metadata = $manager->getMetadataFactory()->getMetadataFor(ContactHistory::class);
-        foreach ($metadata->entityListeners as $event => $listeners) {
-            foreach ($listeners as $key => $listener) {
-                unset($listeners[$key]);
-            }
-            $metadata->entityListeners[$event] = $listeners;
-        }
-
-        $manager->flush();
-
-        $this->logInfo(LogActionType::CONTACT_TRANSFER, [
-            "count" => $target_contacts->count(),
-            "target_users" => $request->get("target_users")
-        ]);
-
-        return $this->json([
-            "count" => $target_contacts->count() // Количество переданных контактов
-        ]);
+        return $commandBus->get("")->handle(new Input($request->request->all()));
     }
 }

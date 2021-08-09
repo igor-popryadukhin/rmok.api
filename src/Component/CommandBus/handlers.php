@@ -40,6 +40,7 @@ return [
     "ContactFindByPhoneNumber" => Command\Contact\ContactFindByPhoneNumber::class,
     "ContactsGetListOfNew" => Command\Contact\ContactsGetListOfNew::class,
     "ContactHistoryCreate" => Command\Contact\ContactHistoryCreate::class,
+    "ContactTransfer" => Command\Contact\ContactTransfer::class,
     // Интеграции
     "ContactIntegrationAdd" => Command\Integration\ContactIntegrationAdd::class,
     "ContactIntegrationGet" => Command\Integration\ContactIntegrationGet::class

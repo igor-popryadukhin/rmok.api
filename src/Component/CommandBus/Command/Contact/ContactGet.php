@@ -13,9 +13,11 @@ use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\ConflictException;
+use Src\Repository\ContactRepository;
 use Src\Security\Voter\ContactVoter;
 use Src\Service\LibPhoneNumber;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -37,8 +39,8 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
      * @param InputInterface $input
      *
      * @return void
-     * @throws \Src\Exception\Http\ConflictException
-     * @throws \Exception
+     * @throws ConflictException
+     * @throws Exception
      */
     public function beforeHandle(InputInterface $input)
     {
@@ -54,6 +56,35 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
             $input->setParameter("status_ids", Functions::explode(",", $input->getParameter("status_ids"), PHP_INT_MAX, ["trim", "intval"]));
         }
 
+        if ($input->hasParameter("order_by") && $input->hasParameter("order_direction")) {
+            $sort = "";
+            switch ($input->getParameter("order_by")) {
+                // Сортировка по имени контакта
+                case "by_name": {
+                    $sort = "full_name";
+                    break;
+                }
+                // Сортировка по дате последнего звонка
+                case "by_last_call_at": {
+                    $sort = "c.last_call_at";
+                    break;
+                }
+                // Сортировка по дате создания контакта
+                case "by_created_at": {
+                    $sort = "c.created_at";
+                    break;
+                }
+                // Сортировка по проектам
+                case "by_project": {
+                    $sort = "project_id";
+                    break;
+                }
+            }
+            $input->setParameter("order_by", [
+                $sort => $input->getParameter("order_direction")
+            ]);
+        }
+
         if (!$this->isGranted(ContactVoter::VIEW_OUTSIDE_PROJECT)) {
             $project = $this->getUser()->getProject();
 
@@ -66,14 +97,14 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param InputInterface $input
      *
-     * @return \Symfony\Component\HttpFoundation\JsonResponse
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @return JsonResponse
+     * @throws ExceptionInterface
      */
     public function handle(InputInterface $input): JsonResponse
     {
-        /** @var \Src\Repository\ContactRepository $contactRepository */
+        /** @var ContactRepository $contactRepository */
         $contactRepository = $this->getRepository(Entity\Contact::class);
 
 
@@ -85,6 +116,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         $params = [];
         $params["owner_id"] = $input->getParameter("owner_id", 0);
         $params["project_id"] = $input->getParameter("project_id", 0);
+        $params["group_id"] = $input->getParameter("group_id", 0);
         $params["q"] = $input->getParameter("q");
         $params["task"] = $input->getParameter("task");
         $params["call_up"] = $input->getParameter("call_up");
@@ -140,7 +172,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                         ],
                         "group_id" => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
+                                new Assert\Positive()
                             ])
                         ],
                         "q" => [
@@ -170,7 +202,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                         ],
                         "tag_ids" => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
+                                new Assert\Type("string")
                             ])
                         ],
                         "status_ids" => [
@@ -192,7 +224,17 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                             new Assert\Optional([
                                 new Assert\Type(["string"])
                             ])
-                        ]
+                        ],
+                        "order_by" => [
+                            new Assert\Optional([
+                                new Assert\Type(["string"])
+                            ])
+                        ],
+                        "order_direction" => [
+                            new Assert\Optional([
+                                new Assert\Type(["string"])
+                            ])
+                        ],
                     ]
                 ])
             );

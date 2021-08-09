@@ -6,7 +6,6 @@ use DatePeriod;
 use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Cache;
-use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\Query\ResultSetMapping;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
@@ -48,7 +47,7 @@ class ContactRepository extends ServiceEntityRepository
         $q = (string)($params["q"] ?? "");
         $owner_id = (integer)($params["owner_id"] ?? 0);
         $project_id = (integer)($params["project_id"] ?? 0);
-        $group_id = (integer)($params["group_id"] ?? []);
+        $group_id = (integer)($params["group_id"] ?? 0);
         $status_ids = (array)($params["status_ids"] ?? []);
         $last_call_at = $params["last_call_at"] ?? null;
         $call_up = $params["call_up"] ?? null;
@@ -60,6 +59,11 @@ class ContactRepository extends ServiceEntityRepository
         $order_by = (array)($params["order_by"] ?? []);
 
         $qb = $this->createQueryBuilder("c");
+        $qb = $qb->leftJoin("c.project", "c_project");
+
+        // Для сортировка
+        $qb = $qb->addSelect("CONCAT(c.first_name,  ' ', c.last_name, ' ', c.middle_name) as HIDDEN full_name");
+        $qb = $qb->addSelect("c_project.id as HIDDEN project_id");
 
         // Полнотекстовый поиск.
         if (!empty($q)) {
@@ -83,17 +87,15 @@ class ContactRepository extends ServiceEntityRepository
         // Фильтрация по группам.
         if ($group_id > 0) {
             $qb = $qb
-                ->leftJoin("owner.group", "owner_group")
-                ->andWhere(
-                    $qb->expr()
-                        ->in("owner_group.id", ":group_id")
-                )->setParameter("group_id", $group_id);
+                ->leftJoin("c.owner", "c_owner")
+                ->leftJoin("c_owner.group", "c_owner_group")
+                ->andWhere("c_owner_group.id = :group_id")
+                ->setParameter("group_id", $group_id);
         }
 
         // Фильтрация по статусам
         if (count($status_ids) > 0) {
             $qb = $qb
-                ->leftJoin("c", "history")
                 ->andWhere($qb->expr()->in("c.last_status", ":status_ids"))
                 ->setParameter("status_ids", $status_ids);
         }
@@ -182,7 +184,13 @@ class ContactRepository extends ServiceEntityRepository
             }
         }
 
-        $qb = $qb->orderBy("c.id", "DESC");
+        if (count($order_by) > 0) {
+            foreach ($order_by as $sort => $order) {
+                $qb = $qb->addOrderBy($sort, strtoupper($order));
+            }
+        } else {
+            $qb = $qb->orderBy("c.id", "DESC");
+        }
 
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
