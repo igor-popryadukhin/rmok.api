@@ -34,6 +34,9 @@ return [
     "TaskSetState" => Command\Task\TaskSetState::class,
     "TaskPendingCount" => Command\Task\TaskPendingCount::class,
     "TaskCalculateCount" => Command\Task\TaskCalculateCount::class,
+    // Уведомления
+    "NotificationGet" => Command\Notification\NotificationGet::class,
+    "NotificationClose" => Command\Notification\NotificationClose::class,
     // Контакты
     "ContactCreate" => Command\Contact\ContactCreate::class,
     "ContactGet" => Command\Contact\ContactGet::class,

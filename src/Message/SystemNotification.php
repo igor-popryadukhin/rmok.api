@@ -1,0 +1,68 @@
+<?php
+
+namespace Src\Message;
+
+/**
+ *
+ */
+class SystemNotification
+{
+    private int $user_id;
+    private string $message;
+    private ?string $url = null;
+    private string $priority = "normal";
+
+    public function __construct(int $user_id, string $message)
+    {
+        $this->user_id = $user_id;
+        $this->message = $message;
+    }
+
+    /**
+     * @return string
+     */
+    public function getMessage(): string
+    {
+        return $this->message;
+    }
+
+    /**
+     * @return int
+     */
+    public function getUserId(): int
+    {
+        return $this->user_id;
+    }
+
+    /**
+     * @return string
+     */
+    public function getUrl(): ?string
+    {
+        return $this->url;
+    }
+
+    /**
+     * @param string $url
+     */
+    public function setUrl(string $url): void
+    {
+        $this->url = $url;
+    }
+
+    /**
+     * @return string
+     */
+    public function getPriority(): string
+    {
+        return $this->priority;
+    }
+
+    /**
+     * @param string $priority
+     */
+    public function setPriority(string $priority): void
+    {
+        $this->priority = $priority;
+    }
+}

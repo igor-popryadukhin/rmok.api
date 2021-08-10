@@ -15,6 +15,7 @@ doctrine:
       stats_activity_type:  Src\DBAL\StatsActivityType
       log_action_type: Src\DBAL\LogActionType
       tz: Src\DBAL\DateTimeZoneType
+      notification_priority_type: Src\DBAL\NotificationPriorityType
       # Override default
       datetime: Src\DBAL\UTCDateTimeType
       datetimetz: Src\DBAL\UTCDateTimeType
@@ -43,6 +44,11 @@ doctrine:
       # Фильтрация удалённых контактов.
       contact_deleted:
         class:   Src\SQLFilter\ContactDeletedFilter
+        enabled: true
+
+      # Фильтрация удалённых контактов.
+      notification_already:
+        class:   Src\SQLFilter\NotificationAlreadyFilter
         enabled: true
 
       # Фильтрация удалённых параметров интеграции.
