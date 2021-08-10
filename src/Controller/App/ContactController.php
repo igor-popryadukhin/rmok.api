@@ -518,6 +518,6 @@ class ContactController extends AbstractController
     ): Response
     {
         set_time_limit(300);
-        return $commandBus->get("")->handle(new Input($request->request->all()));
+        return $commandBus->get("ContactTransfer")->handle(new Input($request->request->all()));
     }
 }
