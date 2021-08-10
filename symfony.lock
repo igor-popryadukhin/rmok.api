@@ -270,6 +270,9 @@
     "symfony-bundles/json-request-bundle": {
         "version": "v3.1.1"
     },
+    "symfony/amqp-messenger": {
+        "version": "v5.1.11"
+    },
     "symfony/browser-kit": {
         "version": "v5.1.7"
     },
@@ -305,6 +308,9 @@
     },
     "symfony/doctrine-bridge": {
         "version": "v5.1.6"
+    },
+    "symfony/doctrine-messenger": {
+        "version": "v5.1.11"
     },
     "symfony/dom-crawler": {
         "version": "v5.1.7"
@@ -394,6 +400,18 @@
             "./config/packages/mercure.yaml"
         ]
     },
+    "symfony/messenger": {
+        "version": "4.3",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "master",
+            "version": "4.3",
+            "ref": "e9a414b113ceadbf4e52abe37bf8f1b443f06ccb"
+        },
+        "files": [
+            "./config/packages/messenger.yaml"
+        ]
+    },
     "symfony/mime": {
         "version": "v5.1.10"
     },
@@ -456,6 +474,9 @@
     },
     "symfony/property-info": {
         "version": "v5.1.6"
+    },
+    "symfony/redis-messenger": {
+        "version": "v5.1.11"
     },
     "symfony/routing": {
         "version": "5.1",
