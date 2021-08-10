@@ -18,7 +18,6 @@ use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ContactRepository;
 use Src\Security\Voter\ContactVoter;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -63,7 +62,8 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
      * @param InputInterface $input
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
+     * @throws ConflictException
+     * @throws UnprocessableEntity
      */
     public function handle(InputInterface $input): JsonResponse
     {
@@ -71,7 +71,7 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
         $contactRepository = $this->getRepository(Entity\Contact::class);
         $projectRepository = $this->getRepository(Entity\Project::class);
 
-        $target_users = $contactRepository->findBy(["id" => $input->getParameter("target_users")]);
+        $target_users = new ArrayCollection($contactRepository->findBy(["id" => $input->getParameter("target_users")]));
 
         if ($target_users->count() == 0) {
             throw new ConflictException("The target users are not available.", "users_unavailable");
@@ -87,7 +87,7 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
         }
 
         $project = null;
-        if ($request->request->has("target_project")) {
+        if ($input->hasParameter("target_project")) {
             $project = $projectRepository->find($input->getParameter("target_project", 0));
             if (!$project instanceof Entity\Project) {
                 throw new ConflictException("Project unavailable", "project_unavailable");
@@ -95,7 +95,7 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
         }
 
         $new_date_time = null;
-        if ($request->request->has("new_date")) {
+        if ($input->hasParameter("new_date")) {
             $new_date_time = new DateTime();
             $new_date_time->setTimestamp($input->getParameter("new_date"));
         }
@@ -113,30 +113,30 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
         /**
          * В цикле реализован механизм передачи контактов следующему пользователю.
          *
-         * @var Contact $target_contact
+         * @var Entity\Contact $target_contact
          */
         foreach ($target_contacts as $target_contact) {
 
-            if (!$target_user_iterator->current() instanceof User) {
+            if (!$target_user_iterator->current() instanceof Entity\User) {
                 // Перехожу в начало массива
                 $target_user_iterator->rewind();
             }
 
-            /**@var User $targetUser */
+            /**@var Entity\User $targetUser */
             $targetUser = $target_user_iterator->current();
 
             // Устанавливаю нового владельца контакта.
             $target_contact->setOwner($targetUser);
 
             // Опционально меняем проект контакта.
-            if ($project instanceof Project) {
+            if ($project instanceof Entity\Project) {
                 $target_contact->setProject($project);
                 $target_contact->setLastCallAt(null);
             } else {
                 // Передача истории
 
                 $target_contact->getHistory()->forAll(function ($key, $entity) use ($targetUser) {
-                    /** @var ContactHistory $entity */
+                    /** @var Entity\ContactHistory $entity */
                     $entity->setOwner($targetUser);
 
                     return true;
@@ -145,7 +145,7 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
                 // Механизм передачи задач закреплённых за контактом
                 $target_contact->getTasks()->forAll(function ($key, $task) use ($target_contact, $target_user_iterator) {
 
-                    /** @var Task $task */
+                    /** @var Entity\Task $task */
                     $task->setPerformer($target_user_iterator->current()); // Устанавливаю нового исполнителя.
                     $task->setContact($target_contact);
                     $task->setProject($target_contact->getProject()); // Текущий проект контакта передаём задаче.
@@ -163,7 +163,7 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
         }
 
         // Очистить слушателей ContactHistory при передаче истории.
-        $metadata = $manager->getMetadataFactory()->getMetadataFor(ContactHistory::class);
+        $metadata = $this->getEntityManager()->getMetadataFactory()->getMetadataFor(Entity\ContactHistory::class);
         foreach ($metadata->entityListeners as $event => $listeners) {
             foreach ($listeners as $key => $listener) {
                 unset($listeners[$key]);
@@ -171,7 +171,7 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
             $metadata->entityListeners[$event] = $listeners;
         }
 
-        $manager->flush();
+        $this->getEntityManager()->flush();
 
         return $this->json([
             "count" => $target_contacts->count() // Количество переданных контактов
