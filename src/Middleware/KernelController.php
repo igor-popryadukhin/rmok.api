@@ -54,22 +54,6 @@ class KernelController implements EventSubscriberInterface
                 // Установить часовой пояс пользователя.
                 date_default_timezone_set($user->getTz()->getName());
             }
-            if ($this->security->getUser()->isSuperAdmin()) {
-                /*
-                 *
-                 */
-                if ($event->getRequest()->query->has("organization_id")) {
-                    $this->entityManager
-                        ->getFilters()
-                        ->enable("organization")
-                        ->setParameter("organization_id", $event->getRequest()->get("organization_id"));
-                } else {
-                    $this->entityManager
-                        ->getFilters()
-                        ->disable("organization");
-                }
-
-            }
         }
     }
 }
