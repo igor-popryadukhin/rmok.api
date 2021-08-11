@@ -35,6 +35,7 @@ class NotificationNormalizer implements ContextAwareNormalizerInterface
                 "middle_name" => $object->getOwner()->getMiddleName()
             ],
             "priority" => $object->getPriority(),
+            "url" => $object->getUrl(),
             "created_at" => $object->getCreatedAt(true)
         ];
     }
