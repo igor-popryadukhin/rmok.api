@@ -62,6 +62,8 @@ restrictions:
 USER_CREATE: Cоздание новых пользователей.
 USER_EDIT: Изменение параметров пользователей.
 USER_DELETE: Удаление пользователей.
+SEE_ALL_CONTACTS: Видеть все контакты.
+TRANSFER_CONTACTS: Передача контактов.
 
 contact:
   create: Разрешить создавать контакты

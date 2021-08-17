@@ -6,6 +6,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Entity as Entity;
+use Src\Message\SSENotification;
 use Src\Message\SystemNotification;
 use Src\Message\TransferContacts;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
@@ -33,6 +34,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
     public function __invoke(TransferContacts $message)
     {
         $this->entityManager->getConnection()->getConfiguration()->setSQLLogger(null);
+        $projectRepository = $this->entityManager->getRepository(Entity\Project::class);
 
         $usersCollection = $this->getUsers($message->getUserIds());
 
@@ -44,6 +46,13 @@ final class TransferContactsHandler implements MessageHandlerInterface
         $contactsIterator = $this->getContactsIterator($message->getContactIds());
 
         $this->entityManager->getConnection()->beginTransaction();
+
+        $project = null;
+        if ($message->getProjectId() > 0) {
+            $project = $projectRepository->find($message->getProjectId());
+        }
+
+        $contactTransferCounter = 0;
 
         while ($contactsIterator->valid()) {
             $contact = $contactsIterator->current();
@@ -62,8 +71,19 @@ final class TransferContactsHandler implements MessageHandlerInterface
 
             $contact->setOwner($targetUser);
 
+            // Опционально меняем проект
+            if ($project instanceof Entity\Project) {
+                $contact->setProject($project);
+                $contact->setLastCallAt(null);
+                $contact->setLastStatus(null);
+
+                // TODO: Возможно потребуется логика восстановление предыдущего статуса.
+            }
+
             $usersIterator->next();
             $contactsIterator->next();
+
+            ++$contactTransferCounter;
         }
 
         try {
@@ -71,8 +91,18 @@ final class TransferContactsHandler implements MessageHandlerInterface
             $this->entityManager->getConnection()->commit();
             $this->entityManager->getConnection()->setAutoCommit(true);
 
-            $this->messageBus
-                ->dispatch(new SystemNotification($message->getUserId(), "Контакты успешно переданы!"));
+            if ($contactTransferCounter) {
+                $this->messageBus
+                    ->dispatch(
+                        new SystemNotification(
+                            $message->getUserId(),
+                            sprintf("%d контакт(ов) успешно передан(ы)!", $contactTransferCounter)
+                        ));
+
+                $this->messageBus
+                    ->dispatch(
+                        new SSENotification("contacts-transferred", [], $message->getUserId()));
+            }
 
         } catch (Exception $exception) {
             $this->entityManager->getConnection()->rollBack();

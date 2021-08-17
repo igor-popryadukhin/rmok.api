@@ -207,12 +207,12 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 
         // Дата последнего звонка
         if (in_array("last_used_at", $context)) {
-            $normalized[" last_used_at"] = null;
+            $normalized["last_used_at"] = null;
             if ($object->getHistory() instanceof PersistentCollection) {
                 /** @var ContactHistory $lastHistory */
                 $lastHistory = $object->getHistory()->last();
                 if ($lastHistory instanceof ContactHistory) {
-                    $normalized[" last_used_at"] = $lastHistory->getCreatedAt(true);
+                    $normalized["last_used_at"] = $lastHistory->getCreatedAt(true);
                 }
             }
         }
@@ -220,8 +220,12 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
         // Последний установленный статус
         if (in_array("last_status", $context)) {
             $normalized["last_status"] = null;
-            if ($object->getLastStatus() instanceof Status) {
-                $normalized["last_status"] = $object->getLastStatus();
+            try {
+                if ($object->getLastStatus() instanceof Status) {
+                    $normalized["last_status"] = $object->getLastStatus();
+                }
+            } catch (Exception $exception) {
+                $normalized["last_status"] = null;
             }
         }
 

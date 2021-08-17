@@ -85,7 +85,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
             ]);
         }
 
-        if (!$this->isGranted(ContactVoter::VIEW_OUTSIDE_PROJECT)) {
+        if (!$this->isGranted(ContactVoter::SEE_ALL_CONTACTS)) {
             $project = $this->getUser()->getProject();
 
             if (!$project instanceof Entity\Project) {
@@ -119,7 +119,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         $params["tag_ids"] = $input->getParameter("tag_ids", []);
         $params["status_ids"] = $input->getParameter("status_ids", []);
         $params["offset"] = $input->getParameter("offset", 0);
-        $params["count"] = $input->getParameter("count", 50);
+        $params["count"] = $input->getParameter("count", 100);
         $params["order_by"] = $input->getParameter("order_by", []);
 
         $contacts = $contactRepository->findContacts($params);

@@ -2,9 +2,6 @@
 
 namespace Src\Component\CommandBus\Command\Task;
 
-use DateInterval;
-use DatePeriod;
-use DateTime;
 use Exception;
 use Src\Classes\Helper;
 use Src\Component\CommandBus\AbstractCommand;
@@ -34,19 +31,14 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
                 $plannedForPeriod = Helper::unixtimeToDatePeriod($input->getParameter("planned_for"));
                 $input->setParameter("planned_for", $plannedForPeriod);
             }
-        } else {
-            $dateStart = new DateTime();
-            $dateEnd = new DateTime();
-
-            $dateStart->sub(new DateInterval("P1M"));
-            $dateStart->setTime(0, 0);
-            $dateEnd->setTime(23, 59, 59);
-            $input->setParameter("planned_for", new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd));
         }
     }
 
     /**
+     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     *
      * @return mixed
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function handle(InputInterface $input)
     {

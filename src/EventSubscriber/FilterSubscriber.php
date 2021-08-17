@@ -6,6 +6,7 @@ namespace Src\EventSubscriber;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Entity as Entity;
+use Src\Security\Voter\ContactVoter;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -64,11 +65,19 @@ class FilterSubscriber implements EventSubscriberInterface
                     ->setParameter("organization_id", $user->getOrganization()->getId());
             }
 
-            // Пользователь будет видеть только свои контакты
             if ($filtersCollection->has("owner")) {
-                $filtersCollection
-                    ->enable("owner")
-                    ->setParameter("owner_id", $user->getId());
+
+                if ($this->security->isGranted(ContactVoter::SEE_ALL_CONTACTS)) {
+                    // Отключаю фильтр по владельцу записи(ей).
+                    // Пользователь будет видеть все доступные контакты.
+                    $filtersCollection->disable("owner");
+                } else {
+                    // Включаю фильтр по владельцу записи(ей).
+                    // Пользователь будет видеть только свои контакты.
+                    $filtersCollection
+                        ->enable("owner")
+                        ->setParameter("owner_id", $user->getId());
+                }
             }
 
             // Пользователь будет видеть контакты своего активного проекта
