@@ -26,8 +26,6 @@ class TaskCalculateCount extends AbstractCommand implements CommandBusHandleInte
         /** @var Repository\TaskRepository $taskRepository */
         $taskRepository = $this->getRepository(Entity\Task::class);
 
-        $performerId = $this->getUser()->getId();
-
         $responseArray = new ArrayCollection();
         foreach ($input->getParameters() as $parameter) {
             $param = new Input($parameter["params"]);
@@ -37,7 +35,6 @@ class TaskCalculateCount extends AbstractCommand implements CommandBusHandleInte
             }
 
             $count = $taskRepository->calcCount([
-                "performer_id" => $performerId,
                 "planned_for" => $param->getParameter("planned_for"),
                 "status_id" => $param->getParameter("status_id", 0),
                 "state" => "pending"

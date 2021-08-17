@@ -4,8 +4,6 @@ namespace Src\Controller\App;
 
 use Aws\Exception\AwsException;
 use Aws\Sdk;
-use DateTime;
-use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use GuzzleHttp\Psr7\Stream;
 use Src\Classes\AbstractController;
@@ -13,11 +11,9 @@ use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\Entity\ContactHistory;
-use Src\Entity\Status;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\ContactHistoryRepository;
-use Src\Repository\StatusRepository;
 use Src\Service\FileCache;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -69,7 +65,7 @@ class ContactHistoryController extends AbstractController
         $contactHistories = $contactHistoryRepository->findBy(
             $criteria,
             $orderBy,
-            $request->get("count", 100),
+            $request->get("count", 10),
             $request->get("offset", 0)
         );
 
@@ -156,46 +152,23 @@ class ContactHistoryController extends AbstractController
      *     requirements={"history_id": "\d+"},
      *     methods={"PATCH"}
      * )
-     * @param int                      $history_id
-     * @param Request                  $request
-     * @param ContactHistoryRepository $contactHistoryRepository
-     * @param StatusRepository         $statusRepository
-     * @param EntityManagerInterface   $manager
-     * @param TranslatorInterface      $translator
+     * @param int        $history_id
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws NotFoundException
+     * @throws BadRequestException
      */
     public function patchHistory(
-        int $history_id,
-        Request $request,
-        ContactHistoryRepository $contactHistoryRepository,
-        StatusRepository $statusRepository,
-        EntityManagerInterface $manager,
-        TranslatorInterface $translator
+        int        $history_id,
+        Request    $request,
+        CommandBus $commandBus
     ): Response
     {
-        $contactHistory = $contactHistoryRepository->find($history_id);
+        $input = new Input($request->request->all());
+        $input->setParameter("history_id", $history_id);
 
-        if (!$contactHistory instanceof ContactHistory) {
-            throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
-        }
-
-        if ($request->request->has("status_id")) {
-            $status = $statusRepository->find($request->get("status_id", 0));
-            if ($status instanceof Status) {
-                $contactHistory->setStatus($status);
-                $contactHistory->setStatusResult($status->getName());
-                $contactHistory->setStatusColor($status->getGroup()->getColor());
-            }
-        }
-
-        $contactHistory->setComment($request->get("comment", $contactHistory->getComment()));
-        $contactHistory->getContact()->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
-
-        $manager->flush();
-
-        return $this->json("", Response::HTTP_NO_CONTENT);
+        return $commandBus->get("ContactHistoryEdit")->handle($input);
     }
 
 

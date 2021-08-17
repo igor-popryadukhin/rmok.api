@@ -85,8 +85,8 @@ class TaskVoter extends AbstractVoter implements VoterInterface
      */
     private function canSetResponsible(Task $subject, User $user): bool
     {
-        if ($subject->getPerformer() instanceof User) {
-            if ($subject->getPerformer()->getId() === $user->getId()) {
+        if ($subject->getOwner() instanceof User) {
+            if ($subject->getOwner()->getId() === $user->getId()) {
                 return true;
             }
         }

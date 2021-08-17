@@ -29,6 +29,7 @@ return [
     "ProjectFind" => Command\Project\ProjectFind::class,
     // Статусы
     "StatusFind" => Command\Status\StatusFind::class,
+    "StatusGetByIds" => Command\Status\StatusGetByIds::class,
     // Задачи
     "TaskGet" => Command\Task\TaskGet::class,
     "TaskSetState" => Command\Task\TaskSetState::class,
@@ -44,6 +45,8 @@ return [
     "ContactsGetListOfNew" => Command\Contact\ContactsGetListOfNew::class,
     "ContactHistoryCreate" => Command\Contact\ContactHistoryCreate::class,
     "ContactTransfer" => Command\Contact\ContactTransfer::class,
+    // История контактов
+    "ContactHistoryEdit" => Command\ContactHistory\ContactHistoryEdit::class,
     // Интеграции
     "ContactIntegrationAdd" => Command\Integration\ContactIntegrationAdd::class,
     "ContactIntegrationGet" => Command\Integration\ContactIntegrationGet::class

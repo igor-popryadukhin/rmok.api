@@ -107,12 +107,6 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         /** @var ContactRepository $contactRepository */
         $contactRepository = $this->getRepository(Entity\Contact::class);
 
-
-
-//        if ($input->hasParameter("last_call_at")) {
-//            $findContactOptions["last_call_at"] = boolval($input->getParameter("last_call_at")); // yes или no
-//        }
-
         $params = [];
         $params["owner_id"] = $input->getParameter("owner_id", 0);
         $params["project_id"] = $input->getParameter("project_id", 0);

@@ -5,6 +5,7 @@ networks:
 
 volumes:
   symfony_var_cache_audio:
+  symfony_var_cache_app:
   sse_data:
   sse_config:
   docker_socket:
@@ -21,6 +22,7 @@ services:
     volumes:
       - .:/www
       - symfony_var_cache_audio:/www/var/cache/app/audio
+      - symfony_var_cache_app:/www/var/cache/app:consistent
       - ./docker/php/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
     depends_on:
       - db
@@ -33,7 +35,7 @@ services:
     environment:
       PHP_INI_SCAN_DIR: ":/usr/local/etc/php/custom.d"
       TZ: "Europe/Moscow"
-      XDEBUG_CONFIG: "client_host=0.tcp.ngrok.io client_port=19507"
+      XDEBUG_CONFIG: "client_host=4.tcp.ngrok.io client_port=14626"
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -122,6 +124,7 @@ services:
       MERCURE_SUBSCRIBER_JWT_KEY: "27HshH810JJS93jJalOqey53dcbn8Drtjsw20JzxBdwosp5P"
       MERCURE_EXTRA_DIRECTIVES: |
         anonymous 1
+        subscriptions 1
         cors_origins "http://84.201.160.194:3000"
         ui 1
         demo 1

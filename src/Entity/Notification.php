@@ -10,7 +10,7 @@ use Src\Repository\NotificationRepository;
  * @ORM\Entity(repositoryClass=NotificationRepository::class)
  * @ORM\Table(name="notifications")
  */
-class Notification implements NotificationFilterableInterface
+class Notification implements OwnerInterface, NotificationAlreadyInterface
 {
     /**
      * @ORM\Id
@@ -156,5 +156,13 @@ class Notification implements NotificationFilterableInterface
     public function setUrl(?string $url): void
     {
         $this->url = $url;
+    }
+
+    /**
+     * @return bool|null
+     */
+    public function getAlready(): ?bool
+    {
+        return $this->already;
     }
 }

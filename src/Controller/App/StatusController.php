@@ -42,6 +42,13 @@ class StatusController extends AbstractController
         CommandBus $commandBus
     ): JsonResponse
     {
+        if ($request->query->has("ids")) {
+            // Выбрать только по идентификаторам
+            return $commandBus->get("StatusGetByIds")
+                ->handle(new Input([
+                    "ids" => $request->get("ids")
+                ]));
+        }
         return $commandBus->get("StatusFind")->handle(new Input($request->query->all()));
     }
 

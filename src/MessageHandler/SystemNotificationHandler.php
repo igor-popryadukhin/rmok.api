@@ -6,9 +6,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Entity\Notification;
 use Src\Entity\User;
+use Src\Message\SSENotification;
 use Src\Message\SystemNotification;
-use Src\Service\SSEPublisher;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  *
@@ -16,16 +17,16 @@ use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 class SystemNotificationHandler  implements MessageHandlerInterface
 {
     private EntityManagerInterface $entityManager;
-    private SSEPublisher $SSEPublisher;
+    private MessageBusInterface $messageBus;
 
     /**
      * @param EntityManagerInterface $entityManager
-     * @param SSEPublisher           $SSEPublisher
+     * @param MessageBusInterface    $messageBus
      */
-    public function __construct(EntityManagerInterface $entityManager, SSEPublisher $SSEPublisher)
+    public function __construct(EntityManagerInterface $entityManager, MessageBusInterface $messageBus)
     {
         $this->entityManager = $entityManager;
-        $this->SSEPublisher = $SSEPublisher;
+        $this->messageBus = $messageBus;
     }
 
     /**
@@ -46,6 +47,6 @@ class SystemNotificationHandler  implements MessageHandlerInterface
         $this->entityManager->persist($notification);
         $this->entityManager->flush();
 
-        $this->SSEPublisher->publishEvent("system-notification", [], $user->getId());
+        $this->messageBus->dispatch(new SSENotification("system-notification", [], $user->getId()));
     }
 }

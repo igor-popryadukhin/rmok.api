@@ -29,9 +29,6 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
      */
     public function beforeHandle(InputInterface $input)
     {
-        // Только задачи назначенные на меня
-        $input->setParameter("performer_id", $this->getUser()->getId());
-
         if ($input->hasParameter("planned_for")) {
             if (trim(strtolower($input->getParameter("planned_for"))) !== "all") {
                 $plannedForPeriod = Helper::unixtimeToDatePeriod($input->getParameter("planned_for"));
@@ -62,7 +59,7 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
 
         // Поиск задач...
         $tasks = $taskRepository->findTasks([
-                "performer_id" => $input->getParameter("performer_id", 0),
+                "owner_id" => $input->getParameter("owner_id", 0),
                 "planned_for" => $input->getParameter("planned_for"),
                 "contact_id" => $input->getParameter("contact_id", 0),
                 "project_id" => $input->getParameter("project_id", 0),
@@ -75,11 +72,7 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
             ]
         );
 
-        $tasksNormalized = $this->normalizer->normalize($tasks->getQuery()->getResult(), null, [
-            "contact" => [
-                "last_status"
-            ], "author", "performer"
-        ]);
+        $tasksNormalized = $this->normalizer->normalize($tasks->getQuery()->getResult());
 
         return $this->json([
             "meta" => [

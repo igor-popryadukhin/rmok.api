@@ -8,7 +8,7 @@ use Src\Entity\Permission;
 use Src\Entity\UserRole;
 use Src\Security\Voter\ContactVoter;
 use Src\Security\Voter\ReportVoter;
-use Src\Security\Voter\UserVoter;
+use Src\Security\Voter\UserManagementVoter;
 
 /**
  * Class RoleFixtures
@@ -22,9 +22,9 @@ class RoleFixtures extends Fixture
             "reference" => "role_administrator_reference",
             "name" => "Администратор",
             "permissions" => [
-                UserVoter::CREATE,
-                UserVoter::EDIT,
-                UserVoter::DELETE,
+                UserManagementVoter::CREATE,
+                UserManagementVoter::EDIT,
+                UserManagementVoter::DELETE,
                 ContactVoter::CREATE,
                 ContactVoter::VIEW,
                 ContactVoter::EDIT,
@@ -45,10 +45,9 @@ class RoleFixtures extends Fixture
             "reference" => "role_leader_cc_reference",
             "name" => "Руководитель кц",
             "permissions" => [
-                UserVoter::CREATE,
-                UserVoter::VIEW,
-                UserVoter::EDIT,
-                UserVoter::DELETE,
+                UserManagementVoter::CREATE,
+                UserManagementVoter::EDIT,
+                UserManagementVoter::DELETE,
             ]
         ],
         [

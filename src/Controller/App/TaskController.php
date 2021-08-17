@@ -2,20 +2,14 @@
 
 namespace Src\Controller\App;
 
-use DateInterval;
-use DatePeriod;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use Src\Classes\AbstractController;
-use Src\Classes\Helper;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
-use Src\DBAL\RoleUseType;
 use Src\DBAL\TaskType;
 use Src\Entity\Contact;
-use Src\Entity\Project;
 use Src\Entity\Task;
 use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
@@ -100,84 +94,6 @@ class TaskController extends AbstractController
     {
         return $commandBus->get("TaskCalculateCount")->handle(new Input($request->request->all()));
     }
-
-    /**
-     * Метод для получения количества задач по заданными периодам.
-     * ----------------------------------------------------------
-     * Бизнес хочет знать, сколько на данный момент у него тех или иных задач
-     *
-     * @Route(
-     *     path="/count",
-     *     methods={"GET"}
-     * )
-     * @param Request        $request
-     * @param TaskRepository $taskRepository
-     *
-     * @return JsonResponse
-     * @throws Exception
-     */
-    public function getTasksCount(
-        Request $request,
-        TaskRepository $taskRepository
-    ): JsonResponse
-    {
-
-        $performer_id = $request->get("performer_id", 0);
-        $project_id = $request->get("project_id", 0);
-        $contact_id = $request->get("contact_id", 0);
-        $status_id = $request->get("status_id", 0);
-        $state = $request->get("state", "all");
-
-        // TODO: ROLE_FIX
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            $performer_id = $this->getUser()->getId();
-
-            if ($this->getUser()->getProject() instanceof Project) {
-                $project_id = $this->getUser()->getProject()->getId();
-            } else {
-                // Если у оператора не установлен проект
-                return $this->json([
-                    "data" => [
-                        "count" => 0
-                    ]
-                ]);
-            }
-        }
-
-        $planned_for = null;
-
-        if ($request->query->has("planned_for")) {
-
-            if (preg_match("/(\d+,\d+)|(\d+)/s", $request->get("planned_for"))) {
-                $planned_for = Helper::unixtimeToDatePeriod($request->get("planned_for"));
-            }
-
-        } else {
-            $dateStart = new DateTime();
-            $dateEnd = new DateTime();
-
-            $dateStart->sub(new DateInterval("P1M"));
-            $dateStart->setTime(0, 0);
-            $dateEnd->setTime(23, 59, 59);
-            $planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
-        }
-
-        $calculatedResult = $taskRepository->calcCount([
-            "performer_id" => $performer_id,
-            "planned_for" => $planned_for,
-            "contact_id" => $contact_id,
-            "project_id" => $project_id,
-            "status_id" => $status_id,
-            "state" => $state
-        ]);
-
-        return $this->json([
-            "data" => [
-                "count" => $calculatedResult
-            ]
-        ]);
-    }
-
 
     /**
      * @Route(
@@ -292,7 +208,7 @@ class TaskController extends AbstractController
                 throw new NotFoundException("Performer not found", "performer_not_found");
             }
 
-            $task->setPerformer($performer);
+            $task->setOwner($performer);
         }
 
         $entityManager->flush();
@@ -345,9 +261,9 @@ class TaskController extends AbstractController
                 throw new NotFoundException("Performer not found", "performer_not_found");
             }
 
-            $task->setPerformer($performer);
+            $task->setOwner($performer);
         } else {
-            $task->setPerformer($this->getUser());
+            $task->setOwner($this->getUser());
         }
 
         // Проверяю, могу я устанавливать исполнителя.

@@ -21,6 +21,7 @@ use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
+use Src\Message\TransferContacts;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\ContactTagRepository;
@@ -32,6 +33,7 @@ use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
@@ -506,18 +508,22 @@ class ContactController extends AbstractController
      *     methods={"POST"}
      * )
      *
-     * @param Request    $request
-     * @param CommandBus $commandBus
+     * @param Request             $request
+     * @param MessageBusInterface $messageBus
      *
      * @return Response
-     * @throws BadRequestException
      */
     public function transfer(
         Request $request,
-        CommandBus $commandBus
+        MessageBusInterface $messageBus
     ): Response
     {
-        set_time_limit(300);
-        return $commandBus->get("ContactTransfer")->handle(new Input($request->request->all()));
+        $contactIds = (array)$request->get("target_contact_ids", []);
+        $userIds = (array)$request->get("target_user_ids", []);
+        $targetProjectId = $request->get("target_project_id");
+
+        $messageBus->dispatch(new TransferContacts($contactIds, $userIds, $targetProjectId, $this->getUser()->getId()));
+
+        return new Response("", Response::HTTP_ACCEPTED);
     }
 }

@@ -34,7 +34,7 @@ class TaskRepository extends ServiceEntityRepository
     public function findTasks(array $params = []): Paginator
     {
         $planned_for = $params["planned_for"] ?? null;
-        $performer_id = (integer)($params["performer_id"] ?? 0);
+        $owner_id = (integer)($params["owner_id"] ?? 0);
         $contact_id = (integer)($params["contact_id"] ?? 0);
         $project_id = (integer)($params["project_id"] ?? 0);
         $status_id = (integer)($params["status_id"] ?? 0);
@@ -51,8 +51,34 @@ class TaskRepository extends ServiceEntityRepository
         }
 
         $qb = $this->createQueryBuilder("t");
-        $qb = $qb->select();
+        // Ручной Mapping на DTO ради экономии.
+        $qb = $qb->select("NEW Src\DTO\TaskItemDTO(
+            t.id,
+            t.state,
+            t.description,
+            t.created_at,
+            t.planned_for,
+            contact.id,
+            contact.first_name,
+            contact.last_name,
+            contact.middle_name,
+            last_status.id,
+            last_status.name,
+            last_status_group.color,
+            owner.id,
+            owner.first_name,
+            owner.last_name,
+            owner.middle_name,
+            author.id,
+            author.first_name,
+            author.last_name,
+            author.middle_name
+        )");
         $qb = $qb->leftJoin("t.contact", "contact");
+        $qb = $qb->leftJoin("t.owner", "owner");
+        $qb = $qb->leftJoin("t.author", "author");
+        $qb = $qb->leftJoin("contact.last_status", "last_status");
+        $qb = $qb->leftJoin("last_status.group", "last_status_group");
 
         if ($planned_for instanceof DatePeriod) {
             $qb = $qb
@@ -63,8 +89,8 @@ class TaskRepository extends ServiceEntityRepository
                 ->setParameter("planned_for_end", $planned_for->getEndDate());
         }
 
-        if ($performer_id > 0) {
-            $qb = $qb->andWhere("t.performer = :performer_id")->setParameter("performer_id", $performer_id);
+        if ($owner_id > 0) {
+            $qb = $qb->andWhere("t.owner = :owner_id")->setParameter("owner_id", $owner_id);
         }
 
         if ($contact_id > 0) {
@@ -83,23 +109,9 @@ class TaskRepository extends ServiceEntityRepository
                 ->setParameter("state", TaskStateType::convert($state));
         }
 
-        if (strlen($q) > 0) {
-            // Разбиение на слова
-            // Ищем каждое слово отдельно
-            $conditions = [];
-            $q_array = preg_split("/\s+/", $q);
-            $orX = $qb->expr()->orX();
-            foreach ($q_array as $key => $match) {
-                $conditions[] = "t.description LIKE :q_$key";
-            }
-
-            $orX->addMultiple($conditions);
-
-            $qb = $qb->andWhere($orX);
-
-            foreach ($q_array as $key => $match) {
-                $qb = $qb->setParameter("q_$key", "%$match%");
-            }
+        if (!empty($q)) {
+            $qb = $qb->andWhere("t.description LIKE :description")
+                ->setParameter("status_id", "%$status_id%");
         }
 
         if ($status_id > 0) {
@@ -113,7 +125,9 @@ class TaskRepository extends ServiceEntityRepository
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
-        return new Paginator($qb->getQuery());
+        $paginator = new Paginator($qb->getQuery());
+        $paginator->setUseOutputWalkers(false);
+        return $paginator;
     }
 
 
@@ -125,7 +139,6 @@ class TaskRepository extends ServiceEntityRepository
     public function calcCount(array $params): int
     {
         $planned_for = key_exists("planned_for", $params) ? $params["planned_for"] : null;
-        $performer_id = key_exists("performer_id", $params) ? (int)$params["performer_id"] : 0;
         $contact_id = key_exists("contact_id", $params) ? (int)$params["contact_id"] : 0;
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $status_id = (int)($params["status_id"] ?? 0);
@@ -133,10 +146,6 @@ class TaskRepository extends ServiceEntityRepository
 
         $qb = $this->createQueryBuilder("t");
         $qb = $qb->select($qb->expr()->countDistinct("t"));
-
-        if ($performer_id > 0) {
-            $qb = $qb->andWhere("t.performer = :performer_id")->setParameter("performer_id", $performer_id);
-        }
 
         if ($contact_id > 0) {
             $qb = $qb->andWhere("t.contact = :contact_id")->setParameter("contact_id", $contact_id);

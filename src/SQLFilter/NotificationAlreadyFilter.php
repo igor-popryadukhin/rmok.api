@@ -5,10 +5,10 @@ namespace Src\SQLFilter;
 
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
-use Src\Entity\NotificationFilterableInterface;
+use Src\Entity\NotificationAlreadyInterface;
 
 /**
- * Class NotificationAlreadyFilter
+ * Class NotificationFilter
  *
  * @package Src\SQLFilter
  */
@@ -19,8 +19,7 @@ class NotificationAlreadyFilter extends SQLFilter
      */
     public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias)
     {
-        // Check if the entity implements the LocalAware interface
-        if (!$targetEntity->reflClass->implementsInterface(NotificationFilterableInterface::class)) {
+        if (!$targetEntity->reflClass->implementsInterface(NotificationAlreadyInterface::class)) {
             return "";
         }
 

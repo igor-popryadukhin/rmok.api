@@ -7,7 +7,7 @@ parameters:
   app.project_dir: '%kernel.project_dir%'
   app.cache_dir: '%kernel.cache_dir%'
   app.voters:
-    - Src\Security\Voter\UserVoter
+    - Src\Security\Voter\UserManagementVoter
     - Src\Security\Voter\ContactVoter
     - Src\Security\Voter\ReportVoter
     - Src\Security\Voter\TaskVoter
@@ -50,7 +50,7 @@ services:
       $jwt_key: '%env(JWT_KEY)%'
       $jwt_exp: '%env(JWT_EXP)%'
 
-  Src\Listeners\EntityTaskListener:
+  Src\EventListener\EntityTaskListener:
     tags:
       - name: 'doctrine.orm.entity_listener'
         event: 'postPersist'
@@ -61,14 +61,14 @@ services:
         entity: Src\Entity\Task
         lazy: true
 
-  Src\Listeners\EntityContactListener:
+  Src\EventListener\EntityContactListener:
     tags:
       - name: 'doctrine.orm.entity_listener'
         event: 'preUpdate'
         entity: Src\Entity\Contact
         lazy: true
 
-  Src\Listeners\ContactHistoryListener:
+  Src\EventListener\EntityContactHistoryListener:
     tags:
       - name: 'doctrine.orm.entity_listener'
         event: 'prePersist'
@@ -92,7 +92,7 @@ services:
         lazy: true
 
   # Измерение времени перерыва
-  Src\Listeners\UserStatsActivityListener:
+  Src\EventListener\UserStatsActivityListener:
     tags:
       - name: 'doctrine.orm.entity_listener'
         event: 'postLoad'
@@ -104,7 +104,7 @@ services:
         lazy: true
 
   # Устанавливает время в секундах от последнего звонка
-  Src\Listeners\StatsActivityListener:
+  Src\EventListener\StatsActivityListener:
     tags:
     - name: 'doctrine.orm.entity_listener'
       event: 'prePersist'

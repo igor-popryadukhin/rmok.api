@@ -11,7 +11,7 @@ use Src\Security\{Voter\ContactVoter,
     Voter\RoleVoter,
     Voter\SectionVoter,
     Voter\TaskVoter,
-    Voter\UserVoter};
+    Voter\UserManagementVoter};
 use Src\Validator\PropertyValidator\ConstraintBuilder;
 use Src\Validator\PropertyValidator\ConstraintInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -65,7 +65,7 @@ class RoleScheme implements ConstraintInterface
     {
         return array_merge(
             ContactVoter::getPermissions(),
-            UserVoter::getPermissions(),
+            UserManagementVoter::getPermissions(),
             TaskVoter::getPermissions(),
             DevToolVoter::getPermissions(),
             ReportVoter::getPermissions(),

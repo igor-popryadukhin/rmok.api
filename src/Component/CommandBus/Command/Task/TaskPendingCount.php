@@ -25,7 +25,6 @@ class TaskPendingCount extends AbstractCommand implements CommandBusHandleInterf
 
         return $this->json([
             "count" => $taskRepository->count([
-                "performer" => $this->getUser(),
                 "state" => "pending"
             ])
         ]);

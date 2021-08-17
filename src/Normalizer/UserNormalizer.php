@@ -56,6 +56,7 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "middle_name" => $object->getMiddleName(),
             "full_name" => $object->getFullName(),
             "userpic" => $object->getUserpic(),
+            "abbreviation" => $object->getAbbreviation(),
             "login" => $object->getLogin(),
             "email" => $object->getEmail(),
             "phone" => $object->getPhone(),
@@ -65,9 +66,16 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "is_locked" => $object->getLockedAt() instanceof DateTime,
             "tz" => $object->getTz(),
             "last_login" => $object->getLastLogin(true),
+            "last_activity_at" => $object->getLastActivityAt(true),
             "schedule_available" => (bool)$object->getSchedule(),      // True = Расписание установлено
             "roles" => $object->getRoles()
         ];
+
+        $normalized["online"] = false;
+        if ($object->getLastActivityAt() instanceof DateTime) {
+            $current = new DateTime();
+            $normalized["online"] = ($current->getTimestamp() - $object->getLastActivityAt()->getTimestamp()) < 60;
+        }
 
         $normalized["created_at"] = null;
         if ($object->getCreatedAt() instanceof DateTime) {

@@ -3,21 +3,19 @@
 namespace Src\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use InvalidArgumentException;
 use Src\Classes\ObjectResult;
-use Src\DBAL\RoleUseType;
-use Src\Entity\User;
+use Src\DTO\ParamsGetUsers;
+use Src\Entity as Entity;
 
 /**
- * @method User|null find($id, $lockMode = null, $lockVersion = null)
- * @method User|null findOneBy(array $criteria, array $orderBy = null)
- * @method User[]    findAll()
- * @method User[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
+ * @method Entity\User|null find($id, $lockMode = null, $lockVersion = null)
+ * @method Entity\User|null findOneBy(array $criteria, array $orderBy = null)
+ * @method Entity\User[]    findAll()
+ * @method Entity\User[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
 class UserRepository extends ServiceEntityRepository
 {
@@ -30,7 +28,55 @@ class UserRepository extends ServiceEntityRepository
      */
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, User::class);
+        parent::__construct($registry, Entity\User::class);
+    }
+
+    /**
+     * @param ParamsGetUsers $params
+     *
+     * @return Paginator
+     */
+    public function getUsers (ParamsGetUsers $params): Paginator
+    {
+        // Сразу на DTO
+        $dto = "NEW Src\DTO\UserDTO(
+                    u.id, 
+                    u.first_name, 
+                    u.last_name, 
+                    u.middle_name, 
+                    u.last_activity_at,
+                    project.id, 
+                    project.name,
+                    user_group.id,
+                    user_group.name
+                )";
+
+        $qb = $this->createQueryBuilder("u")
+            ->select($dto)
+            ->leftJoin("u.project", "project")
+            ->leftJoin("u.group", "user_group");
+
+        // Полнотекстовый поиск (люблю эксперименты)
+        if (!empty($params->q)) {
+            $qb = $qb->andWhere("MATCH(u.first_name, u.last_name, u.middle_name, u.login) AGAINST(:q IN BOOLEAN MODE) > 1");
+            $qb = $qb->setParameter("q", "*$params->q*");
+        }
+
+        // Фильтрация по проекту
+        if ($params->project_id > 0) {
+            $qb = $qb->andWhere("u.project = :project_id");
+            $qb = $qb->setParameter("project_id", $params->project_id);
+        }
+
+        if ($params->user_group_id > 0) {
+            $qb = $qb->andWhere("u.group = :group_id");
+            $qb = $qb->setParameter("group_id", $params->user_group_id);
+        }
+
+        $paginator = new Paginator($qb->getQuery());
+        $paginator->setUseOutputWalkers(false);
+
+        return $paginator;
     }
 
 
@@ -58,41 +104,20 @@ class UserRepository extends ServiceEntityRepository
      * </code>
      *
      * @param array $params
-     *
+     * @deprecated
      * @return Paginator
      */
     public function findUsers(array $params = []): Paginator
     {
         $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
         $group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
-        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
-        $roles = key_exists("roles", $params) ? (array)$params["roles"] : [];
-        $role_use = key_exists("role_use", $params) ? (array)$params["role_use"] : [];
         $lifetime = key_exists("lifetime", $params) ? $params["lifetime"] : 0;
         $offset = key_exists("offset", $params) ? $params["offset"] : 0;
         $count = key_exists("count", $params) ? $params["count"] : 100;
 
-        // Искусственное ограничение, что бы не лопнуть.
-        if ($count > 1000) {
-            $count = 1000;
-        }
+        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
 
         $qb = $this->createQueryBuilder("u");
-
-        // LEFT JOIN нужен для сортировки.
-        if (key_exists("project.name", $order_by)) {
-            $qb = $qb->leftJoin("u.project", "project");
-        }
-
-        // LEFT JOIN нужен для сортировки.
-        if (key_exists("group.name", $order_by)) {
-            $qb = $qb->leftJoin("u.group", "group");
-        }
-
-        // LEFT JOIN нужен для сортировки.
-        if (key_exists("role.name", $order_by)) {
-            $qb = $qb->leftJoin("u.role", "role");
-        }
 
         if ($group_id > 0) {
             $qb = $qb->andWhere("u.group = :group_id")
@@ -116,23 +141,6 @@ class UserRepository extends ServiceEntityRepository
                 ->setParameter("q", "*$q*");
         }
 
-        // Только роли
-        if (count($roles) > 0) {
-            $qb = $qb->andWhere($qb->expr()->in("u.role", ":roles"))
-                ->setParameter("roles", $roles);
-        }
-
-        // Только роли
-        if (is_string($role_use) and !empty($role_use)) {
-            if (!in_array($role_use, RoleUseType::toArray())) {
-                throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available arguments [%s]", $role_use, implode(", ", RoleUseType::toArray())));
-            }
-
-            $qb = $qb->leftJoin("u.role", "role")
-                ->andWhere("role.use = :role_use")
-                ->setParameter("role_use", RoleUseType::convert($role_use));
-        }
-
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
@@ -140,9 +148,7 @@ class UserRepository extends ServiceEntityRepository
         $qb = $qb->setLifetime($lifetime);
 
         // Сортировка
-        foreach ($order_by as $field => $order) {
-            $qb = $qb->addOrderBy($field, $order);
-        }
+        $qb = $qb->addOrderBy("u.last_activity_at", "DESC");
 
         return new Paginator($qb->getQuery());
     }

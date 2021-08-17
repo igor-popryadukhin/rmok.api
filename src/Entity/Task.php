@@ -10,7 +10,7 @@ use Src\Repository\TaskRepository;
  * @ORM\Entity(repositoryClass=TaskRepository::class)
  * @ORM\Table(name="tasks")
  */
-class Task implements OrganizationFilterableInterface
+class Task implements OrganizationFilterableInterface, OwnerInterface
 {
     /**
      * @ORM\Id
@@ -56,34 +56,42 @@ class Task implements OrganizationFilterableInterface
     private ?DateTime $updated_at = null;
 
     /**
-     * Владелец задачи
+     * Владелец задачи, он же исполнитель.
      *
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User", inversedBy="tasks", fetch="LAZY")
      */
-    private ?User $performer;
+    private ?User $owner;
 
     /**
+     * Автор задачи.
+     *
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
      */
     private ?User $author;
 
     /**
+     * Организация.
+     *
      * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="Organization")
      */
     private ?Organization $organization;
 
     /**
+     * Контакт.
+     *
      * @var Contact|null
-     * @ORM\ManyToOne(targetEntity="Contact", inversedBy="tasks", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="Contact", inversedBy="tasks")
      */
     private ?Contact $contact = null;
 
     /**
+     * Проект.
+     *
      * @var Project|null
-     * @ORM\ManyToOne(targetEntity="Project", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="Project")
      */
     private ?Project $project = null;
 
@@ -106,17 +114,17 @@ class Task implements OrganizationFilterableInterface
     /**
      * @return User|null
      */
-    public function getPerformer(): ?User
+    public function getOwner(): ?User
     {
-        return $this->performer;
+        return $this->owner;
     }
 
     /**
-     * @param User|null $performer
+     * @param User|null $owner
      */
-    public function setPerformer(?User $performer): void
+    public function setOwner(?User $owner): void
     {
-        $this->performer = $performer;
+        $this->owner = $owner;
     }
 
     /**

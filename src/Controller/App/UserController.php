@@ -17,7 +17,7 @@ use Src\Exception\Http\NotFoundException;
 use Src\Repository\ContactRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\UserRepository;
-use Src\Security\Voter\UserVoter;
+use Src\Security\Voter\UserManagementVoter;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -143,7 +143,7 @@ class UserController extends AbstractController
             throw new NotFoundException("User not found.", "user_not_found");
         }
 
-        $this->denyAccessUnlessGranted(UserVoter::DELETE, $targetUser);
+        $this->denyAccessUnlessGranted(UserManagementVoter::DELETE, $targetUser);
 
         try {
             $entityManager->getConnection()->beginTransaction();
@@ -261,7 +261,7 @@ class UserController extends AbstractController
             throw new NotFoundException($translator->trans("User not found.", [], null, $request->getLocale()), "user_not_found");
         }
 
-        $this->denyAccessUnlessGranted(UserVoter::SET_PROJECT, $user);
+        $this->denyAccessUnlessGranted(UserManagementVoter::SET_PROJECT, $user);
 
         $user->setProject($project);
 

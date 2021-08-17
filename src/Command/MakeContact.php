@@ -83,10 +83,6 @@ class MakeContact extends Command
         $this->entityManager->persist($contact);
         $this->entityManager->flush();
 
-        $this->SSEPublisher->publishEvent("contacts-new", [
-
-        ], $randomUser->getId());
-
         return 0;
     }
 

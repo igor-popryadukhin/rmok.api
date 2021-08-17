@@ -41,73 +41,58 @@ class TaskNormalizer implements ContextAwareNormalizerInterface
             "updated_at" => $object->getUpdatedAt(true)
         ];
 
-        if (in_array("contact", $context) or key_exists("contact", $context)) {
-            if ($object->getContact() instanceof Contact) {
-                try {
-                    $normalized["contact"] = [
-                        "id" => $object->getContact()->getId(),
-                        "first_name" => $object->getContact()->getFirstName(),
-                        "last_name" => $object->getContact()->getLastName(),
-                        "middle_name" => $object->getContact()->getMiddleName(),
-                        "city" => $object->getContact()->getCity(),
-                        "created_at" => $object->getContact()->getCreatedAt(true),
-                    ];
-
-                    if (isset($context["contact"])) {
-                        if (is_array($context["contact"])) {
-                            if (in_array("last_status", $context["contact"])) {
-                                $normalized["contact"]["last_status"] = null;
-                                if ($object->getContact() instanceof Contact) {
-                                    $lastHistory = $object->getContact()->getHistory()->last();
-
-                                    $lastStatus = null;
-                                    if ($lastHistory instanceof ContactHistory) {
-                                        $lastStatus = $lastHistory->getStatus();
-                                    }
-
-                                    if ($lastStatus instanceof Status) {
-                                        $normalized["contact"]["last_status"] = $lastStatus;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } catch (Exception $exception) {
-                    $normalized["contact"] = null;
-                }
-            }
-        }
-
-        if (in_array("performer", $context)) {
-            $normalized["performer"] = null;
-            if ($object->getPerformer() instanceof User) {
-                try {
-                    $normalized["performer"] = [
-                        "id" => $object->getPerformer()->getId(),
-                        "first_name" => $object->getPerformer()->getFirstName(),
-                        "last_name" => $object->getPerformer()->getLastName(),
-                        "middle_name" => $object->getPerformer()->getMiddleName()
-                    ];
-                } catch (Exception $exception) {
-                    $normalized["performer"] = null;
-                }
-            }
-        }
-
-        if (in_array("author", $context)) {
-            $normalized["author"] = null;
+        if ($object->getContact() instanceof Contact) {
             try {
-                if ($object->getAuthor() instanceof User) {
-                    $normalized["author"] = [
-                        "id" => $object->getAuthor()->getId(),
-                        "first_name" => $object->getAuthor()->getFirstName(),
-                        "last_name" => $object->getAuthor()->getLastName(),
-                        "middle_name" => $object->getAuthor()->getMiddleName()
-                    ];
+                $normalized["contact"] = [
+                    "id" => $object->getContact()->getId(),
+                    "first_name" => $object->getContact()->getFirstName(),
+                    "last_name" => $object->getContact()->getLastName(),
+                    "middle_name" => $object->getContact()->getMiddleName(),
+                    "city" => $object->getContact()->getCity(),
+                    "created_at" => $object->getContact()->getCreatedAt(true),
+                ];
+
+                $normalized["contact"]["last_status"] = null;
+                $lastHistory = $object->getContact()->getHistory()->last();
+                $lastStatus = null;
+                if ($lastHistory instanceof ContactHistory) {
+                    $lastStatus = $lastHistory->getStatus();
+                }
+
+                if ($lastStatus instanceof Status) {
+                    $normalized["contact"]["last_status"] = $lastStatus;
                 }
             } catch (Exception $exception) {
-                $normalized["author"] = null;
+                $normalized["contact"] = null;
             }
+        }
+
+        $normalized["owner"] = null;
+        if ($object->getOwner() instanceof User) {
+            try {
+                $normalized["owner"] = [
+                    "id" => $object->getOwner()->getId(),
+                    "first_name" => $object->getOwner()->getFirstName(),
+                    "last_name" => $object->getOwner()->getLastName(),
+                    "middle_name" => $object->getOwner()->getMiddleName()
+                ];
+            } catch (Exception $exception) {
+                $normalized["owner"] = null;
+            }
+        }
+
+        $normalized["author"] = null;
+        try {
+            if ($object->getAuthor() instanceof User) {
+                $normalized["author"] = [
+                    "id" => $object->getAuthor()->getId(),
+                    "first_name" => $object->getAuthor()->getFirstName(),
+                    "last_name" => $object->getAuthor()->getLastName(),
+                    "middle_name" => $object->getAuthor()->getMiddleName()
+                ];
+            }
+        } catch (Exception $exception) {
+            $normalized["author"] = null;
         }
 
         $dateTime = new DateTime();

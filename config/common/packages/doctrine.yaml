@@ -46,7 +46,7 @@ doctrine:
         class:   Src\SQLFilter\ContactDeletedFilter
         enabled: true
 
-      # Фильтрация удалённых контактов.
+      # Фильтрация закрытых уведомлений.
       notification_already:
         class:   Src\SQLFilter\NotificationAlreadyFilter
         enabled: true
@@ -54,6 +54,11 @@ doctrine:
       # Фильтрация удалённых параметров интеграции.
       contact_integration_deleted:
         class:   Src\SQLFilter\ContactIntegrationDeletedFilter
+        enabled: true
+
+      # Фильтрация по владельцам
+      owner:
+        class:   Src\SQLFilter\OwnerFilter
         enabled: true
 
     dql:

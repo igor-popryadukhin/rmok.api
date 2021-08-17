@@ -110,7 +110,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     private ?UserGroup $group = null;
 
     /**
-     * @ORM\OneToOne(targetEntity="UserPBXConfig", mappedBy="user", cascade={"ALL"}, fetch="LAZY")
+     * @ORM\OneToOne(targetEntity="UserPBXConfig", mappedBy="user", cascade={"ALL"}, fetch="EXTRA_LAZY")
      */
     private ?UserPBXConfig $pbx_config;
 
@@ -136,7 +136,6 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * Текущий проект пользователя
      *
      * @ORM\ManyToOne (targetEntity="Project", inversedBy="users", fetch="LAZY")
-     * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
      */
     private ?Project $project;
 
@@ -167,7 +166,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @var ArrayCollection|PersistentCollection
      * @ORM\OneToMany(
      *     targetEntity="Task",
-     *     mappedBy="performer",
+     *     mappedBy="owner",
      *     cascade={"persist"},
      *     orphanRemoval=true,
      *     fetch="EXTRA_LAZY"
@@ -211,6 +210,14 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @ORM\Column(type="datetime", nullable=true)
      */
     private ?DateTime $last_login;
+
+    /**
+     * Дата Время последнего действия.
+     *
+     * @var \Datetime
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private $last_activity_at;
 
     /**
      * @ORM\Column(type="json", nullable=true)
@@ -753,5 +760,56 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         }
 
         return "Без имени";
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getAbbreviation (): ?string
+    {
+        $chunks = [];
+
+        if (!empty($this->last_name)) {
+            $chunks[] = mb_substr($this->last_name, 0, 1) ?? "";
+        }
+
+        if (!empty($this->first_name)) {
+            $chunks[] = mb_substr($this->first_name, 0, 1) ?? "";
+        }
+
+        $name = implode("", $chunks);
+
+        if (!empty($name)) {
+            return $name;
+        }
+
+        return "";
+    }
+
+    /**
+     * @return string
+     */
+    public function __toString()
+    {
+        return self::class;
+    }
+
+    /**
+     * @return Datetime|int
+     */
+    public function getLastActivityAt(bool $unixtime = false)
+    {
+        if ($unixtime and $this->last_activity_at instanceof DateTime) {
+            return $this->last_activity_at->getTimestamp();
+        }
+        return $this->last_activity_at;
+    }
+
+    /**
+     * @param Datetime $last_activity_at
+     */
+    public function setLastActivityAt(Datetime $last_activity_at): void
+    {
+        $this->last_activity_at = $last_activity_at;
     }
 }

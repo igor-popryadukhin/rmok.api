@@ -14,8 +14,13 @@ use Src\Repository\ContactRepository;
  * @ORM\Table(name="contacts", indexes={
  *     @ORM\Index(columns={"first_name", "last_name", "middle_name"}, flags={"fulltext"})}
  *    )
+ *
  */
-class Contact implements OrganizationFilterableInterface, ContactDeletedFilterableInterface
+class Contact implements
+    OrganizationFilterableInterface,
+    ContactDeletedFilterableInterface,
+    ContactInProject,
+    OwnerInterface
 {
     /**
      * @ORM\Id
@@ -754,5 +759,13 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
             ->andWhere(Criteria::expr()->eq("project", $this->getProject()));
 
         return $this->getLastStatuses()->matching($criteria)->first();
+    }
+
+    /**
+     * @return string
+     */
+    public function __toString()
+    {
+        return self::class;
     }
 }

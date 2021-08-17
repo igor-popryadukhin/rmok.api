@@ -1,18 +1,13 @@
 <?php
 
 
-namespace Src\Listeners;
+namespace Src\EventListener;
 
 
-use DateTime;
-use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
-use Src\DBAL\RoleUseType;
 use Src\DBAL\StatsActivityType;
-use Src\DBAL\UserStatusType;
 use Src\Entity\StatsActivity;
-use Src\Entity\User;
 
 /**
  * Class StatsActivityListener

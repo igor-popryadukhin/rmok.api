@@ -3,12 +3,11 @@
 namespace Src\Controller\App;
 
 use Src\Classes\AbstractController;
-use Src\Message\SmsNotification;
+use Src\Message\SystemNotification;
 use Src\Service\SSEPublisher;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mercure\Hub;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Routing\Annotation\Route;
 
 /**
@@ -60,11 +59,15 @@ class TestController extends AbstractController
      */
     public function message(MessageBusInterface $bus): Response
     {
+        $userId = $this->getUser()->getId();
+
+        $projectDir = $this->getParameter("app.project_dir");
+
         // will cause the SmsNotificationHandler to be called
-        $bus->dispatch(new SmsNotification('Look! I created a message!'), [
-            // wait 5 seconds before processing
-            new DelayStamp(5000),
-        ]);
+        $message = new SystemNotification(17, "Тестовое уведомление");
+        $message->setUrl("/url/to");
+
+        $bus->dispatch($message);
 
         return new Response('published!');
     }

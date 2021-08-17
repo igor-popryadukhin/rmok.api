@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Listeners\Exception;
+namespace Src\EventListener\Exception;
 
 use Src\Exception\HTTP\IHTTPStatus;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;

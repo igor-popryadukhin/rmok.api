@@ -146,7 +146,7 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
                 $target_contact->getTasks()->forAll(function ($key, $task) use ($target_contact, $target_user_iterator) {
 
                     /** @var Entity\Task $task */
-                    $task->setPerformer($target_user_iterator->current()); // Устанавливаю нового исполнителя.
+                    $task->setOwner($target_user_iterator->current()); // Устанавливаю нового исполнителя.
                     $task->setContact($target_contact);
                     $task->setProject($target_contact->getProject()); // Текущий проект контакта передаём задаче.
 

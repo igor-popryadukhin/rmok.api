@@ -151,7 +151,7 @@ class ContactHistory implements OrganizationFilterableInterface
      * Статус
      *
      * @ORM\ManyToOne(targetEntity="Status")
-     * @ORM\Cache("READ_ONLY")
+     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?Status $status = null;
 
@@ -204,7 +204,7 @@ class ContactHistory implements OrganizationFilterableInterface
     /**
      * Флаг исполненного веб-хук.
      * Что-бы не выполнять повторный вызов конечной точки.
-     *
+     * @deprecated В будущих обновлениях будет удалена.
      * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
      */
     private bool $executive_webhook = false;
@@ -569,6 +569,7 @@ class ContactHistory implements OrganizationFilterableInterface
     }
 
     /**
+     * @deprecated В будущих обновлениях будет удалена.
      * @return bool
      */
     public function isExecutiveWebhook(): bool
@@ -577,6 +578,7 @@ class ContactHistory implements OrganizationFilterableInterface
     }
 
     /**
+     * @deprecated В будущих обновлениях будет удалена.
      * @param bool $executive_webhook
      */
     public function setExecutiveWebhook(bool $executive_webhook): void

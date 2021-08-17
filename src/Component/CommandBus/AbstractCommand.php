@@ -2,8 +2,8 @@
 
 namespace Src\Component\CommandBus;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
-use Doctrine\Persistence\ObjectManager;
 use Doctrine\Persistence\ObjectRepository;
 use Psr\Container\ContainerInterface;
 use Src\Entity\User;
@@ -247,9 +247,9 @@ class AbstractCommand
     }
 
     /**
-     * @return ObjectManager
+     * @return EntityManagerInterface
      */
-    protected function getEntityManager(): ObjectManager
+    protected function getEntityManager(): EntityManagerInterface
     {
         return $this->getDoctrine()->getManager();
     }
