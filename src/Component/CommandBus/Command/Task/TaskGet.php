@@ -105,6 +105,11 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
                                 new Assert\Positive()
                             ])
                         ],
+                        "contact_id" => [
+                            new Assert\Optional([
+                                new Assert\Positive()
+                            ])
+                        ],
                         "state" => [
                             new Assert\Optional([
                                 new Assert\Choice([
