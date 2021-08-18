@@ -10,21 +10,16 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Exception;
-use LogicException;
 use Src\Classes\AbstractController;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
-use Src\Classes\PredisClient;
-use Src\DBAL\RoleUseType;
 use Src\DBAL\StatsActivityType;
 use Src\Entity\ContactHistory;
 use Src\Entity\Project;
 use Src\Entity\Status;
-use Src\Entity\UserGroup;
 use Src\Exception\Http\BadRequestException;
 use Src\Repository\StatsActivityRepository;
 use Src\Security\Open\JWTTokenStorage;
-use Src\Security\Voter\ReportVoter;
 use Src\Service\Statistic;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -1171,46 +1166,5 @@ class StatisticsController extends AbstractController
                 ])
             ]
         ];
-    }
-
-    /**
-     * Данный метод валидирует и модифицирует входящие group_id и owner_id в зависимости от разрешений пользователя
-     *
-     * @param Request $request
-     *
-     */
-    private function resolveRequest(Request $request): void
-    {
-        $params = $request->query->all(); // используем 'request' а не 'query' т.к. 'query' достаёт параметы из URL'a а не из тела запроса (в нашем случае JSON)
-
-
-        $creatorId = $params['creator_id'] ?? 0; // предполагаем что пользователь обладает всеми правами и может получить отчёт по произвольному owner_id, если это не так ниже ограничиваем это значение
-
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_ADMINISTRATION) {
-            if ($this->isGranted(ReportVoter::VIEW_ANY_GROUP, new ContactHistory())) { // NOTE: a fake empty ContactHistory entity just to pass the call of ReportVoter::supports() method
-                $groupId = isset($params['group_id']) ? $params['group_id'] : 0; // позволяем запросить по любому значению group_id (если задан, разумеется)
-            } else {
-                $groupId = 0;
-                if ($this->getUser()->getGroup() instanceof UserGroup) {
-                    $groupId = $this->getUser()->getGroup()->getId(); // если нет пермишена на запрос отчёта по произваольной group_id то разрешаем запрашивать любые отчёты только В СВОЕЙ группе
-                }
-            }
-
-            // TODO: ROLE_FIX
-        } else if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            $groupId = 0; // Оператор не имеет право влиять на параметр $groupId
-            $creatorId = $this->getUser()->getId(); // Оператор видит только свои отчёты
-        } else {
-            throw new LogicException(sprintf("Не удаётся обработать тип роли, доступные варианты [%s]", join(", ", RoleUseType::toArray())));
-        }
-        // устанавливаем значения
-        $params['creator_id'] = $creatorId;
-        // $params['group_id'] = $groupId;
-
-
-        /* раздел для модификации остальных параметров */
-        /* реализовать при необходимости */
-
-        $request->query->replace($params);
     }
 }

@@ -98,7 +98,7 @@ class RoleController extends AbstractController
         $role = new UserRole();
         $role->setName($request->get("name"));
         // TODO: ROLE_FIX
-        $role->setUse($request->get("use"));
+        // $role->setUse($request->get("use"));
         $role->setOrganization($this->getUser()->getOrganization());
 
         // Устанавливаю разрешения

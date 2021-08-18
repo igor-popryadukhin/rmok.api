@@ -117,22 +117,6 @@ class UserRole implements OrganizationFilterableInterface
     }
 
     /**
-     * @return string|null
-     */
-    public function getUse(): ?string
-    {
-        return $this->use;
-    }
-
-    /**
-     * @param string|null $use
-     */
-    public function setUse(?string $use): void
-    {
-        $this->use = $use;
-    }
-
-    /**
      * @return Organization|null
      */
     public function getOrganization(): ?Organization
