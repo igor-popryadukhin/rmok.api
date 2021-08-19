@@ -73,6 +73,9 @@ class UserRepository extends ServiceEntityRepository
             $qb = $qb->setParameter("group_id", $params->user_group_id);
         }
 
+        // По умолчанию сортируем по дате последнего доступа к системе.
+        $qb = $qb->addOrderBy("u.last_activity_at", "DESC");
+
         $paginator = new Paginator($qb->getQuery());
         $paginator->setUseOutputWalkers(false);
 

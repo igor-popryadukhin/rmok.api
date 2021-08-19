@@ -56,11 +56,22 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
             $input->setParameter("status_ids", Functions::explode(",", $input->getParameter("status_ids"), PHP_INT_MAX, ["trim", "intval"]));
         }
 
+        if ($input->hasParameter("calling")) {
+            switch ($input->getParameter("calling")) {
+                case "yes":
+                    $input->setParameter("calling", true);
+                    break;
+                case "no":
+                    $input->setParameter("calling", false);
+            }
+        }
+
         if ($input->hasParameter("order_by") && $input->hasParameter("order_direction")) {
             $sort = "";
             switch ($input->getParameter("order_by")) {
                 // Сортировка по имени контакта
-                case "by_name": {
+                case "by_name":
+                {
                     $sort = "full_name";
                     break;
                 }
@@ -113,7 +124,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         $params["group_id"] = $input->getParameter("group_id", 0);
         $params["q"] = $input->getParameter("q");
         $params["task"] = $input->getParameter("task");
-        $params["call_up"] = $input->getParameter("call_up");
+        $params["calling"] = $input->getParameter("calling");
         $params["last_call_at"] = $input->getParameter("last_call_at");
         $params["created_at"] = $input->getParameter("contact_created_at");
         $params["tag_ids"] = $input->getParameter("tag_ids", []);
@@ -179,9 +190,12 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                                 new Assert\Type(["string"])
                             ])
                         ],
-                        "call_up" => [
+                        "calling" => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
+                                new Assert\Choice([
+                                    "choices" => ["yes", "no"],
+                                    "multiple" => false
+                                ])
                             ])
                         ],
                         "last_call_at" => [
