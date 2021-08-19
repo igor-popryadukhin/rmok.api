@@ -16,3 +16,4 @@
 /nginx/dev/logs/nginx-api/
 /nginx/dev/logs/nginx-images/
 /redis/prod/log/
+!/sse/.env

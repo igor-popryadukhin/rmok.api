@@ -5,24 +5,21 @@ networks:
 
 volumes:
   symfony_var_cache_audio:
-  symfony_var_cache_app:
   sse_data:
   sse_config:
-  docker_socket:
 
 services:
 
   app:
     container_name: rmok.app
-    restart: always
     image: rmok/app:latest
+    restart: always
     build:
       context: .
       dockerfile: ./docker/php/Dockerfile
     volumes:
       - .:/www
       - symfony_var_cache_audio:/www/var/cache/app/audio
-      - symfony_var_cache_app:/www/var/cache/app:consistent
       - ./docker/php/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
     depends_on:
       - db
@@ -52,8 +49,8 @@ services:
       - app
 
   db:
-    image: library/mysql:8.0.23
     container_name: rmok.db
+    image: library/mysql:8.0.23
     restart: always
     ports:
       - "3310:3306"
@@ -65,13 +62,12 @@ services:
       - ./docker/mysql/.env
     environment:
       TZ: "Europe/Moscow"
-    volumes:
-      - ./docker/mysql/FIAS:/var/lib/mysql
 
   nginx-app:
     container_name: rmok.nginx-app
-    restart: always
+    image: rmok/nginx-app:latest
     build: docker/nginx/app
+    restart: always
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
     ports:
@@ -87,8 +83,9 @@ services:
 
   nginx-open:
     container_name: rmok.nginx-open
-    restart: always
+    image: rmok/nginx-open:latest
     build: docker/nginx/open
+    restart: always
     ports:
       - "8902:80"
     depends_on:
@@ -101,17 +98,14 @@ services:
       TZ: "Europe/Moscow"
 
   redis:
-    image: redis:latest
     container_name: rmok.redis
+    image: redis:latest
     restart: always
-    ports:
-      - "6380:6379"
-    expose:
-      - 6379
     networks:
       - symfony
 
   sse:
+    container_name: rmok.sse
     image: dunglas/mercure:latest
     restart: always
     environment:
