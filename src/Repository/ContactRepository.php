@@ -50,7 +50,7 @@ class ContactRepository extends ServiceEntityRepository
         $group_id = (integer)($params["group_id"] ?? 0);
         $status_ids = (array)($params["status_ids"] ?? []);
         $last_call_at = $params["last_call_at"] ?? null;
-        $call_up = $params["call_up"] ?? null;
+        $calling = $params["calling"] ?? null;
         $created_at = $params["created_at"] ?? null;
         $task = $params["task"] ?? null;
         $tag_ids = (array)($params["tag_ids"] ?? []);
@@ -110,8 +110,8 @@ class ContactRepository extends ServiceEntityRepository
         }
 
         // Факт прозвона.
-        if (is_bool($call_up)) {
-            if ($call_up) {
+        if (is_bool($calling)) {
+            if ($calling) {
                 // Опционально выбираем все, у которых нет NULL, принципиально отличается от предыдущего условия
                 $qb->andWhere($qb->expr()->isNotNull("c.last_call_at"));
             } else {

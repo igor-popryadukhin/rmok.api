@@ -93,7 +93,7 @@ class ContactController extends AbstractController
                 "group_id" => $request->get("group_id"),
                 "q" => $request->get("q"),
                 "task" => $request->get("task"),
-                "call_up" => $request->get("call_up"),
+                "calling" => $request->get("calling"),
                 "last_call_at" => $request->get("last_call_at"),
                 "contact_created_at" => $request->get("contact_created_at"),
                 "tag_ids" => $request->get("tag_ids"),
