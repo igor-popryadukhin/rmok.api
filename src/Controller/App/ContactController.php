@@ -76,6 +76,15 @@ class ContactController extends AbstractController
                 ]));
         }
 
+        // Очередь лидов
+        if ($request->get("queue_leads", false)) {
+            return $commandBus->get("ContactGetQueueList")
+                ->handle(new Input([
+                    "offset" => $request->get("offset", 0),
+                    "count" => $request->get("count", 50)
+                ]));
+        }
+
         // Расширенный поиск
         return $commandBus->get("ContactGet")
             ->handle(new Input([

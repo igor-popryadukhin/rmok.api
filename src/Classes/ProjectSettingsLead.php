@@ -8,6 +8,7 @@ namespace Src\Classes;
  * Параметры для построения запросов очередности лидов
  *
  * Class ProjectSettingsLead
+ * @TODO Параметры перенести в БД. Сделать DTO
  *
  * @package Src\Classes
  */
@@ -15,23 +16,15 @@ class ProjectSettingsLead
 {
 
     /**
-     *
-     * ID Операторов для тестирования
-     *
-     * @var array|int[]
-     */
-    protected array $allowOperatorIDs = [
-        87,153,79,19
-    ];
-
-
-    /**
      * Проекты
      *
      * @var array|string[]
      */
     protected array $projectName = [
-        "pr01" => "Халва - активации"
+        "pr01" => "Халва - активации",
+        "pr02" => "МТС КК продажи",
+        "pr03" => "Райфф КК продажи",
+        "pr04" => "Тинькофф КК продажи"
     ];
 
     /**
@@ -49,7 +42,7 @@ class ProjectSettingsLead
                 "call_time" => null, // Время звонка
                 "call_count" => null, // Кол-во звонков
                 "days" => null, // Кол-во дней к сегодняшней дате
-                "status" => null //"Поздний лид" // Статус звонка*
+                "status" => "Поздний лид" //"Поздний лид" // Статус звонка*
             ],
             [
                 "rang_sort" => 2,
@@ -151,6 +144,402 @@ class ProjectSettingsLead
                 "days" => 7,
                 "status" => "Финальный недозвон"
             ],
+        ],
+        "pr02" => [
+            [
+                "rang_sort" => 1, // Порядок сортировки*
+                "new_lead" => 0, // Признак нового Лида*
+                "contact_time" => "19:00", // Время у контакта
+                "call_time_condition" => null, // Условие для времени звонка
+                "call_time" => null, // Время звонка
+                "call_count" => null, // Кол-во звонков
+                "days" => null, // Кол-во дней к сегодняшней дате
+                "status" => "Поздний лид" //"Поздний лид" // Статус звонка*
+            ],
+            [
+                "rang_sort" => 2,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => null,
+                "days" => null,
+                "status" => "Занят.перезонить"
+            ],
+            [
+                "rang_sort" => 3,
+                "new_lead" => 1,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 1,
+                "days" => null,
+                "status" => null
+            ],
+            [
+                "rang_sort" => 4,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 1,
+                "days" => 2,
+                "status" => "Недозвон"
+            ],
+            [
+                "rang_sort" => 4,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 1,
+                "days" => 2,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 3,
+                "new_lead" => 1,
+                "contact_time" => null,
+                "call_time_condition" => "<",
+                "call_time" => "13:00",
+                "call_count" => 2,
+                "days" => null,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 5,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 2,
+                "days" => 2,
+                "status" => "Недозвон"
+            ],
+            [
+                "rang_sort" => 5,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 2,
+                "days" => 2,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 3,
+                "new_lead" => 1,
+                "contact_time" => null,
+                "call_time_condition" => "<",
+                "call_time" => "15:00",
+                "call_count" => 3,
+                "days" => null,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 6,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 3,
+                "days" => 2,
+                "status" => "Недозвон"
+            ],
+            [
+                "rang_sort" => 6,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 3,
+                "days" => 2,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 7,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => null,
+                "days" => 7,
+                "status" => "Финальный недозвон"
+            ],
+            [
+                "rang_sort" => 7,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => null,
+                "days" => 7,
+                "status" => "Не готов называть паспортные данные"
+            ]
+        ],
+        "pr03" => [
+            [
+                "rang_sort" => 1, // Порядок сортировки*
+                "new_lead" => 0, // Признак нового Лида*
+                "contact_time" => "19:00", // Время у контакта
+                "call_time_condition" => null, // Условие для времени звонка
+                "call_time" => null, // Время звонка
+                "call_count" => null, // Кол-во звонков
+                "days" => null, // Кол-во дней к сегодняшней дате
+                "status" => "Поздний лид" //"Поздний лид" // Статус звонка*
+            ],
+            [
+                "rang_sort" => 2,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => null,
+                "days" => null,
+                "status" => "Занят перезвонить"
+            ],
+            [
+                "rang_sort" => 3,
+                "new_lead" => 1,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 1,
+                "days" => null,
+                "status" => null
+            ],
+            [
+                "rang_sort" => 4,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 1,
+                "days" => 2,
+                "status" => "Недозвон"
+            ],
+            [
+                "rang_sort" => 4,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 1,
+                "days" => 2,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 3,
+                "new_lead" => 1,
+                "contact_time" => null,
+                "call_time_condition" => "<",
+                "call_time" => "13:00",
+                "call_count" => 2,
+                "days" => null,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 5,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 2,
+                "days" => 2,
+                "status" => "Недозвон"
+            ],
+            [
+                "rang_sort" => 5,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 2,
+                "days" => 2,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 3,
+                "new_lead" => 1,
+                "contact_time" => null,
+                "call_time_condition" => "<",
+                "call_time" => "15:00",
+                "call_count" => 3,
+                "days" => null,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 6,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 3,
+                "days" => 2,
+                "status" => "Недозвон"
+            ],
+            [
+                "rang_sort" => 6,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 3,
+                "days" => 2,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 7,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => null,
+                "days" => 7,
+                "status" => "Финальный недозвон"
+            ],
+            [
+                "rang_sort" => 7,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => null,
+                "days" => 7,
+                "status" => "Не готов называть паспортные данные"
+            ]
+        ],
+        "pr04" => [
+            [
+                "rang_sort" => 1, // Порядок сортировки*
+                "new_lead" => 0, // Признак нового Лида*
+                "contact_time" => "19:00", // Время у контакта
+                "call_time_condition" => null, // Условие для времени звонка
+                "call_time" => null, // Время звонка
+                "call_count" => null, // Кол-во звонков
+                "days" => null, // Кол-во дней к сегодняшней дате
+                "status" => "Поздний лид" //"Поздний лид" // Статус звонка*
+            ],
+            [
+                "rang_sort" => 2,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => null,
+                "days" => null,
+                "status" => "Неудобно /Занят "
+            ],
+            [
+                "rang_sort" => 3,
+                "new_lead" => 1,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 1,
+                "days" => null,
+                "status" => null
+            ],
+            [
+                "rang_sort" => 4,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 1,
+                "days" => 2,
+                "status" => "Недозвон"
+            ],
+            [
+                "rang_sort" => 4,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 1,
+                "days" => 2,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 3,
+                "new_lead" => 1,
+                "contact_time" => null,
+                "call_time_condition" => "<",
+                "call_time" => "13:00",
+                "call_count" => 2,
+                "days" => null,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 5,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 2,
+                "days" => 2,
+                "status" => "Недозвон"
+            ],
+            [
+                "rang_sort" => 5,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 2,
+                "days" => 2,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 3,
+                "new_lead" => 1,
+                "contact_time" => null,
+                "call_time_condition" => "<",
+                "call_time" => "15:00",
+                "call_count" => 3,
+                "days" => null,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 6,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 3,
+                "days" => 2,
+                "status" => "Недозвон"
+            ],
+            [
+                "rang_sort" => 6,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => 3,
+                "days" => 2,
+                "status" => "Текущий недозвон"
+            ],
+            [
+                "rang_sort" => 7,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => null,
+                "days" => 7,
+                "status" => "Финальный недозвон"
+            ],
+            [
+                "rang_sort" => 7,
+                "new_lead" => 0,
+                "contact_time" => null,
+                "call_time_condition" => null,
+                "call_time" => null,
+                "call_count" => null,
+                "days" => 7,
+                "status" => "Не готов называть паспортные данные"
+            ]
         ]
     ];
 
@@ -167,7 +556,7 @@ class ProjectSettingsLead
         if ($projectsName) {
             $key = array_search($projectsName, $this->projectName);
 
-            if (array_key_exists($key, $this->projectSettings)) {
+            if ($key && array_key_exists($key, $this->projectSettings)) {
                 return $this->projectSettings[$key];
             } else {
                 return false;
@@ -175,23 +564,6 @@ class ProjectSettingsLead
 
         }
 
-        return false;
-    }
-
-    /**
-     * @param $userId
-     *
-     * @return bool
-     */
-    public function allowOperatorId($userId): bool
-    {
-        if ($userId) {
-            $key = array_search($userId, $this->allowOperatorIDs);
-
-            if ($key !== false) {
-                return true;
-            }
-        }
         return false;
     }
 }
