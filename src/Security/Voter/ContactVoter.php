@@ -16,7 +16,7 @@ class ContactVoter extends AbstractVoter implements VoterInterface
     public const CREATE = 'contact.create';
     public const SEE_ALL_CONTACTS = 'SEE_ALL_CONTACTS';
     public const TRANSFER_CONTACTS = 'TRANSFER_CONTACTS';
-    public const IMPORT_EXPORT = 'contact.import_export';
+    public const IMPORT_EXPORT_CONTACTS = 'IMPORT_EXPORT_CONTACTS';
 //    public const FILTER_PROJECT = 'contact.filter_project';
 //    public const FILTER_STATUS = 'contact.filter_status';
 //    public const FILTER_USER = 'contact.filter_user';
@@ -59,6 +59,7 @@ class ContactVoter extends AbstractVoter implements VoterInterface
         return [
             self::SEE_ALL_CONTACTS,
             self::TRANSFER_CONTACTS,
+            self::IMPORT_EXPORT_CONTACTS,
         ];
     }
 

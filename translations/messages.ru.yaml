@@ -64,6 +64,7 @@ USER_EDIT: Изменение параметров пользователей.
 USER_DELETE: Удаление пользователей.
 SEE_ALL_CONTACTS: Видеть все контакты.
 TRANSFER_CONTACTS: Передача контактов.
+IMPORT_EXPORT_CONTACTS: Импорт/Экспорт контактов.
 
 contact:
   create: Разрешить создавать контакты
