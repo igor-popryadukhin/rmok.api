@@ -14,7 +14,6 @@ use Src\Component\CommandBus\Input\InputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\ConflictException;
 use Src\Repository\ContactRepository;
-use Src\Security\Voter\ContactVoter;
 use Src\Service\LibPhoneNumber;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
@@ -94,16 +93,6 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
             $input->setParameter("order_by", [
                 $sort => $input->getParameter("order_direction")
             ]);
-        }
-
-        if (!$this->isGranted(ContactVoter::SEE_ALL_CONTACTS)) {
-            $project = $this->getUser()->getProject();
-
-            if (!$project instanceof Entity\Project) {
-                throw new ConflictException("Проект не установлен");
-            }
-
-            $input->setParameter("project_ids", [$project->getId()]);
         }
     }
 
