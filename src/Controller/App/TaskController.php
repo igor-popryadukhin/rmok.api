@@ -2,24 +2,14 @@
 
 namespace Src\Controller\App;
 
-use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
-use Src\DBAL\TaskType;
-use Src\Entity\Contact;
 use Src\Entity\Task;
-use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\NotFoundException;
-use Src\Exception\Http\UnprocessableEntity;
-use Src\Repository\ContactRepository;
 use Src\Repository\TaskRepository;
-use Src\Repository\UserRepository;
-use Src\Validator\PropertyValidator\Constraints\TaskScheme;
-use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -164,143 +154,42 @@ class TaskController extends AbstractController
      *     path="/{tasks_id}",
      *     methods={"PATCH"}
      * )
-     * @param int                    $tasks_id
-     * @param Request                $request
-     * @param TaskRepository         $taskRepository
-     * @param UserRepository         $userRepository
-     * @param EntityManagerInterface $entityManager
-     * @param PropertyValidator      $propertyValidator
+     * @param int                                  $tasks_id
+     * @param Request                              $request
+     * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
-     * @throws NotFoundException
-     * @throws UnprocessableEntity
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function edit(
         int $tasks_id,
         Request $request,
-        TaskRepository $taskRepository,
-        UserRepository $userRepository,
-        EntityManagerInterface $entityManager,
-        PropertyValidator $propertyValidator
+        CommandBus $commandBus
     ): Response
     {
-        $propertyValidator->validate($request->request->all(), TaskScheme::class);
-
-        $task = $taskRepository->find($tasks_id);
-
-        if (!$task instanceof Task) {
-            throw new NotFoundException("Task not found");
-        }
-
-        $plannedFor = new DateTime();
-        $plannedFor->setTimestamp($request->get("planned_for"));
-
-        $task->setPlannedFor($plannedFor);
-        $task->setDescription($request->get("description", $task->getDescription()));
-        $task->setType($request->get("type", $task->getType()));
-        $task->setUpdatedAt(new DateTime());
-
-        if ($request->request->has("performer_id")) {
-            $performer = $userRepository->find($request->get("performer_id"));
-
-            if (!$performer instanceof User) {
-                throw new NotFoundException("Performer not found", "performer_not_found");
-            }
-
-            $task->setOwner($performer);
-        }
-
-        $entityManager->flush();
-
-        $this->logInfo(LogActionType::TASK_EDIT, [
+        $input = new Input(array_merge($request->request->all(), [
             "id" => $tasks_id
-        ]);
-
-        return new Response("", Response::HTTP_NO_CONTENT);
+        ]));
+        return $commandBus->get("TaskEdit")->handle($input);
     }
 
     /**
      * @Route(
      *     methods={"POST"}
      * )
-     * @param Request                $request
-     * @param UserRepository         $userRepository
-     * @param ContactRepository      $contactRepository
-     * @param EntityManagerInterface $entityManager
-     * @param PropertyValidator      $validator
+     * @param Request                              $request
+     * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
-     * @throws NotFoundException
-     * @throws UnprocessableEntity
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function create(
         Request $request,
-        UserRepository $userRepository,
-        ContactRepository $contactRepository,
-        EntityManagerInterface $entityManager,
-        PropertyValidator $validator
+        CommandBus $commandBus
     ): Response
     {
-        $validator->validate($request->request->all(), TaskScheme::class);
-        $dateTime = new DateTime();
-        $dateTime->setTimestamp($request->get("planned_for"));
-
-        $task = new Task();
-        $task->setPlannedFor($dateTime);
-        $task->setDescription($request->get("description"));
-        $task->setType($request->get("type", "other"));
-        $task->setState("pending");
-
-        // Если не передать performer_id то задача будет создана для текущего пользователя
-        if ($request->request->has("performer_id")) {
-            $performer = $userRepository->find($request->get("performer_id"));
-
-            if (!$performer instanceof User) {
-                throw new NotFoundException("Performer not found", "performer_not_found");
-            }
-
-            $task->setOwner($performer);
-        } else {
-            $task->setOwner($this->getUser());
-        }
-
-        // Проверяю, могу я устанавливать исполнителя.
-        // $this->denyAccessUnlessGranted(TaskVoter::SET_RESPONSIBLE, $task, "Вам запрещено устанавливать исполнителя!");
-
-        if ($task->getType() === TaskType::CALL) {
-            if (!$request->request->has("contact_id")) {
-                throw new BadRequestException("The request must contain required parameters");
-            }
-            $contact = $contactRepository->find($request->get("contact_id"));
-            if (!$contact instanceof Contact) {
-                throw new UnprocessableEntity("The current user does not belong to any organization", "organization_not_assigned");
-            }
-            $task->setContact($contact);
-            $task->setProject($contact->getProject());
-        }
-
-        $task->setAuthor($this->getUser());
-        $task->setOrganization($this->getUser()->getOrganization());
-
-        $errors = $validator->validateEntity($task);
-
-        if (count($errors) > 0) {
-            $errorsString = (string)$errors;
-            throw new BadRequestException($errorsString);
-        }
-
-        $entityManager->persist($task);
-        $entityManager->flush();
-
-        $this->logInfo(LogActionType::TASK_CREATE, [
-            "id" => $task->getId()
-        ]);
-
-        return $this->json([
-            "id" => $task->getId()
-        ], Response::HTTP_CREATED);
+        return $commandBus->get("TaskCreate")
+            ->handle(new Input($request->request->all()));
     }
 
     /**

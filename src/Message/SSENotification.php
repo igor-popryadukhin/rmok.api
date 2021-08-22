@@ -18,7 +18,7 @@ final class SSENotification
      * @param array  $payload Полезная нагрузка.
      * @param int    $userId  Идентификатор пользователя.
      */
-    public function __construct(string $name, array $payload = [], $userId = 0)
+    public function __construct(string $name, array $payload = [], int $userId = 0)
     {
         $this->name = $name;
         $this->payload = $payload;

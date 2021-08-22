@@ -25,6 +25,7 @@ class TaskItemDTONormalizer implements ContextAwareNormalizerInterface
         $normalized = [
             "id" => $object->getId(),
             "state" => $object->getState(),
+            "type" => $object->getType(),
             "owner" => [
                 "id" => $object->getOwnerId(),
                 "first_name" => $object->getOwnerFirstName(),

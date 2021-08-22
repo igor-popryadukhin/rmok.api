@@ -2,6 +2,7 @@
 
 namespace Src\MessageHandler;
 
+use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
@@ -35,6 +36,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
     {
         $this->entityManager->getConnection()->getConfiguration()->setSQLLogger(null);
         $projectRepository = $this->entityManager->getRepository(Entity\Project::class);
+        $userRepository = $this->entityManager->getRepository(Entity\User::class);
 
         $usersCollection = $this->getUsers($message->getUserIds());
 
@@ -54,8 +56,19 @@ final class TransferContactsHandler implements MessageHandlerInterface
 
         $contactTransferCounter = 0;
 
+        // originator - Пользователь / Инициатор
+        $originator = $userRepository->find($message->getOriginator());
+
+        $transferCounter = [];
+
+        $batchSize = 10; // Количество итераций для фиксации.
+        $i = 0;
+        $entities = []; // Для освобождения памяти.
+
+        // Процесс назначения ответственных.
         while ($contactsIterator->valid()) {
             $contact = $contactsIterator->current();
+            $entities[] = $contact;
 
             if (!$contact instanceof Entity\Contact) {
                 break;
@@ -71,6 +84,9 @@ final class TransferContactsHandler implements MessageHandlerInterface
 
             $contact->setOwner($targetUser);
 
+            // Подсчёт количества операций для каждого пользователя.
+            $transferCounter[$targetUser->getId()] = ($transferCounter[$targetUser->getId()] ?? 0) + 1;
+
             // Опционально меняем проект
             if ($project instanceof Entity\Project) {
                 $contact->setProject($project);
@@ -80,10 +96,30 @@ final class TransferContactsHandler implements MessageHandlerInterface
                 // TODO: Возможно потребуется логика восстановление предыдущего статуса.
             }
 
+            // Передаю задачи
+            /** @var Entity\Task $task */
+            foreach ($contact->getTasks()->getIterator() as $task) {
+                $task->setOwner($targetUser);
+            }
+
+            // Опционально меняю дату создания контакта.
+            if ($message->getNewDateTime() instanceof DateTime) {
+                $contact->setCreatedAt($message->getNewDateTime());
+            }
+
             $usersIterator->next();
             $contactsIterator->next();
 
             ++$contactTransferCounter;
+
+            if ((++$i % $batchSize) === 0) {
+                $this->entityManager->flush(); // Фиксирую изменения.
+
+                // Уничтожаю обработанные объекты.
+                foreach ($entities as $key => $item) {
+                    unset($entities[$key]);
+                }
+            }
         }
 
         try {
@@ -92,16 +128,29 @@ final class TransferContactsHandler implements MessageHandlerInterface
             $this->entityManager->getConnection()->setAutoCommit(true);
 
             if ($contactTransferCounter) {
+
+                // Информируем пользователя, который совершил передачу контактов.
                 $this->messageBus
                     ->dispatch(
                         new SystemNotification(
-                            $message->getUserId(),
+                            $message->getOriginator(),
                             sprintf("%d контакт(ов) успешно передан(ы)!", $contactTransferCounter)
                         ));
 
+
+                // Создание системных уведомлений для каждого пользователя.
+                foreach ($transferCounter as $user_id => $count) {
+                    $this->messageBus
+                        ->dispatch(
+                            new SystemNotification(
+                                $user_id,
+                                sprintf("Пользователь %s Вам передал %d контакт(ов)", $originator->getFullName(), $count)
+                            ));
+                }
+
                 $this->messageBus
                     ->dispatch(
-                        new SSENotification("contacts-transferred", [], $message->getUserId()));
+                        new SSENotification("contacts-transferred", [], $message->getOriginator()));
             }
 
         } catch (Exception $exception) {

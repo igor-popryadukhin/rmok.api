@@ -5,6 +5,7 @@ namespace Src\Component\CommandBus\Command\Notification;
 use Exception;
 use libphonenumber\PhoneNumberUtil;
 use Src\Component\CommandBus\AbstractCommand;
+use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Entity as Entity;
@@ -16,9 +17,21 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Возвращает список оповещений текущего пользователя.
  */
-class NotificationGet extends AbstractCommand implements CommandBusHandleInterface
+class NotificationGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusBeforeHandle
 {
 
+    /**
+     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     *
+     * @return mixed|void
+     */
+    public function beforeHandle(InputInterface $input)
+    {
+        // Только свои нотификации.
+        $this->getEntityManager()->getFilters()
+            ->enable("owner")
+            ->setParameter("owner_id", $this->getUser()->getId());
+    }
 
 
     /**

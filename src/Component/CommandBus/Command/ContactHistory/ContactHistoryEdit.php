@@ -65,7 +65,12 @@ class ContactHistoryEdit extends AbstractCommand implements CommandBusHandleInte
                     if ($action["type"] == "create_task") {
                         $data = $action["data"];
                         // Создание задачи (Асинхронно)
-                        $this->messageBus->dispatch(new CreateNewTask($contactHistory->getContact()->getId(), $data))->getMessage();
+                        $this->messageBus
+                            ->dispatch(new CreateNewTask(
+                                $contactHistory->getContact()->getId(),
+                                $data,
+                                $this->getUser()->getId()
+                            ))->getMessage();
                     }
                 }
 

@@ -14,6 +14,7 @@ class TaskItemDTO
     private ?string $description;
     private ?DateTime $created_at;
     private ?DateTime $planned_for;
+    private ?string $type;
     private ?int $contact_id;
     private ?string $contact_first_name;
     private ?string $contact_last_name;
@@ -36,6 +37,7 @@ class TaskItemDTO
         ?string   $description = null,
         ?DateTime $created_at = null,
         ?DateTime $planned_for = null,
+        ?string   $type = null,
         ?int      $contact_id = null,
         ?string   $contact_first_name = null,
         ?string   $contact_last_name = null,
@@ -58,6 +60,7 @@ class TaskItemDTO
         $this->description = $description;
         $this->created_at = $created_at;
         $this->planned_for = $planned_for;
+        $this->type = $type;
         $this->contact_id = $contact_id;
         $this->contact_first_name = $contact_first_name;
         $this->contact_last_name = $contact_last_name;
@@ -233,6 +236,14 @@ class TaskItemDTO
     public function getAuthorMiddleName(): ?string
     {
         return $this->author_middle_name;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getType(): ?string
+    {
+        return $this->type;
     }
 
 

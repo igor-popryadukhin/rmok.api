@@ -26,6 +26,14 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
      */
     public function beforeHandle(InputInterface $input)
     {
+        if ($input->hasParameter("contact_id")) {
+            if ($this->getEntityManager()->getFilters()->has("owner")) {
+                if ($this->getEntityManager()->getFilters()->isEnabled("owner")) {
+                    $this->getEntityManager()->getFilters()->disable("owner");
+                }
+            }
+        }
+
         if ($input->hasParameter("planned_for")) {
             if (trim(strtolower($input->getParameter("planned_for"))) !== "all") {
                 $plannedForPeriod = Helper::unixtimeToDatePeriod($input->getParameter("planned_for"));

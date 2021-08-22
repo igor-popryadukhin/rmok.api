@@ -12,3 +12,6 @@ framework:
     routing:
       'Src\Message\SmsNotification': async
       'Src\Message\TransferContacts': async
+      'Src\Message\SSENotification': async
+      'Src\Message\SystemNotification': async
+      'Src\Message\AssignTagsForContacts': async

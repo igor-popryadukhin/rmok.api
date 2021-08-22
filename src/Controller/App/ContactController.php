@@ -24,7 +24,6 @@ use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\ContactTagRepository;
-use Src\Security\Voter\ContactVoter;
 use Src\Service\LibPhoneNumber;
 use Src\Service\TimeZoneByPhone;
 use Src\Validator\PropertyValidator\Constraints\ContactScheme;
@@ -486,7 +485,7 @@ class ContactController extends AbstractController
         EntityManagerInterface $manager
     )
     {
-        $this->denyAccessUnlessGranted(ContactVoter::DELETE, Contact::class);
+        // $this->denyAccessUnlessGranted(ContactVoter::DELETE, Contact::class);
 
         $contact = $contactRepository->find($id);
 

@@ -58,6 +58,7 @@ class TaskRepository extends ServiceEntityRepository
             t.description,
             t.created_at,
             t.planned_for,
+            t.type,
             contact.id,
             contact.first_name,
             contact.last_name,

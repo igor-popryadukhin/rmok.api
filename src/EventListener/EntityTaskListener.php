@@ -32,7 +32,13 @@ class EntityTaskListener
      */
     public function postPersist(Entity\Task $task)
     {
-        $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $task->getOwner()->getId()));
+        $ownerId = $task->getOwner()->getId();
+        $authorId = $task->getAuthor()->getId();
+
+        $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $ownerId));
+        if ($ownerId !== $authorId) {
+            $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $authorId));
+        }
     }
 
     /**
@@ -40,6 +46,12 @@ class EntityTaskListener
      */
     public function postUpdate(Entity\Task $task)
     {
-        $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $task->getOwner()->getId()));
+        $ownerId = $task->getOwner()->getId();
+        $authorId = $task->getAuthor()->getId();
+
+        $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $ownerId));
+        if ($ownerId !== $authorId) {
+            $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $authorId));
+        }
     }
 }

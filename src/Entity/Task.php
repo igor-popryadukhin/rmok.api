@@ -29,7 +29,7 @@ class Task implements OrganizationFilterableInterface, OwnerInterface
      * @var string|null
      * @ORM\Column(name="`type`", type="task_type")
      */
-    private ?string $type;
+    private ?string $type = 'task';
 
     /**
      * @var DateTime|null
@@ -38,10 +38,10 @@ class Task implements OrganizationFilterableInterface, OwnerInterface
     private ?DateTime $planned_for;
 
     /**
-     * @var string
+     * @var string|null
      * @ORM\Column(type="task_state_type", options={"default": "0"})
      */
-    private ?string $state;
+    private ?string $state = 'pending';
 
     /**
      * @var DateTime|null
@@ -96,11 +96,18 @@ class Task implements OrganizationFilterableInterface, OwnerInterface
     private ?Project $project = null;
 
     /**
-     * Task constructor.
+     * @param \Src\Entity\User $owner
+     * @param \Src\Entity\User $author
      */
-    public function __construct()
+    public function __construct(
+        User $owner,
+        User $author
+    )
     {
+        $this->owner = $owner;
+        $this->author = $author;
         $this->created_at = new DateTime();
+        $this->organization = $owner->getOrganization();
     }
 
     /**

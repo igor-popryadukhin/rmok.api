@@ -46,13 +46,20 @@ class CreateNewTaskHandler implements MessageHandlerInterface
             throw new Exception("Contact not found");
         }
 
+        $originator = $this->entityManager->getRepository(Entity\User::class)->find($message->getOriginator());
+
+        if (!$originator instanceof Entity\User) {
+            throw new Exception("Originator unavailable");
+        }
+
         $data = $message->getData();
 
-        $task = new Entity\Task();
+        $task = new Entity\Task(
+            $contact->getOwner(),
+            $originator
+        );
         $task->setType($data["type"]);
         $task->setDescription($data["description"]);
-        $task->setAuthor($contact->getOwner());
-        $task->setOwner($contact->getOwner());
         $task->setContact($contact);
         $task->setOrganization($contact->getOrganization());
         $task->setProject($contact->getProject());

@@ -31,6 +31,8 @@ return [
     "StatusFind" => Command\Status\StatusFind::class,
     "StatusGetByIds" => Command\Status\StatusGetByIds::class,
     // Задачи
+    "TaskCreate" => Command\Task\TaskCreate::class,
+    "TaskEdit" => Command\Task\TaskEdit::class,
     "TaskGet" => Command\Task\TaskGet::class,
     "TaskSetState" => Command\Task\TaskSetState::class,
     "TaskPendingCount" => Command\Task\TaskPendingCount::class,
