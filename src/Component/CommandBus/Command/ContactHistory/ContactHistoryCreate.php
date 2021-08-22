@@ -3,8 +3,6 @@
 namespace Src\Component\CommandBus\Command\ContactHistory;
 
 use DateTime;
-use Exception;
-use libphonenumber\PhoneNumberUtil;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
@@ -13,10 +11,11 @@ use Src\DBAL\ContactCallOriginatorType;
 use Src\DBAL\ContactHistoryType;
 use Src\Entity as Entity;
 use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
+use Src\Message\SSENotification;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -24,14 +23,23 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 class ContactHistoryCreate extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
+    private MessageBusInterface $messageBus;
+
+    /**
+     * @param MessageBusInterface $messageBus
+     */
+    public function __construct(MessageBusInterface $messageBus)
+    {
+        $this->messageBus = $messageBus;
+    }
+
     /**
      * @param InputInterface $input
      *
      * @return mixed
-     * @throws BadRequestException
-     * @throws ConflictException
-     * @throws NotFoundException
-     * @throws ForbiddenException
+     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \Src\Exception\Http\ForbiddenException
+     * @throws \Src\Exception\Http\NotFoundException
      */
     public function handle(InputInterface $input)
     {
@@ -101,6 +109,9 @@ class ContactHistoryCreate extends AbstractCommand implements CommandBusHandleIn
 
         $this->getEntityManager()->persist($contactHistory);
         $this->getEntityManager()->flush();
+
+        // Уведомляем клиент об изменении данных.
+        $this->messageBus->dispatch(new SSENotification("contact-history-changed", [], $contactHistory->getOwner()->getId()));
 
         return $this->json([
             "id" => $contactHistory->getId()
@@ -177,29 +188,5 @@ class ContactHistoryCreate extends AbstractCommand implements CommandBusHandleIn
                     ]
                 ])
             );
-    }
-
-    /**
-     *
-     */
-    public function finallyHandle ()
-    {
-        // Метод будет вызван после выполнения handle функции
-    }
-
-    /**
-     * @param string $text
-     * @param string $defaultRegion
-     *
-     * @return bool
-     */
-    private function ValidatePhoneNumber(string $text, string $defaultRegion = "RU"): bool
-    {
-        $util = PhoneNumberUtil::getInstance();
-        try {
-            return $util->isValidNumber($util->parse($text, $defaultRegion));
-        } catch (Exception $exception) {
-            return false;
-        }
     }
 }

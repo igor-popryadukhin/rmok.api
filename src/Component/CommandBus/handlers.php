@@ -45,10 +45,10 @@ return [
     "ContactGet" => Command\Contact\ContactGet::class,
     "ContactFindByPhoneNumber" => Command\Contact\ContactFindByPhoneNumber::class,
     "ContactsGetListOfNew" => Command\Contact\ContactsGetListOfNew::class,
-    "ContactHistoryCreate" => Command\Contact\ContactHistoryCreate::class,
     "ContactTransfer" => Command\Contact\ContactTransfer::class,
     "ContactGetQueueList" => Command\Contact\ContactGetQueueList::class,
     // История контактов
+    "ContactHistoryCreate" => Command\ContactHistory\ContactHistoryCreate::class,
     "ContactHistoryEdit" => Command\ContactHistory\ContactHistoryEdit::class,
     // Интеграции
     "ContactIntegrationAdd" => Command\Integration\ContactIntegrationAdd::class,

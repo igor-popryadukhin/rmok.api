@@ -9,6 +9,7 @@ use Src\Component\CommandBus\Input\InputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
 use Src\Message\CreateNewTask;
+use Src\Message\SSENotification;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -85,6 +86,9 @@ class ContactHistoryEdit extends AbstractCommand implements CommandBusHandleInte
         }
 
         $this->getEntityManager()->flush();
+
+        // Уведомляем клиент об изменении данных.
+        $this->messageBus->dispatch(new SSENotification("contact-history-changed", [], $contactHistory->getOwner()->getId()));
 
         return $this->json([
             "id" => $contactHistory->getId()
