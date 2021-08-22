@@ -7,7 +7,6 @@ use Doctrine\Persistence\ObjectManager;
 use Src\Entity\Permission;
 use Src\Entity\UserRole;
 use Src\Security\Voter\ContactVoter;
-use Src\Security\Voter\ReportVoter;
 use Src\Security\Voter\UserManagementVoter;
 
 /**
@@ -29,16 +28,12 @@ class RoleFixtures extends Fixture
 //                ContactVoter::VIEW,
 //                ContactVoter::EDIT,
 //                ContactVoter::DELETE,
-                ReportVoter::CREATE,
-                ReportVoter::VIEW_ANY_GROUP
             ]
         ],
         [
             "reference" => "role_team_leader_reference",
             "name" => "Руководитель группы",
             "permissions" => [
-                ReportVoter::CREATE,
-                ReportVoter::VIEW_ANY_GROUP
             ]
         ],
         [

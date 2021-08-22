@@ -75,6 +75,11 @@ SECTION_PROJECTS: Доступ к разделу "Проекты".
 SECTION_TASKS: Доступ к разделу "Задачи".
 SECTION_CONTACTS: Доступ к разделу "Контакты"
 SECTION_INTEGRATIONS: Доступ к разделу "Интеграции"
+STATISTICS_RECENT_CALLS: Доступ к статистике "По последним вызовам"
+STATISTICS_ALL_CALLS: Доступ к статистике "По всем вызовам"
+STATISTICS_CALL_COUNT: Доступ к статистике "По количеству звонков"
+STATISTICS_ACTIVITY: Доступ к статистике "Активность"
+STATISTICS_UNAUTHORIZED_BREAKS: Доступ к статистике "Несанкционированные перерывы"
 
 contact:
   create: Разрешить создавать контакты

@@ -2,8 +2,6 @@
 
 namespace Src\Component\CommandBus\Command\Contact;
 
-use Exception;
-use libphonenumber\PhoneNumberUtil;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
 use Src\Component\CommandBus\AbstractCommand;
@@ -12,7 +10,6 @@ use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Entity as Entity;
-use Src\Exception\Http\ConflictException;
 use Src\Repository\ContactRepository;
 use Src\Service\LibPhoneNumber;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -38,8 +35,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
      * @param InputInterface $input
      *
      * @return void
-     * @throws ConflictException
-     * @throws Exception
+     * @throws \Exception
      */
     public function beforeHandle(InputInterface $input)
     {
@@ -235,29 +231,5 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                     ]
                 ])
             );
-    }
-
-    /**
-     *
-     */
-    public function finallyHandle ()
-    {
-        // Метод будет вызван после выполнения handle функции
-    }
-
-    /**
-     * @param string $text
-     * @param string $defaultRegion
-     *
-     * @return bool
-     */
-    private function ValidatePhoneNumber(string $text, $defaultRegion = "RU"): bool
-    {
-        $util = PhoneNumberUtil::getInstance();
-        try {
-            return $util->isValidNumber($util->parse($text, $defaultRegion));
-        } catch (Exception $exception) {
-            return false;
-        }
     }
 }

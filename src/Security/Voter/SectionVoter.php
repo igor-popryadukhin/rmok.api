@@ -18,12 +18,11 @@ class SectionVoter extends AbstractVoter implements VoterInterface
     public const SECTION_GROUPS = 'SECTION_GROUPS';
     public const SECTION_TASKS = 'SECTION_TASKS';
     public const SECTION_PROJECTS = 'SECTION_PROJECTS';
-    public const STATISTICS = 'section.statistics';
-    public const STATISTICS_RECENT_CALLS = 'section.statistics_recent_calls';
-    public const STATISTICS_ALL_CALLS = 'section.statistics_all_calls';
-    public const STATISTICS_CALL_COUNT = 'section.statistics_call_count';
-    public const STATISTICS_ACTIVITY = 'section.statistics_activity';
-    public const STATISTICS_UNAUTHORIZED_BREAKS = 'section.statistics_unauthorized_breaks';
+    public const STATISTICS_RECENT_CALLS = 'STATISTICS_RECENT_CALLS';
+    public const STATISTICS_ALL_CALLS = 'STATISTICS_ALL_CALLS';
+    public const STATISTICS_CALL_COUNT = 'STATISTICS_CALL_COUNT';
+    public const STATISTICS_ACTIVITY = 'STATISTICS_ACTIVITY';
+    public const STATISTICS_UNAUTHORIZED_BREAKS = 'STATISTICS_UNAUTHORIZED_BREAKS';
     public const SECTION_CONTACTS = 'SECTION_CONTACTS';
     public const SECTION_DEV_TOOLS = 'SECTION_DEV_TOOLS';
     public const SECTION_INTEGRATIONS = 'SECTION_INTEGRATIONS';
@@ -43,7 +42,6 @@ class SectionVoter extends AbstractVoter implements VoterInterface
             self::SECTION_CONTACTS,
             self::SECTION_PROJECTS,
             self::SECTION_TASKS,
-            self::STATISTICS,
             self::STATISTICS_RECENT_CALLS,
             self::STATISTICS_ALL_CALLS,
             self::STATISTICS_CALL_COUNT,
