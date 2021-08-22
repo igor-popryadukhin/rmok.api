@@ -4,11 +4,8 @@ namespace Src\Validator\PropertyValidator\Constraints;
 
 use Src\DBAL\RoleUseType;
 use Src\Security\{Voter\ContactVoter,
-    Voter\DevToolVoter,
-    Voter\GroupVoter,
     Voter\ProjectVoter,
     Voter\ReportVoter,
-    Voter\RoleVoter,
     Voter\SectionVoter,
     Voter\TaskVoter,
     Voter\UserManagementVoter};
@@ -67,12 +64,9 @@ class RoleScheme implements ConstraintInterface
             ContactVoter::getPermissions(),
             UserManagementVoter::getPermissions(),
             TaskVoter::getPermissions(),
-            DevToolVoter::getPermissions(),
             ReportVoter::getPermissions(),
             SectionVoter::getPermissions(),
-            ProjectVoter::getPermissions(),
-            GroupVoter::getPermissions(),
-            RoleVoter::getPermissions(),
+            ProjectVoter::getPermissions()
         );
     }
 }

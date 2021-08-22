@@ -12,7 +12,9 @@ use Src\Entity as Entity;
 use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
+use Src\Message\SSENotification;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
@@ -23,6 +25,19 @@ use Symfony\Component\Validator\ConstraintViolationListInterface;
  */
 class UserEdit extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
+    /**
+     * @var \Symfony\Component\Messenger\MessageBusInterface
+     */
+    private MessageBusInterface $messageBus;
+
+    /**
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     */
+    public function __construct(MessageBusInterface $messageBus)
+    {
+        $this->messageBus = $messageBus;
+    }
+
     /**
      * @param InputInterface $input
      *
@@ -68,8 +83,8 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
 
 
         // Role
-        if ($input->hasParameter("role")) {
-            $role = $this->getRepository(Entity\UserRole::class)->findOneBy(["value" => $input->getParameter("role")]);
+        if ($input->hasParameter("role_id")) {
+            $role = $this->getRepository(Entity\UserRole::class)->find($input->getParameter("role_id"));
 
             if (!$role instanceof Entity\UserRole) {
                 throw new InternalServerError("Role unavailable");
@@ -107,6 +122,8 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
 
         try {
             $this->getEntityManager()->flush();
+
+            $this->messageBus->dispatch(new SSENotification("profile-changed", [], $targetUser->getId()));
         } catch (Exception $exception) {
             if ($exception instanceof DriverException) {
                 if ($exception->getErrorCode() == 1062) {
@@ -183,16 +200,9 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
                             new Assert\Email()
                         ])
                     ],
-                    "role" => [
+                    "role_id" => [
                         new Assert\Optional([
-                            new Assert\Choice(["choices" => [
-                                "ROLE_ADMIN",
-                                "ROLE_RCC",
-                                "ROLE_TEAM_LEADER",
-                                "ROLE_HEAD_OF_DEPARTMENT",
-                                "ROLE_PROJECT_TEAM_LEADER",
-                                "ROLE_OPERATOR",
-                            ], "multiple" => false])
+                            new Assert\Positive()
                         ])
                     ],
                     "pbx_config" => [

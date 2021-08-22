@@ -2,11 +2,10 @@
 
 namespace Src\Controller\App;
 
-use Src\Entity\Project;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
 use Src\Entity\Organization;
-use Src\Entity\User;
+use Src\Entity\Project;
 use Src\Entity\ProjectIntegrationSettings;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
@@ -14,7 +13,6 @@ use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\ProjectIntegrationSettingsRepository;
 use Src\Repository\ProjectRepository;
-use Src\Security\Voter\GroupVoter;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;

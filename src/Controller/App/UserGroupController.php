@@ -16,7 +16,6 @@ use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\OrganizationRepository;
 use Src\Repository\UserGroupRepository;
 use Src\Repository\UserRepository;
-use Src\Security\Voter\GroupVoter;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -105,8 +104,6 @@ class UserGroupController extends AbstractController
 
         $validator->validateEntity($group);
 
-        $this->denyAccessUnlessGranted(GroupVoter::CREATE, $group);
-
         $manager->persist($group);
         $manager->flush();
 
@@ -177,8 +174,6 @@ class UserGroupController extends AbstractController
 
         $group->setName($request->get("name"));
 
-        $this->denyAccessUnlessGranted(GroupVoter::EDIT, $group, "You are not allowed to change the parameters of the group.");
-
         $manager->flush();
 
         $this->logInfo(LogActionType::GROUP_EDIT, [
@@ -208,8 +203,6 @@ class UserGroupController extends AbstractController
         if (!$group instanceof UserGroup) {
             throw new NotFoundException("Group not found", "group_not_found");
         }
-
-        $this->denyAccessUnlessGranted(GroupVoter::DELETE, $group); // Пропускаем через механизм разрешений
 
         $entityManager->remove($group);
         $entityManager->flush();

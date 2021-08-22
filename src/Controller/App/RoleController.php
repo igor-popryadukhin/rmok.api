@@ -12,7 +12,7 @@ use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\UserRoleRepository;
-use Src\Security\Voter\RoleVoter;
+use Src\Security\Voter\SystemVoter;
 use Src\Validator\PropertyValidator\Constraints\RoleScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -91,6 +91,8 @@ class RoleController extends AbstractController
         PropertyValidator $validator
     ): Response
     {
+        $this->denyAccessUnlessGranted(SystemVoter::EDIT_ROLE);
+
         $validator->validate($request->request->all(), RoleScheme::class, [
             "create"
         ]);
@@ -107,7 +109,6 @@ class RoleController extends AbstractController
             $role->getValue()->add(new Permission($permission, $role));
         }
 
-        $this->denyAccessUnlessGranted(RoleVoter::CREATE, $role, "You do not have sufficient rights to perform this action");
 
         $entityManager->persist($role);
         $entityManager->flush();

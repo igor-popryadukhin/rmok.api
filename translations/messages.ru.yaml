@@ -43,6 +43,7 @@ Sections: Разделы
 Projects: Проекты
 Groups: Группы пользователей
 Roles: Роли пользователей в системе
+System: Система
 
 role:
   create: Разрешить создавать новые роли
@@ -65,6 +66,15 @@ USER_DELETE: Удаление пользователей.
 SEE_ALL_CONTACTS: Видеть все контакты.
 TRANSFER_CONTACTS: Передача контактов.
 IMPORT_EXPORT_CONTACTS: Импорт/Экспорт контактов.
+EDIT_ROLE: Изменять параметры ролей.
+SECTION_CONTACTS_NEW: Доступ к разделу "Новые".
+SECTION_USERS: Доступ к разделу "Пользователи".
+SECTION_GROUPS: Доступ к разделу "Группы".
+SECTION_DEV_TOOLS: Доступ к разделу "Для разработчика".
+SECTION_PROJECTS: Доступ к разделу "Проекты".
+SECTION_TASKS: Доступ к разделу "Задачи".
+SECTION_CONTACTS: Доступ к разделу "Контакты"
+SECTION_INTEGRATIONS: Доступ к разделу "Интеграции"
 
 contact:
   create: Разрешить создавать контакты

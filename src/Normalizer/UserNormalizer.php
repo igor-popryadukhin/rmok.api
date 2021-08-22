@@ -152,21 +152,14 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
         }
 
         // Роль
-        if (in_array("role", $context)) {
-            if ($object->getRole() instanceof UserRole) {
-                $normalized["role"] = [
-                    "id" => $object->getRole()->getId(),
-                    "name" => $object->getRole()->getName(),
-                    // TODO: ROLE_FIX
-                    "value" => $object->getRole()->getValue()
-                ];
-
-                if (in_array("role.permissions", $context)) {
-                    $normalized["role"]["permissions"] = $object->getRole()->getPermissions()->map(function (Permission $inner) {
-                        return $inner->getValue();
-                    });
-                }
-            }
+        if ($object->getRole() instanceof UserRole) {
+            $normalized["role"] = [
+                "id" => $object->getRole()->getId(),
+                "name" => $object->getRole()->getName(),
+                "permissions" => $object->getRole()->getPermissions()->map(function (Permission $permission) {
+                    return $permission->getValue();
+                })
+            ];
         }
 
         if (in_array("pbx_config", $context)) {

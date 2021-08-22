@@ -11,7 +11,6 @@ use Src\DBAL\UserStatusType;
 use Src\Entity as Entity;
 use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\InternalServerError;
-use Src\Exception\Http\NotFoundException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
@@ -29,6 +28,7 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
      * @return JsonResponse
      * @throws InternalServerError
      * @throws ConflictException
+     * @throws \Doctrine\DBAL\Exception\DriverException
      */
     public function handle(InputInterface $input): JsonResponse
     {
@@ -58,15 +58,14 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
         }
 
         // Роль
-        if ($input->hasParameter("role")) {
-            $role = $this->getRepository(Entity\UserRole::class)->findOneBy(["value" => $input->getParameter("role")]);
+        $role = $this->getRepository(Entity\UserRole::class)
+            ->find($input->getParameter("role_id"));
 
-            if (!$role instanceof Entity\UserRole) {
-                throw new InternalServerError("Role unavailable");
-            }
-
-            $newUser->setRole($role);
+        if (!$role instanceof Entity\UserRole) {
+            throw new InternalServerError("Role unavailable");
         }
+
+        $newUser->setRole($role);
 
         try {
             $this->getEntityManager()->persist($newUser);
@@ -123,6 +122,10 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
                     "password" => [
                         new Assert\Required()
                     ],
+                    "role_id" => [
+                        new Assert\NotBlank(),
+                        new Assert\Positive()
+                    ],
                     "project_ids" => [
                         new Assert\Optional([
                             new Assert\Type("array")
@@ -144,18 +147,6 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
                     "email" => [
                         new Assert\Optional([
                             new Assert\Email()
-                        ])
-                    ],
-                    "role" => [
-                        new Assert\Optional([
-                            new Assert\Choice(["choices" => [
-                                "ROLE_ADMIN",
-                                "ROLE_RCC",
-                                "ROLE_TEAM_LEADER",
-                                "ROLE_HEAD_OF_DEPARTMENT",
-                                "ROLE_PROJECT_TEAM_LEADER",
-                                "ROLE_OPERATOR",
-                            ], "multiple" => false])
                         ])
                     ]
                 ])

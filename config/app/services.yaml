@@ -7,14 +7,13 @@ parameters:
   app.project_dir: '%kernel.project_dir%'
   app.cache_dir: '%kernel.cache_dir%'
   app.voters:
+    - Src\Security\Voter\SystemVoter
     - Src\Security\Voter\UserManagementVoter
     - Src\Security\Voter\ContactVoter
     - Src\Security\Voter\ReportVoter
     - Src\Security\Voter\TaskVoter
     - Src\Security\Voter\SectionVoter
     - Src\Security\Voter\ProjectVoter
-    - Src\Security\Voter\GroupVoter
-    - Src\Security\Voter\RoleVoter
 
 services:
   # default configuration for services in *this* file
