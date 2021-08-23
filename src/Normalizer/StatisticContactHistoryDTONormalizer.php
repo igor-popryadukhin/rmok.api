@@ -1,0 +1,76 @@
+<?php
+
+namespace Src\Normalizer;
+
+use DateTime;
+use Src\DTO\StatisticContactHistoryDTO;
+use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
+
+/**
+ * StatisticContactHistoryDTONormalizer
+ */
+class StatisticContactHistoryDTONormalizer implements ContextAwareNormalizerInterface
+{
+
+
+    /**
+     * @param StatisticContactHistoryDTO $object
+     * @param string|null $format
+     * @param array       $context
+     *
+     * @return array|null
+     */
+    public function normalize($object, string $format = null, array $context = [])
+    {
+        $normalized = [
+            "id" => $object->getId(),
+            "owner" => [
+                "id" => $object->getOwnerId(),
+                "first_name" => $object->getOwnerFirstName(),
+                "last_name" => $object->getOwnerLastName(),
+                "middle_name" => $object->getOwnerMiddleName(),
+            ],
+            "contact" => [
+                "id" => $object->getContactId(),
+                "first_name" => $object->getContactFirstName(),
+                "last_name" => $object->getContactLastName(),
+                "middle_name" => $object->getContactMiddleName(),
+            ],
+            "status" => [
+                "id" => $object->getStatusId(),
+                "name" => $object->getStatusName(),
+                "color" => $object->getStatusColor()
+            ],
+            "comment" => $object->getComment()
+        ];
+
+        $normalized["created_at"] = null;
+        if ($object->getCreatedAt()) {
+            $normalized["created_at"] = (new DateTime($object->getCreatedAt()))->getTimestamp();
+        }
+
+        $normalized["contact"] = null;
+        if ($object->getContactId() > 0) {
+            $normalized["contact"] = [
+                "id" => $object->getContactId(),
+                "first_name" => $object->getContactFirstName(),
+                "last_name" => $object->getContactLastName(),
+                "middle_name" => $object->getContactMiddleName(),
+            ];
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * @param             $data
+     * @param string|null $format
+     * @param array       $context
+     *
+     * @return bool
+     */
+    public function supportsNormalization($data, string $format = null, array $context = []): bool
+    {
+        return $data instanceof StatisticContactHistoryDTO;
+    }
+}

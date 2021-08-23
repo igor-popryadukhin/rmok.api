@@ -52,5 +52,10 @@ return [
     "ContactHistoryEdit" => Command\ContactHistory\ContactHistoryEdit::class,
     // Интеграции
     "ContactIntegrationAdd" => Command\Integration\ContactIntegrationAdd::class,
-    "ContactIntegrationGet" => Command\Integration\ContactIntegrationGet::class
+    "ContactIntegrationGet" => Command\Integration\ContactIntegrationGet::class,
+    // Статистика
+    "StatisticRecentCallPie" => Command\Statistic\StatisticRecentCallPie::class,
+    "StatisticRecentCallHistory" => Command\Statistic\StatisticRecentCallHistory::class,
+    "StatisticTotalCalls" => Command\Statistic\StatisticTotalCalls::class,
+    "StatisticClientCalls" => Command\Statistic\StatisticClientCalls::class,
 ];
