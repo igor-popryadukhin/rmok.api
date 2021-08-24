@@ -178,14 +178,19 @@ class ContactHistoryController extends AbstractController
      *     requirements={"history_id": "\d+"},
      *     methods={"GET"}
      * )
-     * @param int                      $history_id
-     * @param Request                  $request
-     * @param ContactHistoryRepository $contactHistoryRepository
-     * @param TranslatorInterface      $translator
-     * @param FileCache                $fileCache
+     * @param int                                               $history_id
+     * @param Request                                           $request
+     * @param ContactHistoryRepository                          $contactHistoryRepository
+     * @param TranslatorInterface                               $translator
+     * @param FileCache                                         $fileCache
+     * @param \Symfony\Contracts\HttpClient\HttpClientInterface $client
      *
      * @return JsonResponse
-     * @throws NotFoundException
+     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface
+     * @throws \Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface
+     * @throws \Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface
+     * @throws \Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface
      */
     public function getAudioRecord(
         int $history_id,
@@ -297,9 +302,6 @@ class ContactHistoryController extends AbstractController
     ): BinaryFileResponse
     {
         if ($fileCache->isStored($file_name)) {
-
-            $this->logInfo(LogActionType::CONTACTHISTORY_GETAUDIOFILE);
-
             return new BinaryFileResponse($fileCache->getFile($file_name), Response::HTTP_OK, [
                 "Content-Disposition" => "attachment; filename=\"$file_name\""
             ]);

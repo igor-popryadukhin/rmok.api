@@ -34,8 +34,6 @@ class StatisticTotalCalls extends AbstractCommand implements CommandBusHandleInt
         if ($input->hasParameter("contact_created_at")) {
             $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
         }
-
-        $input->setParameter("creator_id", $this->getUser()->getId());
     }
 
     /**

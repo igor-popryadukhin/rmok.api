@@ -62,10 +62,18 @@ class StatisticsController extends AbstractController
         CommandBus $commandBus
     ): JsonResponse
     {
+        $input = new Input($request->query->all());
+
+        // По умолчанию пользователи видят только свою статистику.
+        $input->setParameter("owner_id",  $this->getUser()->getId());
+
+        if ($this->isGranted("ROLE_ADMIN")) {
+            $input = new Input($request->query->all());
+        }
         //Получение данных круговой диаграммы
         $pie = $commandBus
             ->get("StatisticRecentCallPie")
-            ->handle(new Input($request->query->all()));
+            ->handle($input);
 
         $pieLabels = [];
         $pieSeries = [];
@@ -100,8 +108,17 @@ class StatisticsController extends AbstractController
         CommandBus $commandBus
     ): JsonResponse
     {
+        $input = new Input($request->query->all());
+
+        // По умолчанию пользователи видят только свою статистику.
+        $input->setParameter("owner_id",  $this->getUser()->getId());
+
+        if ($this->isGranted("ROLE_ADMIN") or $this->isGranted("ROLE_RCC")) {
+            $input = new Input($request->query->all());
+        }
+
         return $commandBus->get("StatisticRecentCallHistory")
-            ->handle(new Input($request->query->all()));
+            ->handle($input);
     }
 
     /**
@@ -746,9 +763,18 @@ class StatisticsController extends AbstractController
         CommandBus $commandBus
     ): JsonResponse
     {
+        $input = new Input($request->query->all());
+
+        // По умолчанию пользователи видят только свою статистику.
+        $input->setParameter("owner_id",  $this->getUser()->getId());
+
+        if ($this->isGranted("ROLE_ADMIN") or $this->isGranted("ROLE_RCC")) {
+            $input = new Input($request->query->all());
+        }
+
        $count = $commandBus
            ->get("StatisticTotalCalls")
-           ->handle(new Input($request->query->all()));
+           ->handle($input);
 
         return $this->json([
             "count" => $count

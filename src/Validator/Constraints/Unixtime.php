@@ -6,6 +6,7 @@ use Symfony\Component\Validator\Constraint;
 
 /**
  * Unixtime
+ * @Annotation
  */
 class Unixtime extends Constraint
 {

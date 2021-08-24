@@ -4,6 +4,9 @@ namespace Src\Classes;
 
 use Doctrine\ORM as ORM;
 
+/**
+ * NativePaginator
+ */
 class NativePaginator
 {
     /**
@@ -24,8 +27,9 @@ class NativePaginator
      * Returns the total number of rows in the result set.
      *
      * @return integer
+     * @throws \Doctrine\DBAL\Exception
      */
-    public function count()
+    public function count(): int
     {
         if(!$this->count)
         {
@@ -33,6 +37,9 @@ class NativePaginator
             $sql = explode(' FROM ', $this->query->getSql());
             $sql[0] = 'SELECT COUNT(*)';
             $sql = implode(' FROM ', $sql);
+
+            // Удалить ограничители
+            $sql = preg_replace("/limit.*?$/mis", "", $sql);
 
             $db = $this->query->getEntityManager()->getConnection();
             $this->count = (int) $db->fetchOne($sql, $this->query->getParameters()->toArray());
@@ -42,11 +49,10 @@ class NativePaginator
     }
 
     /**
-     * Returns an collection of items for a page.
      *
-     * @return array
+     * @return \Doctrine\ORM\NativeQuery
      */
-    public function getQuery()
+    public function getQuery(): ORM\NativeQuery
     {
         return clone $this->query;
     }

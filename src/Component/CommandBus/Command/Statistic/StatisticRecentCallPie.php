@@ -11,7 +11,6 @@ use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Validator\Constraints\Unixtime;
 use Symfony\Component\Validator\Constraints as Assert;
-use function Doctrine\ORM\QueryBuilder;
 
 /**
  *
@@ -33,8 +32,6 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
         if ($input->hasParameter("contact_created_at")) {
             $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
         }
-
-        $input->setParameter("owner_id", $this->getUser()->getId());
     }
 
     /**
@@ -65,6 +62,11 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
                 $period-> getStartDate()->format("Y-m-d H:i:s"),
                 $period->getEndDate()->format("Y-m-d H:i:s")
             );
+        }
+
+        // Проект
+        if ($input->hasParameter("project_id")) {
+            $whereCollection[] = sprintf("ch.project_id = %d", $input->getParameter('project_id'));
         }
 
         // Владелец

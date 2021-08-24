@@ -21,7 +21,7 @@ class StatisticContactHistoryDTO
     private ?string $status_color;
     private ?string $comment;
     private ?string $audio_recording_id;
-    private ?string $speaking_duration;
+    private ?string $call_duration;
     private ?string $session_duration;
     private ?string $listens_beeps;
     private ?string $created_at;
@@ -32,7 +32,7 @@ class StatisticContactHistoryDTO
         ?string $contact_first_name = null,
         ?string $contact_last_name = null,
         ?string $contact_middle_name = null,
-        ?int $owner_id = null,
+        ?int    $owner_id = null,
         ?string $owner_first_name = null,
         ?string $owner_last_name = null,
         ?string $owner_middle_name = null,
@@ -41,7 +41,7 @@ class StatisticContactHistoryDTO
         ?string $status_color = null,
         ?string $comment = null,
         ?string $audio_recording_id = null,
-        ?string $speaking_duration = null,
+        ?string $call_duration = null,
         ?string $session_duration = null,
         ?string $listens_beeps = null,
         ?string $created_at = null
@@ -61,7 +61,7 @@ class StatisticContactHistoryDTO
         $this->status_color = $status_color;
         $this->comment = $comment;
         $this->audio_recording_id = $audio_recording_id;
-        $this->speaking_duration = $speaking_duration;
+        $this->call_duration = $call_duration;
         $this->session_duration = $session_duration;
         $this->listens_beeps = $listens_beeps;
         $this->created_at = $created_at;
@@ -182,9 +182,9 @@ class StatisticContactHistoryDTO
     /**
      * @return string|null
      */
-    public function getSpeakingDuration(): ?string
+    public function getCallDuration(): ?string
     {
-        return $this->speaking_duration;
+        return $this->call_duration;
     }
 
     /**

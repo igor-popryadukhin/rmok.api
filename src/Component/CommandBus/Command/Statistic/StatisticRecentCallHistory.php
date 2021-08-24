@@ -32,8 +32,6 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
         if ($input->hasParameter("contact_created_at")) {
             $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
         }
-
-        $input->setParameter("owner_id", $this->getUser()->getId());
     }
 
 
@@ -42,6 +40,8 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
      */
     public function handle(InputInterface $input)
     {
+        $offset = (int)$input->getParameter("offset", 0);
+        $count = (int)$input->getParameter("count", 50);
 
         $fields = [
             "`ch`.`id`" => "id",
@@ -58,12 +58,13 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             "`sg`.`color`" => "status_color",
             "`ch`.`comment`" => "comment",
             "`ch`.`audio_recording_id`" => "audio_recording_id",
-            "TIMEDIFF(`ch`.`call_end_time`, `ch`.`call_start_time`)" => "speaking_duration",
+            "TIMEDIFF(`ch`.`call_end_time`, `ch`.`call_start_time`)" => "call_duration",
             "TIMEDIFF(`ch`.`session_end_time`, `ch`.`session_start_time`)" => "session_duration",
             "TIMEDIFF(TIMEDIFF(`ch`.`session_end_time`, `ch`.`session_start_time`), TIMEDIFF(`ch`.`call_end_time`, `ch`.`call_start_time`))" => "listens_beeps",
             "`ch`.`created_at`" => "created_at",
         ];
 
+        $orderByCollection = [];
         $whereCollection = [];
         $whereCollection[] = "ch.status_id IS NOT NULL";
 
@@ -77,6 +78,11 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             );
         }
 
+        // Проект
+        if ($input->hasParameter("project_id")) {
+            $whereCollection[] = sprintf("ch.project_id = %d", $input->getParameter('project_id'));
+        }
+
         // Владелец
         if ($input->hasParameter('owner_id')) {
             $whereCollection[] = sprintf("ch.owner_id = %d", $input->getParameter('owner_id'));
@@ -87,7 +93,11 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             $whereCollection[] = sprintf( "ch.status_id IN (%s)", join(",", $input->getParameter("status_ids")));
         }
 
+        // Сортировка по дате создания записи
+        $orderByCollection[] = "ch.created_at DESC";
+
         $where = join(" AND ", $whereCollection);
+        $orderBy = join(", ", $orderByCollection);
 
         $sr = [];
         foreach ($fields as $l => $r) {
@@ -97,13 +107,14 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
         $sql = "
             SELECT $select FROM (SELECT MAX(ch_sq.id) AS ch_id FROM contacts_history ch_sq WHERE (ch_sq.organization_id = 1) GROUP BY ch_sq.contact_id) maxch 
                 JOIN contacts_history ch ON maxch.ch_id = ch.id 
-                LEFT JOIN users u ON u.id = ch.owner_id
+                LEFT JOIN users u ON u.id = ch.creator_id
                 LEFT JOIN contacts c ON c.id = ch.contact_id
                 LEFT JOIN contacts_to_tags ctt ON ctt.contact_id = ch.contact_id
                 LEFT JOIN statuses s ON s.id = ch.status_id
                 LEFT JOIN statuses_groups sg ON sg.id = s.group_id
             WHERE $where 
-            LIMIT 50
+            ORDER BY $orderBy 
+            LIMIT $count OFFSET $offset
         ";
 
         $rsm = new ResultSetMapping();

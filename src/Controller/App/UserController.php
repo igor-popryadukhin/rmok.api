@@ -12,6 +12,8 @@ use Src\DBAL\LogActionType;
 use Src\Entity\Contact;
 use Src\Entity\Project;
 use Src\Entity\User;
+use Src\Entity\UserGroup;
+use Src\Exception\Http\AccessDeniedException;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\ContactRepository;
@@ -42,14 +44,27 @@ class UserController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws BadRequestException
+     * @throws \Src\Exception\Http\AccessDeniedException
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function getUsers(
         Request    $request,
         CommandBus $commandBus
     ): JsonResponse
     {
-        return $commandBus->get("UserGet")->handle(new Input($request->query->all()));
+
+        $input = new Input($request->query->all());
+
+        if (!$this->isGranted("ROLE_ADMIN") or !$this->isGranted("ROLE_RCC")) {
+            $myGroup = $this->getUser()->getGroup();
+            if (!$myGroup instanceof UserGroup) {
+                throw new AccessDeniedException("Доступ запрещён!");
+            }
+            $input->setParameter("user_group_id", $myGroup->getId());
+        }
+
+        return $commandBus->get("UserGet")
+            ->handle($input);
     }
 
 

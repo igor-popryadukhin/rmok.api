@@ -41,6 +41,10 @@ class StatisticContactHistoryDTONormalizer implements ContextAwareNormalizerInte
                 "name" => $object->getStatusName(),
                 "color" => $object->getStatusColor()
             ],
+            "call_duration" => $object->getCallDuration(),
+            "session_duration" => $object->getSessionDuration(),
+            "listens_beeps" => $object->getListensBeeps(),
+            "audio_recording_id" => $object->getAudioRecordingId(),
             "comment" => $object->getComment()
         ];
 

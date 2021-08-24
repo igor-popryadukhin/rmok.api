@@ -7,6 +7,7 @@ parameters:
   app.project_dir: '%kernel.project_dir%'
   app.cache_dir: '%kernel.cache_dir%'
   app.voters:
+    - Src\Security\Voter\MainVoter
     - Src\Security\Voter\SystemVoter
     - Src\Security\Voter\UserManagementVoter
     - Src\Security\Voter\ContactVoter
