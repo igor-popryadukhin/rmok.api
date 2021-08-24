@@ -12,8 +12,6 @@ use Src\DBAL\LogActionType;
 use Src\Entity\Contact;
 use Src\Entity\Project;
 use Src\Entity\User;
-use Src\Entity\UserGroup;
-use Src\Exception\Http\AccessDeniedException;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\ContactRepository;
@@ -54,14 +52,6 @@ class UserController extends AbstractController
     {
 
         $input = new Input($request->query->all());
-
-        if (!$this->isGranted("ROLE_ADMIN") or !$this->isGranted("ROLE_RCC")) {
-            $myGroup = $this->getUser()->getGroup();
-            if (!$myGroup instanceof UserGroup) {
-                throw new AccessDeniedException("Доступ запрещён!");
-            }
-            $input->setParameter("user_group_id", $myGroup->getId());
-        }
 
         return $commandBus->get("UserGet")
             ->handle($input);
