@@ -1,6 +1,7 @@
 stages:
   - build-for-review
   - build-production
+  - deploy-production
 #  - deploy-review
 #  - deploy-production
 
