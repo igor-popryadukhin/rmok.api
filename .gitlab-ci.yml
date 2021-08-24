@@ -23,7 +23,7 @@ build_for_review:
 build_production:
   stage: build-production
   script:
-    - composer install --quiet --no-progress --no-scripts --no-interaction --prefer-dist
+    - composer install --quiet --no-progress --no-scripts --no-interaction --prefer-dist --ignore-platform-reqs
     - rsync -rq --delete ./* ./dist
   artifacts:
     expire_in: 30 days
