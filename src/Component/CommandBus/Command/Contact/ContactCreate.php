@@ -13,7 +13,6 @@ use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\UnprocessableEntity;
 use Src\Service\LibPhoneNumber;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -33,7 +32,6 @@ class ContactCreate extends AbstractCommand implements CommandBusHandleInterface
     }
 
     /**
-     * @return mixed
      * @throws UnprocessableEntity
      */
     public function handle(InputInterface $input, OutputInterface $output)
@@ -117,21 +115,19 @@ class ContactCreate extends AbstractCommand implements CommandBusHandleInterface
         $this->getEntityManager()->persist($contact);
         $this->getEntityManager()->flush();
 
-        return $this->json([
+        $output->write([
             "id" => $contact->getId()
-        ], Response::HTTP_CREATED);
+        ]);
     }
 
     /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
-     *
      * @param InputInterface $input
      *
-     * @return mixed
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -234,14 +230,10 @@ class ContactCreate extends AbstractCommand implements CommandBusHandleInterface
                     ]
                 ])
             );
-    }
 
-    /**
-     *
-     */
-    public function finallyHandle ()
-    {
-        // Метод будет вызван после выполнения handle функции
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 
     /**
