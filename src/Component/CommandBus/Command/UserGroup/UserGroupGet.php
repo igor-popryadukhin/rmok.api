@@ -8,6 +8,7 @@ use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
+use Src\Exception\Http\BadRequestException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -32,11 +33,11 @@ class UserGroupGet extends AbstractCommand implements CommandBusHandleInterface,
 
     /**
      * @param InputInterface $input
-     *
-     * @return JsonResponse
+     * @param OutputInterface $output
+     * @return void
      * @throws ExceptionInterface
      */
-    public function handle(InputInterface $input, OutputInterface $output): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output): void
     {
         $userGroupRepository = $this->getRepository(Entity\UserGroup::class);
 
@@ -51,8 +52,7 @@ class UserGroupGet extends AbstractCommand implements CommandBusHandleInterface,
 
 
         $groupsNormalized = $this->normalizer->normalize($groups);
-
-        return $this->json([
+        $output->write([
             "meta" => [
                 "type" => "array",
                 "count" => $groupsCount
@@ -66,11 +66,12 @@ class UserGroupGet extends AbstractCommand implements CommandBusHandleInterface,
      *
      * @param InputInterface $input
      *
-     * @return ConstraintViolationListInterface
+     * @return void
+     * @throws BadRequestException
      */
-    public function validate(InputInterface $input): ConstraintViolationListInterface
+    public function validate(InputInterface $input): void
     {
-        return $this->validator
+        $violations =  $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection(
@@ -97,5 +98,8 @@ class UserGroupGet extends AbstractCommand implements CommandBusHandleInterface,
                         ]
                     ]
                 ));
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }
