@@ -7,11 +7,10 @@ use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\DTO\ParamsGetUsers;
 use Src\Entity as Entity;
 use Src\Repository\UserRepository;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -28,27 +27,18 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
      */
     public function beforeHandle(InputInterface $input)
     {
-        // TODO: Проверить и изменить входящие параметры в зависимости от разрешений
-//        if (!$this->isGranted("role.edit")) {
-//            $input->getParameter("group_id", -1);
-//        }
-
-//        if ($this->getUser()->getGroup() instanceof UserGroup) {
-//            $input->getParameter("group_id", $this->getUser()->getGroup()->getId());
-//        }
-
         if ($input->hasParameter("fields")) {
             $input->setParameter("fields", Functions::explode(",", $input->getParameter("fields"), 1000, ["trim"]));
         }
     }
 
     /**
-     * @param InputInterface $input
+     * @param \Src\Component\CommandBus\Input\InputInterface   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return JsonResponse
-     * @throws ExceptionInterface
+     * @return void
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         /** @var UserRepository $userRepository */
         $userRepository = $this->getRepository(Entity\User::class);
@@ -68,22 +58,14 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
         $usersResult->getQuery()->setFirstResult($input->getParameter("offset", 0));
         $usersResult->getQuery()->setMaxResults($input->getParameter("count", 100));
 
-        $usersNormalized = $this->normalizer->normalize($usersResult->getQuery()->getResult());
-
-        return $this->json([
-            "meta" => [
-                "type" => gettype($usersNormalized),
-                "count" => $usersResult->count()
-            ],
-            "data" => $usersNormalized
-        ]);
+        $output->write($usersResult);
     }
 
 
     /**
      * @param InputInterface $input
      *
-     * @return mixed
+     * @return \Symfony\Component\Validator\ConstraintViolationListInterface
      */
     public function validate(InputInterface $input)
     {

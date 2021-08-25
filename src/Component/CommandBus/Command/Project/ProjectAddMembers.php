@@ -6,17 +6,16 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity\ContactIntegration;
 use Src\Entity\Project;
 use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- * Добавить одного и более участников проекта.
+ * Добавить одного и более участников в проект.
  *
  * ProjectGetMembers
  */
@@ -25,15 +24,15 @@ class ProjectAddMembers extends AbstractCommand implements CommandBusHandleInter
 
     /**
      *
-     * @param InputInterface $input
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return JsonResponse
-     * @throws BadRequestException
-     * @throws NotFoundException
+     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \Src\Exception\Http\NotFoundException
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
-        $projectRepository =  $this->getEntityManager()->getRepository(Project::class);
+        $projectRepository = $this->getEntityManager()->getRepository(Project::class);
 
         $project = $projectRepository->find($input->getParameter("project_id"));
 
@@ -88,22 +87,17 @@ class ProjectAddMembers extends AbstractCommand implements CommandBusHandleInter
         }
 
         $this->getEntityManager()->flush();
-
-        return $this->json([
-            "id" => $project->getId()
-        ]);
     }
 
 
     /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
-     *
      * @param InputInterface $input
-     * @return ConstraintViolationListInterface
+     *
+     * @throws \Src\Exception\Http\BadRequestException
      */
-    public function validate(InputInterface $input): ConstraintViolationListInterface
+    public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -118,5 +112,9 @@ class ProjectAddMembers extends AbstractCommand implements CommandBusHandleInter
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

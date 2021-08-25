@@ -8,12 +8,12 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
 use Src\Message\SSENotification;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
@@ -39,15 +39,15 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
     }
 
     /**
-     * @param InputInterface $input
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return JsonResponse
-     * @throws ConflictException
-     * @throws DriverException
-     * @throws InternalServerError
-     * @throws NotFoundException
+     * @throws \Doctrine\DBAL\Exception\DriverException
+     * @throws \Src\Exception\Http\ConflictException
+     * @throws \Src\Exception\Http\InternalServerError
+     * @throws \Src\Exception\Http\NotFoundException
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $userRepository = $this->getRepository(Entity\User::class);
 
@@ -133,10 +133,6 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
 
             throw $exception;
         }
-
-        return $this->json([
-            "message" => "Successfully"
-        ]);
     }
 
     /**

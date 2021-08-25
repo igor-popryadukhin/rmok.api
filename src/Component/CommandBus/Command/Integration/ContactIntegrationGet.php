@@ -6,11 +6,12 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
+use Src\Entity as Entity;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
-use Src\Entity as Entity;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Возвращает список доступных параметров интеграций.
@@ -26,7 +27,7 @@ class ContactIntegrationGet extends AbstractCommand implements CommandBusHandleI
      * @return \Symfony\Component\HttpFoundation\JsonResponse
      * @throws ExceptionInterface
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output): JsonResponse
     {
         $contactIntegrationRepository = $this->getRepository(Entity\ContactIntegration::class);
 

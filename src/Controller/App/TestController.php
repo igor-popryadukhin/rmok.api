@@ -59,12 +59,8 @@ class TestController extends AbstractController
      */
     public function message(MessageBusInterface $bus): Response
     {
-        $userId = $this->getUser()->getId();
-
-        $projectDir = $this->getParameter("app.project_dir");
-
         // will cause the SmsNotificationHandler to be called
-        $message = new SystemNotification(17, "Тестовое уведомление");
+        $message = new SystemNotification("Поздравляю с покупкой микроволновки!", 17);
         $message->setUrl("/url/to");
 
         $bus->dispatch($message);

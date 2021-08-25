@@ -6,6 +6,7 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -27,7 +28,7 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
      * @return JsonResponse
      * @throws NotFoundException
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output): JsonResponse
     {
         $projectRepository =  $this->getEntityManager()->getRepository(Entity\Project::class);
         $userRepository =  $this->getEntityManager()->getRepository(Entity\User::class);

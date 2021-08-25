@@ -10,6 +10,7 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
@@ -48,7 +49,7 @@ class TaskCreate extends AbstractCommand implements CommandBusHandleInterface, C
      * @throws \Src\Exception\Http\InternalServerError
      * @throws \Src\Exception\Http\NotFoundException
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output): JsonResponse
     {
         $contact = null;
         if ($input->hasParameter("contact_id")) {

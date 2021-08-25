@@ -12,7 +12,7 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Exception;
 use InvalidArgumentException;
-use Src\Classes\ObjectResult;
+use Src\Classes\NativePaginator;
 use Src\DBAL\TaskStateType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity as Entity;
@@ -401,9 +401,9 @@ class ContactRepository extends ServiceEntityRepository
     /**
      * @param array $params
      *
-     * @return int|mixed|string
+     * @return NativePaginator
      */
-    public function findSmartSortLeads($params = [])
+    public function findSmartSortLeads($params = []): NativePaginator
     {
         $offset = (integer)$params["offset"] ?? 0;
         $count = (integer)$params["count"] ?? 100;
@@ -480,13 +480,13 @@ class ContactRepository extends ServiceEntityRepository
 
         [$totalCount, $union] = $this->unionQueryBuilders($sql, $offset, $count);
 
-        $qb = $this->_em->createNativeQuery($union, $rsm);
+        $nq = $this->_em->createNativeQuery($union, $rsm);
 
-        $qb = $qb->setCacheMode(Cache::MODE_GET);
-        $qb = $qb->setCacheable(true);
-        $qb = $qb->setLifetime(600); // 10 min
+        $nq = $nq->setCacheMode(Cache::MODE_GET);
+        $nq = $nq->setCacheable(true);
+        $nq = $nq->setLifetime(600); // 10 min
 
-        return  new ObjectResult(array_sum($totalCount), $qb->getResult());
+        return new NativePaginator($nq);
     }
 
     /**

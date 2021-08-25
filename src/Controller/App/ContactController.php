@@ -53,40 +53,52 @@ class ContactController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws BadRequestException
      */
-    public function getContacts(Request $request, CommandBus $commandBus): JsonResponse
+    public function getContacts(
+        Request             $request,
+        CommandBus          $commandBus,
+        NormalizerInterface $normalizer
+    ): JsonResponse
     {
         // Поиск исключительно по номеру телефона
         if (preg_match("/^[0-9+]+/s", $request->get("q", ""))) {
-            return $commandBus->get("ContactFindByPhoneNumber")
-                ->handle(new Input([
+            $data = $commandBus
+                ->get("ContactFindByPhoneNumber")
+                ->setup(new Input([
                     "q" => $request->get("q", ""),
                     "fields" => $request->get("fields", "")
-                ]));
+                ]))->handle();
         }
 
         // Только новые контакты
         if ($request->get("only_new", false)) {
-            return $commandBus->get("ContactsGetListOfNew")
-                ->handle(new Input([
+            /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
+            $paginator = $commandBus->get("ContactsGetListOfNew")
+                ->setup(new Input([
                     "offset" => $request->get("offset", 0),
                     "count" => $request->get("count", 50)
-                ]));
+                ]))->handle()->getData();
+
+            return $this->json([
+                "meta" => [
+                    "count" => $paginator->count()
+                ],
+                "data" => $normalizer->normalize($paginator->getQuery()->getResult())
+            ]);
         }
 
         // Очередь лидов
         if ($request->get("queue_leads", false)) {
-            return $commandBus->get("ContactGetQueueList")
-                ->handle(new Input([
+            $data = $commandBus->get("ContactGetQueueList")
+                ->setup(new Input([
                     "offset" => $request->get("offset", 0),
                     "count" => $request->get("count", 50)
-                ]));
+                ]))->handle()->getData();
         }
 
-        // Расширенный поиск
-        return $commandBus->get("ContactGet")
-            ->handle(new Input([
+        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
+        $paginator = $commandBus->get("ContactGet")
+            ->setup(new Input([
                 "owner_id" => $request->get("owner_id"),
                 "project_id" => $request->get("project_id"),
                 "group_id" => $request->get("group_id"),
@@ -102,7 +114,16 @@ class ContactController extends AbstractController
                 "count" => $request->get("count"),
                 "order_by" => $request->get("order_by"),
                 "order_direction" => $request->get("order_direction")
-            ]));
+            ]))
+            ->handle()
+            ->getData();
+
+        return $this->json([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 
     /**

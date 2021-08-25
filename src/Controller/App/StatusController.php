@@ -36,6 +36,7 @@ class StatusController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return JsonResponse
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function getAllStatuses(
         Request    $request,
@@ -44,12 +45,20 @@ class StatusController extends AbstractController
     {
         if ($request->query->has("ids")) {
             // Выбрать только по идентификаторам
-            return $commandBus->get("StatusGetByIds")
-                ->handle(new Input([
+            $data = $commandBus->get("StatusGetByIds")
+                ->setup(new Input([
                     "ids" => $request->get("ids")
-                ]));
+                ]))
+                ->handle()
+                ->getData();
         }
-        return $commandBus->get("StatusFind")->handle(new Input($request->query->all()));
+        $data = $commandBus->get("StatusFind")
+            ->setup(new Input($request->query->all()))
+            ->validate()
+            ->handle()
+            ->getData();
+
+        return $this->json($data);
     }
 
 

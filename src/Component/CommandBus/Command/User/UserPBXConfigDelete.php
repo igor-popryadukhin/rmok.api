@@ -5,10 +5,9 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
@@ -20,12 +19,12 @@ use Symfony\Component\Validator\ConstraintViolationListInterface;
 class UserPBXConfigDelete extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
     /**
-     * @param InputInterface $input
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return JsonResponse
-     * @throws ExceptionInterface
+     * @throws \Src\Exception\Http\NotFoundException
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $targetUser = $this->getRepository(Entity\User::class)->find($input->getParameter("user_id"));
 
@@ -37,10 +36,6 @@ class UserPBXConfigDelete extends AbstractCommand implements CommandBusHandleInt
 
         $this->getEntityManager()->remove($pbxConfig);
         $this->getEntityManager()->flush();
-
-        return $this->json([
-            "message" => "Successfully"
-        ]);
     }
 
     /**

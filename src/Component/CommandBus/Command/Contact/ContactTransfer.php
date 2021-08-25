@@ -8,6 +8,7 @@ use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Message\TransferContacts;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -50,7 +51,7 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
      *
      * @return void
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $contactIds = $input->getParameter("contact_ids");
         $userIds = $input->getParameter("user_ids");

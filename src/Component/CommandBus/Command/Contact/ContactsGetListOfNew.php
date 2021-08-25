@@ -8,19 +8,21 @@ use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\ForbiddenException;
 use Src\Repository\ContactRepository;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Возвращает список новых контактов.
  *
  * @class ContactsGetListOfNew
  */
-class ContactsGetListOfNew extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
+class ContactsGetListOfNew extends AbstractCommand implements
+    CommandBusHandleInterface,
+    CommandBusValidator,
+    CommandBusBeforeHandle
 {
     /**
      * @param InputInterface $input
@@ -39,12 +41,10 @@ class ContactsGetListOfNew extends AbstractCommand implements CommandBusHandleIn
     }
 
     /**
-     * @param InputInterface $input
-     *
-     * @return mixed
-     * @throws ExceptionInterface
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         /** @var ContactRepository $contactRepository */
         $contactRepository = $this->getRepository(Entity\Contact::class);
@@ -74,17 +74,7 @@ class ContactsGetListOfNew extends AbstractCommand implements CommandBusHandleIn
         $qb = $qb->setFirstResult($input->getParameter("offset", 0));
         $qb = $qb->setMaxResults($input->getParameter("count", 50));
 
-        $contacts = new Paginator($qb->getQuery());
-
-        $contactsNormalized = $this->normalizer->normalize($contacts->getQuery()->getResult(), null, []);
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $contacts->count()
-            ],
-            "data" => $contactsNormalized
-        ]);
+        $output->write(new Paginator($qb->getQuery()));
     }
 
     /**
@@ -92,11 +82,12 @@ class ContactsGetListOfNew extends AbstractCommand implements CommandBusHandleIn
      *
      * @param InputInterface $input
      *
-     * @return ConstraintViolationListInterface
+     * @return void
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -114,13 +105,10 @@ class ContactsGetListOfNew extends AbstractCommand implements CommandBusHandleIn
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 
-    /**
-     *
-     */
-    public function finallyHandle ()
-    {
-        // Метод будет вызван после выполнения handle функции
-    }
 }

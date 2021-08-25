@@ -9,6 +9,7 @@ use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Validator\Constraints\Unixtime;
 use Symfony\Component\Validator\Constraints as Assert;
 use function Doctrine\ORM\QueryBuilder;
@@ -44,7 +45,7 @@ class StatisticClientCalls extends AbstractCommand implements CommandBusHandleIn
      * @throws \Doctrine\ORM\NoResultException
      * @throws \Doctrine\ORM\NonUniqueResultException
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $whereCollection = [];
         $whereCollection[] = sprintf("ch.organization_id = %d", $this->getUser()->getOrganization()->getId());

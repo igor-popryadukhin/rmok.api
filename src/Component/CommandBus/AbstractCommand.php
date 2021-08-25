@@ -7,6 +7,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectRepository;
 use Psr\Container\ContainerInterface;
 use Src\Entity\User;
+use Src\Exception\Http\BadRequestException;
 use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -27,6 +28,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Twig\Environment;
 
@@ -303,5 +305,28 @@ class AbstractCommand
     protected function request(): ?Request
     {
         return $this->container->get('request_stack')->getCurrentRequest();
+    }
+
+    /**
+     * @param \Symfony\Component\Validator\ConstraintViolationListInterface $violations
+     * @param string                                                        $message
+     * @param int|string                                                    $code
+     *
+     * @throws \Src\Exception\Http\BadRequestException
+     */
+    protected function throwBadRequest(ConstraintViolationListInterface $violations, string $message = "Bad Request", $code = "bad_request")
+    {
+        $errors = [];
+        foreach ($violations as $violation) {
+            $errors[] = [
+                "property_name" => $violation->getPropertyPath(),
+                "value" => $violation->getInvalidValue(),
+                "message" => $violation->getMessage(),
+                "code" => $violation->getCode()
+            ];
+        }
+
+        // TODO: Лишняя связанность классов
+        throw new BadRequestException($message, $code, $errors);
     }
 }

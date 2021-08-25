@@ -6,8 +6,8 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
@@ -19,29 +19,22 @@ use Symfony\Component\Validator\ConstraintViolationListInterface;
 class ProjectFind extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
     /**
-     * @param InputInterface $input
-     *
-     * @return JsonResponse
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
-        $projects = $this->getRepository(Entity\Project::class)->findProjects([
-            "q" => $input->getParameter("q", ""),
-            "member_id" => $input->getParameter("member_id", 0),
-            "offset" => $input->getParameter("offset", 0),
-            "count" => $input->getParameter("count", 100),
-        ]);
+        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
+        $paginator = $this->getRepository(Entity\Project::class)
+            ->findProjects([
+                "q" => $input->getParameter("q", ""),
+                "member_id" => $input->getParameter("member_id", 0)
+            ]);
 
-        $projectsNormalized = $this->normalizer->normalize($projects->getQuery()->getResult(), null, []);
+        $paginator->getQuery()->setFirstResult($input->getParameter("offset", 0));
+        $paginator->getQuery()->setMaxResults($input->getParameter("count", 50));
 
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $projects->count()
-            ],
-            "data" => $projectsNormalized
-        ]);
+        $output->write($paginator);
     }
 
     /**

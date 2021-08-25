@@ -10,9 +10,13 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\DTO\StatisticContactHistoryDTO;
 
 /**
+ * Статистические данные по последним звонкам.
+ * ============================================
+ * Исторические данные последних совершённых звонков.
  *
  */
 class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHandleInterface, CommandBusBeforeHandle
@@ -36,9 +40,14 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
 
 
     /**
-     * @return mixed
+     * @param \Src\Component\CommandBus\Input\InputInterface   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     *
+     * @return void
+     * @throws \Doctrine\DBAL\Exception
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $offset = (int)$input->getParameter("offset", 0);
         $count = (int)$input->getParameter("count", 50);
@@ -88,9 +97,33 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             $whereCollection[] = sprintf("ch.owner_id = %d", $input->getParameter('owner_id'));
         }
 
+        // Группа пользователя. (В прошедшем времени)
+        // * В прошедшем времени - это когда в историю записали ID группы, а пользователь был перемещён в другую.
+        if ($input->hasParameter("user_group_id")) {
+            $whereCollection[] = sprintf("ch.user_group_id = %d", $input->getParameter('user_group_id'));
+        }
+
         // Статусы
         if ($input->hasParameter('status_ids')) {
             $whereCollection[] = sprintf( "ch.status_id IN (%s)", join(",", $input->getParameter("status_ids")));
+        }
+
+        // Теги
+        if ($input->hasParameter("tag_ids")) {
+            $whereCollection[] = sprintf( "ctt.tag_id IN (%s)", join(",", $input->getParameter("tag_ids")));
+        }
+
+        // Дата создания контакта
+        if ($input->getParameter("contact_created_at") instanceof DatePeriod) {
+            /** @var \DatePeriod $contactCreatedAt */
+            $contactCreatedAt = $input->getParameter("contact_created_at");
+            $start = $contactCreatedAt->getStartDate()->setTime(0,0);
+            $end = $contactCreatedAt->getEndDate()->setTime(23,59,59);
+
+            $whereCollection[] = sprintf("c.created_at BETWEEN '%s' AND '%s'",
+                $start->format("Y-m-d H:i:s"),
+                $end->format("Y-m-d H:i:s")
+            );
         }
 
         // Сортировка по дате создания записи
@@ -136,14 +169,6 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
         $nq = $this->getEntityManager()
             ->createNativeQuery($sql, $rsm);
 
-        $paginator = new NativePaginator($nq);
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $paginator->count(),
-            ],
-            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
-        ]);
+        $output->write(new NativePaginator($nq));
     }
 }

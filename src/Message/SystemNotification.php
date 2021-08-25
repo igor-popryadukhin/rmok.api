@@ -12,7 +12,7 @@ class SystemNotification
     private ?string $url = null;
     private string $priority = "normal";
 
-    public function __construct(int $user_id, string $message)
+    public function __construct(string $message, int $user_id = 0)
     {
         $this->user_id = $user_id;
         $this->message = $message;

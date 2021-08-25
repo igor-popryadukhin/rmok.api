@@ -5,25 +5,25 @@ namespace Src\Component\CommandBus\Command\Notification;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\NotificationRepository;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
- *
+ * Закрывает системное уведомление.
  */
 class NotificationClose extends AbstractCommand implements CommandBusHandleInterface
 {
 
 
     /**
-     * @param InputInterface $input
+     * @param InputInterface                                   $input
      *
-     * @return Response
-     * @throws NotFoundException
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @throws \Src\Exception\Http\NotFoundException
      */
-    public function handle(InputInterface $input): Response
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         /** @var NotificationRepository $notificationRepository */
         $notificationRepository = $this->getRepository(Entity\Notification::class);
@@ -36,7 +36,5 @@ class NotificationClose extends AbstractCommand implements CommandBusHandleInter
 
         $notification->setAlready(true);
         $this->getEntityManager()->flush();
-
-        return new Response();
     }
 }

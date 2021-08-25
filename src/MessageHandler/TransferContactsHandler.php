@@ -133,8 +133,8 @@ final class TransferContactsHandler implements MessageHandlerInterface
                 $this->messageBus
                     ->dispatch(
                         new SystemNotification(
-                            $message->getOriginator(),
-                            sprintf("%d контакт(ов) успешно передан(ы)!", $contactTransferCounter)
+                            sprintf("%d контакт(ов) успешно передан(ы)!", $contactTransferCounter),
+                            $message->getOriginator()
                         ));
 
 
@@ -143,8 +143,8 @@ final class TransferContactsHandler implements MessageHandlerInterface
                     $this->messageBus
                         ->dispatch(
                             new SystemNotification(
-                                $user_id,
-                                sprintf("Пользователь %s Вам передал %d контакт(ов)", $originator->getFullName(), $count)
+                                sprintf("Пользователь %s Вам передал %d контакт(ов)", $originator->getFullName(), $count),
+                                $user_id
                             ));
                 }
 

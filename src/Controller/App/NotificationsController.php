@@ -5,9 +5,9 @@ namespace Src\Controller\App;
 use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
-use Src\Exception\Http\BadRequestException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 
 /**
@@ -26,11 +26,16 @@ class NotificationsController extends AbstractController
      * @param Request    $request
      *
      * @return JsonResponse
-     * @throws BadRequestException
      */
     public function getNotifications(CommandBus $commandBus, Request $request): JsonResponse
     {
-        return $commandBus->get("NotificationGet")->handle(new Input($request->query->all()));
+        $data = $commandBus
+            ->get("NotificationGet")
+            ->setup(new Input($request->query->all()))
+            ->handle()
+            ->getData();
+
+        return $this->json($data);
     }
 
     /**
@@ -41,11 +46,16 @@ class NotificationsController extends AbstractController
      * @param int        $id
      * @param CommandBus $commandBus
      *
-     * @return JsonResponse
-     * @throws BadRequestException
+     * @return \Symfony\Component\HttpFoundation\Response
      */
-    public function deleteNotifications(int $id, CommandBus $commandBus)
+    public function deleteNotifications(int $id, CommandBus $commandBus): Response
     {
-        return $commandBus->get("NotificationClose")->handle(new Input(["id" => $id]));
+        $commandBus
+            ->get("NotificationClose")
+            ->setup(new Input(["id" => $id]))
+            ->validate()
+            ->handle();
+
+        return new Response();
     }
 }

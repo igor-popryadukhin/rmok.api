@@ -5,9 +5,9 @@ namespace Src\Component\CommandBus\Command\Status;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Repository as Repository;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 
 
 /**
@@ -17,12 +17,13 @@ class StatusGetByIds extends AbstractCommand implements CommandBusHandleInterfac
 {
 
     /**
-     * @param InputInterface $input
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
      * @return mixed
-     * @throws ExceptionInterface
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         /** @var Repository\StatusRepository $statusRepository */
         $statusRepository = $this->getRepository(Entity\Status::class);

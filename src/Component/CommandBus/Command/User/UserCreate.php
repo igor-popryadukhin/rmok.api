@@ -7,11 +7,11 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\DBAL\UserStatusType;
 use Src\Entity as Entity;
 use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\InternalServerError;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
@@ -23,14 +23,14 @@ use Symfony\Component\Validator\ConstraintViolationListInterface;
 class UserCreate extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
     /**
-     * @param InputInterface $input
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return JsonResponse
-     * @throws InternalServerError
-     * @throws ConflictException
      * @throws \Doctrine\DBAL\Exception\DriverException
+     * @throws \Src\Exception\Http\ConflictException
+     * @throws \Src\Exception\Http\InternalServerError
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $newUser = new Entity\User();
         $newUser->setLogin($input->getParameter("login"));
@@ -79,11 +79,10 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
 
             throw $exception;
         }
-        
 
-        return $this->json([
+        $output->write([
             "id" => $newUser->getId()
-        ], 201);
+        ]);
     }
 
     /**

@@ -4,65 +4,51 @@ namespace Src\Component\CommandBus\Command\Project;
 
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
+use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
-use Src\Entity\Project;
+use Src\Component\CommandBus\Output\OutputInterface;
+use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Возвращает список участников проекта.
  *
  * ProjectGetMembers
  */
-class ProjectGetMembers extends AbstractCommand implements CommandBusHandleInterface
+class ProjectGetMembers extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
 
     /**
      *
-     * @param InputInterface $input
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return JsonResponse
-     * @throws ExceptionInterface
-     * @throws NotFoundException
+     * @throws \Src\Exception\Http\NotFoundException
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
-        $projectRepository =  $this->getEntityManager()->getRepository(Project::class);
+        $project = $this->getRepository(Entity\Project::class)
+            ->find($input->getParameter("project_id"));
 
-        $project = $projectRepository->find($input->getParameter("project_id"));
-
-        if (!$project instanceof Project) {
+        if (!$project instanceof Entity\Project) {
             throw new NotFoundException("The project was not found.");
         }
 
-        $membersNormalized = $this->normalizer
-            ->normalize($project->getMembers()
-                ->slice(
-                    $input->getParameter("offset", 0),
-                    $input->getParameter("count", 100))
-                , null, []);
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $project->getMembers()->count()
-            ],
-            "data" => $membersNormalized
-        ]);
+        $output->write($project->getMembers());
     }
 
     /**
      * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
      *
      * @param InputInterface $input
-     * @return mixed
+     *
+     * @return void
+     * @throws \Src\Exception\Http\BadRequestException
      */
-    public function validate(InputInterface $input): ConstraintViolationListInterface
+    public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -70,13 +56,9 @@ class ProjectGetMembers extends AbstractCommand implements CommandBusHandleInter
                         new Assert\NotBlank(),
                         new Assert\Positive()
                     ],
-
                     "offset" => [
-                        new Assert\Optional([
-                            new Assert\PositiveOrZero()
-                        ])
+                        new Assert\PositiveOrZero()
                     ],
-
                     "count" => [
                         new Assert\Optional([
                             new Assert\Positive()
@@ -84,5 +66,9 @@ class ProjectGetMembers extends AbstractCommand implements CommandBusHandleInter
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

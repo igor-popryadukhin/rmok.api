@@ -1,21 +1,22 @@
 <?php
 
 
-namespace Src\Middleware;
+namespace Src\EventSubscriber;
 
 
+use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Entity\User;
+use Src\Entity as Entity;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\Security\Core\Security;
 
 /**
- * Class KernelController
+ * Class KernelControllerSubscriber
  *
- * @package Src\Middleware
+ * @package Src\EventSubscriber
  */
-class KernelController implements EventSubscriberInterface
+class KernelControllerSubscriber implements EventSubscriberInterface
 {
     private EntityManagerInterface $entityManager;
     private Security $security;
@@ -49,9 +50,10 @@ class KernelController implements EventSubscriberInterface
     public function onKernelController(ControllerEvent $event)
     {
         $user = $this->security->getUser();
-        if ($user instanceof User) {
-            if ($user->getTz()) {
-                // Установить часовой пояс пользователя.
+        if ($user instanceof Entity\User) {
+            if ($user->getTz() instanceof DateTimeZone) {
+                // Устанавливаю часовой пояс по умолчанию, используемый всеми функциями
+                // даты / времени в скрипте.
                 date_default_timezone_set($user->getTz()->getName());
             }
         }

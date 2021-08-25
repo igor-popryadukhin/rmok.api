@@ -3,9 +3,8 @@
 namespace Src\Component\CommandBus;
 
 
-use Exception;
 use Src\Component\CommandBus\Input\Input;
-use Src\Exception\Http\BadRequestException;
+use Src\Component\CommandBus\Output\Output;
 
 /**
  * CommandBusHandler
@@ -13,6 +12,8 @@ use Src\Exception\Http\BadRequestException;
 class CommandBusHandler
 {
     private CommandBusHandleInterface $busHandle;
+    private Input $input;
+    private Output $output;
 
     /**
      * @param CommandBusHandleInterface $busHandle
@@ -20,43 +21,46 @@ class CommandBusHandler
     public function __construct(CommandBusHandleInterface $busHandle)
     {
         $this->busHandle = $busHandle;
+        $this->output = new Output();
     }
 
     /**
-     * @param Input|null $input
+     * @param \Src\Component\CommandBus\Input\Input|null $input
      *
-     * @return mixed
-     * @throws BadRequestException
-     * @throws Exception
+     * @return \Src\Component\CommandBus\CommandBusHandler
      */
-    public function handle(?Input $input = null)
+    public function setup (?Input $input = null): CommandBusHandler
     {
-        // Validate
-        if (method_exists($this->busHandle, "validate")) {
-            $violations = $this->busHandle->validate($input ?? new Input());
+        $this->input = $input;
 
-            if (count($violations) > 0) {
-                $errors = [];
-                foreach ($violations as $violation) {
-                    $errors[] = [
-                        "property_name" => $violation->getPropertyPath(),
-                        "value" => $violation->getInvalidValue(),
-                        "message" => $violation->getMessage(),
-                        "code" => $violation->getCode()
-                    ];
-                }
+        return $this;
+    }
 
-                throw new BadRequestException("Bad Request", "bad_request", $errors);
-            }
+    /**
+     * @return \Src\Component\CommandBus\CommandBusHandler
+     */
+    public function validate (): CommandBusHandler
+    {
+        if ($this->busHandle instanceof CommandBusValidator) {
+            $this->busHandle->validate($this->input ?? $this->input = new Input());
         }
 
+        return $this;
+    }
+
+    /**
+     * @return \Src\Component\CommandBus\CommandBusReader
+     */
+    public function handle(): CommandBusReader
+    {
         // Before handle
         if (method_exists($this->busHandle, "beforeHandle")) {
-            $this->busHandle->beforeHandle($input ?? new Input());
+            $this->busHandle->beforeHandle($this->input ?? $this->input = new Input());
         }
 
         try {
-            return $this->busHandle->handle($input ?? new Input());
+            $this->busHandle->handle($this->input ?? $this->input = new Input(), $this->output);
+            return new CommandBusReader($this->output->getData());
         } finally {
             if (method_exists($this->busHandle, "finallyHandle")) {
                 $this->busHandle->finallyHandle();

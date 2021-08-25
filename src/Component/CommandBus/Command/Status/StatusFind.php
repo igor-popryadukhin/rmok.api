@@ -6,9 +6,9 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Repository as Repository;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 
 
 /**
@@ -29,12 +29,10 @@ class StatusFind extends AbstractCommand implements CommandBusHandleInterface, C
 
 
     /**
-     * @param InputInterface $input
-     *
-     * @return mixed
-     * @throws ExceptionInterface
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         /** @var Repository\StatusRepository $statusRepository */
         $statusRepository = $this->getRepository(Entity\Status::class);
@@ -47,9 +45,7 @@ class StatusFind extends AbstractCommand implements CommandBusHandleInterface, C
 
         $statuses = $statusRepository->findBy($criteria);
 
-        $statusesNormalized = $this->normalizer->normalize($statuses);
-
-        return $this->json($statusesNormalized);
+        $output->write($statuses);
     }
 
 }

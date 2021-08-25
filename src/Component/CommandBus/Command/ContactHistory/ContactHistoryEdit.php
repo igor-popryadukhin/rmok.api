@@ -6,6 +6,7 @@ use DateTime;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
 use Src\Message\CreateNewTask;
@@ -34,7 +35,7 @@ class ContactHistoryEdit extends AbstractCommand implements CommandBusHandleInte
      * @return \Symfony\Component\HttpFoundation\JsonResponse
      * @throws NotFoundException
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $contactHistory = $this->getRepository(Entity\ContactHistory::class)
             ->find($input->getParameter("history_id"));

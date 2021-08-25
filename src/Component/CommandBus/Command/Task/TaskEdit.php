@@ -10,6 +10,7 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
 use Src\Validator\Constraints\Unixtime;
@@ -45,7 +46,7 @@ class TaskEdit extends AbstractCommand implements CommandBusHandleInterface, Com
      * @return \Symfony\Component\HttpFoundation\JsonResponse
      * @throws \Exception
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output): JsonResponse
     {
         $task = $this->getRepository(Entity\Task::class)->find($input->getParameter("id"));
 

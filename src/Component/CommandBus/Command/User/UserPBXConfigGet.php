@@ -5,9 +5,8 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
@@ -19,20 +18,16 @@ use Symfony\Component\Validator\ConstraintViolationListInterface;
 class UserPBXConfigGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
     /**
-     * @param InputInterface $input
-     *
-     * @return JsonResponse
-     * @throws ExceptionInterface
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $targetUser = $this->getRepository(Entity\User::class)->find($input->getParameter("user_id"));
 
         $pbxConfig = $targetUser->getPbxConfig() ?? new Entity\UserPBXConfig();
 
-        $pbxConfigNormalized = $this->normalizer->normalize($pbxConfig);
-
-        return $this->json($pbxConfigNormalized);
+        $output->write($pbxConfig);
     }
 
     /**

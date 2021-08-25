@@ -20,6 +20,7 @@ use Src\Service\Statistic;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -73,7 +74,9 @@ class StatisticsController extends AbstractController
         //Получение данных круговой диаграммы
         $pie = $commandBus
             ->get("StatisticRecentCallPie")
-            ->handle($input);
+            ->setup($input)
+            ->handle()
+            ->getData();
 
         $pieLabels = [];
         $pieSeries = [];
@@ -105,7 +108,8 @@ class StatisticsController extends AbstractController
      */
     public function getHistory(
         Request $request,
-        CommandBus $commandBus
+        CommandBus $commandBus,
+        NormalizerInterface $normalizer
     ): JsonResponse
     {
         $input = new Input($request->query->all());
@@ -117,8 +121,19 @@ class StatisticsController extends AbstractController
             $input = new Input($request->query->all());
         }
 
-        return $commandBus->get("StatisticRecentCallHistory")
-            ->handle($input);
+        /** @var \Src\Classes\NativePaginator $paginator */
+        $paginator = $commandBus->get("StatisticRecentCallHistory")
+            ->setup($input)
+            ->handle()
+            ->getData();
+
+        return $this->json([
+            "meta" => [
+                "type" => "array",
+                "count" => $paginator->count(),
+            ],
+            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 
     /**
@@ -769,6 +784,7 @@ class StatisticsController extends AbstractController
         $input->setParameter("owner_id",  $this->getUser()->getId());
 
         if ($this->isGranted("ROLE_ADMIN") or $this->isGranted("ROLE_RCC")) {
+            // Администратор и руководитель КЦ имеет полный доступ к параметрам.
             $input = new Input($request->query->all());
         }
 

@@ -3,24 +3,15 @@
 namespace Src\Component\CommandBus\Command\Contact;
 
 use Exception;
-use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
 use Src\Classes\Functions;
-use Src\Classes\Helper;
 use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
-use Src\Exception\Http\AccessDeniedException;
-use Src\Exception\Http\ConflictException;
-use Src\Security\Voter\ContactVoter;
 use Symfony\Component\Validator\Constraints as Assert;
-use Src\Exception\Http\UnprocessableEntity;
-use Src\Service\LibPhoneNumber;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  *
@@ -33,7 +24,7 @@ class ContactFindByPhoneNumber extends AbstractCommand implements CommandBusHand
      * @return mixed
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         /** @var \Src\Repository\ContactRepository $contactRepository */
         $contactRepository = $this->getRepository(Entity\Contact::class);

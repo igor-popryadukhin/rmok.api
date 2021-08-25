@@ -7,6 +7,7 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\DBAL\ContactCallOriginatorType;
 use Src\DBAL\ContactHistoryType;
 use Src\Entity as Entity;
@@ -41,7 +42,7 @@ class ContactHistoryCreate extends AbstractCommand implements CommandBusHandleIn
      * @throws \Src\Exception\Http\ForbiddenException
      * @throws \Src\Exception\Http\NotFoundException
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
 
         $contact = $this->getRepository(Entity\Contact::class)

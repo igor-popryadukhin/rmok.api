@@ -6,12 +6,13 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
-use Src\Entity\ContactIntegration;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Validator\Constraints as Assert;
+use Src\Entity\ContactIntegration;
 use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\UnprocessableEntity;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
@@ -27,7 +28,7 @@ class ContactIntegrationAdd extends AbstractCommand implements CommandBusHandleI
      * @throws ConflictException
      * @throws UnprocessableEntity
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output): JsonResponse
     {
         $userRepository = $this->getRepository(Entity\User::class);
         $contactIntegrationRepository = $this->getRepository(Entity\ContactIntegration::class);

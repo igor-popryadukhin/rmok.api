@@ -10,12 +10,14 @@ use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\ForbiddenException;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
 
+/**
+ *
+ */
 class ContactGetQueueList extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
 {
 
@@ -36,12 +38,12 @@ class ContactGetQueueList extends AbstractCommand implements CommandBusHandleInt
     }
 
     /**
-     * @param InputInterface $input
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return mixed
-     * @throws ExceptionInterface|ForbiddenException
+     * @throws \Src\Exception\Http\ForbiddenException
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
 
         $currentProject = $this->getUser()->getProject();
@@ -55,7 +57,7 @@ class ContactGetQueueList extends AbstractCommand implements CommandBusHandleInt
 
         $contactRepository = $this->getRepository(Entity\Contact::class);
 
-        $contacts = $contactRepository->findSmartSortLeads([
+        $paginator = $contactRepository->findSmartSortLeads([
             "owner_id" => $this->getUser()->getId(),
             "projectSettings" => $projectSettings,
             "project_id" => $currentProject->getId(),
@@ -63,15 +65,7 @@ class ContactGetQueueList extends AbstractCommand implements CommandBusHandleInt
             "count" => $input->getParameter("count", 100),
         ]);
 
-        $contactsNormalized = $this->normalizer->normalize($contacts->getData(), "json");
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $contacts->getCount()
-            ],
-            "data" => $contactsNormalized
-        ]);
+        $output->write($paginator);
     }
 
     /**
@@ -79,11 +73,11 @@ class ContactGetQueueList extends AbstractCommand implements CommandBusHandleInt
      *
      * @param InputInterface $input
      *
-     * @return ConstraintViolationListInterface
+     * @return void
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -101,5 +95,9 @@ class ContactGetQueueList extends AbstractCommand implements CommandBusHandleInt
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

@@ -9,11 +9,12 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
-use Symfony\Component\Validator\Constraints as Assert;
 use Src\Exception\Http\UnprocessableEntity;
 use Src\Service\LibPhoneNumber;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
@@ -35,7 +36,7 @@ class ContactCreate extends AbstractCommand implements CommandBusHandleInterface
      * @return mixed
      * @throws UnprocessableEntity
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $contactTagRepository = $this->getRepository(Entity\ContactTag::class);
 

@@ -6,11 +6,9 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
-use Src\Repository\UserRoleRepository;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -20,12 +18,13 @@ class RoleEdit extends AbstractCommand implements CommandBusHandleInterface, Com
 {
 
     /**
-     * @param InputInterface $input
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return JsonResponse
-     * @throws ExceptionInterface
+     * @throws \Doctrine\DBAL\ConnectionException
+     * @throws \Src\Exception\Http\NotFoundException
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
 
         $role = $this->getRepository(Entity\UserRole::class)
@@ -54,20 +53,16 @@ class RoleEdit extends AbstractCommand implements CommandBusHandleInterface, Com
 
         $this->getEntityManager()->flush();
         $this->getEntityManager()->getConnection()->commit();
-
-        return $this->json([
-            "message" => "Successfully"
-        ]);
     }
 
     /**
      * @param InputInterface $input
      *
-     * @return mixed
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -86,5 +81,9 @@ class RoleEdit extends AbstractCommand implements CommandBusHandleInterface, Com
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

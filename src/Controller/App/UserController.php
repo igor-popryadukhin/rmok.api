@@ -38,23 +38,35 @@ class UserController extends AbstractController
 {
     /**
      * @Route(methods={"GET"})
-     * @param Request    $request
-     * @param CommandBus $commandBus
+     * @param Request                                                      $request
+     * @param CommandBus                                                   $commandBus
+     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\AccessDeniedException
      * @throws \Src\Exception\Http\BadRequestException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getUsers(
-        Request    $request,
-        CommandBus $commandBus
+        Request             $request,
+        CommandBus          $commandBus,
+        NormalizerInterface $normalizer
     ): JsonResponse
     {
-
         $input = new Input($request->query->all());
 
-        return $commandBus->get("UserGet")
-            ->handle($input);
+        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
+        $paginator = $commandBus->get("UserGet")
+            ->setup($input)
+            ->handle()
+            ->getData();
+
+        return $this->json([
+            "meta" => [
+                "type" => "array",
+                "count" => $paginator->count()
+            ],
+            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 
 
@@ -73,7 +85,13 @@ class UserController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
-        return $commandBus->get("UserCreate")->handle(new Input($request->request->all()));
+        $data = $commandBus
+            ->get("UserCreate")
+            ->setup(new Input($request->request->all()))
+            ->handle()
+            ->getData();
+
+        return $this->json($data, 201);
     }
 
 
@@ -99,7 +117,12 @@ class UserController extends AbstractController
         $input = new Input($request->request->all());
         $input->setParameter("user_id", $id);
 
-        return $commandBus->get("UserEdit")->handle($input);
+        $commandBus
+            ->get("UserEdit")
+            ->setup($input)
+            ->handle();
+
+        return new Response();
     }
 
 
@@ -297,20 +320,36 @@ class UserController extends AbstractController
      * @throws NotFoundException
      */
     public function pbxConfig(
-        int        $user_id,
-        Request    $request,
-        CommandBus $commandBus
+        int                 $user_id,
+        Request             $request,
+        CommandBus          $commandBus,
+        NormalizerInterface $normalizer
     ): Response
     {
         $input = new Input($request->request->all());
         $input->setParameter("user_id", $user_id);
 
         if ($request->getMethod() === "PUT") {
-            return $commandBus->get("UserPBXConfigSave")->handle($input);
+            $commandBus
+                ->get("UserPBXConfigSave")
+                ->setup($input)
+                ->handle();
+
         } else if ($request->getMethod() === "GET") {
-            return $commandBus->get("UserPBXConfigGet")->handle($input);
+            $data = $commandBus
+                ->get("UserPBXConfigGet")
+                ->setup($input)
+                ->handle()
+                ->getData();
+
+            return $this->json($normalizer->normalize($data));
         } else if ($request->getMethod() === "DELETE") {
-            return $commandBus->get("UserPBXConfigDelete")->handle(new Input(["user_id" => $user_id]));
+            $commandBus
+                ->get("UserPBXConfigDelete")
+                ->setup(new Input(["user_id" => $user_id]))
+                ->handle();
+
+            return new Response();
         }
         throw new NotFoundException("HTTP Not Found");
     }

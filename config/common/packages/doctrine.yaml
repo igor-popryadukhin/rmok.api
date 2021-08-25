@@ -56,10 +56,10 @@ doctrine:
         class:   Src\SQLFilter\ContactIntegrationDeletedFilter
         enabled: true
 
-      # Фильтрация по владельцам
-      owner:
-        class:   Src\SQLFilter\OwnerFilter
-        enabled: true
+#      # Фильтрация по владельцам
+#      owner:
+#        class:   Src\SQLFilter\OwnerFilter
+#        enabled: true
 
     dql:
       datetime_functions:

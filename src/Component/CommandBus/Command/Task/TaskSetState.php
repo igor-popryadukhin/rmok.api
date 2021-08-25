@@ -6,6 +6,7 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository as Repository;
@@ -23,7 +24,7 @@ class TaskSetState extends AbstractCommand implements CommandBusHandleInterface,
      * @return mixed
      * @throws NotFoundException
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         /** @var Repository\TaskRepository $taskRepository */
         $taskRepository = $this->getRepository(Entity\Task::class);

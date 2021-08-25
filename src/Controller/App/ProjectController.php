@@ -17,6 +17,7 @@ use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
+use Src\Message\SystemNotification;
 use Src\Repository\ProjectRepository;
 use Src\Repository\StatusGroupRepository;
 use Src\Repository\StatusRepository;
@@ -24,6 +25,7 @@ use Src\Security\Voter\SectionVoter;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -39,15 +41,33 @@ class ProjectController extends AbstractController
 {
     /**
      * @Route(methods={"GET"})
-     * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param Request                                                      $request
+     * @param \Src\Component\CommandBus\CommandBus                         $commandBus
+     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
      *
      * @return JsonResponse
      * @throws \Src\Exception\Http\BadRequestException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
-    public function findProjects(Request $request, CommandBus $commandBus): JsonResponse
+    public function findProjects(
+        Request             $request,
+        CommandBus          $commandBus,
+        NormalizerInterface $normalizer
+    ): JsonResponse
     {
-        return $commandBus->get("ProjectFind")->handle(new Input($request->query->all()));
+        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
+        $paginator = $commandBus
+            ->get("ProjectFind")
+            ->setup(new Input($request->query->all()))
+            ->handle()
+            ->getData();
+
+        return $this->json([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 
     /**
@@ -99,7 +119,7 @@ class ProjectController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function edit(
         int        $id,
@@ -120,7 +140,11 @@ class ProjectController extends AbstractController
             $input->setParameter("scenario", $request->get("scenario"));
         }
 
-        return $commandBus->get("ProjectEdit")->handle($input);
+        $commandBus->get("ProjectEdit")
+            ->setup($input)
+            ->handle();
+
+        return new Response();
     }
 
     /**
@@ -133,17 +157,20 @@ class ProjectController extends AbstractController
      * @param int        $project_id
      * @param CommandBus $commandBus
      *
-     * @return JsonResponse
+     * @return \Symfony\Component\HttpFoundation\Response
      * @throws \Src\Exception\Http\BadRequestException
      */
-    public function delete(int $project_id, CommandBus $commandBus): JsonResponse
+    public function delete(int $project_id, CommandBus $commandBus): Response
     {
         $input = new Input();
         $input->setParameter("project_id", $project_id);
 
-        return $commandBus
+        $commandBus
             ->get("ProjectDelete")
-            ->handle($input);
+            ->setup($input)
+            ->handle();
+
+        return new Response();
     }
 
     /**
@@ -154,17 +181,19 @@ class ProjectController extends AbstractController
      *     requirements={"project_id": "\d+"},
      *     methods={"GET"}
      * )
-     * @param int        $project_id
-     * @param Request    $request
-     * @param CommandBus $commandBus
+     * @param int                                                          $project_id
+     * @param Request                                                      $request
+     * @param CommandBus                                                   $commandBus
+     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
      *
      * @return JsonResponse
-     * @throws BadRequestException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getMembers(
-        int        $project_id,
-        Request    $request,
-        CommandBus $commandBus
+        int                 $project_id,
+        Request             $request,
+        CommandBus          $commandBus,
+        NormalizerInterface $normalizer
     ): JsonResponse
     {
         $input = new Input();
@@ -172,9 +201,40 @@ class ProjectController extends AbstractController
         $input->setParameter("offset", $request->get("offset", 0));
         $input->setParameter("count", $request->get("count", 50));
 
-        return $commandBus
+        /** @var \Doctrine\Common\Collections\ArrayCollection $members */
+        $members = $commandBus
             ->get("ProjectGetMembers")
-            ->handle($input);
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData();
+
+        // TODO: В будущем можно выполнить поиск с применением LIKE, а пока сосём лапу.
+        // @see https://github.com/doctrine/orm/issues/7534#issuecomment-904692223
+//        if ($request->query->has("q")) {
+//            $criteria = Criteria::create();
+//
+//            $q = $request->get("q");
+//
+//            $criteria
+//                ->orWhere(new Comparison("first_name", "LIKE", "%$q%"))
+//                ->orWhere(new Comparison("last_name", "LIKE", "%$q%"))
+//                ->orWhere(new Comparison("middle_name", "LIKE", "%$q%"));
+//
+//            $members = $members->matching($criteria);
+//        }
+
+        return $this->json([
+            "meta" => [
+                "count" => $members->count(),
+            ],
+            "data" => $normalizer
+                ->normalize(
+                    $members->slice(
+                        $request->get("offset", 0),
+                        $request->get("count", 50)
+                    ))
+        ]);
     }
 
 
@@ -221,7 +281,6 @@ class ProjectController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return void
-     * @throws BadRequestException
      */
     public function create(Request $request, CommandBus $commandBus): JsonResponse
     {
@@ -235,7 +294,14 @@ class ProjectController extends AbstractController
             $input->setParameter("scenario", $request->get("scenario"));
         }
 
-        return $commandBus->get("ProjectCreate")->handle($input);
+        $data = $commandBus
+            ->get("ProjectCreate")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData();
+
+        return $this->json($data);
     }
 
     /**
@@ -250,7 +316,6 @@ class ProjectController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
      */
     public function addMembers(int $project_id, Request $request, CommandBus $commandBus): Response
     {
@@ -258,7 +323,12 @@ class ProjectController extends AbstractController
         $input->setParameter("project_id", $project_id);
         $input->setParameter("user_ids", $request->request->all());
 
-        return $commandBus->get("ProjectAddMembers")->handle($input);
+        return $commandBus
+            ->get("ProjectAddMembers")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData();
     }
 
     /**
@@ -277,15 +347,30 @@ class ProjectController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
      */
-    public function deleteMember(int $project_id, int $member_id, CommandBus $commandBus): Response
+    public function deleteMember(
+        int                 $project_id,
+        int                 $member_id,
+        CommandBus          $commandBus,
+        MessageBusInterface $messageBus
+    ): Response
     {
         $input = new Input();
         $input->setParameter("project_id", $project_id);
         $input->setParameter("user_ids", [$member_id]);
 
-        return $commandBus->get("ProjectDeleteMembers")->handle($input);
+        $commandBus
+            ->get("ProjectDeleteMembers")
+            ->setup($input)
+            ->validate()
+            ->handle();
+
+        $userName = join(" ", [$this->getUser()->getFirstName(), $this->getUser()->getLastName()]);
+        $textMessage = sprintf("Пользователь %s исключил(ла) Вас из проекта.", $userName);
+
+        $messageBus->dispatch(new SystemNotification($textMessage, $member_id));
+
+        return new Response();
     }
 
     /**

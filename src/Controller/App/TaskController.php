@@ -26,23 +26,42 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 class TaskController extends AbstractController
 {
     /**
-     * Список задач
+     * Вернёт список задач пользователя.
      *
      * @Route(
      *     methods={"GET"}
      * )
-     * @param Request    $request
-     * @param CommandBus $commandBus
+     * @param Request                                                      $request
+     * @param CommandBus                                                   $commandBus
+     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
      *
      * @return JsonResponse
-     * @throws BadRequestException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getTasks(
-        Request    $request,
-        CommandBus $commandBus
+        Request             $request,
+        CommandBus          $commandBus,
+        NormalizerInterface $normalizer
     ): JsonResponse
     {
-        return $commandBus->get("TaskGet")->handle(new Input($request->query->all()));
+        $input = new Input($request->query->all());
+
+        // Только мои задачи.
+        $input->setParameter("owner_id", $this->getUser()->getId());
+
+        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
+        $paginator = $commandBus->get("TaskGet")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData();
+
+        return $this->json([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 
     /**

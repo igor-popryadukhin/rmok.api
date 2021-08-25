@@ -79,7 +79,7 @@ final class AssignTagsForContactsHandler implements MessageHandlerInterface
 
         if ($message->getUserId()) {
             $this->messageBus
-                ->dispatch(new SystemNotification($message->getUserId(), "Теги назначены."));
+                ->dispatch(new SystemNotification("Теги назначены.", $message->getUserId()));
         }
     }
 

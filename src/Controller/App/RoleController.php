@@ -32,15 +32,32 @@ class RoleController extends AbstractController
 {
     /**
      * @Route(methods={"GET"})
-     * @param Request    $request
-     * @param CommandBus $commandBus
+     * @param Request                                                      $request
+     * @param CommandBus                                                   $commandBus
+     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
      *
      * @return JsonResponse
-     * @throws BadRequestException
+     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
-    public function getRoles(Request $request, CommandBus $commandBus): JsonResponse
+    public function getRoles(
+        Request $request,
+        CommandBus $commandBus,
+        NormalizerInterface $normalizer
+    ): JsonResponse
     {
-        return $commandBus->get("RoleGet")->handle(new Input($request->query->all()));
+        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
+        $paginator =  $commandBus->get("RoleGet")
+            ->setup(new Input($request->query->all()))
+            ->handle()
+            ->getData();
+
+        return $this->json([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 
     /**

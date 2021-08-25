@@ -6,11 +6,9 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity\Project;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Создаёт проект.
@@ -20,11 +18,10 @@ use Symfony\Component\Validator\ConstraintViolationListInterface;
 class ProjectCreate extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
     /**
-     * @param InputInterface $input
-     *
-     * @return JsonResponse
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $project = new Project(
             $input->getParameter("name"),
@@ -36,20 +33,21 @@ class ProjectCreate extends AbstractCommand implements CommandBusHandleInterface
         $this->getEntityManager()->persist($project);
         $this->getEntityManager()->flush();
 
-        return $this->json([
+        $output->write([
             "id" => $project->getId()
-        ], Response::HTTP_CREATED);
+        ]);
+
+
     }
 
     /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
-     *
      * @param InputInterface $input
-     * @return ConstraintViolationListInterface
+     *
+     * @throws \Src\Exception\Http\BadRequestException
      */
-    public function validate(InputInterface $input): ConstraintViolationListInterface
+    public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -65,5 +63,9 @@ class ProjectCreate extends AbstractCommand implements CommandBusHandleInterface
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

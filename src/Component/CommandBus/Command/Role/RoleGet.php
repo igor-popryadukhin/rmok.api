@@ -6,10 +6,9 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Repository\UserRoleRepository;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -19,12 +18,12 @@ class RoleGet extends AbstractCommand implements CommandBusHandleInterface, Comm
 {
 
     /**
-     * @param InputInterface $input
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return \Symfony\Component\HttpFoundation\JsonResponse
-     * @throws ExceptionInterface
+     * @return void
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         /** @var UserRoleRepository $roleRepository */
         $roleRepository = $this->getRepository(Entity\UserRole::class);
@@ -34,15 +33,7 @@ class RoleGet extends AbstractCommand implements CommandBusHandleInterface, Comm
             $input->getParameter("count", 50)
         );
 
-        $rolesNormalized = $this->normalizer->normalize($roles->getQuery()->getResult());
-
-        return $this->json([
-            "meta" => [
-                "type" => gettype($rolesNormalized),
-                "count" => $roles->count()
-            ],
-            "data" => $rolesNormalized
-        ]);
+        $output->write($roles);
     }
 
     /**

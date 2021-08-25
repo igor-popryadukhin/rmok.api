@@ -9,13 +9,14 @@ use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Validator\Constraints\Unixtime;
 use Symfony\Component\Validator\Constraints as Assert;
-use function Doctrine\ORM\QueryBuilder;
 
 /**
- *
+ * Общее количество совершенных звонков.
+ * ============================================
  */
 class StatisticTotalCalls extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
 {
@@ -37,31 +38,32 @@ class StatisticTotalCalls extends AbstractCommand implements CommandBusHandleInt
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param \Src\Component\CommandBus\Input\InputInterface   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return mixed
+     * @return void
      * @throws \Doctrine\ORM\NoResultException
      * @throws \Doctrine\ORM\NonUniqueResultException
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $qb = $this->getEntityManager()
             ->createQueryBuilder()
             ->from(Entity\ContactHistory::class, "ch");
 
-        if ($input->getParameter("contact_created_at") instanceof DatePeriod) {
-            /** @var \DatePeriod $period */
-            $period = $input->getParameter("period");
+        $qb = $qb->leftJoin("ch.contact", "contact");
 
-            $qb = $qb->leftJoin("ch.contact", "contact");
+        if ($input->getParameter("contact_created_at") instanceof DatePeriod) {
+            /** @var \DatePeriod $contactCreatedAt */
+            $contactCreatedAt = $input->getParameter("contact_created_at");
             $qb = $qb
                 ->andWhere($qb
                     ->expr()
                     ->between("contact.created_at", ":contact_start_created_at", ":contact_end_created_at")
                 );
 
-            $qb = $qb->setParameter("contact_start_created_at", $period->getStartDate());
-            $qb = $qb->setParameter("contact_end_created_at", $period->getEndDate());
+            $qb = $qb->setParameter("contact_start_created_at", $contactCreatedAt->getStartDate());
+            $qb = $qb->setParameter("contact_end_created_at", $contactCreatedAt->getEndDate());
         }
 
         // За заданный период
@@ -126,10 +128,10 @@ class StatisticTotalCalls extends AbstractCommand implements CommandBusHandleInt
             $qb = $qb->setParameter("project_id", $input->getParameter("project_id"));
         }
 
-        return (int)$qb
+        $output->write((int)$qb
             ->select($qb->expr()->countDistinct("ch.id"))
             ->getQuery()
-            ->getSingleScalarResult();
+            ->getSingleScalarResult());
     }
 
 

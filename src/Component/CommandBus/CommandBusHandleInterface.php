@@ -3,6 +3,7 @@
 namespace Src\Component\CommandBus;
 
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 
 /**
  * CommandBusHandleInterface
@@ -10,7 +11,7 @@ use Src\Component\CommandBus\Input\InputInterface;
 interface CommandBusHandleInterface
 {
     /**
-     * @return mixed
+     * @return void
      */
-    public function handle(InputInterface $input);
+    public function handle(InputInterface $input, OutputInterface $output);
 }

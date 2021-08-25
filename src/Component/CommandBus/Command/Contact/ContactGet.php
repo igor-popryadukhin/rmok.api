@@ -9,28 +9,16 @@ use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Repository\ContactRepository;
-use Src\Service\LibPhoneNumber;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- *
+ * Вернёт список контактов
  */
 class ContactGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
 {
-    private LibPhoneNumber $libPhoneNumber;
-
-    /**
-     * @param LibPhoneNumber $libPhoneNumber
-     */
-    public function __construct(LibPhoneNumber $libPhoneNumber)
-    {
-        $this->libPhoneNumber = $libPhoneNumber;
-    }
-
     /**
      * @param InputInterface $input
      *
@@ -93,12 +81,11 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
     }
 
     /**
-     * @param InputInterface $input
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return JsonResponse
-     * @throws ExceptionInterface
      */
-    public function handle(InputInterface $input): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         /** @var ContactRepository $contactRepository */
         $contactRepository = $this->getRepository(Entity\Contact::class);
@@ -118,34 +105,19 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         $params["count"] = $input->getParameter("count", 100);
         $params["order_by"] = $input->getParameter("order_by", []);
 
-        $contacts = $contactRepository->findContacts($params);
+        $paginator = $contactRepository->findContacts($params);
 
-        // Дополнительные поля в Response
-        $fields = Functions::explode(",", $input->getParameter("fields", ""), PHP_INT_MAX, 'trim');
-        $fields[] = 'last_status';
-        $contactsNormalized = $this->normalizer->normalize($contacts->getQuery()->getResult(), null, [
-            ...$fields
-        ]);
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $contacts->count()
-            ],
-            "data" => $contactsNormalized
-        ]);
+        $output->write($paginator);
     }
 
     /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
+     * @param \Src\Component\CommandBus\Input\InputInterface $input
      *
-     * @param InputInterface $input
-     *
-     * @return mixed
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -231,5 +203,9 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

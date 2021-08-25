@@ -8,12 +8,13 @@ use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\Input\InputInterface;
+use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Repository as Repository;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- *
+ * Вернёт список задач.
  */
 class TaskGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusBeforeHandle
 {
@@ -43,12 +44,10 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return mixed
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @param \Src\Component\CommandBus\Input\InputInterface   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      */
-    public function handle(InputInterface $input)
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         /** @var Repository\TaskRepository $taskRepository */
         $taskRepository = $this->getRepository(Entity\Task::class);
@@ -58,7 +57,7 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
         ];
 
         // Поиск задач...
-        $tasks = $taskRepository->findTasks([
+        $paginator = $taskRepository->findTasks([
                 "owner_id" => $input->getParameter("owner_id", 0),
                 "planned_for" => $input->getParameter("planned_for"),
                 "contact_id" => $input->getParameter("contact_id", 0),
@@ -72,25 +71,17 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
             ]
         );
 
-        $tasksNormalized = $this->normalizer->normalize($tasks->getQuery()->getResult());
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $tasks->count(),
-            ],
-            "data" => $tasksNormalized
-        ]);
+        $output->write($paginator);
     }
 
     /**
      * @param InputInterface $input
      *
-     * @return mixed
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -131,6 +122,10 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 
 }
