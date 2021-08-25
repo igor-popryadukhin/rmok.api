@@ -536,7 +536,6 @@ class ContactController extends AbstractController
      * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
-     * @throws \Src\Exception\Http\BadRequestException
      */
     public function transfer(
         Request $request,
@@ -547,7 +546,8 @@ class ContactController extends AbstractController
 
         $commandBus
             ->get("ContactTransfer")
-            ->handle(new Input($request->request->all()));
+            ->setup(new Input($request->request->all()))
+            ->handle();
 
         return new Response("", Response::HTTP_ACCEPTED);
     }

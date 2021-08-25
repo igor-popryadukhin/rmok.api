@@ -59,11 +59,33 @@ class ContactRepository extends ServiceEntityRepository
         $order_by = (array)($params["order_by"] ?? []);
 
         $qb = $this->createQueryBuilder("c");
-        $qb = $qb->leftJoin("c.project", "c_project");
+
+        $qb = $qb->leftJoin("c.owner", "owner");
+        $qb = $qb->leftJoin("c.project", "project");
+        $qb = $qb->leftJoin("c.last_status", "last_status");
+        $qb = $qb->leftJoin("last_status.group", "last_status_group");
 
         // Для сортировка
-        $qb = $qb->addSelect("CONCAT(c.first_name,  ' ', c.last_name, ' ', c.middle_name) as HIDDEN full_name");
-        $qb = $qb->addSelect("c_project.id as HIDDEN project_id");
+        $qb = $qb->select("NEW Src\DTO\ContactItemDTO(
+            c.id,
+            c.first_name,
+            c.last_name,
+            c.middle_name,
+            owner.id,
+            owner.first_name,
+            owner.last_name,
+            owner.middle_name,
+            project.id,
+            project.name,
+            last_status.id,
+            last_status.name,
+            last_status_group.color,
+            c.last_call_at,
+            c.timezone,
+            c.created_at
+        )");
+//        $qb = $qb->addSelect("CONCAT(c.first_name,  ' ', c.last_name, ' ', c.middle_name) as HIDDEN full_name");
+//        $qb = $qb->addSelect("project.id as HIDDEN project_id");
 
         // Полнотекстовый поиск.
         if (!empty($q)) {
@@ -195,7 +217,10 @@ class ContactRepository extends ServiceEntityRepository
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
-        return new Paginator($qb->distinct()->getQuery());
+        $paginator = new Paginator($qb->distinct()->getQuery());
+        $paginator->setUseOutputWalkers(false);
+
+        return $paginator;
     }
 
     /**
