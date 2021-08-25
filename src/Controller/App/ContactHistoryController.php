@@ -11,14 +11,15 @@ use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\Entity\ContactHistory;
-use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
+use Src\Message\CloseAllTasks;
 use Src\Repository\ContactHistoryRepository;
 use Src\Service\FileCache;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -125,28 +126,39 @@ class ContactHistoryController extends AbstractController
      *     requirements={"contact_id": "\d+"},
      *     methods={"POST"}
      * )
-     * @param int        $contact_id
-     * @param Request    $request
-     * @param CommandBus $commandBus
+     * @param int                                              $contact_id
+     * @param Request                                          $request
+     * @param CommandBus                                       $commandBus
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
      *
      * @return Response
-     * @throws BadRequestException
      */
     public function createHistory(
-        int        $contact_id,
-        Request    $request,
-        CommandBus $commandBus
+        int                 $contact_id,
+        Request             $request,
+        CommandBus          $commandBus,
+        MessageBusInterface $messageBus
     ): Response
     {
-        return $commandBus
+        $data = $commandBus
             ->get("ContactHistoryCreate")
-            ->handle(new Input(array_merge($request->request->all(), [
+            ->setup(new Input(array_merge($request->request->all(), [
                 "contact_id" => $contact_id
-            ])));
+            ])))
+            ->validate()
+            ->handle()
+            ->getData();
+
+        // Закрыть все задачи контакта.
+        $messageBus->dispatch(new CloseAllTasks($contact_id));
+
+        return $this->json($data, 201);
     }
 
 
     /**
+     * Редактирует параметры истории.
+     *
      * @Route(
      *     path="/contacts/history/{history_id}",
      *     requirements={"history_id": "\d+"},
@@ -157,7 +169,6 @@ class ContactHistoryController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
      */
     public function patchHistory(
         int        $history_id,
@@ -168,7 +179,12 @@ class ContactHistoryController extends AbstractController
         $input = new Input($request->request->all());
         $input->setParameter("history_id", $history_id);
 
-        return $commandBus->get("ContactHistoryEdit")->handle($input);
+        $commandBus
+            ->get("ContactHistoryEdit")
+            ->setup($input)
+            ->handle();
+
+        return new Response();
     }
 
 

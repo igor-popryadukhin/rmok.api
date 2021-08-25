@@ -806,6 +806,20 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     }
 
     /**
+     *
+     * @param int $precession
+     * @return bool
+     */
+    public function isOnline(int $precession = 60): bool
+    {
+        if ($this->getLastActivityAt() instanceof DateTime) {
+            return ((new DateTime())->getTimestamp() - $this->getLastActivityAt()->getTimestamp()) < $precession;
+        }
+
+        return  false;
+    }
+
+    /**
      * @param Datetime $last_activity_at
      */
     public function setLastActivityAt(Datetime $last_activity_at): void

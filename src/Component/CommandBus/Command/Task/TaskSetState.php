@@ -11,7 +11,6 @@ use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository as Repository;
 use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Устанавливает статус задаче.
@@ -21,7 +20,6 @@ class TaskSetState extends AbstractCommand implements CommandBusHandleInterface,
 
 
     /**
-     * @return mixed
      * @throws NotFoundException
      */
     public function handle(InputInterface $input, OutputInterface $output)
@@ -38,20 +36,16 @@ class TaskSetState extends AbstractCommand implements CommandBusHandleInterface,
         $task->setState($input->getParameter("state"));
 
         $this->getEntityManager()->flush();
-
-        return $this->json([
-            "message" => "Successfully"
-        ]);
     }
 
     /**
      * @param InputInterface $input
      *
-     * @return ConstraintViolationListInterface
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -69,5 +63,9 @@ class TaskSetState extends AbstractCommand implements CommandBusHandleInterface,
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

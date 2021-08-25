@@ -139,14 +139,19 @@ class TaskRepository extends ServiceEntityRepository
      */
     public function calcCount(array $params): int
     {
-        $planned_for = key_exists("planned_for", $params) ? $params["planned_for"] : null;
-        $contact_id = key_exists("contact_id", $params) ? (int)$params["contact_id"] : 0;
-        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
+        $owner_id = (int)($params["owner_id"] ?? 0);
+        $planned_for = $params["planned_for"] ?? null;
+        $contact_id = (int)($params["contact_id"] ?? 0);
+        $project_id = (int)($params["project_id"] ?? 0);
         $status_id = (int)($params["status_id"] ?? 0);
-        $state = key_exists("state", $params) ? (string)$params["state"] : "";
+        $state = (string)($params["state"] ?? "");
 
         $qb = $this->createQueryBuilder("t");
         $qb = $qb->select($qb->expr()->countDistinct("t"));
+
+        if ($owner_id > 0) {
+            $qb = $qb->andWhere("t.owner = :owner_id")->setParameter("owner_id", $owner_id);
+        }
 
         if ($contact_id > 0) {
             $qb = $qb->andWhere("t.contact = :contact_id")->setParameter("contact_id", $contact_id);

@@ -4,23 +4,23 @@ namespace Src\Component\CommandBus\Command\Task;
 
 use DateTime;
 use DateTimeZone;
-use Exception;
 use HTMLPurifier;
 use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
+use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
 use Src\Validator\Constraints\Unixtime;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- *
+ * Редактирует задачу.
  */
-class TaskEdit extends AbstractCommand implements CommandBusHandleInterface, CommandBusBeforeHandle
+class TaskEdit extends AbstractCommand implements
+    CommandBusHandleInterface,
+    CommandBusValidator
 {
 
     private HTMLPurifier $purifier;
@@ -31,22 +31,12 @@ class TaskEdit extends AbstractCommand implements CommandBusHandleInterface, Com
     }
 
     /**
-     * @param InputInterface $input
+     * @param \Src\Component\CommandBus\Input\InputInterface   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return void
-     * @throws Exception
+     * @throws \Src\Exception\Http\NotFoundException
      */
-    public function beforeHandle(InputInterface $input)
-    {
-    }
-
-    /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return \Symfony\Component\HttpFoundation\JsonResponse
-     * @throws \Exception
-     */
-    public function handle(InputInterface $input, OutputInterface $output): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $task = $this->getRepository(Entity\Task::class)->find($input->getParameter("id"));
 
@@ -62,18 +52,16 @@ class TaskEdit extends AbstractCommand implements CommandBusHandleInterface, Com
         $task->setType($input->getParameter("type", "task"));
 
         $this->getEntityManager()->flush();
-
-        return $this->json([]);
     }
 
     /**
      * @param InputInterface $input
      *
-     * @return mixed
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -111,6 +99,10 @@ class TaskEdit extends AbstractCommand implements CommandBusHandleInterface, Com
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 
 }

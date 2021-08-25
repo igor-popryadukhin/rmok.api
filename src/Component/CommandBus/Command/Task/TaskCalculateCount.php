@@ -20,7 +20,10 @@ class TaskCalculateCount extends AbstractCommand implements CommandBusHandleInte
 
 
     /**
-     * @return mixed
+     * @param \Src\Component\CommandBus\Input\InputInterface   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     *
+     * @throws \Exception
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -36,6 +39,7 @@ class TaskCalculateCount extends AbstractCommand implements CommandBusHandleInte
             }
 
             $count = $taskRepository->calcCount([
+                "owner_id" => $param->getParameter("owner_id"),
                 "planned_for" => $param->getParameter("planned_for"),
                 "status_id" => $param->getParameter("status_id", 0),
                 "state" => "pending"
@@ -50,7 +54,7 @@ class TaskCalculateCount extends AbstractCommand implements CommandBusHandleInte
             unset($param);
         }
 
-        return $this->json($responseArray->toArray());
+        $output->write($responseArray->toArray());
     }
 
 }

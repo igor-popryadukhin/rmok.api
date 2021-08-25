@@ -15,14 +15,15 @@ use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Message\SSENotification;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  *
  */
-class ContactHistoryCreate extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+class ContactHistoryCreate extends AbstractCommand implements
+    CommandBusHandleInterface,
+    CommandBusValidator
 {
     private MessageBusInterface $messageBus;
 
@@ -35,9 +36,9 @@ class ContactHistoryCreate extends AbstractCommand implements CommandBusHandleIn
     }
 
     /**
-     * @param InputInterface $input
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return mixed
      * @throws \Src\Exception\Http\BadRequestException
      * @throws \Src\Exception\Http\ForbiddenException
      * @throws \Src\Exception\Http\NotFoundException
@@ -114,21 +115,20 @@ class ContactHistoryCreate extends AbstractCommand implements CommandBusHandleIn
         // Уведомляем клиент об изменении данных.
         $this->messageBus->dispatch(new SSENotification("contact-history-changed", [], $contactHistory->getOwner()->getId()));
 
-        return $this->json([
+        $output->write([
             "id" => $contactHistory->getId()
-        ], Response::HTTP_CREATED);
+        ]);
     }
 
     /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
-     *
      * @param InputInterface $input
      *
-     * @return mixed
+     * @return void
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -189,5 +189,9 @@ class ContactHistoryCreate extends AbstractCommand implements CommandBusHandleIn
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

@@ -4,25 +4,24 @@ namespace Src\Component\CommandBus\Command\Task;
 
 use DateTime;
 use DateTimeZone;
-use Exception;
 use HTMLPurifier;
 use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
+use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
 use Src\Validator\Constraints\Unixtime;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- *
+ * Создаёт задачу.
  */
-class TaskCreate extends AbstractCommand implements CommandBusHandleInterface, CommandBusBeforeHandle
+class TaskCreate extends AbstractCommand implements
+    CommandBusHandleInterface,
+    CommandBusValidator
 {
 
     private HTMLPurifier $purifier;
@@ -33,23 +32,12 @@ class TaskCreate extends AbstractCommand implements CommandBusHandleInterface, C
     }
 
     /**
-     * @param InputInterface $input
-     *
-     * @return void
-     * @throws Exception
-     */
-    public function beforeHandle(InputInterface $input)
-    {
-    }
-
-    /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return \Symfony\Component\HttpFoundation\JsonResponse
+     * @param \Src\Component\CommandBus\Input\InputInterface   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      * @throws \Src\Exception\Http\InternalServerError
      * @throws \Src\Exception\Http\NotFoundException
      */
-    public function handle(InputInterface $input, OutputInterface $output): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $contact = null;
         if ($input->hasParameter("contact_id")) {
@@ -93,19 +81,19 @@ class TaskCreate extends AbstractCommand implements CommandBusHandleInterface, C
         $this->getEntityManager()->persist($task);
         $this->getEntityManager()->flush();
 
-        return $this->json([
+        $output->write([
             "id" => $task->getId()
-        ], Response::HTTP_CREATED);
+        ]);
     }
 
     /**
      * @param InputInterface $input
      *
-     * @return mixed
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -137,6 +125,10 @@ class TaskCreate extends AbstractCommand implements CommandBusHandleInterface, C
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 
 }

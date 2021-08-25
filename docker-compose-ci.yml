@@ -28,11 +28,13 @@ services:
       PHP_INI_SCAN_DIR: ":/usr/local/etc/php/custom.d"
       TZ: "Europe/Moscow"
 
-  app-consume-1:
-    container_name: rmok-ci.app-consume-1
-    image: rmok-ci/app:latest
-    entrypoint: "php bin/app messenger:consume async --limit=10 --memory-limit=128M --time-limit=3600"
+  app-consume:
+    container_name: rmok-ci.app-consume
+    image: rmok.app-consume:latest
     restart: always
+    build:
+      context: .
+      dockerfile: ./docker/php-consume/Dockerfile
     networks:
       - symfony
     depends_on:

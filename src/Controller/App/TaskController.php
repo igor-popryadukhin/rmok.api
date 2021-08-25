@@ -8,11 +8,12 @@ use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\Entity\Task;
-use Src\Exception\Http\BadRequestException;
+use Src\Message\CalculateTaskPendingCount;
 use Src\Repository\TaskRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -74,13 +75,24 @@ class TaskController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws BadRequestException
      */
     public function taskPendingCount(
         CommandBus $commandBus
     ): JsonResponse
     {
-        return $commandBus->get("TaskPendingCount")->handle();
+        $input = new Input();
+        // Только мои задачи.
+        $input->setParameter("owner_id", $this->getUser()->getId());
+
+        $count = $commandBus
+            ->get("TaskPendingCount")
+            ->setup($input)
+            ->handle()
+            ->getData();
+
+        return $this->json([
+            "count" => $count
+        ]);
     }
 
 
@@ -177,16 +189,17 @@ class TaskController extends AbstractController
     }
 
     /**
+     * Редактирует задачу.
      * @Route(
      *     path="/{tasks_id}",
      *     methods={"PATCH"}
      * )
+     *
      * @param int                                  $tasks_id
      * @param Request                              $request
      * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
-     * @throws \Src\Exception\Http\BadRequestException
      */
     public function edit(
         int $tasks_id,
@@ -197,10 +210,18 @@ class TaskController extends AbstractController
         $input = new Input(array_merge($request->request->all(), [
             "id" => $tasks_id
         ]));
-        return $commandBus->get("TaskEdit")->handle($input);
+
+        $commandBus
+            ->get("TaskEdit")
+            ->setup($input)
+            ->handle();
+
+        return new Response();
     }
 
     /**
+     * Создаёт задачу.
+     *
      * @Route(
      *     methods={"POST"}
      * )
@@ -208,18 +229,25 @@ class TaskController extends AbstractController
      * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
-     * @throws \Src\Exception\Http\BadRequestException
      */
     public function create(
-        Request $request,
+        Request    $request,
         CommandBus $commandBus
     ): Response
     {
-        return $commandBus->get("TaskCreate")
-            ->handle(new Input($request->request->all()));
+        $data = $commandBus
+            ->get("TaskCreate")
+            ->setup(new Input($request->request->all()))
+            ->validate()
+            ->handle()
+            ->getData();
+
+        return $this->json($data, 201);
     }
 
     /**
+     * Устанавливает статус задаче.
+     *
      * @Route(
      *     path="/{task_id}/{state}",
      *     methods={"GET"}
@@ -228,19 +256,25 @@ class TaskController extends AbstractController
      * @param string     $state
      * @param CommandBus $commandBus
      *
-     * @return Response
-     * @throws BadRequestException
+     * @return JsonResponse
      */
     public function setState(
         int        $task_id,
         string     $state,
         CommandBus $commandBus
-    ): Response
+    ): JsonResponse
     {
-        return $commandBus->get("TaskSetState")
-            ->handle(new Input([
+        $commandBus
+            ->get("TaskSetState")
+            ->setup(new Input([
                 "task_id" => $task_id,
                 "state" => $state,
-            ]));
+            ]))
+            ->handle()
+            ->getData();
+
+        return $this->json([
+            "message" => "Successfully"
+        ]);
     }
 }
