@@ -2,7 +2,6 @@
 
 namespace Src\MessageHandler;
 
-use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Entity\Notification;
@@ -90,15 +89,9 @@ class SystemNotificationHandler  implements MessageHandlerInterface
 
             $this->entityManager->persist($notification);
 
-            if ($user->getLastActivityAt() instanceof DateTime) {
-                $currentDateTime = new DateTime();
-
-                // Пользователь был в сети менее минуты назад
-                // Это значит, что можно оправить уведомление браузеру.
-                if (($currentDateTime->getTimestamp() - $user->getLastActivityAt()->getTimestamp()) < 300) {
-                    // Оповестить браузер об изменении.
-                    $this->messageBus->dispatch(new SSENotification("system-notification", [], $user->getId()));
-                }
+            if ($user->isOnline()) {
+                // Информируем браузер.
+                $this->messageBus->dispatch(new SSENotification("system-notification", [], $user->getId()));
             }
 
             if ((++$i % $batchSize) === 0) {

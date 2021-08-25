@@ -14,8 +14,6 @@ use Src\Entity as Entity;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
-use Src\Message\SSENotification;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -25,16 +23,6 @@ class ContactHistoryCreate extends AbstractCommand implements
     CommandBusHandleInterface,
     CommandBusValidator
 {
-    private MessageBusInterface $messageBus;
-
-    /**
-     * @param MessageBusInterface $messageBus
-     */
-    public function __construct(MessageBusInterface $messageBus)
-    {
-        $this->messageBus = $messageBus;
-    }
-
     /**
      * @param InputInterface                                   $input
      * @param \Src\Component\CommandBus\Output\OutputInterface $output
@@ -111,9 +99,6 @@ class ContactHistoryCreate extends AbstractCommand implements
 
         $this->getEntityManager()->persist($contactHistory);
         $this->getEntityManager()->flush();
-
-        // Уведомляем клиент об изменении данных.
-        $this->messageBus->dispatch(new SSENotification("contact-history-changed", [], $contactHistory->getOwner()->getId()));
 
         $output->write([
             "id" => $contactHistory->getId()

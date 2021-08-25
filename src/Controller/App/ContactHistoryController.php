@@ -13,6 +13,7 @@ use Src\DBAL\LogActionType;
 use Src\Entity\ContactHistory;
 use Src\Exception\Http\NotFoundException;
 use Src\Message\CloseAllTasks;
+use Src\Message\SSENotification;
 use Src\Repository\ContactHistoryRepository;
 use Src\Service\FileCache;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -149,6 +150,9 @@ class ContactHistoryController extends AbstractController
             ->handle()
             ->getData();
 
+        // Информирую об изменении.
+        $messageBus->dispatch(new SSENotification("contact-history-changed", [], $this->getUser()->getId()));
+
         // Закрыть все задачи контакта.
         $messageBus->dispatch(new CloseAllTasks($contact_id));
 
@@ -164,16 +168,18 @@ class ContactHistoryController extends AbstractController
      *     requirements={"history_id": "\d+"},
      *     methods={"PATCH"}
      * )
-     * @param int        $history_id
-     * @param Request    $request
-     * @param CommandBus $commandBus
+     * @param int                                              $history_id
+     * @param Request                                          $request
+     * @param CommandBus                                       $commandBus
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
      *
      * @return Response
      */
     public function patchHistory(
-        int        $history_id,
-        Request    $request,
-        CommandBus $commandBus
+        int                 $history_id,
+        Request             $request,
+        CommandBus          $commandBus,
+        MessageBusInterface $messageBus
     ): Response
     {
         $input = new Input($request->request->all());
@@ -183,6 +189,10 @@ class ContactHistoryController extends AbstractController
             ->get("ContactHistoryEdit")
             ->setup($input)
             ->handle();
+
+        // Сообщаю браузеру об изменении данных.
+        // Так себе конечно.
+        $messageBus->dispatch(new SSENotification("contact-history-changed", [], $this->getUser()->getId()));
 
         return new Response();
     }
