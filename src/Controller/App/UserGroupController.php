@@ -40,14 +40,19 @@ class UserGroupController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws BadRequestException
      */
     public function find(
         Request    $request,
         CommandBus $commandBus
     ): JsonResponse
     {
-        return $commandBus->get("UserGroupGet")->handle(new Input($request->query->all()));
+        return $this->json($commandBus
+            ->get("UserGroupGet")
+            ->setup(new Input($request->query->all()))
+            ->validate()
+            ->handle()
+            ->getData()
+        );
     }
 
     /**

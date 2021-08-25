@@ -9,6 +9,7 @@ use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Entity\ContactIntegration;
+use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\UnprocessableEntity;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -24,11 +25,13 @@ class ContactIntegrationAdd extends AbstractCommand implements CommandBusHandleI
 {
 
     /**
-     * @return \Symfony\Component\HttpFoundation\JsonResponse
+     * @param InputInterface $input
+     * @param OutputInterface $output
+     * @return void
      * @throws ConflictException
      * @throws UnprocessableEntity
      */
-    public function handle(InputInterface $input, OutputInterface $output): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output): void
     {
         $userRepository = $this->getRepository(Entity\User::class);
         $contactIntegrationRepository = $this->getRepository(Entity\ContactIntegration::class);
@@ -69,7 +72,7 @@ class ContactIntegrationAdd extends AbstractCommand implements CommandBusHandleI
         $this->getEntityManager()->persist($integration);
         $this->getEntityManager()->flush();
 
-        return $this->json([
+        $output->write([
             "id" => $integration->getId()
         ]);
     }
@@ -78,12 +81,12 @@ class ContactIntegrationAdd extends AbstractCommand implements CommandBusHandleI
      * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
      *
      * @param InputInterface $input
-     *
-     * @return ConstraintViolationListInterface
+     * @return void
+     * @throws BadRequestException
      */
-    public function validate(InputInterface $input)
+    public function validate(InputInterface $input): void
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -97,5 +100,8 @@ class ContactIntegrationAdd extends AbstractCommand implements CommandBusHandleI
                     ]
                 ])
             );
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }
