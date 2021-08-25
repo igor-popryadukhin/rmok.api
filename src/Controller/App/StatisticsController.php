@@ -780,17 +780,19 @@ class StatisticsController extends AbstractController
     {
         $input = new Input($request->query->all());
 
-        // По умолчанию пользователи видят только свою статистику.
-        $input->setParameter("owner_id",  $this->getUser()->getId());
-
         if ($this->isGranted("ROLE_ADMIN") or $this->isGranted("ROLE_RCC")) {
             // Администратор и руководитель КЦ имеет полный доступ к параметрам.
             $input = new Input($request->query->all());
+        } else {
+            $input->setParameter("owner_id",  $this->getUser()->getId());
         }
 
        $count = $commandBus
            ->get("StatisticTotalCalls")
-           ->handle($input);
+           ->setup($input)
+           ->validate()
+           ->handle()
+           ->getData();
 
         return $this->json([
             "count" => $count

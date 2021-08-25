@@ -74,9 +74,9 @@ class ContactRepository extends ServiceEntityRepository
 
         // Фильтрация по пользователям.
         if ($owner_id > 0) {
-            $qb = $qb->andWhere($qb->expr()
-                ->in("c.owner", ":user_id"))
-                ->setParameter("user_id", $owner_id);
+            $qb = $qb
+                ->andWhere("c.owner = :owner_id")
+                ->setParameter("owner_id", $owner_id);
         }
 
         // Фильтрация по проектам.

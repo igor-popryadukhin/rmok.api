@@ -124,7 +124,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                     "fields" => [
                         "owner_id" => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
+                                new Assert\Positive()
                             ])
                         ],
                         "project_id" => [

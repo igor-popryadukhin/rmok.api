@@ -60,6 +60,16 @@ class Input implements InputInterface
     }
 
     /**
+     * @param string $name
+     */
+    public function removeParameter(string $name)
+    {
+        if ($this->hasParameter($name)) {
+            unset($this->parameters[$name]);
+        }
+    }
+
+    /**
      * @param array $arguments
      */
     public function setParameters(array $arguments)

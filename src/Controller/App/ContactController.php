@@ -96,25 +96,22 @@ class ContactController extends AbstractController
                 ]))->handle()->getData();
         }
 
+        $input = new Input($request->query->all());
+
+        if ($this->isGranted("ROLE_ADMIN") or $this->isGranted("ROLE_RCC")) {
+            // Для оператора, заменяю параметр владельца, что бы видеть только свои контакты.
+            if ($request->query->has("owner_id")) {
+                $input->setParameter("owner_id", $request->get("owner_id"));
+            }
+        } else {
+            // Все остальные получают только свои контакты.
+            $input->setParameter("owner_id", $this->getUser()->getId());
+        }
+
         /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
         $paginator = $commandBus->get("ContactGet")
-            ->setup(new Input([
-                "owner_id" => $request->get("owner_id"),
-                "project_id" => $request->get("project_id"),
-                "group_id" => $request->get("group_id"),
-                "q" => $request->get("q"),
-                "task" => $request->get("task"),
-                "calling" => $request->get("calling"),
-                "last_call_at" => $request->get("last_call_at"),
-                "contact_created_at" => $request->get("contact_created_at"),
-                "tag_ids" => $request->get("tag_ids"),
-                "status_ids" => $request->get("status_ids"),
-                "fields" => $request->get("fields"),
-                "offset" => $request->get("offset"),
-                "count" => $request->get("count"),
-                "order_by" => $request->get("order_by"),
-                "order_direction" => $request->get("order_direction")
-            ]))
+            ->setup($input)
+            ->validate()
             ->handle()
             ->getData();
 

@@ -11,7 +11,6 @@ use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
-use Src\Validator\Constraints\Unixtime;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -79,12 +78,6 @@ class StatisticTotalCalls extends AbstractCommand implements CommandBusHandleInt
             $qb = $qb->setParameter("end_created_at", $period->getEndDate());
         }
 
-        // По создателю.
-        if ($input->hasParameter("creator_id")) {
-            $qb = $qb->andWhere("ch.creator = :creator_id");
-            $qb = $qb->setParameter("creator_id", $input->getParameter("creator_id"));
-        }
-
         // По владельцу.
         if ($input->hasParameter("owner_id")) {
             $qb = $qb->andWhere("ch.owner = :owner_id");
@@ -135,9 +128,15 @@ class StatisticTotalCalls extends AbstractCommand implements CommandBusHandleInt
     }
 
 
+    /**
+     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     *
+     * @return mixed|void
+     * @throws \Src\Exception\Http\BadRequestException
+     */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -171,12 +170,14 @@ class StatisticTotalCalls extends AbstractCommand implements CommandBusHandleInt
                             ])
                         ],
                         "contact_created_at" => [
-                            new Assert\Optional([
-                                new Unixtime()
-                            ])
+                            new Assert\Optional([])
                         ]
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

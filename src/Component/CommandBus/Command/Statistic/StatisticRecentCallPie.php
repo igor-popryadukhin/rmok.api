@@ -3,6 +3,7 @@
 namespace Src\Component\CommandBus\Command\Statistic;
 
 use DatePeriod;
+use DateTimeZone;
 use Src\Classes\Helper;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusBeforeHandle;
@@ -72,9 +73,15 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
             /** @var \DatePeriod $period */
             $period = $input->getParameter("period");
 
+            $start = $period->getStartDate();
+            $start->setTimezone(new DateTimeZone("UTC"));
+
+            $end = $period->getEndDate();
+            $end->setTimezone(new DateTimeZone("UTC"));
+
             $whereCollection[] = sprintf("ch.created_at BETWEEN '%s' AND '%s'",
-                $period-> getStartDate()->format("Y-m-d H:i:s"),
-                $period->getEndDate()->format("Y-m-d H:i:s")
+                $start->format("Y-m-d H:i:s"),
+                $end->format("Y-m-d H:i:s")
             );
         }
 

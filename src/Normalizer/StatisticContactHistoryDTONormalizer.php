@@ -3,6 +3,7 @@
 namespace Src\Normalizer;
 
 use DateTime;
+use DateTimeZone;
 use Src\DTO\StatisticContactHistoryDTO;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
@@ -15,10 +16,11 @@ class StatisticContactHistoryDTONormalizer implements ContextAwareNormalizerInte
 
     /**
      * @param StatisticContactHistoryDTO $object
-     * @param string|null $format
-     * @param array       $context
+     * @param string|null                $format
+     * @param array                      $context
      *
      * @return array|null
+     * @throws \Exception
      */
     public function normalize($object, string $format = null, array $context = [])
     {
@@ -50,7 +52,8 @@ class StatisticContactHistoryDTONormalizer implements ContextAwareNormalizerInte
 
         $normalized["created_at"] = null;
         if ($object->getCreatedAt()) {
-            $normalized["created_at"] = (new DateTime($object->getCreatedAt()))->getTimestamp();
+            $normalized["created_at"] = (new DateTime($object->getCreatedAt(), new DateTimeZone("utc")))
+                ->getTimestamp();
         }
 
         $normalized["contact"] = null;
