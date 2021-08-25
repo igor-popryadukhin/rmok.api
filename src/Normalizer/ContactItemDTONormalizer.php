@@ -54,6 +54,11 @@ class ContactItemDTONormalizer implements ContextAwareNormalizerInterface
             $normalized["last_status"]["id"] = $object->getLastStatusId();
             $normalized["last_status"]["name"] = $object->getLastStatusName();
             $normalized["last_status"]["color"] = $object->getLastStatusColor();
+        } else {
+            // Несуществующий статус
+            $normalized["last_status"]["id"] = 0;
+            $normalized["last_status"]["name"] = "Новый";
+            $normalized["last_status"]["color"] = "#4a99f5";
         }
 
         $normalized["last_call_at"] = null;
