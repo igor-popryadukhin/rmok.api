@@ -84,8 +84,9 @@ class ContactRepository extends ServiceEntityRepository
             c.timezone,
             c.created_at
         )");
-//        $qb = $qb->addSelect("CONCAT(c.first_name,  ' ', c.last_name, ' ', c.middle_name) as HIDDEN full_name");
-//        $qb = $qb->addSelect("project.id as HIDDEN project_id");
+
+        $qb = $qb->addSelect("CONCAT(c.first_name,  ' ', c.last_name, ' ', c.middle_name) as HIDDEN full_name");
+        $qb = $qb->addSelect("project.id as HIDDEN project_id");
 
         // Полнотекстовый поиск.
         if (!empty($q)) {
