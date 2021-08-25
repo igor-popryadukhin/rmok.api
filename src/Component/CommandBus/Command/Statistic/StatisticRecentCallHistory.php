@@ -3,6 +3,7 @@
 namespace Src\Component\CommandBus\Command\Statistic;
 
 use DatePeriod;
+use DateTimeZone;
 use Doctrine\ORM\Query\ResultSetMapping;
 use Src\Classes\Helper;
 use Src\Classes\NativePaginator;
@@ -44,8 +45,6 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
      * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
-     * @throws \Doctrine\DBAL\Exception
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -81,9 +80,15 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             /** @var \DatePeriod $period */
             $period = $input->getParameter("period");
 
+            $start = $period->getStartDate();
+            $start->setTimezone(new DateTimeZone("UTC"));
+
+            $end = $period->getEndDate();
+            $end->setTimezone(new DateTimeZone("UTC"));
+
             $whereCollection[] = sprintf("ch.created_at BETWEEN '%s' AND '%s'",
-                $period-> getStartDate()->format("Y-m-d H:i:s"),
-                $period->getEndDate()->format("Y-m-d H:i:s")
+                $start->format("Y-m-d H:i:s"),
+                $end->format("Y-m-d H:i:s")
             );
         }
 
@@ -117,8 +122,12 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
         if ($input->getParameter("contact_created_at") instanceof DatePeriod) {
             /** @var \DatePeriod $contactCreatedAt */
             $contactCreatedAt = $input->getParameter("contact_created_at");
-            $start = $contactCreatedAt->getStartDate()->setTime(0,0);
-            $end = $contactCreatedAt->getEndDate()->setTime(23,59,59);
+
+            $start = $contactCreatedAt->getStartDate();
+            $start->setTimezone(new DateTimeZone("UTC"));
+
+            $end = $contactCreatedAt->getEndDate();
+            $end->setTimezone(new DateTimeZone("UTC"));
 
             $whereCollection[] = sprintf("c.created_at BETWEEN '%s' AND '%s'",
                 $start->format("Y-m-d H:i:s"),

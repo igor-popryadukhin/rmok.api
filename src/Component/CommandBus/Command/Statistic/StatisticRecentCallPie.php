@@ -116,8 +116,12 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
         if ($input->getParameter("contact_created_at") instanceof DatePeriod) {
             /** @var \DatePeriod $contactCreatedAt */
             $contactCreatedAt = $input->getParameter("contact_created_at");
-            $start = $contactCreatedAt->getStartDate()->setTime(0,0);
-            $end = $contactCreatedAt->getEndDate()->setTime(23,59,59);
+
+            $start = $contactCreatedAt->getStartDate();
+            $start->setTimezone(new DateTimeZone("UTC"));
+
+            $end = $contactCreatedAt->getEndDate();
+            $end->setTimezone(new DateTimeZone("UTC"));
 
             $whereCollection[] = sprintf("с.created_at BETWEEN '%s' AND '%s'",
                 $start->format("Y-m-d H:i:s"),
