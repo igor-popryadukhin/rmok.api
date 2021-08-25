@@ -39,11 +39,11 @@ class RoleGet extends AbstractCommand implements CommandBusHandleInterface, Comm
     /**
      * @param InputInterface $input
      *
-     * @return mixed
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -60,5 +60,9 @@ class RoleGet extends AbstractCommand implements CommandBusHandleInterface, Comm
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }
