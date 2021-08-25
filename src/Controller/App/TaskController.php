@@ -47,8 +47,11 @@ class TaskController extends AbstractController
     {
         $input = new Input($request->query->all());
 
-        // Только мои задачи.
-        $input->setParameter("owner_id", $this->getUser()->getId());
+        // Можем просматривать только свои задачи, не запрашиваем задачи контакта
+        if (!$input->hasParameter("contact_id")) {
+            $input->setParameter("owner_id", $this->getUser()->getId());
+        }
+
 
         /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
         $paginator = $commandBus->get("TaskGet")
