@@ -9,9 +9,7 @@ use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Исключить одного и более участников из проекта.
@@ -23,12 +21,12 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
 
     /**
      *
-     * @param InputInterface $input
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @return JsonResponse
-     * @throws NotFoundException
+     * @throws \Src\Exception\Http\NotFoundException
      */
-    public function handle(InputInterface $input, OutputInterface $output): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $projectRepository =  $this->getEntityManager()->getRepository(Entity\Project::class);
         $userRepository =  $this->getEntityManager()->getRepository(Entity\User::class);
@@ -66,10 +64,6 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
         if ($project->getMembers()->isDirty()) {
             $this->getEntityManager()->flush();
         }
-
-        return $this->json([
-            "message" => "Successfully"
-        ]);
     }
 
 
@@ -77,11 +71,12 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
      * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
      *
      * @param InputInterface $input
-     * @return ConstraintViolationListInterface
+     *
+     * @throws \Src\Exception\Http\BadRequestException
      */
-    public function validate(InputInterface $input): ConstraintViolationListInterface
+    public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations =  $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -97,5 +92,9 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

@@ -10,7 +10,6 @@ use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity\Project;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Редактирует проект.
@@ -41,14 +40,13 @@ class ProjectEdit extends AbstractCommand implements CommandBusHandleInterface, 
     }
 
     /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
-     *
      * @param InputInterface $input
-     * @return ConstraintViolationListInterface
+     *
+     * @throws \Src\Exception\Http\BadRequestException
      */
-    public function validate(InputInterface $input): ConstraintViolationListInterface
+    public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -69,5 +67,9 @@ class ProjectEdit extends AbstractCommand implements CommandBusHandleInterface, 
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

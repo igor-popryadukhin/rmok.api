@@ -36,8 +36,6 @@ class ProjectCreate extends AbstractCommand implements CommandBusHandleInterface
         $output->write([
             "id" => $project->getId()
         ]);
-
-
     }
 
     /**

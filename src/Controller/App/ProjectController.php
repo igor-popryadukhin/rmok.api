@@ -12,7 +12,6 @@ use Src\DBAL\LogActionType;
 use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\StatusGroup;
-use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
@@ -168,6 +167,7 @@ class ProjectController extends AbstractController
         $commandBus
             ->get("ProjectDelete")
             ->setup($input)
+            ->validate()
             ->handle();
 
         return new Response();
@@ -388,7 +388,6 @@ class ProjectController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
      */
     public function deleteMembers(
         int        $project_id,
@@ -400,7 +399,13 @@ class ProjectController extends AbstractController
         $input->setParameter("project_id", $project_id);
         $input->setParameter("user_ids", $request->get("member_ids"));
 
-        return $commandBus->get("ProjectDeleteMembers")->handle($input);
+        $commandBus
+            ->get("ProjectDeleteMembers")
+            ->setup($input)
+            ->validate()
+            ->handle();
+
+        return new Response();
     }
 
     /**
