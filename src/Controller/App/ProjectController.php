@@ -311,24 +311,44 @@ class ProjectController extends AbstractController
      *     path="/{project_id}/members",
      *     methods={"POST"}
      *  )
-     * @param int        $project_id
-     * @param Request    $request
-     * @param CommandBus $commandBus
+     * @param int                                              $project_id
+     * @param Request                                          $request
+     * @param CommandBus                                       $commandBus
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBuss
      *
      * @return Response
      */
-    public function addMembers(int $project_id, Request $request, CommandBus $commandBus): Response
+    public function addMembers(
+        int                 $project_id,
+        Request             $request,
+        CommandBus          $commandBus,
+        MessageBusInterface $messageBus,
+        ProjectRepository   $projectRepository
+    ): Response
     {
         $input = new Input();
         $input->setParameter("project_id", $project_id);
         $input->setParameter("user_ids", $request->request->all());
 
-        return $commandBus
+        $commandBus
             ->get("ProjectAddMembers")
             ->setup($input)
             ->validate()
-            ->handle()
-            ->getData();
+            ->handle();
+
+        $project = $projectRepository->find($project_id);
+
+        if ($project instanceof Project) {
+            foreach ($input->getParameter("user_ids", []) as $user_id) {
+                $userName = join(" ", [$this->getUser()->getFirstName(), $this->getUser()->getLastName()]);
+                $textMessage = sprintf("%s включил(ла) Вас в проект %s", $userName, $project->getName());
+
+                $messageBus->dispatch(new SystemNotification($textMessage, $user_id));
+            }
+        }
+
+
+        return new Response();
     }
 
     /**
@@ -342,9 +362,11 @@ class ProjectController extends AbstractController
      *      },
      *     methods={"DELETE"}
      *  )
-     * @param int        $project_id
-     * @param int        $member_id
-     * @param CommandBus $commandBus
+     * @param int                                              $project_id
+     * @param int                                              $member_id
+     * @param CommandBus                                       $commandBus
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param \Src\Repository\ProjectRepository                $projectRepository
      *
      * @return Response
      */
@@ -352,7 +374,8 @@ class ProjectController extends AbstractController
         int                 $project_id,
         int                 $member_id,
         CommandBus          $commandBus,
-        MessageBusInterface $messageBus
+        MessageBusInterface $messageBus,
+        ProjectRepository   $projectRepository
     ): Response
     {
         $input = new Input();
@@ -365,10 +388,14 @@ class ProjectController extends AbstractController
             ->validate()
             ->handle();
 
-        $userName = join(" ", [$this->getUser()->getFirstName(), $this->getUser()->getLastName()]);
-        $textMessage = sprintf("Пользователь %s исключил(ла) Вас из проекта.", $userName);
+        $project = $projectRepository->find($project_id);
 
-        $messageBus->dispatch(new SystemNotification($textMessage, $member_id));
+        if ($project instanceof Project) {
+            $userName = join(" ", [$this->getUser()->getFirstName(), $this->getUser()->getLastName()]);
+            $textMessage = sprintf("%s исключил(ла) Вас из проекта %s", $userName, $project->getName());
+
+            $messageBus->dispatch(new SystemNotification($textMessage, $member_id));
+        }
 
         return new Response();
     }

@@ -80,15 +80,16 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "project_id" => [
-                        new Assert\NotBlank(),
-                        new Assert\Positive()
-                    ],
+                    "fields" => [
+                        "project_id" => [
+                            new Assert\NotBlank(),
+                            new Assert\Positive()
+                        ],
 
-                    "user_ids" => [
-                        new Assert\NotBlank(),
-                        new Assert\Type(["type" => "array"]),
-                        new Assert\Length(["min" => 1, "max" => 100])
+                        "user_ids" => [
+                            new Assert\NotBlank(),
+                            new Assert\Type("array")
+                        ]
                     ]
                 ])
             );
