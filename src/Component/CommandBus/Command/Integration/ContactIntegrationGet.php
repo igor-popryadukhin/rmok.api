@@ -8,6 +8,7 @@ use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
+use Src\Exception\Http\BadRequestException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -23,11 +24,11 @@ class ContactIntegrationGet extends AbstractCommand implements CommandBusHandleI
 
     /**
      * @param InputInterface $input
-     *
-     * @return \Symfony\Component\HttpFoundation\JsonResponse
+     * @param OutputInterface $output
+     * @return void
      * @throws ExceptionInterface
      */
-    public function handle(InputInterface $input, OutputInterface $output): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output): void
     {
         $contactIntegrationRepository = $this->getRepository(Entity\ContactIntegration::class);
 
@@ -46,8 +47,7 @@ class ContactIntegrationGet extends AbstractCommand implements CommandBusHandleI
             );
 
         $contactsNormalized = $this->normalizer->normalize($integrations->getQuery()->getResult());
-
-        return $this->json([
+        $output->write([
             "meta" => [
                 "type" => "array",
                 "count" => $integrations->count()
@@ -61,11 +61,12 @@ class ContactIntegrationGet extends AbstractCommand implements CommandBusHandleI
      *
      * @param InputInterface $input
      *
-     * @return ConstraintViolationListInterface
+     * @return void
+     * @throws BadRequestException
      */
-    public function validate(InputInterface $input): ConstraintViolationListInterface
+    public function validate(InputInterface $input): void
     {
-        return $this->validator
+        $violations =  $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -101,5 +102,8 @@ class ContactIntegrationGet extends AbstractCommand implements CommandBusHandleI
                     ]
                 ])
             );
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

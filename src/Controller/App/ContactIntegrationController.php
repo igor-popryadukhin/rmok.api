@@ -28,17 +28,22 @@ class ContactIntegrationController extends AbstractController
      *     methods={"GET"}
      * )
      * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\BadRequestException
      */
     public function getIntegrations(
         Request    $request,
         CommandBus $commandBus
     ): JsonResponse
     {
-        return $commandBus->get("ContactIntegrationGet")->handle(new Input($request->query->all()));
+        return $this->json($commandBus
+            ->get("ContactIntegrationGet")
+            ->setup(new Input($request->query->all()))
+            ->validate()
+            ->handle()
+            ->getData()
+        );
     }
 
     /**
@@ -51,7 +56,6 @@ class ContactIntegrationController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
      */
     public function add(int $project_id, int $user_id, CommandBus $commandBus): Response
     {
@@ -61,7 +65,13 @@ class ContactIntegrationController extends AbstractController
             "user_id" => $user_id
         ]);
 
-        return $commandBus->get("ContactIntegrationAdd")->handle($input);
+        return $this->json($commandBus
+            ->get("ContactIntegrationAdd")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData()
+        );
     }
 
     /**
