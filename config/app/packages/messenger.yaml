@@ -24,3 +24,4 @@ framework:
       'Src\Message\SSENotification': async
       'Src\Message\SystemNotification': async
       'Src\Message\AssignTagsForContacts': async
+      'Src\Message\CalculateTaskPendingCount': async

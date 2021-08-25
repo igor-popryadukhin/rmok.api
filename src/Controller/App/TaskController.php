@@ -90,18 +90,26 @@ class TaskController extends AbstractController
      *     path="/count/calculate",
      *     methods={"POST"}
      * )
-     * @param Request    $request
-     * @param CommandBus $commandBus
+     * @param Request                                          $request
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
      *
-     * @return JsonResponse
-     * @throws BadRequestException
+     * @return \Symfony\Component\HttpFoundation\Response
      */
     public function taskCalculateCount(
-        Request    $request,
-        CommandBus $commandBus
-    ): JsonResponse
+        Request             $request,
+        MessageBusInterface $messageBus
+    ): Response
     {
-        return $commandBus->get("TaskCalculateCount")->handle(new Input($request->request->all()));
+        // TODO: Здесь нужно валидировать входящие параметры.
+        $params = $request->request->all();
+
+        /*
+            Когда будет произведён подсчёт количества задач,
+            данные будут переданы в SSE концентратор, для доставки клиенту
+        */
+        $messageBus->dispatch(new CalculateTaskPendingCount($this->getUser()->getId(), $params));
+
+        return new Response("", Response::HTTP_ACCEPTED);
     }
 
     /**

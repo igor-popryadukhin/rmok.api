@@ -43,7 +43,7 @@ final class SSENotificationHandler implements MessageHandlerInterface
 
         $update = new Update($topics, json_encode([
             "name" => $message->getName(),
-            "payload" => json_encode($message->getPayload())
+            "payload" => $message->getPayload()
         ]), false, null, "event");
         $this->sseHub->publish($update);
     }
