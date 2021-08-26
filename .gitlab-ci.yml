@@ -10,8 +10,9 @@ build_for_review:
     - cat $SYMFONY_ENV_DEV | base64 -di > ./.env.local
     - cat $SSE_ENV_DEV | base64 -di > ./docker/dev/sse/.env
     - docker-compose -f ./docker-compose-ci.yml build
-    - docker-compose -f ./docker-compose-ci.yml up -d --remove-orphans
+    - docker-compose -f ./docker-compose-ci.yml up -d --remove-orphans --force-recreate
     - docker-compose -f ./docker-compose-prod.yml exec -T app composer dump-env prod
+    - docker-compose -f ./docker-compose-prod.yml exec -T app-consume composer dump-env prod
     - docker-compose -f ./docker-compose-ci.yml exec -T app php bin/app doctrine:schema:update --force
     - docker-compose -f ./docker-compose-ci.yml exec -T app php bin/app cache:clear
   tags:
@@ -26,6 +27,7 @@ deploy_production:
     - docker-compose -f ./docker-compose-prod.yml build
     - docker-compose -f ./docker-compose-prod.yml up -d --remove-orphans --force-recreate
     - docker-compose -f ./docker-compose-prod.yml exec -T app composer dump-env prod
+    - docker-compose -f ./docker-compose-prod.yml exec -T app-consume composer dump-env prod
     - docker-compose -f ./docker-compose-prod.yml exec -T app php bin/app cache:clear
   when: manual
   only:

@@ -24,7 +24,7 @@ services:
     expose:
       - 9000
     extra_hosts:
-      - "db:130.193.52.117"
+      - "db:130.193.52.117" # Внешний IP Базы данных
     environment:
       PHP_INI_SCAN_DIR: ":/usr/local/etc/php/custom.d"
       TZ: "UTC"
@@ -38,6 +38,8 @@ services:
       dockerfile: docker/prod/php-consume/Dockerfile
     networks:
       - symfony
+    extra_hosts:
+      - "db:130.193.52.117" # Внешний IP Базы данных
     depends_on:
       - app
 
