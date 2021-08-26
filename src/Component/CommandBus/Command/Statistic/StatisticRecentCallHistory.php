@@ -63,6 +63,8 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             "`u`.`middle_name`" => "user_middle_name",
             "`s`.`id`" => "status_id",
             "`s`.`name`" => "status_name",
+//            "`p`.`id`" => "project_id",
+//            "`p`.`name`" => "project_name",
             "`sg`.`color`" => "status_color",
             "`ch`.`comment`" => "comment",
             "`ch`.`audio_recording_id`" => "audio_recording_id",

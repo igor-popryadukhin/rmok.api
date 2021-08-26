@@ -1,55 +1,43 @@
 stages:
   - build-for-review
-  - build-production
-  - deploy-production
-#  - deploy-review
-#  - deploy-production
+  - build-for-production
+  - db-production-schema-update
 
 # Сборка и деплой проекта для ручного тестирования.
 build_for_review:
   stage: build-for-review
   script:
     - cat $SYMFONY_ENV_DEV | base64 -di > ./.env.local
-    - cat $SSE_ENV_DEV | base64 -di > ./docker/sse/.env
+    - cat $SSE_ENV_DEV | base64 -di > ./docker/dev/sse/.env
     - docker-compose -f ./docker-compose-ci.yml build
     - docker-compose -f ./docker-compose-ci.yml up -d --remove-orphans
+    - docker-compose -f ./docker-compose-prod.yml exec -T app composer dump-env prod
     - docker-compose -f ./docker-compose-ci.yml exec -T app php bin/app doctrine:schema:update --force
     - docker-compose -f ./docker-compose-ci.yml exec -T app php bin/app cache:clear
   tags:
     - symfony
     - development
 
-
-build_production:
-  stage: build-production
+deploy_production:
+  stage: build-for-production
   script:
-    - composer install --quiet --no-progress --no-scripts --no-interaction --prefer-dist --ignore-platform-reqs
-    - rsync -rq --delete ./* ./dist
-  artifacts:
-    expire_in: 30 days
-    paths:
-      - dist
+    - cat $SYMFONY_ENV_PROD | base64 -di > ./.env
+    - cat $SSE_ENV_PROD | base64 -di > ./docker/prod/sse/.env
+    - docker-compose -f ./docker-compose-prod.yml build
+    - docker-compose -f ./docker-compose-prod.yml up -d --remove-orphans
+    - docker-compose -f ./docker-compose-prod.yml exec -T app composer dump-env prod
+    - docker-compose -f ./docker-compose-prod.yml exec -T app php bin/app cache:clear
+  when: manual
   only:
     - develop
   tags:
     - symfomy_prod
 
-
-deploy_production:
-  stage: deploy-production
+# Для обновления схемы
+db_production_schema_update:
+  stage: db-production-schema-update
   script:
-    - rsync -rq --delete ./dist/* /var/www/app.rmok
-    - cat $SYMFONY_ENV_PROD | base64 -di > /var/www/app.rmok/.env.local
-    - cd /var/www/app.rmok
-    - php bin/app cache:clear  # Очищаю кэш для ядра app
-    - php bin/open cache:clear # Очищаю кэш для ядра open
-    - php bin/app doctrine:cache:clear-result
-    - php bin/app doctrine:cache:clear-query
-    - php bin/app doctrine:cache:clear-metadata
-  artifacts:
-    expire_in: 30 days
-    paths:
-      - dist
+    - docker-compose -f ./docker-compose-prod.yml exec -T app php bin/app doctrine:schema:update --dump-sql --force
   when: manual
   only:
     - develop

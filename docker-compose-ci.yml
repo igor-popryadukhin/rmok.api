@@ -17,7 +17,7 @@ services:
     restart: always
     build:
       context: .
-      dockerfile: ./docker/php/Dockerfile
+      dockerfile: docker/dev/php/Dockerfile
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
     networks:
@@ -34,7 +34,7 @@ services:
     restart: always
     build:
       context: .
-      dockerfile: ./docker/php-consume/Dockerfile
+      dockerfile: docker/dev/php-consume/Dockerfile
     networks:
       - symfony
     depends_on:
@@ -51,7 +51,7 @@ services:
     networks:
       - symfony
     env_file:
-      - ./docker/mysql/.env
+      - docker/dev/mysql/.env
     depends_on:
       - app
     environment:
@@ -60,7 +60,7 @@ services:
   nginx-app:
     container_name: rmok-ci.nginx-app
     image: rmok-ci/nginx-app:latest
-    build: docker/nginx/app
+    build: docker/dev/nginx/app
     restart: always
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
@@ -78,7 +78,7 @@ services:
   nginx-open:
     container_name: rmok-ci.nginx-open
     image: rmok-ci/nginx-open:latest
-    build: docker/nginx/open
+    build: docker/dev/nginx/open
     restart: always
     ports:
       - "8802:80"
@@ -103,7 +103,7 @@ services:
     image: dunglas/mercure:latest
     restart: always
     env_file:
-      - docker/sse/.env
+      - docker/dev/sse/.env
     ports:
       - "8803:80"
     volumes:

@@ -17,7 +17,7 @@ services:
     restart: always
     build:
       context: .
-      dockerfile: ./docker/php/Dockerfile
+      dockerfile: docker/dev/php/Dockerfile
     volumes:
       - ./src:/www/src
       - ./config:/www/config
@@ -32,7 +32,7 @@ services:
     expose:
       - 9000
     env_file:
-      - ./docker/php/.env
+      - docker/dev/php/.env
     environment:
       PHP_INI_SCAN_DIR: ":/usr/local/etc/php/custom.d"
       TZ: "Europe/Moscow"
@@ -46,7 +46,7 @@ services:
     restart: always
     build:
       context: .
-      dockerfile: ./docker/php-consume/Dockerfile
+      dockerfile: docker/dev/php-consume/Dockerfile
     networks:
       - symfony
     depends_on:
@@ -63,14 +63,14 @@ services:
     networks:
       - symfony
     env_file:
-      - ./docker/mysql/.env
+      - docker/dev/mysql/.env
     environment:
       TZ: "Europe/Moscow"
 
   nginx-app:
     container_name: rmok.nginx-app
     image: rmok/nginx-app:latest
-    build: docker/nginx/app
+    build: docker/dev/nginx/app
     restart: always
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
@@ -88,7 +88,7 @@ services:
   nginx-open:
     container_name: rmok.nginx-open
     image: rmok/nginx-open:latest
-    build: docker/nginx/open
+    build: docker/dev/nginx/open
     restart: always
     ports:
       - "8902:80"

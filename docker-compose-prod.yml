@@ -16,48 +16,35 @@ services:
     restart: always
     build:
       context: .
-      dockerfile: ./docker/php/Dockerfile
+      dockerfile: docker/prod/php/Dockerfile
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
     networks:
       - symfony
     expose:
       - 9000
+    extra_hosts:
+      - "db:130.193.52.117"
     environment:
       PHP_INI_SCAN_DIR: ":/usr/local/etc/php/custom.d"
-      TZ: "Europe/Moscow"
+      TZ: "UTC"
 
-  app-consume-1:
-    container_name: rmok.app-consume-1
-    image: rmok/app:latest
-    entrypoint: "php bin/app messenger:consume async --limit=10 --memory-limit=128M --time-limit=3600"
+  app-consume:
+    container_name: rmok.app-consume
+    image: rmok.app-consume:latest
     restart: always
+    build:
+      context: .
+      dockerfile: docker/prod/php-consume/Dockerfile
     networks:
       - symfony
     depends_on:
       - app
-
-  db:
-    container_name: rmok.db
-    image: library/mysql:8.0.23
-    restart: always
-    ports:
-      - "3311:3306"
-    expose:
-      - 3306
-    networks:
-      - symfony
-    env_file:
-      - ./docker/mysql/.env
-    depends_on:
-      - app
-    environment:
-      TZ: "Europe/Moscow"
 
   nginx-app:
     container_name: rmok.nginx-app
     image: rmok/nginx-app:latest
-    build: docker/nginx/app
+    build: docker/prod/nginx/app
     restart: always
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
@@ -70,12 +57,12 @@ services:
     networks:
       - symfony
     environment:
-      TZ: "Europe/Moscow"
+      TZ: "UTC"
 
   nginx-open:
     container_name: rmok.nginx-open
     image: rmok/nginx-open:latest
-    build: docker/nginx/open
+    build: docker/prod/nginx/open
     restart: always
     ports:
       - "8802:80"
@@ -86,7 +73,7 @@ services:
     networks:
       - symfony
     environment:
-      TZ: "Europe/Moscow"
+      TZ: "UTC"
 
   redis:
     container_name: rmok.redis
@@ -94,13 +81,15 @@ services:
     restart: always
     networks:
       - symfony
+    environment:
+      TZ: "UTC"
 
   sse:
     container_name: rmok.sse
     image: dunglas/mercure:latest
     restart: always
     env_file:
-      - docker/sse/.env
+      - docker/prod/sse/.env
     ports:
       - "8803:80"
     volumes:

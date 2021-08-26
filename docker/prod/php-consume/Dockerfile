@@ -23,7 +23,6 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
       git \
       zip unzip \
     && install-php-extensions \
-      xdebug \
       bcmath \
       bz2 \
       calendar \
@@ -62,4 +61,4 @@ RUN mkdir -p ${WORKDIR}/var \
 
 RUN composer install --ignore-platform-reqs
 
-ENTRYPOINT ["bash", "/www/docker/php-consume/message_script.sh"]
+ENTRYPOINT ["bash", "/www/docker/prod/php-consume/message_script.sh"]
