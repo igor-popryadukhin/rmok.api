@@ -7,7 +7,6 @@ use Monolog\Handler\RotatingFileHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
-use Src\DBAL\RoleUseType;
 use Src\Exception\Http\BadRequestException;
 use Src\Repository\ProjectRepository;
 use Src\Repository\UserRepository;
@@ -129,7 +128,6 @@ class UsersController extends AbstractController
         } else {
             $paginator = $userRepository->findUsers([
                 "project_id" => $projectId,
-                "role_use" => RoleUseType::FOR_CALLS,
                 "offset" => $request->get("offset", 0),
                 "count" => $request->get("count", 1000),
             ]);

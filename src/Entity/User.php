@@ -117,7 +117,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * @ORM\ManyToOne(targetEntity="UserRole", inversedBy="users", fetch="EAGER")
      */
-    private ?UserRole $role;
+    private ?UserRole $role = null;
 
     /**
      * @var Organization|null
