@@ -439,8 +439,21 @@ class Contact implements
     /**
      * @return ArrayCollection|PersistentCollection
      */
-    public function getHistory()
+    public function getHistory($only_project = true)
     {
+        if ($only_project) {
+            /*
+                Данная опция позволит получать историю текущего проекта.
+            */
+            $criteria = Criteria::create();
+            $criteria
+                ->andWhere(Criteria::expr()->eq("project", $this->getProject()))
+                ->orderBy([
+                    "id" => "DESC"
+                ]);
+
+            return $this->history->matching($criteria);
+        }
         return $this->history;
     }
 
