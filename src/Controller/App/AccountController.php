@@ -5,7 +5,6 @@ namespace Src\Controller\App;
 
 
 use DateTime;
-use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Jose\Component\Core\AlgorithmManager;
 use Src\Classes\AbstractController;
@@ -13,9 +12,7 @@ use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\Entity\User;
-use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\UnauthorizedException;
-use Src\Repository\CountryRepository;
 use Src\Repository\UserRepository;
 use Src\Security\Open\JWTTokenStorage;
 use Src\Service\JWT;
@@ -218,8 +215,7 @@ class AccountController extends AbstractController
      * @param Request    $request
      * @param CommandBus $commandBus
      *
-     * @return Response
-     * @throws BadRequestException
+     * @return \Symfony\Component\HttpFoundation\Response
      */
     public function updateProfile(
         Request $request,
@@ -229,7 +225,12 @@ class AccountController extends AbstractController
         $input = new Input($request->request->all());
         $input->setParameter("user_id", $this->getUser()->getId());
 
-        return $commandBus->get("UserEdit")->handle($input);
+        $commandBus
+            ->get("UserEdit")
+            ->setup($input)
+            ->handle();
+
+        return new Response();
     }
 
     /**
