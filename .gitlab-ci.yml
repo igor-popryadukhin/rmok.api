@@ -24,7 +24,7 @@ deploy_production:
     - cat $SYMFONY_ENV_PROD | base64 -di > ./.env
     - cat $SSE_ENV_PROD | base64 -di > ./docker/prod/sse/.env
     - docker-compose -f ./docker-compose-prod.yml build
-    - docker-compose -f ./docker-compose-prod.yml up -d --remove-orphans
+    - docker-compose -f ./docker-compose-prod.yml up -d --remove-orphans --force-recreate
     - docker-compose -f ./docker-compose-prod.yml exec -T app composer dump-env prod
     - docker-compose -f ./docker-compose-prod.yml exec -T app php bin/app cache:clear
   when: manual
