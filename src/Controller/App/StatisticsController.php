@@ -63,6 +63,7 @@ class StatisticsController extends AbstractController
         CommandBus $commandBus
     ): JsonResponse
     {
+        set_time_limit(180);
         $input = new Input($request->query->all());
 
         // По умолчанию пользователи видят только свою статистику.
@@ -112,6 +113,7 @@ class StatisticsController extends AbstractController
         NormalizerInterface $normalizer
     ): JsonResponse
     {
+        set_time_limit(180);
         $input = new Input($request->query->all());
 
         // По умолчанию пользователи видят только свою статистику.
