@@ -92,9 +92,11 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             );
         }
 
+        $only_project = ""; // Последний статус контакта в проекте
         // Проект
         if ($input->hasParameter("project_id")) {
-            $whereCollection[] = sprintf("ch.project_id = %d", $input->getParameter('project_id'));
+            // $whereCollection[] = sprintf("ch.project_id = %d", $input->getParameter('project_id'));
+            $only_project = sprintf("AND ch_sq.project_id = %d", $input->getParameter('project_id'));
         }
 
         // Владелец
@@ -146,8 +148,9 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             $sr[] = sprintf("%s AS `%s`", $l, $r);
         }
         $select = join(", ", $sr);
+
         $sql = "
-            SELECT $select FROM (SELECT MAX(ch_sq.id) AS ch_id FROM contacts_history ch_sq WHERE (ch_sq.organization_id = 1) GROUP BY ch_sq.contact_id) maxch 
+            SELECT $select FROM (SELECT MAX(ch_sq.id) AS ch_id FROM contacts_history ch_sq WHERE (ch_sq.organization_id = 1 $only_project) GROUP BY ch_sq.contact_id) maxch 
                 JOIN contacts_history ch ON maxch.ch_id = ch.id 
                 LEFT JOIN users u ON u.id = ch.creator_id
                 LEFT JOIN contacts c ON c.id = ch.contact_id

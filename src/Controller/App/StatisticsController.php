@@ -14,6 +14,7 @@ use Src\Classes\Helper;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\StatsActivityType;
+use Src\Entity\Project;
 use Src\Repository\StatsActivityRepository;
 use Src\Security\Open\JWTTokenStorage;
 use Src\Service\Statistic;
@@ -69,6 +70,10 @@ class StatisticsController extends AbstractController
         // По умолчанию пользователи видят только свою статистику.
         $input->setParameter("owner_id",  $this->getUser()->getId());
 
+        if ($this->getUser()->getProject() instanceof Project) {
+            $input->setParameter("project_id",  $this->getUser()->getProject()->getId());
+        }
+
         if ($this->isGranted("ROLE_ADMIN")) {
             $input = new Input($request->query->all());
         }
@@ -118,6 +123,10 @@ class StatisticsController extends AbstractController
 
         // По умолчанию пользователи видят только свою статистику.
         $input->setParameter("owner_id",  $this->getUser()->getId());
+
+        if ($this->getUser()->getProject() instanceof Project) {
+            $input->setParameter("project_id",  $this->getUser()->getProject()->getId());
+        }
 
         if ($this->isGranted("ROLE_ADMIN") or $this->isGranted("ROLE_RCC")) {
             $input = new Input($request->query->all());
@@ -787,6 +796,7 @@ class StatisticsController extends AbstractController
             $input = new Input($request->query->all());
         } else {
             $input->setParameter("owner_id",  $this->getUser()->getId());
+            $input->setParameter("project_id",  $this->getUser()->getProject()->getId());
         }
 
        $count = $commandBus
