@@ -121,13 +121,13 @@ class UsersController extends AbstractController
         }
 
         if ($all) {
-            $usersObjectResult = $userRepository->findUsers([
+            $paginator = $userRepository->findUsers([
                 "offset" => $request->get("offset", 0),
                 "count" => $request->get("count", 1000),
             ]);
 
         } else {
-            $usersObjectResult = $userRepository->findUsers([
+            $paginator = $userRepository->findUsers([
                 "project_id" => $projectId,
                 "role_use" => RoleUseType::FOR_CALLS,
                 "offset" => $request->get("offset", 0),
@@ -136,14 +136,14 @@ class UsersController extends AbstractController
         }
 
 
-        $usersNormalized = $normalizer->normalize($usersObjectResult->getQuery()->getResult(), "json", [
+        $usersNormalized = $normalizer->normalize($paginator->getQuery()->getResult(), "json", [
             "role"
         ]);
 
         $response = $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $usersObjectResult->count()
+                "count" => $paginator->count()
             ],
             "data" => $usersNormalized
         ]);
