@@ -57,6 +57,8 @@ RUN chown -R ${USER_NAME}:${USER_NAME} ${WORKDIR}
 COPY . .
 
 RUN mkdir -p ${WORKDIR}/var \
+    && mkdir -p ${WORKDIR}/var/cache/app \
+    && mkdir -p ${WORKDIR}/var/cache/open \
     && chmod -R 777 ${WORKDIR}/var
 
 RUN composer install --ignore-platform-reqs

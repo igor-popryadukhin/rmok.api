@@ -29,6 +29,7 @@ deploy_production:
     - docker-compose -f ./docker-compose-prod.yml exec -T app composer dump-env prod
     - docker-compose -f ./docker-compose-prod.yml exec -T app-consume composer dump-env prod
     - docker-compose -f ./docker-compose-prod.yml exec -T app php bin/app cache:clear
+    - docker-compose -f ./docker-compose-prod.yml exec -T app php bin/open cache:clear
   when: manual
   only:
     - develop

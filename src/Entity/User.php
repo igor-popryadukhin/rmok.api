@@ -47,13 +47,13 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @Assert\NotBlank
      * @ORM\Column(type="string", unique=true)
      */
-    private ?string $login;
+    private ?string $login = null;
 
     /**
      * @var string|null
      * @ORM\Column(type="string")
      */
-    private ?string $password;
+    private ?string $password = null;
 
     /**
      * @var string|null
@@ -71,19 +71,19 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $first_name;
+    private ?string $first_name = null;
 
     /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $last_name;
+    private ?string $last_name = null;
 
     /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $middle_name;
+    private ?string $middle_name = null;
 
     /**
      * @var string|null
@@ -112,7 +112,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * @ORM\OneToOne(targetEntity="UserPBXConfig", mappedBy="user", cascade={"ALL"}, fetch="EXTRA_LAZY")
      */
-    private ?UserPBXConfig $pbx_config;
+    private ?UserPBXConfig $pbx_config = null;
 
     /**
      * @ORM\ManyToOne(targetEntity="UserRole", inversedBy="users", fetch="EAGER")
@@ -124,7 +124,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @ORM\Cache("READ_ONLY")
      * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
      */
-    private ?Organization $organization;
+    private ?Organization $organization = null;
 
     /**
      * @var ArrayCollection|PersistentCollection
@@ -137,7 +137,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      *
      * @ORM\ManyToOne (targetEntity="Project", inversedBy="users", fetch="LAZY")
      */
-    private ?Project $project;
+    private ?Project $project = null;
 
 
     /**
@@ -222,14 +222,14 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * @ORM\Column(type="json", nullable=true)
      */
-    private $schedule;
+    private $schedule = [];
 
     /**
      * Страна пользователя.
      *
      * @ORM\ManyToOne (targetEntity="Country")
      */
-    private ?Country $country;
+    private ?Country $country = null;
 
     /**
      * User constructor.
