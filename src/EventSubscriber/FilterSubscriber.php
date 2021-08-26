@@ -56,14 +56,6 @@ class FilterSubscriber implements EventSubscriberInterface
             // Коллекция фильтров
             $filtersCollection = $this->entityManager->getFilters();
 
-            // Пользователь будет видеть контакты своей организации.
-            if ($filtersCollection->has("organization")) {
-                $this->entityManager
-                    ->getFilters()
-                    ->enable("organization")
-                    ->setParameter("organization_id", $user->getOrganization()->getId());
-            }
-
 //            if ($filtersCollection->has("owner")) {
 //
 //                if ($this->security->isGranted(ContactVoter::SEE_ALL_CONTACTS)) {

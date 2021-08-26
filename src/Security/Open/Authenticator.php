@@ -137,6 +137,13 @@ class Authenticator implements AuthenticatorInterface
                     return false;
                 }
 
+                if ($this->entityManager->getFilters()->has("organization_id")) {
+                    $this->entityManager
+                        ->getFilters()
+                        ->enable("organization")
+                        ->setParameter("organization_id", $payload["organization_id"]);
+                }
+
                 $this->JWTTokenStorage->setPayload($payload);
                 return true;
             } else {
