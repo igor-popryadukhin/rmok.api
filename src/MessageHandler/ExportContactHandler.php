@@ -16,6 +16,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Csv;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Src\DBAL\TaskStateType;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
 use Src\Entity\ContactTag;
@@ -25,7 +26,6 @@ use Symfony\Component\Cache\Adapter\RedisAdapter;
 use Symfony\Component\Cache\Psr16Cache;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Src\DBAL\TaskStateType;
 
 /**
  * Class ExportContactHandler
@@ -89,14 +89,15 @@ final class ExportContactHandler implements MessageHandlerInterface
         $this->messageBus = $messageBus;
         $this->spreadsheet = new Spreadsheet();
 
-        $cacheRedis = new RedisAdapter(
-            RedisAdapter::createConnection('redis://localhost:6379'),
-            $namespace = '',
-            $defaultLifetime = 600 // 10 мин
-        );
-        $cache = new Psr16Cache($cacheRedis);
-        Settings::setCache($cache);
-
+        if ($_ENV["REDIS_URL"]) {
+            $cacheRedis = new RedisAdapter(
+                RedisAdapter::createConnection($_ENV["REDIS_URL"]),
+                $namespace = '',
+                $defaultLifetime = 600 // 10 мин
+            );
+            $cache = new Psr16Cache($cacheRedis);
+            Settings::setCache($cache);
+        }
     }
 
     public function __invoke(ExportContact $message)
