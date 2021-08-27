@@ -2,22 +2,11 @@
 
 namespace Src\Controller\App;
 
-
-use Doctrine\ORM\EntityManagerInterface;
-use libphonenumber\PhoneNumberFormat;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\Exception;
-use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
-use Src\Classes\FIOAnalyzerHelper;
-use Src\Component\CommandBus\CommandBus;
-use Src\DBAL\LogActionType;
-use Src\Entity\Contact;
-use Src\Entity\ContactPhone;
 use Src\Exception\Http\MimeTypeException;
 use Src\Message\ImportContact;
-use Src\Service\LibPhoneNumber;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -75,9 +64,19 @@ class ContactImportController extends AbstractController
             throw new MimeTypeException($violation->getMessage());
         }
 
+        $originalFilename = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
+        $fileName = $originalFilename.'-'.uniqid().'.'.$uploadedFile->guessExtension();
+        $pathUpload = $this->getParameter("app.cache_dir") . '/contacts_import';
+
+        try {
+            $uploadedFile->move($pathUpload, $fileName);
+        } catch (FileException $e) {
+            throw new FileException($e->getMessage());
+        }
+
         try {
             $message = new ImportContact(
-                $uploadedFile,
+                $fileName,
                 $this->getUser()
             );
 

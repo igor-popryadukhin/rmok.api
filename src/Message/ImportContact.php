@@ -9,17 +9,17 @@ use Symfony\Component\HttpFoundation\File\File;
 
 class ImportContact
 {
-    private File $file;
+    private string $file;
     private User $user;
 
 
     /**
      * ImportContact constructor.
      *
-     * @param File $file
-     * @param User $user
+     * @param string $file
+     * @param User   $user
      */
-    public function __construct(File $file, User $user)
+    public function __construct(string $file, User $user)
     {
         $this->file = $file;
         $this->user = $user;
@@ -40,7 +40,5 @@ class ImportContact
     {
         return $this->user;
     }
-
-
 
 }
