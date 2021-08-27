@@ -315,13 +315,14 @@ class UserController extends AbstractController
      *     requirements={"user_id": "\d+"},
      *     methods={"GET", "PUT", "DELETE"}
      * )
-     * @param int        $user_id
-     * @param Request    $request
-     * @param CommandBus $commandBus
+     * @param int                                                          $user_id
+     * @param Request                                                      $request
+     * @param CommandBus                                                   $commandBus
+     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
      *
      * @return Response
-     * @throws BadRequestException
-     * @throws NotFoundException
+     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function pbxConfig(
         int                 $user_id,
