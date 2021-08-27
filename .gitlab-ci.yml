@@ -10,7 +10,6 @@ build_for_review:
     - cat $SYMFONY_ENV_DEV | base64 -di > ./.env.local
     - cat $SSE_ENV_DEV | base64 -di > ./docker/dev/sse/.env
     - docker-compose -f ./docker-compose-ci.yml build
-    - docker-compose -f ./docker-compose-ci.yml down
     - docker-compose -f ./docker-compose-ci.yml up -d --remove-orphans --force-recreate
     - docker-compose -f ./docker-compose-ci.yml exec -T app chmod 777 -R /www/var
     - docker-compose -f ./docker-compose-ci.yml exec -T app composer dump-env prod
@@ -28,8 +27,7 @@ deploy_production:
     - cat $SYMFONY_ENV_PROD | base64 -di > ./.env.local
     - cat $SSE_ENV_PROD | base64 -di > ./docker/prod/sse/.env
     - docker-compose -f ./docker-compose-prod.yml build
-    - docker-compose -f ./docker-compose-prod.yml down
-    - docker-compose -f ./docker-compose-prod.yml up -d
+    - docker-compose -f ./docker-compose-prod.yml up -d --force-recreate
     - docker-compose -f ./docker-compose-prod.yml exec -T app chmod -R a+rw /www/var
     - docker-compose -f ./docker-compose-prod.yml exec -T app composer dump-env prod
     # Consumer
