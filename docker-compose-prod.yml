@@ -4,6 +4,7 @@ networks:
   symfony:
 
 volumes:
+  symfony_www:
   symfony_var_cache_audio:
   sse_data:
   sse_config:
@@ -18,6 +19,7 @@ services:
       context: .
       dockerfile: docker/prod/php/Dockerfile
     volumes:
+      - symfony_www:/www
       - symfony_var_cache_audio:/www/var/cache/app/audio
     networks:
       - symfony
@@ -36,6 +38,9 @@ services:
     build:
       context: .
       dockerfile: docker/prod/php-consume/Dockerfile
+    volumes:
+      - symfony_www:/www
+      - symfony_var_cache_audio:/www/var/cache/app/audio
     networks:
       - symfony
     extra_hosts:
