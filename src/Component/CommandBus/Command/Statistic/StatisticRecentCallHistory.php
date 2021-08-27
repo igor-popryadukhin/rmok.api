@@ -3,6 +3,7 @@
 namespace Src\Component\CommandBus\Command\Statistic;
 
 use DatePeriod;
+use DateTimeZone;
 use Doctrine\ORM\Query\ResultSetMapping;
 use Src\Classes\Helper;
 use Src\Classes\NativePaginator;
@@ -44,8 +45,6 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
      * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
-     * @throws \Doctrine\DBAL\Exception
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -64,6 +63,8 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             "`u`.`middle_name`" => "user_middle_name",
             "`s`.`id`" => "status_id",
             "`s`.`name`" => "status_name",
+//            "`p`.`id`" => "project_id",
+//            "`p`.`name`" => "project_name",
             "`sg`.`color`" => "status_color",
             "`ch`.`comment`" => "comment",
             "`ch`.`audio_recording_id`" => "audio_recording_id",
@@ -81,15 +82,23 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             /** @var \DatePeriod $period */
             $period = $input->getParameter("period");
 
+            $start = $period->getStartDate();
+            $start->setTimezone(new DateTimeZone("UTC"));
+
+            $end = $period->getEndDate();
+            $end->setTimezone(new DateTimeZone("UTC"));
+
             $whereCollection[] = sprintf("ch.created_at BETWEEN '%s' AND '%s'",
-                $period-> getStartDate()->format("Y-m-d H:i:s"),
-                $period->getEndDate()->format("Y-m-d H:i:s")
+                $start->format("Y-m-d H:i:s"),
+                $end->format("Y-m-d H:i:s")
             );
         }
 
+        $only_project = ""; // Последний статус контакта в проекте
         // Проект
         if ($input->hasParameter("project_id")) {
-            $whereCollection[] = sprintf("ch.project_id = %d", $input->getParameter('project_id'));
+            // $whereCollection[] = sprintf("ch.project_id = %d", $input->getParameter('project_id'));
+            $only_project = sprintf("AND ch_sq.project_id = %d", $input->getParameter('project_id'));
         }
 
         // Владелец
@@ -117,8 +126,12 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
         if ($input->getParameter("contact_created_at") instanceof DatePeriod) {
             /** @var \DatePeriod $contactCreatedAt */
             $contactCreatedAt = $input->getParameter("contact_created_at");
-            $start = $contactCreatedAt->getStartDate()->setTime(0,0);
-            $end = $contactCreatedAt->getEndDate()->setTime(23,59,59);
+
+            $start = $contactCreatedAt->getStartDate();
+            $start->setTimezone(new DateTimeZone("UTC"));
+
+            $end = $contactCreatedAt->getEndDate();
+            $end->setTimezone(new DateTimeZone("UTC"));
 
             $whereCollection[] = sprintf("c.created_at BETWEEN '%s' AND '%s'",
                 $start->format("Y-m-d H:i:s"),
@@ -137,8 +150,9 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             $sr[] = sprintf("%s AS `%s`", $l, $r);
         }
         $select = join(", ", $sr);
+
         $sql = "
-            SELECT $select FROM (SELECT MAX(ch_sq.id) AS ch_id FROM contacts_history ch_sq WHERE (ch_sq.organization_id = 1) GROUP BY ch_sq.contact_id) maxch 
+            SELECT $select FROM (SELECT MAX(ch_sq.id) AS ch_id FROM contacts_history ch_sq WHERE (ch_sq.organization_id = 1 $only_project) GROUP BY ch_sq.contact_id) maxch 
                 JOIN contacts_history ch ON maxch.ch_id = ch.id 
                 LEFT JOIN users u ON u.id = ch.creator_id
                 LEFT JOIN contacts c ON c.id = ch.contact_id

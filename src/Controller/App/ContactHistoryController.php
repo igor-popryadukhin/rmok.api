@@ -10,11 +10,13 @@ use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
+use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
 use Src\Exception\Http\NotFoundException;
 use Src\Message\CloseAllTasks;
 use Src\Message\SSENotification;
 use Src\Repository\ContactHistoryRepository;
+use Src\Repository\ContactRepository;
 use Src\Service\FileCache;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -35,50 +37,51 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class ContactHistoryController extends AbstractController
 {
     /**
+     * Вернёт историю одного контакта.
+     *
      * @Route(
      *     path="/contacts/{contact_id}/history",
      *     requirements={"contact_id": "\d+"},
      *     methods={"GET"}
      * )
-     * @param int                      $contact_id
-     * @param Request                  $request
-     * @param ContactHistoryRepository $contactHistoryRepository
-     * @param NormalizerInterface      $normalizer
+     * @param int                               $contact_id
+     * @param Request                           $request
+     * @param \Src\Repository\ContactRepository $contactRepository
+     * @param NormalizerInterface               $normalizer
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
+     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
-    public function getHistory(int $contact_id, Request $request, ContactHistoryRepository $contactHistoryRepository, NormalizerInterface $normalizer): JsonResponse
+    public function getHistory(
+        int $contact_id,
+        Request $request,
+        ContactRepository $contactRepository,
+        NormalizerInterface $normalizer
+    ): JsonResponse
     {
-        $criteria["contact"] = $contact_id;
 
-        // TODO: УБРАТЬ, ДАТЬ ВОЗМОЖНОСТЬ ОПЕРАТОРУ ВИДЕТЬ ИСТОРИЮ
-//        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-//            // Контакты только текущего оператора
-//            $criteria["owner"] = $this->getUser()->getId();
-//
-//            if ($this->getUser()->getProject() instanceof Project) {
-//                $criteria["project"] = $this->getUser()->getProject()->getId();
-//            }
-//        }
+        $contact = $contactRepository->find($contact_id);
 
-        $orderBy["id"] = "DESC";
+        if (!$contact instanceof Contact) {
+            throw new NotFoundException("Contact not found");
+        }
 
-        $contactHistories = $contactHistoryRepository->findBy(
-            $criteria,
-            $orderBy,
-            $request->get("count", 10),
-            $request->get("offset", 0)
-        );
+        $collection = $contact->getHistory(!$request->get("all", false));
 
-        $contactHistoriesNormalized = $normalizer->normalize($contactHistories, null, [
+        $contactHistoriesNormalized = $normalizer->normalize(
+            $collection->slice(
+                $request->get("offset", 0),
+                $request->get("count", 50)
+            ),
+            null, [
             "status", "transform", "contact"
         ]);
 
         return $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $contactHistoryRepository->count($criteria)
+                "count" => $collection->count()
             ],
             "data" => $contactHistoriesNormalized
         ]);

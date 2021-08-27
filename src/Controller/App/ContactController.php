@@ -131,7 +131,6 @@ class ContactController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
      */
     public function createContact(
         Request     $request,
@@ -141,7 +140,12 @@ class ContactController extends AbstractController
         $input = new Input();
         $input->setParameters($request->request->all());
 
-        return $commandBus->get("ContactCreate")->handle($input);
+        return $this->json($commandBus
+            ->get("ContactCreate")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData());
     }
 
 

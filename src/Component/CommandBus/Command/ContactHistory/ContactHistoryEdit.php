@@ -10,12 +10,23 @@ use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
 use Src\Message\CreateNewTask;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Редактирует историю контакта.
  */
 class ContactHistoryEdit extends AbstractCommand implements CommandBusHandleInterface
 {
+    private MessageBusInterface $messageBus;
+
+    /**
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     */
+    public function __construct(MessageBusInterface $messageBus)
+    {
+        $this->messageBus = $messageBus;
+    }
+
     /**
      * @param InputInterface                                   $input
      * @param \Src\Component\CommandBus\Output\OutputInterface $output

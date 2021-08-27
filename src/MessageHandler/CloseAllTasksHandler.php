@@ -7,6 +7,7 @@ use Exception;
 use Src\DBAL\TaskStateType;
 use Src\Entity as Entity;
 use Src\Message\CloseAllTasks;
+use Src\Message\SSENotification;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -46,5 +47,12 @@ class CloseAllTasksHandler  implements MessageHandlerInterface
                 "state" => TaskStateType::convert("pending")
             ]);
 
+        $contact = $this->entityManager->getRepository(Entity\Contact::class)->find($message->getContactId());
+
+        if ($contact instanceof Entity\Contact) {
+            if ($contact->getOwner()->isOnline()) {
+                $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $contact->getOwner()->getId()));
+            }
+        }
     }
 }

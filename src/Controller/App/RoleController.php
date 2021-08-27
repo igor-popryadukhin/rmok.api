@@ -37,7 +37,6 @@ class RoleController extends AbstractController
      * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\BadRequestException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getRoles(
@@ -49,6 +48,7 @@ class RoleController extends AbstractController
         /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
         $paginator =  $commandBus->get("RoleGet")
             ->setup(new Input($request->query->all()))
+            ->validate()
             ->handle()
             ->getData();
 
@@ -151,7 +151,6 @@ class RoleController extends AbstractController
      * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
-     * @throws \Src\Exception\Http\BadRequestException
      */
     public function edit(
         int        $role_id,
@@ -162,7 +161,13 @@ class RoleController extends AbstractController
         $input = new Input($request->request->all());
         $input->setParameter("role_id", $role_id);
 
-        return $commandBus->get("RoleEdit")->handle($input);
+        $commandBus
+            ->get("RoleEdit")
+            ->setup($input)
+            ->validate()
+            ->handle();
+
+        return new Response();
     }
 
 

@@ -85,9 +85,11 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
             );
         }
 
+        $only_project = ""; // Последний статус контакта в проекте
         // Проект
         if ($input->hasParameter("project_id")) {
-            $whereCollection[] = sprintf("ch.project_id = %d", $input->getParameter('project_id'));
+            // $whereCollection[] = sprintf("ch.project_id = %d", $input->getParameter('project_id'));
+            $only_project = sprintf("AND ch_sq.project_id = %d", $input->getParameter('project_id'));
         }
 
         // Владелец (пользователь, лицо которые имеет отношение к данным записям)
@@ -116,8 +118,12 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
         if ($input->getParameter("contact_created_at") instanceof DatePeriod) {
             /** @var \DatePeriod $contactCreatedAt */
             $contactCreatedAt = $input->getParameter("contact_created_at");
-            $start = $contactCreatedAt->getStartDate()->setTime(0,0);
-            $end = $contactCreatedAt->getEndDate()->setTime(23,59,59);
+
+            $start = $contactCreatedAt->getStartDate();
+            $start->setTimezone(new DateTimeZone("UTC"));
+
+            $end = $contactCreatedAt->getEndDate();
+            $end->setTimezone(new DateTimeZone("UTC"));
 
             $whereCollection[] = sprintf("с.created_at BETWEEN '%s' AND '%s'",
                 $start->format("Y-m-d H:i:s"),
@@ -134,7 +140,7 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
         $select = join(", ", $sr);
 
         $sql = "SELECT $select 
-                FROM (SELECT MAX(ch_sq.id) AS ch_id FROM contacts_history ch_sq WHERE (ch_sq.organization_id = $organization_id) GROUP BY ch_sq.contact_id) maxch
+                FROM (SELECT MAX(ch_sq.id) AS ch_id FROM contacts_history ch_sq WHERE (ch_sq.organization_id = $organization_id $only_project) GROUP BY ch_sq.contact_id) maxch
                 JOIN contacts_history ch ON maxch.ch_id = ch.id 
                 LEFT JOIN contacts с ON с.id = ch.contact_id
                 LEFT JOIN contacts_to_tags ctt ON ctt.contact_id = ch.contact_id
