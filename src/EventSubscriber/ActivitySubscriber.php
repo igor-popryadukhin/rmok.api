@@ -6,9 +6,10 @@ namespace Src\EventSubscriber;
 
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use Exception;
+use Psr\Log\LoggerInterface;
 use Src\Entity\User;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Security\Core\Security;
 
@@ -21,6 +22,7 @@ class ActivitySubscriber implements EventSubscriberInterface
 {
     private EntityManagerInterface $entityManager;
     private Security $security;
+    private LoggerInterface $logger;
 
     /**
      * KernelController constructor.
@@ -28,10 +30,15 @@ class ActivitySubscriber implements EventSubscriberInterface
      * @param EntityManagerInterface $entityManager
      * @param Security               $security
      */
-    public function __construct(EntityManagerInterface $entityManager, Security $security)
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        Security               $security,
+        LoggerInterface        $logger
+    )
     {
         $this->entityManager = $entityManager;
         $this->security = $security;
+        $this->logger = $logger;
 
     }
 
@@ -46,14 +53,17 @@ class ActivitySubscriber implements EventSubscriberInterface
     }
 
     /**
-     * @param ControllerEvent $event
      */
     public function onTerminate()
     {
         $user = $this->security->getUser();
         if ($user instanceof User) {
             $user->setLastActivityAt(new DateTime());
-            $this->entityManager->flush();
+            try {
+                $this->entityManager->flush();
+            } catch (Exception $exception) {
+                $this->logger->critical($exception->getMessage(), $exception->getTrace());
+            }
         }
     }
 }
