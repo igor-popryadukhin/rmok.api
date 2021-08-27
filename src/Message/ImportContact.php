@@ -16,7 +16,7 @@ class ImportContact
     /**
      * ImportContact constructor.
      *
-     * @param string $file
+     * @param string $fileName
      * @param User   $user
      */
     public function __construct(string $fileName, User $user)

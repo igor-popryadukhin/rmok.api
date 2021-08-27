@@ -50,7 +50,6 @@ final class ImportContactsHandler implements MessageHandlerInterface
 
         $uploadedFile = $message->getFileName();
 
-
         try {
             $spreadsheet = IOFactory::load($uploadedFile);
             // Убираем первую строку с названиями столбцов
