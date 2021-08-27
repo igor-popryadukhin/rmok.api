@@ -466,6 +466,9 @@
     "symfony/polyfill-php80": {
         "version": "v1.18.1"
     },
+    "symfony/polyfill-php81": {
+        "version": "v1.23.0"
+    },
     "symfony/process": {
         "version": "v5.1.11"
     },
@@ -474,6 +477,9 @@
     },
     "symfony/property-info": {
         "version": "v5.1.6"
+    },
+    "symfony/proxy-manager-bridge": {
+        "version": "v5.1.11"
     },
     "symfony/redis-messenger": {
         "version": "v5.1.11"
