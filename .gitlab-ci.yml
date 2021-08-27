@@ -26,9 +26,6 @@ build_for_review:
 ######### PRODUCTION ##########
 ###############################
 
-variables:
-  GIT_CLONE_PATH: ~/rmok.app # Директория проекта
-
 deploy_production:
   stage: build-for-production
   script:
@@ -38,8 +35,6 @@ deploy_production:
     - docker-compose -f ./docker-compose-prod.yml up -d
     - docker-compose -f ./docker-compose-prod.yml exec -T app chmod -R a+rw /www/var
     - docker-compose -f ./docker-compose-prod.yml exec -T app composer dump-env prod
-    # Consumer
-    - docker-compose -f ./docker-compose-prod.yml exec -T app chmod -R a+rw /www/var
     # Очистить кэш
     - docker-compose -f ./docker-compose-prod.yml exec -T app php bin/app cache:clear
   when: manual
