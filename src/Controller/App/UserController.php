@@ -54,6 +54,10 @@ class UserController extends AbstractController
     {
         $input = new Input($request->query->all());
 
+        if ($this->isGranted("ROLE_TEAM_LEADER")) {
+            $input->setParameter("user_group_id", $this->getUser()->getId());
+        }
+
         /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
         $paginator = $commandBus->get("UserGet")
             ->setup($input)
