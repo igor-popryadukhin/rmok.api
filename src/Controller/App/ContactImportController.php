@@ -76,7 +76,7 @@ class ContactImportController extends AbstractController
 
         try {
             $message = new ImportContact(
-                $fileName,
+                $pathUpload .'/'. $fileName,
                 $this->getUser()
             );
 

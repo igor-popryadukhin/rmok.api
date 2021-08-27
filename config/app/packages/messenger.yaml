@@ -49,4 +49,4 @@ framework:
       'Src\Message\AssignTagsForContacts': async
       'Src\Message\CalculateTaskPendingCount': async
       'Src\Message\ExportContact': async
-      'Src\Message\ImportContact': async
+      #'Src\Message\ImportContact': async
