@@ -1,7 +1,7 @@
 stages:
   - build-for-review
   - build-for-production
-  - db-production-schema-update
+  - production-db-schema-update
 
 # Сборка и деплой проекта для ручного тестирования.
 build_for_review:
@@ -21,21 +21,27 @@ build_for_review:
     - symfony
     - development
 
+
+###############################
+######### PRODUCTION ##########
+###############################
+
+variables:
+  GIT_CLONE_PATH: ~/rmok.app # Директория проекта
+
 deploy_production:
   stage: build-for-production
   script:
     - cat $SYMFONY_ENV_PROD | base64 -di > ./.env.local
     - cat $SSE_ENV_PROD | base64 -di > ./docker/prod/sse/.env
     - docker-compose -f ./docker-compose-prod.yml build
-    - docker-compose -f ./docker-compose-prod.yml up -d --force-recreate
+    - docker-compose -f ./docker-compose-prod.yml up -d
     - docker-compose -f ./docker-compose-prod.yml exec -T app chmod -R a+rw /www/var
     - docker-compose -f ./docker-compose-prod.yml exec -T app composer dump-env prod
     # Consumer
     - docker-compose -f ./docker-compose-prod.yml exec -T app chmod -R a+rw /www/var
-    - docker-compose -f ./docker-compose-prod.yml exec -T app-consume composer dump-env prod
     # Очистить кэш
-#    - docker-compose -f ./docker-compose-prod.yml exec -T app php bin/app cache:clear
-#    - docker-compose -f ./docker-compose-prod.yml exec -T app-consume php bin/app cache:clear
+    - docker-compose -f ./docker-compose-prod.yml exec -T app php bin/app cache:clear
   when: manual
   only:
     - develop
@@ -43,8 +49,8 @@ deploy_production:
     - symfomy_prod
 
 # Для обновления схемы
-db_production_schema_update:
-  stage: db-production-schema-update
+production_db_schema_update:
+  stage: production-db-schema-update
   script:
     - docker-compose -f ./docker-compose-prod.yml exec -T app php bin/app doctrine:schema:update --dump-sql --force
   when: manual
