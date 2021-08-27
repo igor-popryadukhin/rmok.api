@@ -35,7 +35,7 @@ services:
     build: docker/prod/nginx/app
     restart: always
     volumes:
-      - symfony_var_cache_audio:/www/var/cache/app/audio
+      - symfony_var_cache_audio:/www/var/cache/app/audio:ro
     ports:
       - "8801:80"
     depends_on:
