@@ -4,79 +4,43 @@
 namespace Src\Message;
 
 
+use Src\Entity\User;
+use Symfony\Component\HttpFoundation\File\File;
+
 class ImportContact
 {
-    private array $contactIds;
-    private array $userIds;
-    private int $projectId = 0;
-    private int $originator;
-    private ?DateTime $newDateTime = null;
+    private File $file;
+    private User $user;
+
 
     /**
-     * @param array $contactIds Массив идентификаторов контактов.
-     * @param array $userIds    Массив идентификаторов пользователей системы.
-     * @param int   $originator Идентификатор пользователя для системного информирования.
+     * ImportContact constructor.
+     *
+     * @param File $file
+     * @param User $user
      */
-    public function __construct(array $contactIds, array $userIds, int $originator)
+    public function __construct(File $file, User $user)
     {
-        $this->contactIds = $contactIds;
-        $this->userIds = $userIds;
-        $this->originator = $originator;
+        $this->file = $file;
+        $this->user = $user;
     }
 
     /**
-     * @return array
+     * @return File
      */
-    public function getContactIds(): array
+    public function getFile(): File
     {
-        return $this->contactIds;
+        return $this->file;
     }
 
     /**
-     * @return array
+     * @return User
      */
-    public function getUserIds(): array
+    public function getUser(): User
     {
-        return $this->userIds;
+        return $this->user;
     }
 
-    /**
-     * @return int
-     */
-    public function getProjectId(): int
-    {
-        return $this->projectId;
-    }
 
-    /**
-     * @return int
-     */
-    public function getOriginator(): int
-    {
-        return $this->originator;
-    }
 
-    /**
-     * @return \DateTime|null
-     */
-    public function getNewDateTime(): ?DateTime
-    {
-        return $this->newDateTime;
-    }
-
-    /**
-     * @param \DateTime|null $newDateTime
-     */
-    public function setNewDateTime(?DateTime $newDateTime): void
-    {
-        $this->newDateTime = $newDateTime;
-    }
-
-    /**
-     * @param int $projectId
-     */
-    public function setProjectId(int $projectId): void
-    {
-        $this->projectId = $projectId;
-    }
 }
