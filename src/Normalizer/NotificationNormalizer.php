@@ -36,7 +36,8 @@ class NotificationNormalizer implements ContextAwareNormalizerInterface
             ],
             "priority" => $object->getPriority(),
             "url" => $object->getUrl(),
-            "created_at" => $object->getCreatedAt(true)
+            "created_at" => $object->getCreatedAt(true),
+            "link_type" => $object->getLinkType()
         ];
     }
 

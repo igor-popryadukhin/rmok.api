@@ -12,6 +12,7 @@ parameters:
     - Src\Security\Voter\UserManagementVoter
     - Src\Security\Voter\ContactVoter
     - Src\Security\Voter\SectionVoter
+  app.contact_file_domain: '%env(FILE_CONTACT_CACHE_DOMAIN)%'
 
 services:
   # default configuration for services in *this* file

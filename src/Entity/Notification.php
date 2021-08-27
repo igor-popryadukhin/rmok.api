@@ -62,6 +62,10 @@ class Notification implements OwnerInterface, NotificationAlreadyInterface
      */
     private ?DateTime $created_at;
 
+    /**
+     * @ORM\Column(type="text", nullable=true)
+     */
+    private ?string $link_type;
 
     public function __construct(User $owner, string $message)
     {
@@ -164,5 +168,21 @@ class Notification implements OwnerInterface, NotificationAlreadyInterface
     public function getAlready(): ?bool
     {
         return $this->already;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getLinkType(): ?string
+    {
+        return $this->link_type;
+    }
+
+    /**
+     * @param string|null $link_type
+     */
+    public function setLinkType(?string $link_type): void
+    {
+        $this->link_type = $link_type;
     }
 }
