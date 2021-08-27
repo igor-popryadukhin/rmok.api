@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\File\File;
 
 class ImportContact
 {
-    private string $file;
+    private string $fileName;
     private User $user;
 
 
@@ -19,18 +19,18 @@ class ImportContact
      * @param string $file
      * @param User   $user
      */
-    public function __construct(string $file, User $user)
+    public function __construct(string $fileName, User $user)
     {
-        $this->file = $file;
+        $this->fileName = $fileName;
         $this->user = $user;
     }
 
     /**
-     * @return File
+     * @return string
      */
-    public function getFile(): File
+    public function getFileName(): string
     {
-        return $this->file;
+        return $this->fileName;
     }
 
     /**

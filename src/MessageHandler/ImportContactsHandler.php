@@ -48,7 +48,7 @@ final class ImportContactsHandler implements MessageHandlerInterface
 
         $owner = $this->entityManager->getRepository(Entity\User::class)->find($message->getUser()->getId());
 
-        $uploadedFile = $message->getFile();
+        $uploadedFile = $message->getFileName();
 
 
         try {
