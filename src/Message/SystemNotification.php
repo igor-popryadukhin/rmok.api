@@ -11,11 +11,13 @@ class SystemNotification
     private string $message;
     private ?string $url = null;
     private string $priority = "normal";
+    private ?string $link_type;
 
-    public function __construct(string $message, int $user_id = 0)
+    public function __construct(string $message, int $user_id = 0, $link_type = null)
     {
         $this->user_id = $user_id;
         $this->message = $message;
+        $this->link_type = $link_type;
     }
 
     /**
@@ -64,5 +66,21 @@ class SystemNotification
     public function setPriority(string $priority): void
     {
         $this->priority = $priority;
+    }
+
+    /**
+     * @param mixed|string|null $link_type
+     */
+    public function setLinkType(?string $link_type): void
+    {
+        $this->link_type = $link_type;
+    }
+
+    /**
+     * @return mixed|string|null
+     */
+    public function getLinkType(): ?string
+    {
+        return $this->link_type;
     }
 }

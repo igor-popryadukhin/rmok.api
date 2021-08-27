@@ -56,6 +56,7 @@ class SystemNotificationHandler  implements MessageHandlerInterface
         $notification = new Notification($user, $message->getMessage());
         $notification->setUrl($message->getUrl());
         $notification->setPriority($message->getPriority());
+        $notification->setLinkType($message->getLinkType());
 
         $this->entityManager->persist($notification);
         $this->entityManager->flush();
@@ -84,6 +85,7 @@ class SystemNotificationHandler  implements MessageHandlerInterface
             $notification = new Notification($user, $message->getMessage());
             $notification->setUrl($message->getUrl());
             $notification->setPriority($message->getPriority());
+            $notification->setLinkType($message->getLinkType());
 
             $collector[] = $notification;
 

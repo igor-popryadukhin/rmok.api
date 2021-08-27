@@ -54,8 +54,8 @@ class ContactRepository extends ServiceEntityRepository
         $created_at = $params["created_at"] ?? null;
         $task = $params["task"] ?? null;
         $tag_ids = (array)($params["tag_ids"] ?? []);
-        $offset = (integer)$params["offset"] ?? 0;
-        $count = (integer)$params["count"] ?? 50;
+        $offset = (integer)($params["offset"] ?? 0);
+        $count = (integer)($params["count"] ?? 50);
         $order_by = (array)($params["order_by"] ?? []);
 
         $qb = $this->createQueryBuilder("c");

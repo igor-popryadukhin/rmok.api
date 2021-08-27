@@ -47,6 +47,7 @@ return [
     "ContactsGetListOfNew" => Command\Contact\ContactsGetListOfNew::class,
     "ContactTransfer" => Command\Contact\ContactTransfer::class,
     "ContactGetQueueList" => Command\Contact\ContactGetQueueList::class,
+    "ContactExport" => Command\Contact\ContactExport::class,
     // История контактов
     "ContactHistoryCreate" => Command\ContactHistory\ContactHistoryCreate::class,
     "ContactHistoryEdit" => Command\ContactHistory\ContactHistoryEdit::class,
