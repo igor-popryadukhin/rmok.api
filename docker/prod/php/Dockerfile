@@ -56,7 +56,8 @@ RUN chown -R ${USER_NAME}:${USER_NAME} ${WORKDIR}
 
 COPY . .
 
-COPY ./docker/prod/php/usr/local/etc/php/custom.d /usr/local/etc/php/custom.d
+# Use the default production configuration
+COPY ./docker/prod/php/php.ini "$PHP_INI_DIR/php.ini"
 
 RUN mkdir -p ${WORKDIR}/var \
     && mkdir -p ${WORKDIR}/var/cache/app \
