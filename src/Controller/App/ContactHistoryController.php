@@ -24,7 +24,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -92,33 +91,50 @@ class ContactHistoryController extends AbstractController
      * @Route(
      *     path="/contacts/history/{history_id}",
      *     requirements={"history_id": "\d+"},
-     *     methods={"GET"}
+     *     methods={"GET", "PATH"}
      * )
-     * @param int                      $history_id
-     * @param Request                  $request
-     * @param ContactHistoryRepository $contactHistoryRepository
-     * @param NormalizerInterface      $normalizer
-     * @param TranslatorInterface      $translator
+     * @param int                                                          $history_id
+     * @param Request                                                      $request
+     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
+     * @param \Src\Component\CommandBus\CommandBus                         $commandBus
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
-     * @throws NotFoundException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
-    public function getHistoryById(int $history_id, Request $request, ContactHistoryRepository $contactHistoryRepository, NormalizerInterface $normalizer, TranslatorInterface $translator): JsonResponse
+    public function contactHistory(
+        int                      $history_id,
+        Request                  $request,
+        NormalizerInterface      $normalizer,
+        CommandBus               $commandBus
+    ): JsonResponse
     {
-        $contactHistory = $contactHistoryRepository->find($history_id);
+        if ($request->getMethod() == "GET") {
+            $data = $commandBus->get("ContactHistoryGetById")
+                ->setup(new Input([
+                    "id" => $history_id
+                ]))
+                ->validate()
+                ->handle()
+                ->getData();
 
-        if (!$contactHistory instanceof ContactHistory) {
-            throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
+            return  $this->json($normalizer->normalize($data, null, [
+                "status",
+                "project",
+                "owner"
+            ]));
+        } else {
+            $input = new Input($request->request->all());
+            $input->setParameter("id", $history_id);
+
+            $commandBus->get("ContactHistoryEdit")
+                ->setup($input)
+                ->validate()
+                ->handle();
+
+            return $this->json([
+                "message" => "Success"
+            ]);
         }
-
-        $contactHistoryNormalized = $normalizer->normalize($contactHistory, null, [
-            "status", "transform"
-        ]);
-
-        $this->logInfo(LogActionType::CONTACTHISTORY_GETHISTORYBYID);
-
-        return $this->json($contactHistoryNormalized);
     }
 
 

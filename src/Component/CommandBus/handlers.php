@@ -51,6 +51,7 @@ return [
     // История контактов
     "ContactHistoryCreate" => Command\ContactHistory\ContactHistoryCreate::class,
     "ContactHistoryEdit" => Command\ContactHistory\ContactHistoryEdit::class,
+    "ContactHistoryGetById" => Command\ContactHistory\ContactHistoryGetById::class,
     // Интеграции
     "ContactIntegrationAdd" => Command\Integration\ContactIntegrationAdd::class,
     "ContactIntegrationGet" => Command\Integration\ContactIntegrationGet::class,

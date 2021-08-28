@@ -57,9 +57,6 @@ RUN chown -R ${USER_NAME}:${USER_NAME} ${WORKDIR}
 
 COPY . .
 
-RUN mkdir -p ${WORKDIR}/var \
-    && chmod -R 777 ${WORKDIR}/var
-
 RUN composer install --ignore-platform-reqs
 
 ENTRYPOINT ["bash", "/www/docker/dev/php-consume/message_script.sh"]

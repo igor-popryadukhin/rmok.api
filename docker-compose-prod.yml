@@ -29,6 +29,18 @@ services:
       PHP_INI_SCAN_DIR: ":/usr/local/etc/php/custom.d"
       TZ: "UTC"
 
+  app-consume:
+    container_name: rmok.app-consume
+    image: rmok.app-consume:latest
+    restart: always
+    build:
+      context: .
+      dockerfile: docker/prod/php-consume/Dockerfile
+    networks:
+      - symfony
+    depends_on:
+      - app
+
   nginx-app:
     container_name: rmok.nginx-app
     image: rmok/nginx-app:latest

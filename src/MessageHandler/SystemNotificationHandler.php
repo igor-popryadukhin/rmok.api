@@ -22,10 +22,13 @@ class SystemNotificationHandler  implements MessageHandlerInterface
     private MessageBusInterface $messageBus;
 
     /**
-     * @param EntityManagerInterface $entityManager
-     * @param MessageBusInterface    $messageBus
+     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
+     * @param MessageBusInterface                  $messageBus
      */
-    public function __construct(EntityManagerInterface $entityManager, MessageBusInterface $messageBus)
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        MessageBusInterface $messageBus
+    )
     {
         $this->entityManager = $entityManager;
         $this->messageBus = $messageBus;

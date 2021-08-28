@@ -23,7 +23,10 @@ class CloseAllTasksHandler  implements MessageHandlerInterface
      * @param EntityManagerInterface $entityManager
      * @param MessageBusInterface    $messageBus
      */
-    public function __construct(EntityManagerInterface $entityManager, MessageBusInterface $messageBus)
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        MessageBusInterface $messageBus
+    )
     {
         $this->entityManager = $entityManager;
         $this->messageBus = $messageBus;

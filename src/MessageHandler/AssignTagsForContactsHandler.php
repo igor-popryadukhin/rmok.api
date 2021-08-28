@@ -6,8 +6,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Src\Entity as Entity;
 use Src\Message\AssignTagsForContacts;
 use Src\Message\SystemNotification;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * Назначение тегов контактам.
@@ -78,8 +80,11 @@ final class AssignTagsForContactsHandler implements MessageHandlerInterface
         $this->entityManager->flush();
 
         if ($message->getUserId()) {
-            $this->messageBus
-                ->dispatch(new SystemNotification("Теги назначены.", $message->getUserId()));
+            $this->messageBus->dispatch(
+                (new Envelope(
+                    new SystemNotification("Теги назначены.", $message->getUserId())
+                ))->with(new DispatchAfterCurrentBusStamp())
+            );
         }
     }
 

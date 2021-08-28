@@ -10,8 +10,10 @@ use Src\Entity as Entity;
 use Src\Message\SSENotification;
 use Src\Message\SystemNotification;
 use Src\Message\TransferContacts;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * Передача контактов другому пользователю.
@@ -21,7 +23,10 @@ final class TransferContactsHandler implements MessageHandlerInterface
     private EntityManagerInterface $entityManager;
     private MessageBusInterface $messageBus;
 
-    public function __construct(EntityManagerInterface $entityManager, MessageBusInterface $messageBus)
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        MessageBusInterface    $messageBus
+    )
     {
         $this->entityManager = $entityManager;
         $this->messageBus = $messageBus;
@@ -133,31 +138,38 @@ final class TransferContactsHandler implements MessageHandlerInterface
             $this->entityManager->flush();
             $this->entityManager->getConnection()->commit();
             $this->entityManager->getConnection()->setAutoCommit(true);
+            $this->entityManager->clear();
 
             if ($contactTransferCounter) {
 
                 // Информируем пользователя, который совершил передачу контактов.
-                $this->messageBus
-                    ->dispatch(
+                $this->messageBus->dispatch(
+                    (new Envelope(
                         new SystemNotification(
                             sprintf("%d контакт(ов) успешно передан(ы)!", $contactTransferCounter),
                             $message->getOriginator()
-                        ));
+                        )
+                    ))->with(new DispatchAfterCurrentBusStamp())
+                );
 
 
                 // Создание системных уведомлений для каждого пользователя.
                 foreach ($transferCounter as $user_id => $count) {
-                    $this->messageBus
-                        ->dispatch(
+                    $this->messageBus->dispatch(
+                        (new Envelope(
                             new SystemNotification(
                                 sprintf("%s Вам передал %d контакт(ов)", $originator->getFullName(), $count),
                                 $user_id
-                            ));
+                            )
+                        ))->with(new DispatchAfterCurrentBusStamp())
+                    );
                 }
 
-                $this->messageBus
-                    ->dispatch(
-                        new SSENotification("contacts-transferred", [], $message->getOriginator()));
+                $this->messageBus->dispatch(
+                    (new Envelope(
+                        new SSENotification("contacts-transferred", [], $message->getOriginator())
+                    ))->with(new DispatchAfterCurrentBusStamp())
+                );
             }
 
         } catch (Exception $exception) {

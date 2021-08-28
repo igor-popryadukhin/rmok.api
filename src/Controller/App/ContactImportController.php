@@ -44,7 +44,7 @@ class ContactImportController extends AbstractController
     ): Response
     {
 
-        $uploadedFile = $request->files->get('files');
+        $uploadedFile = $request->files->get("files");
 
         // Проверяем файл на тип MIME
         $fileValidator = $validator->validate(

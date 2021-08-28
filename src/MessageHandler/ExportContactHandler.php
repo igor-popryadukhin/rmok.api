@@ -19,8 +19,10 @@ use Src\DBAL\TaskStateType;
 use Src\Entity as Entity;
 use Src\Message\ExportContact;
 use Src\Message\SystemNotification;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * Class ExportContactHandler
@@ -78,7 +80,10 @@ final class ExportContactHandler implements MessageHandlerInterface
 
     private MessageBusInterface $messageBus;
 
-    public function __construct(EntityManagerInterface $entityManager, MessageBusInterface $messageBus)
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        MessageBusInterface    $messageBus
+    )
     {
         $this->entityManager = $entityManager;
         $this->messageBus = $messageBus;
@@ -117,10 +122,11 @@ final class ExportContactHandler implements MessageHandlerInterface
             $message->setUrl($file);
             $message->setLinkType("file");
 
-            $this->messageBus->dispatch($message);
+            $this->messageBus->dispatch(
+                (new Envelope($message))->with(new DispatchAfterCurrentBusStamp())
+            );
 
         } catch (\PhpOffice\PhpSpreadsheet\Writer\Exception | Exception $e) {
-            $this->messageBus->dispatch(new SystemNotification($e->getMessage(), $message->getOriginator()));
             throw $e;
         }
     }

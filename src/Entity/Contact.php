@@ -321,7 +321,7 @@ class Contact implements
      *
      * @return string|null
      */
-    public function getName(): ?string
+    public function getFullName(): ?string
     {
         $chunks = [];
 

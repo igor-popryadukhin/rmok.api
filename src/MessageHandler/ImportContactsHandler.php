@@ -13,8 +13,10 @@ use Src\Entity as Entity;
 use Src\Exception\Http\MimeTypeException;
 use Src\Message\ImportContact;
 use Src\Message\SystemNotification;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 
 /**
@@ -131,7 +133,9 @@ final class ImportContactsHandler implements MessageHandlerInterface
                 $message->getUser()->getId()
               );
 
-            $this->messageBus->dispatch($message);
+            $this->messageBus->dispatch(
+                (new Envelope($message))->with(new DispatchAfterCurrentBusStamp())
+            );
 
         } catch (Exception $e) {
             throw new MimeTypeException($e->getMessage());

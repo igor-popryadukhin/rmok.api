@@ -25,11 +25,11 @@ class CommandBusHandler
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\Input|null $input
+     * @param \Src\Component\CommandBus\Input\Input $input
      *
-     * @return \Src\Component\CommandBus\CommandBusHandler
+     * @return $this
      */
-    public function setup (?Input $input = null): CommandBusHandler
+    public function setup (Input $input): CommandBusHandler
     {
         $this->input = $input;
 
