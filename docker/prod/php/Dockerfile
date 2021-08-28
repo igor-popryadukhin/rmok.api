@@ -56,9 +56,11 @@ RUN chown -R ${USER_NAME}:${USER_NAME} ${WORKDIR}
 
 COPY . .
 
+COPY ./docker/prod/php/usr/local/etc/php/custom.d /usr/local/etc/php/custom.d
+
 RUN mkdir -p ${WORKDIR}/var \
     && mkdir -p ${WORKDIR}/var/cache/app \
     && mkdir -p ${WORKDIR}/var/cache/open \
-    && chmod -R 777 ${WORKDIR}/var
+    && chmod -R a+rw ${WORKDIR}/var
 
 RUN composer install --ignore-platform-reqs
