@@ -10,20 +10,15 @@ use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Exception;
-use PhpOffice\PhpSpreadsheet\Settings;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Csv;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Src\DBAL\TaskStateType;
-use Src\Entity\Contact;
-use Src\Entity\ContactPhone;
-use Src\Entity\ContactTag;
+use Src\Entity as Entity;
 use Src\Message\ExportContact;
 use Src\Message\SystemNotification;
-use Symfony\Component\Cache\Adapter\RedisAdapter;
-use Symfony\Component\Cache\Psr16Cache;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -89,15 +84,15 @@ final class ExportContactHandler implements MessageHandlerInterface
         $this->messageBus = $messageBus;
         $this->spreadsheet = new Spreadsheet();
 
-        if ($_ENV["REDIS_URL"]) {
-            $cacheRedis = new RedisAdapter(
-                RedisAdapter::createConnection($_ENV["REDIS_URL"]),
-                $namespace = '',
-                $defaultLifetime = 600 // 10 мин
-            );
-            $cache = new Psr16Cache($cacheRedis);
-            Settings::setCache($cache);
-        }
+//        if ($_ENV["REDIS_URL"]) {
+//            $cacheRedis = new RedisAdapter(
+//                RedisAdapter::createConnection($_ENV["REDIS_URL"]),
+//                $namespace = '',
+//                $defaultLifetime = 600 // 10 мин
+//            );
+//            $cache = new Psr16Cache($cacheRedis);
+//            Settings::setCache($cache);
+//        }
     }
 
     public function __invoke(ExportContact $message)
@@ -117,14 +112,15 @@ final class ExportContactHandler implements MessageHandlerInterface
 
             $message = new SystemNotification(
                 sprintf("Файл сформирован! Экспортировано %d контакт(ов).", $this->contactCounter),
-                $message->getOriginator(),
-                "file"
+                $message->getOriginator()
             );
             $message->setUrl($file);
+            $message->setLinkType("file");
 
             $this->messageBus->dispatch($message);
 
         } catch (\PhpOffice\PhpSpreadsheet\Writer\Exception | Exception $e) {
+            $this->messageBus->dispatch(new SystemNotification($e->getMessage(), $message->getOriginator()));
             throw $e;
         }
     }
@@ -164,7 +160,7 @@ final class ExportContactHandler implements MessageHandlerInterface
             $collector[] = [
                 $contact->getLastName() . ' ' . $contact->getFirstName() . ' ' . $contact->getMiddleName(),
                 $contact->getRegion(),
-                implode(", ", $contact->getPhones()->map(function (ContactPhone $contactPhone) {
+                implode(", ", $contact->getPhones()->map(function (Entity\ContactPhone $contactPhone) {
                     return $contactPhone->getRaw();
                 })->toArray()),
                 "",
@@ -245,7 +241,8 @@ final class ExportContactHandler implements MessageHandlerInterface
 
         // Имя файла с датой
         $fileName = "Contacts_" . (new DateTime("NOW"))->format('dmY_Hi') . ".xlsx";
-        $excelFilepath = $this->uploadDir . '/contacts_export/' . $fileName;
+        $excelFilepath = $this->uploadDir . "/contacts_export/" . $fileName;
+
         $writer->save($excelFilepath);
 
         // Чистим память
@@ -302,7 +299,7 @@ final class ExportContactHandler implements MessageHandlerInterface
 
         $qb = $this->entityManager->createQueryBuilder()
             ->select("c")
-            ->from(Contact::class, "c");
+            ->from(Entity\Contact::class, "c");
 
         // ID контактов
         if (count($contact_ids) >= 1) {
@@ -350,7 +347,8 @@ final class ExportContactHandler implements MessageHandlerInterface
 
         // Фильтрация по проектам.
         if ($project_id > 0) {
-            $qb = $qb->andWhere("c.project = :project_id")->setParameter("project_id", $project_id);
+            $qb = $qb->andWhere("c.project = :project_id")
+                ->setParameter("project_id", $project_id);
         }
 
         // По последнему прозвону
@@ -397,7 +395,7 @@ final class ExportContactHandler implements MessageHandlerInterface
                 // Все контакты без тегов
                 $sub = $this->entityManager->createQueryBuilder()
                     ->select("t")
-                    ->from(ContactTag::class, "t")
+                    ->from(Entity\ContactTag::class, "t")
                     ->innerJoin('t.tags', 'tags')
                     ->andWhere('t.id = c.id');
                 $qb = $qb->andWhere($qb->expr()->not($qb->expr()->exists($sub->getDQL())));

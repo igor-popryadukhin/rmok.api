@@ -11,13 +11,12 @@ class SystemNotification
     private string $message;
     private ?string $url = null;
     private string $priority = "normal";
-    private ?string $link_type;
+    private ?string $link_type = null;
 
-    public function __construct(string $message, int $user_id = 0, $link_type = null)
+    public function __construct(string $message, int $user_id = 0)
     {
         $this->user_id = $user_id;
         $this->message = $message;
-        $this->link_type = $link_type;
     }
 
     /**

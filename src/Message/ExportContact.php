@@ -4,9 +4,10 @@
 namespace Src\Message;
 
 
-use Doctrine\Common\Collections\ArrayCollection;
-
-class ExportContact
+/**
+ *
+ */
+final class ExportContact
 {
     private int $originator;
     private string $uploadDir;
@@ -14,11 +15,10 @@ class ExportContact
     private array $params;
 
     /**
-     * @param ArrayCollection $data
-     * @param array           $params
-     * @param string          $uploadDir
-     * @param string          $fileExt
-     * @param int             $originator
+     * @param array  $params
+     * @param string $uploadDir
+     * @param string $fileExt
+     * @param int    $originator
      */
     public function __construct(array $params, string $uploadDir, string $fileExt, int $originator)
     {

@@ -4,15 +4,11 @@
 namespace Src\Component\CommandBus\Command\Contact;
 
 
-use Doctrine\Common\Collections\ArrayCollection;
-use Src\Classes\Functions;
-use Src\Classes\Helper;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
 use Src\Exception\Http\BadRequestException;
 use Src\Message\ExportContact;
 use Symfony\Component\HttpKernel\KernelInterface;
@@ -34,7 +30,7 @@ class ContactExport extends AbstractCommand implements CommandBusHandleInterface
     public function __construct(MessageBusInterface $messageBus, KernelInterface $kernel)
     {
         $this->messageBus = $messageBus;
-        $this->cacheDir = $kernel->getCacheDir();
+        $this->cacheDir = $kernel->getProjectDir() . "/public";
     }
 
     /**
@@ -51,44 +47,13 @@ class ContactExport extends AbstractCommand implements CommandBusHandleInterface
         if (count($input->getParameter("target_contacts", [])) > 0) {
             $params["contact_ids"] = $input->getParameter("target_contacts", []);
         } else {
-
-            if ($input->hasParameter("filters")) {
-                $filters = $input->getParameter("filters");
-
-                if (isset($filters["tasks"])) {
-                    $params["task"] = $filters["tasks"];
-                }
-
-                if (isset($filters["project_id"])) {
-                    $params["project_id"] = $filters["project_id"];
-                }
-
-                if (isset($filters["last_call_at"])) {
-                    $params["last_call_at"] = $filters["last_call_at"];
-                }
-
-                if (isset($filters["calling"])) {
-                    $params["calling"] = $filters["calling"];
-                }
-
-                if (isset($filters["contact_created_at"])) {
-                    $params["created_at"] = Helper::unixtimeToDatePeriod($filters["contact_created_at"]);
-                }
-
-                if (isset($filters["status_ids"])) {
-                    $params["status_ids"] = Functions::explode(",", $filters["status_ids"], PHP_INT_MAX, 'trim');
-                }
-
-                if (isset($filters["tag_ids"])) {
-                    $params["tag_ids"] = Functions::explode(",", $filters["tag_ids"], PHP_INT_MAX, 'trim');
-                }
-            }
+            throw new BadRequestException("Не передан обязательный параметр target_contacts");
         }
 
         $message = new ExportContact(
             $params,
             $this->cacheDir,
-            $input->getParameter("format"),
+            $input->getParameter("format", "excel"),
             $this->getUser()->getId()
         );
 

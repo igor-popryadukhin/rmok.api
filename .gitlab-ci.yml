@@ -12,6 +12,8 @@ build_for_review:
     - docker-compose -f ./docker-compose-ci.yml build
     - docker-compose -f ./docker-compose-ci.yml up -d --remove-orphans --force-recreate
     - docker-compose -f ./docker-compose-ci.yml exec -T app chmod 777 -R /www/var
+    - docker-compose -f ./docker-compose-ci.yml exec -T app mkdir /www/public/contacts_export
+    - docker-compose -f ./docker-compose-ci.yml exec -T app chmod -R a+rw /www/public/contacts_export
     - docker-compose -f ./docker-compose-ci.yml exec -T app composer dump-env prod
     - docker-compose -f ./docker-compose-ci.yml exec -T app-consume composer dump-env prod
     - docker-compose -f ./docker-compose-ci.yml exec -T app php bin/app doctrine:schema:update --force
@@ -34,6 +36,8 @@ deploy_production:
     - docker-compose -f ./docker-compose-prod.yml build
     - docker-compose -f ./docker-compose-prod.yml up -d
     - docker-compose -f ./docker-compose-prod.yml exec -T app chmod -R a+rw /www/var
+    - docker-compose -f ./docker-compose-prod.yml exec -T app mkdir /www/public/contacts_export
+    - docker-compose -f ./docker-compose-prod.yml exec -T app chmod -R a+rw /www/public/contacts_export
     - docker-compose -f ./docker-compose-prod.yml exec -T app composer dump-env prod
     # Очистить кэш
     - docker-compose -f ./docker-compose-prod.yml exec -T app php bin/app cache:clear

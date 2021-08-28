@@ -7,7 +7,6 @@ use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\Exception\Http\NotFoundException;
-use Src\Service\FileCache;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -58,24 +57,19 @@ class ContactExportController extends AbstractController
      * @param string $file_name
      *
      * @return BinaryFileResponse
-     * @throws NotFoundException
      */
     public function getContactFile(
         string $file_name
     ): BinaryFileResponse
     {
-        $fileCache = new fileCache(
-            [
-                "root" => $this->getParameter("app.cache_dir") . '/contacts_export',
-                "domain" => $this->getParameter("app.contact_file_domain")
-            ]);
-
-        if ($fileCache->isStored($file_name)) {
-            return new BinaryFileResponse($fileCache->getFile($file_name), Response::HTTP_OK, [
+        $file = $this->getParameter("app.project_dir") . "/public/contacts_export/$file_name";
+        if (is_file($file)) {
+            return new BinaryFileResponse($file, Response::HTTP_OK, [
                 "Content-Disposition" => "attachment; filename=\"$file_name\""
             ]);
         } else {
-            throw new NotFoundException("Contact file not found in cache ", "contact_file_not_found");
+            throw new NotFoundException("File not found");
         }
+
     }
 }

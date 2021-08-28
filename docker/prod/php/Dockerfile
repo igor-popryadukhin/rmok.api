@@ -56,9 +56,6 @@ RUN chown -R ${USER_NAME}:${USER_NAME} ${WORKDIR}
 
 COPY . .
 
-# Use the default production configuration
-# RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
-
 RUN mkdir -p ${WORKDIR}/var \
     && mkdir -p ${WORKDIR}/var/cache/app \
     && mkdir -p ${WORKDIR}/var/cache/open \
