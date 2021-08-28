@@ -89,7 +89,14 @@ final class TransferContactsHandler implements MessageHandlerInterface
 
             // Опционально меняем проект
             if ($project instanceof Entity\Project) {
-                if ($project->getId() != $contact->getProject()->getId()) {
+                // Обязательно проверь, есть ли проект у контакта
+                if ($contact->getProject() instanceof Entity\Project) {
+                    if ($project->getId() != $contact->getProject()->getId()) {
+                        $contact->setProject($project);
+                        $contact->setLastCallAt(null);
+                        $contact->setLastStatus(null);
+                    }
+                } else {
                     $contact->setProject($project);
                     $contact->setLastCallAt(null);
                     $contact->setLastStatus(null);
