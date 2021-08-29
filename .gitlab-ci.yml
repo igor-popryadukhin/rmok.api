@@ -7,7 +7,7 @@ stages:
 build_for_review:
   stage: build-for-review
   before_script:
-    - cat $GL_REGISTRY_TOKEN | docker login --username $GL_REGISTRY_USERNAME --password-stdin $CI_REGISTRY
+    - cat $GL_AUTH_CONFIG_FILE > ~/.docker/config.json
   script:
     - cat $SYMFONY_ENV_DEV | base64 -di > ./.env.local
     - cat $SSE_ENV_DEV | base64 -di > ./docker/dev/sse/.env
