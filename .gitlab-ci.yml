@@ -6,9 +6,13 @@ stages:
 # Сборка и деплой проекта для ручного тестирования.
 build_for_review:
   stage: build-for-review
+  before_script:
+    - cat $GL_REGISTRY_TOKEN | docker login --username $GL_REGISTRY_USERNAME --password-stdin $CI_REGISTRY
   script:
     - cat $SYMFONY_ENV_DEV | base64 -di > ./.env.local
     - cat $SSE_ENV_DEV | base64 -di > ./docker/dev/sse/.env
+    - docker-compose -f ./docker-compose-ci.yml down
+    - docker-compose -f ./docker-compose-ci.yml pull
     - docker-compose -f ./docker-compose-ci.yml build
     - docker-compose -f ./docker-compose-ci.yml up -d --remove-orphans --force-recreate
     - docker-compose -f ./docker-compose-ci.yml exec -T app chmod -R a+rw /www/var
