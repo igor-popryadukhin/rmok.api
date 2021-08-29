@@ -74,9 +74,9 @@ final class ExportContactHandler implements MessageHandlerInterface
     // Счетчик контактов
     protected int $contactCounter = 0;
 
-    protected Spreadsheet $spreadsheet;
+    protected ?Spreadsheet $spreadsheet = null;
 
-    private EntityManagerInterface $entityManager;
+    private ?EntityManagerInterface $entityManager;
 
     private MessageBusInterface $messageBus;
 

@@ -102,10 +102,11 @@ class ContactHistoryController extends AbstractController
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function contactHistory(
-        int                      $history_id,
-        Request                  $request,
-        NormalizerInterface      $normalizer,
-        CommandBus               $commandBus
+        int                 $history_id,
+        Request             $request,
+        NormalizerInterface $normalizer,
+        CommandBus          $commandBus,
+        MessageBusInterface $messageBus
     ): JsonResponse
     {
         if ($request->getMethod() == "GET") {
@@ -116,6 +117,8 @@ class ContactHistoryController extends AbstractController
                 ->validate()
                 ->handle()
                 ->getData();
+
+            $messageBus->dispatch(new SSENotification("contact-history-changed", [], $this->getUser()->getId()));
 
             return  $this->json($normalizer->normalize($data, null, [
                 "status",
@@ -130,6 +133,8 @@ class ContactHistoryController extends AbstractController
                 ->setup($input)
                 ->validate()
                 ->handle();
+
+            $messageBus->dispatch(new SSENotification("contact-history-changed", [], $this->getUser()->getId()));
 
             return $this->json([
                 "message" => "Success"

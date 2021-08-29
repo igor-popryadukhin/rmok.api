@@ -4,6 +4,7 @@ networks:
   symfony:
 
 volumes:
+  symfony_public:
   symfony_var_cache_audio:
   sse_data:
   sse_config:
@@ -23,6 +24,7 @@ services:
       - ./translations:/www/translations
       - ./docker/dev/php/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
       - symfony_var_cache_audio:/www/var/cache/app/audio
+      - symfony_public:/www/public
     depends_on:
       - db
     networks:
@@ -38,17 +40,19 @@ services:
     extra_hosts:
       - "xdebug:84.201.160.194"
 
-#  app-consume:
-#    container_name: rmok.app-consume
-#    image: rmok.app-consume:latest
-#    restart: always
-#    build:
-#      context: .
-#      dockerfile: docker/dev/php-consume/Dockerfile
-#    networks:
-#      - symfony
-#    depends_on:
-#      - app
+  app-consume:
+    container_name: rmok.app-consume
+    image: rmok.app-consume:latest
+    restart: always
+    build:
+      context: .
+      dockerfile: docker/dev/php-consume/Dockerfile
+    volumes:
+      - symfony_public:/www/public
+    networks:
+      - symfony
+    depends_on:
+      - app
 
   db:
     container_name: rmok.db

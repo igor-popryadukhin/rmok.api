@@ -79,10 +79,20 @@ final class AssignTagsForContactsHandler implements MessageHandlerInterface
 
         $this->entityManager->flush();
 
+        $tagNames = [];
+        foreach ($tags as $tag) {
+            $tagNames[] = $tag->getName();
+        }
+        if (count($tagNames) > 1) {
+            $text = sprintf("Теги [%s] присвоены.", join(",", $tagNames));
+        } else {
+            $text = sprintf("Тег %s присвоен.", join(",", $tagNames));
+        }
+
         if ($message->getUserId()) {
             $this->messageBus->dispatch(
                 (new Envelope(
-                    new SystemNotification("Теги назначены.", $message->getUserId())
+                    new SystemNotification($text, $message->getUserId())
                 ))->with(new DispatchAfterCurrentBusStamp())
             );
         }
