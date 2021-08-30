@@ -46,11 +46,10 @@ services:
 
   db:
     container_name: rmok-ci.db
-    image: registry.gitlab.com/iprus74/rmok/db:latest
-    build:
-      context: .
-      dockerfile: docker/dev/db/Dockerfile
+    image: library/mysql:8.0.23
     restart: always
+    volumes:
+      - ./docker/dev/db/mysql:/var/lib/mysql
     ports:
       - "3311:3306"
     expose:
