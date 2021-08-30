@@ -112,6 +112,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
             /** @var Entity\Task $task */
             foreach ($contact->getTasks()->getIterator() as $task) {
                 $task->setOwner($targetUser);
+                $task->setProject($contact->getProject()); // Так же меняем проект задачи.
             }
 
             // Опционально меняю дату создания контакта.
