@@ -57,4 +57,7 @@ RUN chown -R ${USER_NAME}:${USER_NAME} ${WORKDIR}
 
 COPY . .
 
+COPY ./docker/dev/php/www.ini $PHP_INI_DIR/conf.d/www.ini
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
 RUN composer install --ignore-platform-reqs

@@ -4,6 +4,7 @@ networks:
   symfony:
 
 volumes:
+  symfony_public:
   symfony_var_cache_audio:
   sse_data:
   sse_config:
@@ -19,6 +20,7 @@ services:
       dockerfile: docker/prod/php/Dockerfile
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
+      - symfony_public:/www/public
     networks:
       - symfony
     expose:
@@ -36,6 +38,8 @@ services:
     build:
       context: .
       dockerfile: docker/prod/php-consume/Dockerfile
+    volumes:
+      - symfony_public:/www/public
     networks:
       - symfony
     depends_on:

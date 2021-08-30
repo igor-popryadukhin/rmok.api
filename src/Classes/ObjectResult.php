@@ -3,7 +3,9 @@
 
 namespace Src\Classes;
 
-
+/**
+ * @deprecated
+ */
 class ObjectResult
 {
     private int $count;
