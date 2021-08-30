@@ -577,8 +577,21 @@ class Contact implements
     /**
      * @return ArrayCollection|PersistentCollection
      */
-    public function getTasks()
+    public function getTasks(bool $only_project = true)
     {
+        if ($only_project) {
+            /*
+                Данная опция позволит получать задачи только текущего проекта.
+            */
+            $criteria = Criteria::create();
+            $criteria
+                ->andWhere(Criteria::expr()->eq("project", $this->project))
+                ->orderBy([
+                    "created_at" => "ASC"
+                ]);
+
+            return $this->tasks->matching($criteria);
+        }
         return $this->tasks;
     }
 
