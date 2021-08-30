@@ -46,7 +46,7 @@ final class SSENotification
      */
     public function getSubscriber(): string
     {
-        return $this->subscriber ?? $_ENV["SSE_DOMAIN_SUBSCRIBER"];
+        return $this->subscriber ?? $_ENV["MERCURE_SUBSCRIBER"];
     }
 
     /**
