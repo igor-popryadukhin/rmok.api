@@ -13,7 +13,6 @@ use Src\DBAL\LogActionType;
 use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
 use Src\Exception\Http\NotFoundException;
-use Src\Message\CloseAllTasks;
 use Src\Message\SSENotification;
 use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactRepository;
@@ -118,8 +117,6 @@ class ContactHistoryController extends AbstractController
                 ->handle()
                 ->getData();
 
-            $messageBus->dispatch(new SSENotification("contact-history-changed", [], $this->getUser()->getId()));
-
             return  $this->json($normalizer->normalize($data, null, [
                 "status",
                 "project",
@@ -176,9 +173,6 @@ class ContactHistoryController extends AbstractController
 
         // Информирую об изменении.
         $messageBus->dispatch(new SSENotification("contact-history-changed", [], $this->getUser()->getId()));
-
-        // Закрыть все задачи контакта.
-        $messageBus->dispatch(new CloseAllTasks($contact_id));
 
         return $this->json($data, 201);
     }

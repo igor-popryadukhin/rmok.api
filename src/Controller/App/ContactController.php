@@ -21,6 +21,7 @@ use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnprocessableEntity;
+use Src\Message\CloseAllTasks;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\ContactTagRepository;
@@ -31,6 +32,7 @@ use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
@@ -552,6 +554,30 @@ class ContactController extends AbstractController
             ->get("ContactTransfer")
             ->setup(new Input($request->request->all()))
             ->handle();
+
+        return new Response("", Response::HTTP_ACCEPTED);
+    }
+
+
+    /**
+     * Закроет все задачи контакта.
+     *
+     * @Route(
+     *     path="/{contact_id}/tasks/close-all",
+     *     methods={"GET"}
+     * )
+     * @param int                                              $contact_id
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     *
+     * @return Response
+     */
+    public function closeAllTasks(
+        int $contact_id,
+        MessageBusInterface $messageBus
+    ): Response
+    {
+        // Закроет все задачи
+        $messageBus->dispatch(new CloseAllTasks($contact_id));
 
         return new Response("", Response::HTTP_ACCEPTED);
     }
