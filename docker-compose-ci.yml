@@ -48,8 +48,6 @@ services:
     container_name: rmok-ci.db
     image: library/mysql:8.0.23
     restart: always
-    volumes:
-      - ./docker/dev/db/mysql:/var/lib/mysql
     ports:
       - "3311:3306"
     expose:
@@ -57,7 +55,7 @@ services:
     networks:
       - symfony
     env_file:
-      - docker/dev/mysql/.env
+      - docker/dev/db/.env
     depends_on:
       - app
     environment:

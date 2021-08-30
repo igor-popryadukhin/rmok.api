@@ -65,7 +65,7 @@ services:
     networks:
       - symfony
     env_file:
-      - docker/dev/mysql/.env
+      - docker/dev/db/.env
     environment:
       TZ: "Europe/Moscow"
 
