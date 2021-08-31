@@ -62,8 +62,6 @@ class StatusController extends AbstractController
             if ($this->getUser()->getProject() instanceof Project) {
                 // Переопределить параметр проекта если оператор
                 $input->setParameter("project_id", $this->getUser()->getProject()->getId());
-            } else {
-                return $this->json([]); // Пустой массив, если нет проекта.
             }
 
         }
