@@ -36,7 +36,6 @@ deploy_production:
   script:
     - cat $SYMFONY_ENV_PROD | base64 -di > ./.env.local
     - cat $SSE_ENV_PROD | base64 -di > ./docker/prod/sse/.env
-    - docker-compose -f ./docker-compose-prod.yml down # Полностью удаляю контейнеры и образы.
     - docker-compose -f ./docker-compose-prod.yml build
     - docker-compose -f ./docker-compose-prod.yml up -d
     - docker-compose -f ./docker-compose-prod.yml exec -T app [ -d ./var ] || mkdir ./var
