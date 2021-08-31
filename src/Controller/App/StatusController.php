@@ -5,6 +5,7 @@ namespace Src\Controller\App;
 use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
+use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\StatusRepository;
@@ -36,7 +37,6 @@ class StatusController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\BadRequestException
      */
     public function getAllStatuses(
         Request    $request,
@@ -51,9 +51,25 @@ class StatusController extends AbstractController
                 ]))
                 ->handle()
                 ->getData();
+
+            return $this->json($data);
         }
+
+        $input = new Input($request->query->all());
+
+        if (!$this->isGranted('ROLE_ADMIN') || !$this->isGranted('ROLE_RCC')) {
+
+            if ($this->getUser()->getProject() instanceof Project) {
+                // Переопределить параметр проекта если оператор
+                $input->setParameter("project_id", $this->getUser()->getProject()->getId());
+            } else {
+                return $this->json([]); // Пустой массив, если нет проекта.
+            }
+
+        }
+
         $data = $commandBus->get("StatusFind")
-            ->setup(new Input($request->query->all()))
+            ->setup($input)
             ->validate()
             ->handle()
             ->getData();

@@ -3,7 +3,6 @@
 namespace Src\Component\CommandBus\Command\Status;
 
 use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
@@ -14,18 +13,9 @@ use Src\Repository as Repository;
 /**
  * StatusFind
  */
-class StatusFind extends AbstractCommand implements CommandBusHandleInterface, CommandBusBeforeHandle
+class StatusFind extends AbstractCommand implements CommandBusHandleInterface
 {
 
-    /**
-     * @param InputInterface $input
-     */
-    public function beforeHandle(InputInterface $input)
-    {
-        if ($this->getUser()->getProject() instanceof Entity\Project) {
-            $input->setParameter("project_id", $this->getUser()->getProject()->getId());
-        }
-    }
 
 
     /**
