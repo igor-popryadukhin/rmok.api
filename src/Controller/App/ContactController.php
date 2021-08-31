@@ -91,11 +91,18 @@ class ContactController extends AbstractController
 
         // Очередь лидов
         if ($request->get("queue_leads", false)) {
-            $data = $commandBus->get("ContactGetQueueList")
+            $paginator = $commandBus->get("ContactGetQueueList")
                 ->setup(new Input([
                     "offset" => $request->get("offset", 0),
                     "count" => $request->get("count", 50)
                 ]))->handle()->getData();
+
+            return $this->json([
+                "meta" => [
+                    "count" => $paginator["count"]
+                ],
+                "data" => $normalizer->normalize($paginator["result"])
+            ]);
         }
 
         $input = new Input($request->query->all());
