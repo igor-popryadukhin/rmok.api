@@ -427,9 +427,9 @@ class ContactRepository extends ServiceEntityRepository
     /**
      * @param array $params
      *
-     * @return NativePaginator
+     * @return array
      */
-    public function findSmartSortLeads($params = []): NativePaginator
+    public function findSmartSortLeads($params = []): array
     {
         $offset = (integer)$params["offset"] ?? 0;
         $count = (integer)$params["count"] ?? 100;
@@ -512,7 +512,7 @@ class ContactRepository extends ServiceEntityRepository
         $nq = $nq->setCacheable(true);
         $nq = $nq->setLifetime(600); // 10 min
 
-        return new NativePaginator($nq);
+        return ["count" => array_sum($totalCount), "result" => $nq->getResult()];
     }
 
     /**
