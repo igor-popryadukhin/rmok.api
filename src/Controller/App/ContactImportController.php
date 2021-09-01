@@ -6,6 +6,7 @@ use PhpOffice\PhpSpreadsheet\Reader\Exception;
 use Src\Classes\AbstractController;
 use Src\Exception\Http\MimeTypeException;
 use Src\Message\ImportContact;
+use Src\Message\SetTimeZoneContact;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -81,6 +82,10 @@ class ContactImportController extends AbstractController
             );
 
             $messageBus->dispatch($message);
+
+            // Установка таймзоны
+            $messageBus->dispatch(new SetTimeZoneContact());
+
         } catch (Exception $e) {
             throw new MimeTypeException($e->getMessage());
         }
