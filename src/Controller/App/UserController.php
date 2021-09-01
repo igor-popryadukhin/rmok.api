@@ -43,7 +43,6 @@ class UserController extends AbstractController
      * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\BadRequestException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getUsers(
@@ -54,6 +53,7 @@ class UserController extends AbstractController
     {
         $input = new Input($request->query->all());
 
+        // Для руководителей групп, пользователи своей группы.
         if ($this->isGranted("ROLE_TEAM_LEADER")) {
             $input->setParameter("user_group_id", $this->getUser()->getId());
         }
@@ -82,16 +82,22 @@ class UserController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
      */
     public function userCreate(
         Request    $request,
         CommandBus $commandBus
     ): Response
     {
+        $input = new Input($request->request->all());
+
+        // Руководитель группы создаёт пользователя и включает его в свою группу.
+        if ($this->isGranted("ROLE_TEAM_LEADER")) {
+            $input->setParameter("user_group_id", $this->getUser()->getId());
+        }
+
         $data = $commandBus
             ->get("UserCreate")
-            ->setup(new Input($request->request->all()))
+            ->setup($input)
             ->handle()
             ->getData();
 
@@ -110,7 +116,6 @@ class UserController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
      */
     public function edit(
         int        $id,
@@ -292,8 +297,6 @@ class UserController extends AbstractController
         if (!$user instanceof User) {
             throw new NotFoundException($translator->trans("User not found.", [], null, $request->getLocale()), "user_not_found");
         }
-
-        $this->denyAccessUnlessGranted(UserManagementVoter::SET_PROJECT, $user);
 
         $user->setProject($project);
 

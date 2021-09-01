@@ -6,7 +6,6 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\NonUniqueResultException;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use Src\Classes\AbstractController;
@@ -17,10 +16,8 @@ use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
 use Src\Entity\ContactTag;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ConflictException;
-use Src\Exception\Http\NotFoundException;
-use Src\Exception\Http\UnprocessableEntity;
+use Src\Entity\UserGroup;
+use Src\Exception\Http as Http;
 use Src\Message\CloseAllTasks;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
@@ -117,6 +114,15 @@ class ContactController extends AbstractController
             $input->setParameter("owner_id", $this->getUser()->getId());
         }
 
+        // Если, руководитель группы, устанавливаю параметр user_group_id
+        if ($this->isGranted("ROLE_TEAM_LEADER")) {
+            if (!$this->getUser()->getGroup() instanceof UserGroup) {
+                throw new Http\ForbiddenException("");
+            }
+
+            $input->setParameter("user_group_id", $this->getUser()->getGroup());
+        }
+
         /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
         $paginator = $commandBus->get("ContactGet")
             ->setup($input)
@@ -172,9 +178,9 @@ class ContactController extends AbstractController
      * @param ContactTagRepository   $contactTagRepository
      *
      * @return Response
-     * @throws BadRequestException
-     * @throws UnprocessableEntity
-     * @throws ConflictException|ConnectionException
+     * @throws Http\BadRequestException
+     * @throws Http\UnprocessableEntity
+     * @throws Http\ConflictException|ConnectionException
      */
     public function patchContacts(
         int $contact_id,
@@ -269,7 +275,7 @@ class ContactController extends AbstractController
                     // Проверка на уникальность. UNIQ в entity не добавить т.к. в разных
                     // организациях могут быть одинаковые имена.
                     if ($contactTagRepository->findOneBy(["name" => $item["name"]])) {
-                        throw new UnprocessableEntity("Tag \"{$item["name"]}\" not unique", "tag_not_unique");
+                        throw new Http\UnprocessableEntity("Tag \"{$item["name"]}\" not unique", "tag_not_unique");
                     }
 
                     // При обновлении контакта могут быть созданы новые контакты
@@ -302,7 +308,7 @@ class ContactController extends AbstractController
 
         } catch (ConnectionException $e) {
             $manager->getConnection()->rollBack();
-            throw new ConflictException("Contact update error", "update_contacts_error");
+            throw new Http\ConflictException("Contact update error", "update_contacts_error");
         }
 
         return new Response("", Response::HTTP_NO_CONTENT);
@@ -324,7 +330,7 @@ class ContactController extends AbstractController
      * @param TranslatorInterface    $translator
      *
      * @return Response
-     * @throws NotFoundException
+     * @throws Http\NotFoundException
      */
     public function setDefaultPhoneNumber(
         int $contact_id,
@@ -339,13 +345,13 @@ class ContactController extends AbstractController
         $contact = $contactRepository->find($contact_id);
 
         if (!$contact instanceof Contact) {
-            throw new NotFoundException($translator->trans("Contact not found.", [], null, $request->getLocale()), "contact_not_found");
+            throw new Http\NotFoundException($translator->trans("Contact not found.", [], null, $request->getLocale()), "contact_not_found");
         }
 
         $contactPhone = $contactPhoneRepository->find($phone_number_id);
 
         if (!$contactPhone instanceof ContactPhone) {
-            throw new NotFoundException($translator->trans("The phone number was not found.", [], null, $request->getLocale()), "phone_number_not_found");
+            throw new Http\NotFoundException($translator->trans("The phone number was not found.", [], null, $request->getLocale()), "phone_number_not_found");
         }
 
         $contact->setDefaultPhone($contactPhone);
@@ -375,7 +381,7 @@ class ContactController extends AbstractController
      *
      * @return JsonResponse
      * @throws ExceptionInterface
-     * @throws NotFoundException
+     * @throws Http\NotFoundException
      * @throws NumberParseException
      */
     public function getById(
@@ -388,7 +394,7 @@ class ContactController extends AbstractController
         $contact = $contactRepository->find($id);
 
         if (!$contact instanceof Contact) {
-            throw new NotFoundException("Contact not found", "contact_not_found");
+            throw new Http\NotFoundException("Contact not found", "contact_not_found");
         }
 
         $contactsNormalized = $normalizer->normalize($contact, null, [
@@ -434,10 +440,9 @@ class ContactController extends AbstractController
      * @param LibPhoneNumber      $libPhoneNumber
      *
      * @return JsonResponse
-     * @throws BadRequestException
-     * @throws ExceptionInterface
-     * @throws NotFoundException
-     * @throws NonUniqueResultException
+     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getByPhoneNumber(
         string $number,
@@ -447,7 +452,7 @@ class ContactController extends AbstractController
     ): JsonResponse
     {
         if (!$libPhoneNumber->validate($number)) {
-            throw new BadRequestException('The phone number is incorrect', 'invalid_phone_number');
+            throw new Http\BadRequestException('The phone number is incorrect', 'invalid_phone_number');
         }
         $phoneNumber = $libPhoneNumber->parsePhoneNumber($number);
         $phoneUtils = $libPhoneNumber->getPhoneUtil();
@@ -457,7 +462,7 @@ class ContactController extends AbstractController
         );
 
         if (!$contact instanceof Contact) {
-            throw new NotFoundException("Contact not found", "contact_not_found");
+            throw new Http\NotFoundException("Contact not found", "contact_not_found");
         }
 
         $contactsNormalized = $normalizer->normalize($contact, "json", [
@@ -507,8 +512,8 @@ class ContactController extends AbstractController
      * @param EntityManagerInterface $manager
      *
      * @return Response
-     * @throws NotFoundException
-     * @throws UnprocessableEntity
+     * @throws Http\NotFoundException
+     * @throws Http\UnprocessableEntity
      */
     public function delete(
         int $id,
@@ -521,7 +526,7 @@ class ContactController extends AbstractController
         $contact = $contactRepository->find($id);
 
         if (!$contact instanceof Contact) {
-            throw new NotFoundException("Contact not found", "contact_not_found");
+            throw new Http\NotFoundException("Contact not found", "contact_not_found");
         }
 
         $contact->setDeletedAt(new DateTime());
