@@ -25,6 +25,9 @@ build_for_review:
   tags:
     - symfony
     - development
+  only:
+    - develop
+
 
 
 ###############################

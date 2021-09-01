@@ -57,13 +57,11 @@ class StatusController extends AbstractController
 
         $input = new Input($request->query->all());
 
-        if (!$this->isGranted('ROLE_ADMIN') || !$this->isGranted('ROLE_RCC')) {
+        if (!($this->isGranted('ROLE_ADMIN') && $this->isGranted('ROLE_RCC'))) {
 
             if ($this->getUser()->getProject() instanceof Project) {
                 // Переопределить параметр проекта если оператор
                 $input->setParameter("project_id", $this->getUser()->getProject()->getId());
-            } else {
-                return $this->json([]); // Пустой массив, если нет проекта.
             }
 
         }
