@@ -12,7 +12,9 @@ use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\UnprocessableEntity;
+use Src\Message\SetTimeZoneContact;
 use Src\Service\LibPhoneNumber;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -22,13 +24,19 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 class ContactCreate extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
     private LibPhoneNumber $libPhoneNumber;
+    private MessageBusInterface $messageBus;
 
     /**
-     * @param LibPhoneNumber $libPhoneNumber
+     * @param LibPhoneNumber      $libPhoneNumber
+     * @param MessageBusInterface $messageBus
      */
-    public function __construct(LibPhoneNumber $libPhoneNumber)
+    public function __construct(
+        LibPhoneNumber $libPhoneNumber,
+        MessageBusInterface $messageBus
+    )
     {
         $this->libPhoneNumber = $libPhoneNumber;
+        $this->messageBus = $messageBus;
     }
 
     /**
@@ -114,6 +122,9 @@ class ContactCreate extends AbstractCommand implements CommandBusHandleInterface
 
         $this->getEntityManager()->persist($contact);
         $this->getEntityManager()->flush();
+
+        // Установка таймзоны
+        $this->messageBus->dispatch(new SetTimeZoneContact());
 
         $output->write([
             "id" => $contact->getId()

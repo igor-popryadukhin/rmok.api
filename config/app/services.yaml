@@ -155,3 +155,8 @@ services:
   Src\Classes\SipProcessor:
     tags:
       - { name: monolog.processor, handler: sip }
+
+  Src\Service\SSENotification:
+    arguments:
+      - '@?'
+      - '%env(MERCURE_SUBSCRIBER)%'

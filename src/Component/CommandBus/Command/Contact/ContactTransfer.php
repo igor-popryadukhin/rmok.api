@@ -73,14 +73,14 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
     }
 
     /**
+     * @param \Src\Component\CommandBus\Input\InputInterface $input
      *
-     * @param InputInterface $input
-     *
-     * @return \Symfony\Component\Validator\ConstraintViolationListInterface
+     * @return mixed|void
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -104,5 +104,9 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

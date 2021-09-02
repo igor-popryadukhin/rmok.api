@@ -6,12 +6,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Entity\Notification;
 use Src\Entity\User;
-use Src\Message\SSENotification;
 use Src\Message\SystemNotification;
-use Symfony\Component\Messenger\Envelope;
+use Src\Service\SSENotification;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
-use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  *
@@ -19,19 +16,19 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 class SystemNotificationHandler  implements MessageHandlerInterface
 {
     private EntityManagerInterface $entityManager;
-    private MessageBusInterface $messageBus;
+    private SSENotification $SSENotification;
 
     /**
      * @param \Doctrine\ORM\EntityManagerInterface $entityManager
-     * @param MessageBusInterface                  $messageBus
+     * @param \Src\Service\SSENotification         $SSENotification
      */
     public function __construct(
         EntityManagerInterface $entityManager,
-        MessageBusInterface $messageBus
+        SSENotification $SSENotification
     )
     {
         $this->entityManager = $entityManager;
-        $this->messageBus = $messageBus;
+        $this->SSENotification = $SSENotification;
     }
 
     /**
@@ -66,10 +63,7 @@ class SystemNotificationHandler  implements MessageHandlerInterface
         $this->entityManager->persist($notification);
         $this->entityManager->flush();
 
-        $event = new SSENotification("system-notification", [], $user->getId());
-        $this->messageBus->dispatch(
-            (new Envelope($event))->with(new DispatchAfterCurrentBusStamp())
-        );
+        $this->SSENotification->emit("system-notification", [], $user->getId());
     }
 
     /**
@@ -101,7 +95,7 @@ class SystemNotificationHandler  implements MessageHandlerInterface
 
             if ($user->isOnline()) {
                 // Информируем браузер.
-                $this->messageBus->dispatch(new SSENotification("system-notification", [], $user->getId()));
+                $this->SSENotification->emit("system-notification", [], $user->getId());
             }
 
             if ((++$i % $batchSize) === 0) {

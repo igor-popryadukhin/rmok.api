@@ -577,7 +577,7 @@ class Contact implements
     /**
      * @return ArrayCollection|PersistentCollection
      */
-    public function getTasks(bool $only_project = true)
+    public function getTasks(bool $only_project = false)
     {
         if ($only_project) {
             /*
