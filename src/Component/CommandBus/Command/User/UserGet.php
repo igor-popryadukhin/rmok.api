@@ -84,7 +84,7 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
                                 new Assert\Positive(),
                             ])
                         ],
-                        "user_group_id" => [
+                        "group_id" => [
                             new Assert\Optional([
                                 new Assert\Positive(),
                             ])

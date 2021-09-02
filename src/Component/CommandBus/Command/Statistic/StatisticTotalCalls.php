@@ -85,10 +85,9 @@ class StatisticTotalCalls extends AbstractCommand implements CommandBusHandleInt
         }
 
         // По группам
-        if ($input->hasParameter("group_ids")) {
-            $qb = $qb->andWhere(
-                $qb->expr->in("ch.user_group", ":group_ids")
-            )->setParameter("group_ids", $input->getParameter("group_ids"));
+        if ($input->hasParameter("user_group_id")) {
+            $qb = $qb->andWhere("ch.user_group = :user_group_id")
+                ->setParameter("user_group_id", $input->getParameter("user_group_id"));
         }
 
         // Теги
@@ -121,10 +120,12 @@ class StatisticTotalCalls extends AbstractCommand implements CommandBusHandleInt
             $qb = $qb->setParameter("project_id", $input->getParameter("project_id"));
         }
 
-        $output->write((int)$qb
-            ->select($qb->expr()->countDistinct("ch.id"))
-            ->getQuery()
-            ->getSingleScalarResult());
+        $output->write([
+            "count" => (int)$qb
+                ->select($qb->expr()->countDistinct("ch.id"))
+                ->getQuery()
+                ->getSingleScalarResult()
+        ]);
     }
 
 

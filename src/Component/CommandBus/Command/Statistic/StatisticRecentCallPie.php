@@ -150,17 +150,37 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
                 WHERE $where 
                 GROUP BY s.id, s.name, sg.color, p.name";
 
-
-        $output->write($this
+        $pie = $this
             ->getEntityManager()
             ->getConnection()
-            ->fetchAllAssociative($sql));
+            ->fetchAllAssociative($sql);
+
+        $pieLabels = [];
+        $pieSeries = [];
+        $pieColors = [];
+
+        foreach ($pie as $item) {
+            $pieLabels[] = sprintf("%s - %d (%s)", $item["status_name"], $item["total"], $item["project_name"]);
+            $pieSeries[] = (integer)$item["total"];
+            $pieColors[] = $item["status_color"];
+        }
+
+        $output->write([
+            "labels" => $pieLabels,
+            "series" => $pieSeries,
+            "colors" => $pieColors
+        ]);
     }
 
 
+    /**
+     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     *
+     * @throws \Src\Exception\Http\BadRequestException
+     */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -201,5 +221,9 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

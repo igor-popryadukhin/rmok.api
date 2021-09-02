@@ -52,6 +52,7 @@ class ContactController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return JsonResponse
+     * @throws \Src\Exception\Http\ForbiddenException
      */
     public function getContacts(
         Request             $request,
@@ -109,18 +110,16 @@ class ContactController extends AbstractController
             if ($request->query->has("owner_id")) {
                 $input->setParameter("owner_id", $request->get("owner_id"));
             }
+        } else if ($this->isGranted("ROLE_TEAM_LEADER")) {
+            // Если руководитель группы, устанавливаю параметр user_group_id
+            if (!$this->getUser()->getGroup() instanceof UserGroup) {
+                throw new Http\ForbiddenException("To access the list, you need to join the group.");
+            }
+
+            $input->setParameter("group_id", $this->getUser()->getGroup()->getId());
         } else {
             // Все остальные получают только свои контакты.
             $input->setParameter("owner_id", $this->getUser()->getId());
-        }
-
-        // Если, руководитель группы, устанавливаю параметр user_group_id
-        if ($this->isGranted("ROLE_TEAM_LEADER")) {
-            if (!$this->getUser()->getGroup() instanceof UserGroup) {
-                throw new Http\ForbiddenException("");
-            }
-
-            $input->setParameter("user_group_id", $this->getUser()->getGroup());
         }
 
         /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
@@ -512,8 +511,7 @@ class ContactController extends AbstractController
      * @param EntityManagerInterface $manager
      *
      * @return Response
-     * @throws Http\NotFoundException
-     * @throws Http\UnprocessableEntity
+     * @throws \Src\Exception\Http\NotFoundException
      */
     public function delete(
         int $id,

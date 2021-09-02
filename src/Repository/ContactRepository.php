@@ -12,7 +12,6 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Exception;
 use InvalidArgumentException;
-use Src\Classes\NativePaginator;
 use Src\DBAL\TaskStateType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity as Entity;
@@ -47,7 +46,7 @@ class ContactRepository extends ServiceEntityRepository
         $q = (string)($params["q"] ?? "");
         $owner_id = (integer)($params["owner_id"] ?? 0);
         $project_id = (integer)($params["project_id"] ?? 0);
-        $group_id = (integer)($params["group_id"] ?? 0);
+        $group_id = (integer)($params["user_group_id"] ?? 0);
         $status_ids = (array)($params["status_ids"] ?? []);
         $last_call_at = $params["last_call_at"] ?? null;
         $calling = $params["calling"] ?? null;
@@ -61,6 +60,7 @@ class ContactRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder("c");
 
         $qb = $qb->leftJoin("c.owner", "owner");
+        $qb = $qb->leftJoin("owner.group", "owner_group");
         $qb = $qb->leftJoin("c.project", "project");
         $qb = $qb->leftJoin("c.last_status", "last_status");
         $qb = $qb->leftJoin("last_status.group", "last_status_group");
@@ -110,9 +110,7 @@ class ContactRepository extends ServiceEntityRepository
         // Фильтрация по группам.
         if ($group_id > 0) {
             $qb = $qb
-                ->leftJoin("c.owner", "c_owner")
-                ->leftJoin("c_owner.group", "c_owner_group")
-                ->andWhere("c_owner_group.id = :group_id")
+                ->andWhere("owner_group.id = :group_id")
                 ->setParameter("group_id", $group_id);
         }
 

@@ -458,9 +458,9 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         // TODO: Implement getSalt() method.
     }
 
-    public function getUsername()
+    public function getUsername(): ?string
     {
-        // TODO: Implement getUsername() method.
+        return $this->login;
     }
 
     public function eraseCredentials()

@@ -93,7 +93,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         $params = [];
         $params["owner_id"] = $input->getParameter("owner_id", 0);
         $params["project_id"] = $input->getParameter("project_id", 0);
-        $params["group_id"] = $input->getParameter("group_id", 0);
+        $params["user_group_id"] = $input->getParameter("user_group_id", 0);
         $params["q"] = $input->getParameter("q");
         $params["task"] = $input->getParameter("task");
         $params["calling"] = $input->getParameter("calling");
@@ -132,7 +132,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                                 new Assert\Type(["string"])
                             ])
                         ],
-                        "group_id" => [
+                        "user_group_id" => [
                             new Assert\Optional([
                                 new Assert\Positive()
                             ])
