@@ -538,7 +538,6 @@ class ContactRepository extends ServiceEntityRepository
             try {
                 return $q2->select("count(c)")
                     ->getQuery()
-                    ->enableResultCache(3600)
                     ->getSingleScalarResult();
             } catch (Exception $e) {
             }
