@@ -7,9 +7,8 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Entity as Entity;
-use Src\Message\SSENotification;
-use Src\Message\SystemNotification;
-use Src\Message\TransferContacts;
+use Src\Message as Message;
+use Src\Service as Service;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -22,22 +21,25 @@ final class TransferContactsHandler implements MessageHandlerInterface
 {
     private EntityManagerInterface $entityManager;
     private MessageBusInterface $messageBus;
+    private Service\SSENotification $SSENotification;
 
     public function __construct(
-        EntityManagerInterface $entityManager,
-        MessageBusInterface    $messageBus
+        EntityManagerInterface  $entityManager,
+        MessageBusInterface     $messageBus,
+        Service\SSENotification $SSENotification
     )
     {
         $this->entityManager = $entityManager;
         $this->messageBus = $messageBus;
+        $this->SSENotification = $SSENotification;
     }
 
     /**
-     * @param TransferContacts $message
+     * @param Message\TransferContacts $message
      *
      * @throws \Doctrine\DBAL\ConnectionException
      */
-    public function __invoke(TransferContacts $message)
+    public function __invoke(Message\TransferContacts $message)
     {
         $this->entityManager->getConnection()->getConfiguration()->setSQLLogger(null);
         $projectRepository = $this->entityManager->getRepository(Entity\Project::class);
@@ -51,8 +53,6 @@ final class TransferContactsHandler implements MessageHandlerInterface
 
         $usersIterator = $usersCollection->getIterator();
         $contactsIterator = $this->getContactsIterator($message->getContactIds());
-
-        $this->entityManager->getConnection()->beginTransaction();
 
         $project = null;
         if ($message->getProjectId() > 0) {
@@ -137,8 +137,6 @@ final class TransferContactsHandler implements MessageHandlerInterface
 
         try {
             $this->entityManager->flush();
-            $this->entityManager->getConnection()->commit();
-            $this->entityManager->getConnection()->setAutoCommit(true);
             $this->entityManager->clear();
 
             if ($contactTransferCounter) {
@@ -146,7 +144,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
                 // Информируем пользователя, который совершил передачу контактов.
                 $this->messageBus->dispatch(
                     (new Envelope(
-                        new SystemNotification(
+                        new Message\SystemNotification(
                             sprintf("%d контакт(ов) успешно передан(ы)!", $contactTransferCounter),
                             $message->getOriginator()
                         )
@@ -158,7 +156,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
                 foreach ($transferCounter as $user_id => $count) {
                     $this->messageBus->dispatch(
                         (new Envelope(
-                            new SystemNotification(
+                            new Message\SystemNotification(
                                 sprintf("%s Вам передал %d контакт(ов)", $originator->getFullName(), $count),
                                 $user_id
                             )
@@ -166,11 +164,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
                     );
                 }
 
-                $this->messageBus->dispatch(
-                    (new Envelope(
-                        new SSENotification("contacts-transferred", [], $message->getOriginator())
-                    ))->with(new DispatchAfterCurrentBusStamp())
-                );
+                $this->SSENotification->emit("contacts-transferred", [], $message->getOriginator());
             }
 
         } catch (Exception $exception) {
