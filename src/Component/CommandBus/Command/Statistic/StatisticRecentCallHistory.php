@@ -139,11 +139,37 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             );
         }
 
-        // Сортировка по дате создания записи
-        $orderByCollection[] = "ch.created_at DESC";
+        // Сортировка
+        if ($input->hasParameter('order_by')) {
+            switch ($input->getParameter('order_by')) {
+                case 'contact':
+                    $orderBy = "contact_full_name";
+                    break;
+                case 'result':
+                    $orderBy = "ch.status_result";
+                    break;
+                case 'comment':
+                    $orderBy = "ch.comment";
+                    break;
+                case 'callDuration':
+                    $orderBy = "call_duration";
+                    break;
+                case 'sessionDuration':
+                    $orderBy = "session_duration";
+                    break;
+                case 'manager':
+                    $orderBy = "manager_full_name";
+                    break;
+                default:
+                    $orderBy = "ch.created_at";
+                    break;
+            }
+        } else {
+            $orderBy = "ch.created_at";
+        }
+        $orderBy .= $input->getParameter('order_direction') ? ' ' . $input->getParameter('order_direction') : ' ASC';
 
         $where = join(" AND ", $whereCollection);
-        $orderBy = join(", ", $orderByCollection);
 
         $sr = [];
         foreach ($fields as $l => $r) {
@@ -152,7 +178,10 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
         $select = join(", ", $sr);
 
         $sql = "
-            SELECT $select FROM (SELECT MAX(ch_sq.id) AS ch_id FROM contacts_history ch_sq WHERE (ch_sq.organization_id = 1 $only_project) GROUP BY ch_sq.contact_id) maxch 
+            SELECT $select, 
+                   CONCAT(c.first_name,  ' ', c.last_name, ' ', c.middle_name) as `contact_full_name`, 
+                   CONCAT(u.first_name,  ' ', u.last_name, ' ', u.middle_name) as `manager_full_name`
+            FROM (SELECT MAX(ch_sq.id) AS ch_id FROM contacts_history ch_sq WHERE (ch_sq.organization_id = 1 $only_project) GROUP BY ch_sq.contact_id) maxch 
                 JOIN contacts_history ch ON maxch.ch_id = ch.id 
                 LEFT JOIN users u ON u.id = ch.creator_id
                 LEFT JOIN contacts c ON c.id = ch.contact_id
