@@ -158,5 +158,5 @@ services:
 
   Src\Service\SSENotification:
     arguments:
-      - '@?'
+      - '@mercure.hub.default'
       - '%env(MERCURE_SUBSCRIBER)%'

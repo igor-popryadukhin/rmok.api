@@ -44,8 +44,9 @@ class StatisticsController extends AbstractController
 
         // Отключаю глобальные фильтры для всех отчётов.
         // Это позволит выбирать данные удалённых сотрудников и контактов.
+        $entityManager->getFilters()->disable("project_is_deleted");
         $entityManager->getFilters()->disable("user_is_deleted");
-        $entityManager->getFilters()->disable("contact_deleted");
+        $entityManager->getFilters()->disable("contact_is_deleted");
     }
 
     /**
@@ -77,11 +78,12 @@ class StatisticsController extends AbstractController
     ): JsonResponse
     {
         set_time_limit(180);
+        $input = new Input();
 
         if ($this->isGranted("ROLE_ADMIN") || $this->isGranted("ROLE_RCC")) {
             // Если администратор или руководитель КЦ
 
-            $input = new Input($request->query->all());
+            $input->setParameters($request->query->all());
         } else if ($this->isGranted("ROLE_TEAM_LEADER"))  {
             // Если только руководитель группы
 
@@ -89,7 +91,9 @@ class StatisticsController extends AbstractController
                 throw new Http\ForbiddenException("To access the list, you need to join the group.");
             }
 
-            $input = new Input($request->query->all());
+            $input->setParameters($request->query->all());
+
+            // Переопределяю user_group_id = <id группы текущего пользователя>
             $input->setParameter("user_group_id", $this->getUser()->getGroup()->getId());
         } else {
             // Если только оператор
@@ -98,8 +102,9 @@ class StatisticsController extends AbstractController
                 throw new Http\ForbiddenException("Требуется установить проект.");
             }
 
-            $input = new Input($request->query->all());
-            $input->setParameter("project_id",  $this->getUser()->getProject()->getId());
+            $input->setParameters($request->query->all());
+
+            // Переопределяю owner_id = <id текущего пользователя>
             $input->setParameter("owner_id",  $this->getUser()->getId());
         }
 

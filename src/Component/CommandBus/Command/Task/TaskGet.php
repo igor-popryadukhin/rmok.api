@@ -86,6 +86,11 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
                 $input->getParameters(),
                 new Assert\Collection([
                     "fields" => [
+                        "project_id" => [
+                            new Assert\Optional([
+                                new Assert\Positive()
+                            ])
+                        ],
                         "planned_for" => [
                             new Assert\Optional([
                                 new Assert\Regex("/^all|(\d+),(\d+)$/m")

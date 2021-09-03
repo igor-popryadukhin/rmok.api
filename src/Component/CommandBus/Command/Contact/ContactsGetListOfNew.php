@@ -74,7 +74,14 @@ class ContactsGetListOfNew extends AbstractCommand implements
         $qb = $qb->setFirstResult($input->getParameter("offset", 0));
         $qb = $qb->setMaxResults($input->getParameter("count", 50));
 
-        $output->write(new Paginator($qb->getQuery()));
+        $paginator = new Paginator($qb->getQuery());
+
+        $output->write([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 
     /**

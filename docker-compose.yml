@@ -109,6 +109,8 @@ services:
     restart: always
     networks:
       - symfony
+    ports:
+      - "6380:6379"
 
   sse:
     container_name: rmok.sse

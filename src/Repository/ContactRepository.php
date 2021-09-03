@@ -231,16 +231,55 @@ class ContactRepository extends ServiceEntityRepository
      *
      * @return Paginator
      */
-    public function findByPhoneNumber(string $phone, int $offset = 0, int $count = 100): Paginator
+    public function findByPhoneNumber(string $phone, int $offset = 0, int $count = 100, array $order_by = []): Paginator
     {
-        return new Paginator($this->createQueryBuilder("c")
+        $qb = $this->createQueryBuilder("c")
             ->leftJoin("c.phones", "c_phones")
-            ->select("c")
+            ->leftJoin("c.owner", "owner")
+            ->leftJoin("c.project", "project")
+            ->leftJoin("c.last_status", "last_status")
+            ->leftJoin("last_status.group", "last_status_group")
+
+            ->select("NEW Src\DTO\ContactItemDTO(
+                c.id,
+                c.first_name,
+                c.last_name,
+                c.middle_name,
+                owner.id,
+                owner.first_name,
+                owner.last_name,
+                owner.middle_name,
+                project.id,
+                project.name,
+                last_status.id,
+                last_status.name,
+                last_status_group.color,
+                c.last_call_at,
+                c.timezone,
+                c.created_at
+            )")
+            // Дополнительные поля для сортировки
+            ->addSelect("CONCAT(c.first_name,  ' ', c.last_name, ' ', c.middle_name) as HIDDEN full_name")
+            ->addSelect("project.id as HIDDEN project_id")
+
             ->andWhere("c_phones.raw like :phone")
             ->setParameter("phone", "%$phone%")
             ->setFirstResult($offset)
-            ->setMaxResults($count)
-            ->getQuery());
+            ->setMaxResults($count);
+
+        // Сортировка
+        if (count($order_by) > 0) {
+            foreach ($order_by as $sort => $order) {
+                $qb = $qb->addOrderBy($sort, strtoupper($order));
+            }
+        } else {
+            $qb = $qb->orderBy("c.id", "DESC");
+        }
+
+        $paginator = new Paginator($qb->getQuery());
+        $paginator->setUseOutputWalkers(false);
+
+        return $paginator;
     }
 
 

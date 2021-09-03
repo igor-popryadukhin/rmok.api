@@ -84,6 +84,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
      * @param InputInterface                                   $input
      * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -107,7 +108,12 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
 
         $paginator = $contactRepository->findContacts($params);
 
-        $output->write($paginator);
+        $output->write([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 
     /**
@@ -129,7 +135,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                         ],
                         "project_id" => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
+                                new Assert\Positive()
                             ])
                         ],
                         "user_group_id" => [

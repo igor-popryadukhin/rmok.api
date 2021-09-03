@@ -51,6 +51,7 @@ final class CalculateTaskPendingCountHandler implements MessageHandlerInterface
             }
 
             $count = $this->calcCount([
+                "project_id" => $parameter["params"]["project_id"] ?? 0, // Для кого?
                 "owner_id" => $message->getUserId(), // Для кого?
                 "planned_for" => $parameter["params"]["planned_for"] ?? null,
                 "status_id" => $parameter["params"]["status_id"] ?? 0,

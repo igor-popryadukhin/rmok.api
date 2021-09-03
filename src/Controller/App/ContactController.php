@@ -12,6 +12,7 @@ use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
+use Src\Entity as Entity;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
@@ -56,85 +57,90 @@ class ContactController extends AbstractController
      */
     public function getContacts(
         Request             $request,
-        CommandBus          $commandBus,
-        NormalizerInterface $normalizer
+        CommandBus          $commandBus
     ): JsonResponse
     {
-        // Поиск исключительно по номеру телефона
-        if (preg_match("/^[0-9+]+/s", $request->get("q", ""))) {
-            $data = $commandBus
-                ->get("ContactFindByPhoneNumber")
-                ->setup(new Input([
-                    "q" => $request->get("q", ""),
-                    "fields" => $request->get("fields", "")
-                ]))->handle();
-        }
+        $input = new Input();
 
-        // Только новые контакты
-        if ($request->get("only_new", false)) {
-            /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
-            $paginator = $commandBus->get("ContactsGetListOfNew")
-                ->setup(new Input([
-                    "offset" => $request->get("offset", 0),
-                    "count" => $request->get("count", 50)
-                ]))->handle()->getData();
-
-            return $this->json([
-                "meta" => [
-                    "count" => $paginator->count()
-                ],
-                "data" => $normalizer->normalize($paginator->getQuery()->getResult())
-            ]);
-        }
-
-        // Очередь лидов
-        if ($request->get("queue_leads", false)) {
-            $paginator = $commandBus->get("ContactGetQueueList")
-                ->setup(new Input([
-                    "offset" => $request->get("offset", 0),
-                    "count" => $request->get("count", 50)
-                ]))->handle()->getData();
-
-            return $this->json([
-                "meta" => [
-                    "count" => $paginator["count"]
-                ],
-                "data" => $normalizer->normalize($paginator["result"])
-            ]);
-        }
-
-        $input = new Input($request->query->all());
-
-        if ($this->isGranted("ROLE_ADMIN") or $this->isGranted("ROLE_RCC")) {
-            // Для оператора, заменяю параметр владельца, что бы видеть только свои контакты.
-            if ($request->query->has("owner_id")) {
-                $input->setParameter("owner_id", $request->get("owner_id"));
-            }
+        if ($this->isGranted("ROLE_ADMIN") || $this->isGranted("ROLE_RCC")) {
+            $input->setParameters($request->query->all());
         } else if ($this->isGranted("ROLE_TEAM_LEADER")) {
             // Если руководитель группы, устанавливаю параметр user_group_id
             if (!$this->getUser()->getGroup() instanceof UserGroup) {
                 throw new Http\ForbiddenException("To access the list, you need to join the group.");
             }
 
-            $input->setParameter("group_id", $this->getUser()->getGroup()->getId());
+            $input->setParameters($request->query->all());
+
+            // Руководитель группы видит только свои проекты.
+            $input->setParameter("user_group_id", $this->getUser()->getGroup()->getId());
         } else {
-            // Все остальные получают только свои контакты.
+
+            if (!$this->getUser()->getProject() instanceof Entity\Project) {
+                // Если у оператора не выбран проект, запрещаем дальнейшее действие.
+                throw new Http\ForbiddenException("Access denied, project required!");
+            }
+
+            $input->setParameters($request->query->all());
+
+            // Все остальные (операторы) получают только свои контакты активного проекта.
+            $input->setParameter("project_id", $this->getUser()->getProject()->getId());
             $input->setParameter("owner_id", $this->getUser()->getId());
         }
 
-        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
-        $paginator = $commandBus->get("ContactGet")
+
+        // Поиск исключительно по номеру телефона
+        if (preg_match("/^[0-9+]+/s", $request->get("q", ""))) {
+            $data = $commandBus
+                ->get("ContactFindByPhoneNumber")
+                ->setup(new Input([
+                    "q" => $request->get("q", ""),
+                    "order_by" => $request->get("order_by", "by_name"),
+                    "order_direction" => $request->get("order_direction", "asc")
+                ]))
+                ->validate()
+                ->handle()
+                ->getData();
+
+            return $this->json($data);
+        }
+
+        // Только новые контакты
+        if ($request->get("only_new", false)) {
+            $data = $commandBus->get("ContactsGetListOfNew")
+                ->setup(new Input([
+                    "offset" => $request->get("offset", 0),
+                    "count" => $request->get("count", 50)
+                ]))
+                ->validate()
+                ->handle()
+                ->getData();
+
+            return $this->json($data);
+        }
+
+        // Очередь лидов
+        if ($request->get("queue_leads", false)) {
+            $data = $commandBus->get("ContactGetQueueList")
+                ->setup(new Input([
+                    "offset" => $request->get("offset", 0),
+                    "count" => $request->get("count", 50)
+                ]))
+                ->validate()
+                ->handle()
+                ->getData();
+
+            return $this->json($data);
+        }
+
+        // Обычный поиск
+        $data = $commandBus->get("ContactGet")
             ->setup($input)
             ->validate()
             ->handle()
             ->getData();
 
-        return $this->json([
-            "meta" => [
-                "count" => $paginator->count()
-            ],
-            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
-        ]);
+        return $this->json($data);
     }
 
     /**
