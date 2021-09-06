@@ -40,6 +40,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
      */
     public function __invoke(Message\TransferContacts $message)
     {
+        $this->entityManager->getFilters()->disable('user_is_deleted');
         $this->entityManager->getConnection()->getConfiguration()->setSQLLogger(null);
         $projectRepository = $this->entityManager->getRepository(Entity\Project::class);
         $userRepository = $this->entityManager->getRepository(Entity\User::class);
