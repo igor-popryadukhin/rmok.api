@@ -42,6 +42,8 @@ services:
       - symfony_public:/www/public
     networks:
       - symfony
+    extra_hosts:
+      - "db:130.193.52.117" # Внешний IP Базы данных
     depends_on:
       - app
 
