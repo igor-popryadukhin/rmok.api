@@ -39,7 +39,7 @@ class NativePaginator
             $sql = implode(' FROM ', $sql);
 
             // Удалить ограничители
-            $sql = preg_replace("/limit.*?$/mis", "", $sql);
+            $sql = preg_replace("/(limit | order by).*?$/mis", "", $sql);
 
             $db = $this->query->getEntityManager()->getConnection();
             $this->count = (int) $db->fetchOne($sql, $this->query->getParameters()->toArray());
