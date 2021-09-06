@@ -358,4 +358,35 @@ class UserController extends AbstractController
         }
         throw new NotFoundException("HTTP Not Found");
     }
+
+    /**
+     * @Route(
+     *     path="/login_verification",
+     *     methods={"GET"}
+     * )
+     * @param Request             $request
+     * @param CommandBus          $commandBus
+     * @param NormalizerInterface $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function loginVerification(
+        Request $request,
+        CommandBus $commandBus,
+        NormalizerInterface $normalizer
+    ): JsonResponse
+    {
+        $data = $commandBus
+            ->get("UserLoginVerification")
+            ->setup(new Input([
+                "q" => $request->get("q", ""),
+            ]))
+            ->handle()
+            ->getData();
+
+        return $this->json([
+            "data" => $normalizer->normalize($data)
+        ]);
+    }
 }
