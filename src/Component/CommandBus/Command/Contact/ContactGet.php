@@ -84,6 +84,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
      * @param InputInterface                                   $input
      * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -93,7 +94,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         $params = [];
         $params["owner_id"] = $input->getParameter("owner_id", 0);
         $params["project_id"] = $input->getParameter("project_id", 0);
-        $params["group_id"] = $input->getParameter("group_id", 0);
+        $params["user_group_id"] = $input->getParameter("user_group_id", 0);
         $params["q"] = $input->getParameter("q");
         $params["task"] = $input->getParameter("task");
         $params["calling"] = $input->getParameter("calling");
@@ -107,7 +108,12 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
 
         $paginator = $contactRepository->findContacts($params);
 
-        $output->write($paginator);
+        $output->write([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 
     /**
@@ -129,10 +135,10 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                         ],
                         "project_id" => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
+                                new Assert\Positive()
                             ])
                         ],
-                        "group_id" => [
+                        "user_group_id" => [
                             new Assert\Optional([
                                 new Assert\Positive()
                             ])

@@ -2,10 +2,8 @@
 
 namespace Src\Component\CommandBus\Command\Contact;
 
-use Exception;
-use libphonenumber\PhoneNumberUtil;
-use Src\Classes\Functions;
 use Src\Component\CommandBus\AbstractCommand;
+use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
@@ -16,12 +14,54 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  *
  */
-class ContactFindByPhoneNumber extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+class ContactFindByPhoneNumber extends AbstractCommand implements
+    CommandBusBeforeHandle,
+    CommandBusHandleInterface,
+    CommandBusValidator
 {
+
     /**
      * @param \Src\Component\CommandBus\Input\InputInterface $input
      *
-     * @return mixed
+     * @return mixed|void
+     */
+    public function beforeHandle(InputInterface $input)
+    {
+        if ($input->hasParameter("order_by") && $input->hasParameter("order_direction")) {
+            $sort = "";
+            switch ($input->getParameter("order_by")) {
+                // Сортировка по имени контакта
+                case "by_name":
+                {
+                    $sort = "full_name";
+                    break;
+                }
+                // Сортировка по дате последнего звонка
+                case "by_last_call_at": {
+                    $sort = "c.last_call_at";
+                    break;
+                }
+                // Сортировка по дате создания контакта
+                case "by_created_at": {
+                    $sort = "c.created_at";
+                    break;
+                }
+                // Сортировка по проектам
+                case "by_project": {
+                    $sort = "project_id";
+                    break;
+                }
+            }
+            $input->setParameter("order_by", [
+                $sort => $input->getParameter("order_direction")
+            ]);
+        }
+    }
+
+    /**
+     * @param \Src\Component\CommandBus\Input\InputInterface   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     *
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function handle(InputInterface $input, OutputInterface $output)
@@ -30,30 +70,32 @@ class ContactFindByPhoneNumber extends AbstractCommand implements CommandBusHand
         $contactRepository = $this->getRepository(Entity\Contact::class);
 
         // Поиск только по номеру
-        $contactPhoneQuery = $contactRepository->findByPhoneNumber($input->getParameter("q"));
+        $paginator = $contactRepository
+            ->findByPhoneNumber(
+                $input->getParameter("q"),
+                $input->getParameter("offset", 0),
+                $input->getParameter("count", 50),
+                $input->getParameter("order_by", [])
+        );
 
-        $fields = Functions::explode(",", $input->getParameter("fields", ""), PHP_INT_MAX, 'trim');
-        $fields[] = 'last_status';
-
-        return $this->json([
+        $output->write([
             "meta" => [
                 "type" => "array",
-                "count" => $contactPhoneQuery->count()
+                "count" => $paginator->count()
             ],
-            "data" => $this->normalizer->normalize($contactPhoneQuery->getQuery()->getResult(), null, $fields)
+            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
         ]);
     }
 
     /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
+     * @param \Src\Component\CommandBus\Input\InputInterface $input
      *
-     * @param InputInterface $input
-     *
-     * @return mixed
+     * @return void
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -61,37 +103,22 @@ class ContactFindByPhoneNumber extends AbstractCommand implements CommandBusHand
                         "q" => [
                             new Assert\NotBlank(),
                         ],
-                        "fields" => [
+                        "order_by" => [
                             new Assert\Optional([
-                                new Assert\Type("string")
+                                new Assert\Type(["string"])
                             ])
-                        ]
+                        ],
+                        "order_direction" => [
+                            new Assert\Optional([
+                                new Assert\Type(["string"])
+                            ])
+                        ],
                     ]
                 ])
             );
-    }
 
-    /**
-     *
-     */
-    public function finallyHandle ()
-    {
-        // Метод будет вызван после выполнения handle функции
-    }
-
-    /**
-     * @param string $text
-     * @param string $defaultRegion
-     *
-     * @return bool
-     */
-    private function ValidatePhoneNumber(string $text, $defaultRegion = "RU"): bool
-    {
-        $util = PhoneNumberUtil::getInstance();
-        try {
-            return $util->isValidNumber($util->parse($text, $defaultRegion));
-        } catch (Exception $exception) {
-            return false;
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
         }
     }
 }

@@ -45,6 +45,8 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
      * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
+     * @throws \Doctrine\DBAL\Exception
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -212,6 +214,13 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
         $nq = $this->getEntityManager()
             ->createNativeQuery($sql, $rsm);
 
-        $output->write(new NativePaginator($nq));
+        $paginator = new NativePaginator($nq);
+
+        $output->write([
+            "meta" => [
+                "count" => $paginator->count(),
+            ],
+            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 }

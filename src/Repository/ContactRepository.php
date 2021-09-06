@@ -12,7 +12,6 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Exception;
 use InvalidArgumentException;
-use Src\Classes\NativePaginator;
 use Src\DBAL\TaskStateType;
 use Src\DTO\ContactRepositoryFindContactsParams;
 use Src\Entity as Entity;
@@ -47,7 +46,7 @@ class ContactRepository extends ServiceEntityRepository
         $q = (string)($params["q"] ?? "");
         $owner_id = (integer)($params["owner_id"] ?? 0);
         $project_id = (integer)($params["project_id"] ?? 0);
-        $group_id = (integer)($params["group_id"] ?? 0);
+        $group_id = (integer)($params["user_group_id"] ?? 0);
         $status_ids = (array)($params["status_ids"] ?? []);
         $last_call_at = $params["last_call_at"] ?? null;
         $calling = $params["calling"] ?? null;
@@ -61,6 +60,7 @@ class ContactRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder("c");
 
         $qb = $qb->leftJoin("c.owner", "owner");
+        $qb = $qb->leftJoin("owner.group", "owner_group");
         $qb = $qb->leftJoin("c.project", "project");
         $qb = $qb->leftJoin("c.last_status", "last_status");
         $qb = $qb->leftJoin("last_status.group", "last_status_group");
@@ -110,9 +110,7 @@ class ContactRepository extends ServiceEntityRepository
         // Фильтрация по группам.
         if ($group_id > 0) {
             $qb = $qb
-                ->leftJoin("c.owner", "c_owner")
-                ->leftJoin("c_owner.group", "c_owner_group")
-                ->andWhere("c_owner_group.id = :group_id")
+                ->andWhere("owner_group.id = :group_id")
                 ->setParameter("group_id", $group_id);
         }
 
@@ -233,16 +231,55 @@ class ContactRepository extends ServiceEntityRepository
      *
      * @return Paginator
      */
-    public function findByPhoneNumber(string $phone, int $offset = 0, int $count = 100): Paginator
+    public function findByPhoneNumber(string $phone, int $offset = 0, int $count = 100, array $order_by = []): Paginator
     {
-        return new Paginator($this->createQueryBuilder("c")
+        $qb = $this->createQueryBuilder("c")
             ->leftJoin("c.phones", "c_phones")
-            ->select("c")
+            ->leftJoin("c.owner", "owner")
+            ->leftJoin("c.project", "project")
+            ->leftJoin("c.last_status", "last_status")
+            ->leftJoin("last_status.group", "last_status_group")
+
+            ->select("NEW Src\DTO\ContactItemDTO(
+                c.id,
+                c.first_name,
+                c.last_name,
+                c.middle_name,
+                owner.id,
+                owner.first_name,
+                owner.last_name,
+                owner.middle_name,
+                project.id,
+                project.name,
+                last_status.id,
+                last_status.name,
+                last_status_group.color,
+                c.last_call_at,
+                c.timezone,
+                c.created_at
+            )")
+            // Дополнительные поля для сортировки
+            ->addSelect("CONCAT(c.first_name,  ' ', c.last_name, ' ', c.middle_name) as HIDDEN full_name")
+            ->addSelect("project.id as HIDDEN project_id")
+
             ->andWhere("c_phones.raw like :phone")
             ->setParameter("phone", "%$phone%")
             ->setFirstResult($offset)
-            ->setMaxResults($count)
-            ->getQuery());
+            ->setMaxResults($count);
+
+        // Сортировка
+        if (count($order_by) > 0) {
+            foreach ($order_by as $sort => $order) {
+                $qb = $qb->addOrderBy($sort, strtoupper($order));
+            }
+        } else {
+            $qb = $qb->orderBy("c.id", "DESC");
+        }
+
+        $paginator = new Paginator($qb->getQuery());
+        $paginator->setUseOutputWalkers(false);
+
+        return $paginator;
     }
 
 

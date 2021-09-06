@@ -37,12 +37,12 @@ doctrine:
         enabled: true
 
       # Фильтрация удалённых проектов.
-      project_deleted:
+      project_is_deleted:
         class:   Src\SQLFilter\ProjectDeleteFilter
         enabled: true
 
       # Фильтрация удалённых контактов.
-      contact_deleted:
+      contact_is_deleted:
         class:   Src\SQLFilter\ContactDeletedFilter
         enabled: true
 

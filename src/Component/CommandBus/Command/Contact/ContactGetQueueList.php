@@ -65,7 +65,12 @@ class ContactGetQueueList extends AbstractCommand implements CommandBusHandleInt
             "count" => $input->getParameter("count", 100),
         ]);
 
-        $output->write($paginator);
+        $output->write([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 
     /**

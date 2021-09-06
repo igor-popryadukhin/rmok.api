@@ -7,7 +7,8 @@ use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
-use Src\Entity\Task;
+use Src\Entity as Entity;
+use Src\Exception\Http as Http;
 use Src\Message\CalculateTaskPendingCount;
 use Src\Repository\TaskRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -38,6 +39,7 @@ class TaskController extends AbstractController
      *
      * @return JsonResponse
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @throws \Src\Exception\Http\ForbiddenException
      */
     public function getTasks(
         Request             $request,
@@ -52,6 +54,13 @@ class TaskController extends AbstractController
             $input->setParameter("owner_id", $this->getUser()->getId());
         }
 
+        // Если у оператора не выбран проект, запрещаем дальнейшее действие.
+        if (!$this->getUser()->getProject() instanceof Entity\Project) {
+            throw new Http\ForbiddenException("Access denied, project required!");
+        }
+
+        // Все остальные (операторы) получают только свои контакты в разрезе проекта.
+        $input->setParameter("project_id", $this->getUser()->getProject()->getId());
 
         /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
         $paginator = $commandBus->get("TaskGet")
@@ -78,12 +87,21 @@ class TaskController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return JsonResponse
+     * @throws \Src\Exception\Http\ForbiddenException
      */
     public function taskPendingCount(
         CommandBus $commandBus
     ): JsonResponse
     {
         $input = new Input();
+
+        // Если у оператора не выбран проект, запрещаем дальнейшее действие.
+        if (!$this->getUser()->getProject() instanceof Entity\Project) {
+            throw new Http\ForbiddenException("Access denied, project required!");
+        }
+
+        // Задачи текущего проекта.
+        $input->setParameter("project_id", $this->getUser()->getProject()->getId());
         // Только мои задачи.
         $input->setParameter("owner_id", $this->getUser()->getId());
 
@@ -109,6 +127,7 @@ class TaskController extends AbstractController
      * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
      *
      * @return \Symfony\Component\HttpFoundation\Response
+     * @throws \Src\Exception\Http\ForbiddenException
      */
     public function taskCalculateCount(
         Request             $request,
@@ -117,6 +136,16 @@ class TaskController extends AbstractController
     {
         // TODO: Здесь нужно валидировать входящие параметры.
         $params = $request->request->all();
+
+        // Если у оператора не выбран проект, запрещаем дальнейшее действие.
+        if (!$this->getUser()->getProject() instanceof Entity\Project) {
+            throw new Http\ForbiddenException("Access denied, project required!");
+        }
+
+        // Внедрение параметр текущего проекта.
+        foreach ($params as $key => $item) {
+            $params[$key]["params"]["project_id"] = $this->getUser()->getProject()->getId();
+        }
 
         /*
             Когда будет произведён подсчёт количества задач,
@@ -176,7 +205,7 @@ class TaskController extends AbstractController
         foreach ($ids as $id) {
             $task = $taskRepository->find(trim($id));
 
-            if ($task instanceof Task) {
+            if ($task instanceof Entity\Task) {
                 $entityManager->remove($task);
             }
 

@@ -9,11 +9,8 @@ use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
-use Src\Entity\Contact;
-use Src\Entity\Project;
-use Src\Entity\User;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\NotFoundException;
+use Src\Entity as Entity;
+use Src\Exception\Http as Http;
 use Src\Repository\ContactRepository;
 use Src\Repository\ProjectRepository;
 use Src\Repository\UserRepository;
@@ -43,8 +40,8 @@ class UserController extends AbstractController
      * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\BadRequestException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @throws \Src\Exception\Http\ForbiddenException
      */
     public function getUsers(
         Request             $request,
@@ -54,8 +51,12 @@ class UserController extends AbstractController
     {
         $input = new Input($request->query->all());
 
+        // Для руководителей групп, пользователи своей группы.
         if ($this->isGranted("ROLE_TEAM_LEADER")) {
-            $input->setParameter("user_group_id", $this->getUser()->getId());
+            if (!$this->getUser()->getGroup() instanceof Entity\UserGroup) {
+                throw new Http\ForbiddenException("To access the list, you need to join the group.");
+            }
+            $input->setParameter("group_id", $this->getUser()->getId());
         }
 
         /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
@@ -82,16 +83,22 @@ class UserController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
      */
     public function userCreate(
         Request    $request,
         CommandBus $commandBus
     ): Response
     {
+        $input = new Input($request->request->all());
+
+        // Руководитель группы создаёт пользователя и включает его в свою группу.
+        if ($this->isGranted("ROLE_TEAM_LEADER")) {
+            $input->setParameter("user_group_id", $this->getUser()->getId());
+        }
+
         $data = $commandBus
             ->get("UserCreate")
-            ->setup(new Input($request->request->all()))
+            ->setup($input)
             ->handle()
             ->getData();
 
@@ -110,7 +117,6 @@ class UserController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
      */
     public function edit(
         int        $id,
@@ -146,8 +152,8 @@ class UserController extends AbstractController
      * @param PropertyValidator      $validator
      *
      * @return Response
-     * @throws BadRequestException
-     * @throws NotFoundException
+     * @throws Http\BadRequestException
+     * @throws Http\NotFoundException
      * @throws Exception
      */
     public function delete(
@@ -171,8 +177,8 @@ class UserController extends AbstractController
 
         $targetUser = $userRepository->find($user_id);
 
-        if (!$targetUser instanceof User) {
-            throw new NotFoundException("User not found.", "user_not_found");
+        if (!$targetUser instanceof Entity\User) {
+            throw new Http\NotFoundException("User not found.", "user_not_found");
         }
 
         $this->denyAccessUnlessGranted(UserManagementVoter::DELETE, $targetUser);
@@ -186,7 +192,7 @@ class UserController extends AbstractController
             } else {
                 // Удаление контактов
                 $targetUser->getContacts()
-                    ->forAll(function (Contact $contact) {
+                    ->forAll(function (Entity\Contact $contact) {
                         $contact->delete();
                         return true;
                     });
@@ -224,7 +230,7 @@ class UserController extends AbstractController
      *
      * @return JsonResponse
      * @throws ExceptionInterface
-     * @throws NotFoundException
+     * @throws Http\NotFoundException
      */
     public function getById(
         int $id,
@@ -235,8 +241,8 @@ class UserController extends AbstractController
     {
         $user = $userRepository->find($id);
 
-        if (!$user instanceof User) {
-            throw new NotFoundException("User not found.", "user_not_found");
+        if (!$user instanceof Entity\User) {
+            throw new Http\NotFoundException("User not found.", "user_not_found");
         }
 
         // $this->denyAccessUnlessGranted(UserVoter::VIEW, $user);
@@ -269,7 +275,7 @@ class UserController extends AbstractController
      * @param TranslatorInterface    $translator
      *
      * @return Response
-     * @throws NotFoundException
+     * @throws Http\NotFoundException
      */
     public function setProject(
         int $user_id,
@@ -283,17 +289,15 @@ class UserController extends AbstractController
     {
         $project = $projectRepository->find($project_id);
 
-        if (!$project instanceof Project) {
-            throw new NotFoundException("The project was not found.");
+        if (!$project instanceof Entity\Project) {
+            throw new Http\NotFoundException("The project was not found.");
         }
 
         $user = $userRepository->find($user_id);
 
-        if (!$user instanceof User) {
-            throw new NotFoundException($translator->trans("User not found.", [], null, $request->getLocale()), "user_not_found");
+        if (!$user instanceof Entity\User) {
+            throw new Http\NotFoundException($translator->trans("User not found.", [], null, $request->getLocale()), "user_not_found");
         }
-
-        $this->denyAccessUnlessGranted(UserManagementVoter::SET_PROJECT, $user);
 
         $user->setProject($project);
 
@@ -356,6 +360,6 @@ class UserController extends AbstractController
 
             return new Response();
         }
-        throw new NotFoundException("HTTP Not Found");
+        throw new Http\NotFoundException("HTTP Not Found");
     }
 }

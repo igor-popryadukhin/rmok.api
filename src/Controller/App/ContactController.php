@@ -6,21 +6,19 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\NonUniqueResultException;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
+use Src\Entity as Entity;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
 use Src\Entity\ContactTag;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ConflictException;
-use Src\Exception\Http\NotFoundException;
-use Src\Exception\Http\UnprocessableEntity;
+use Src\Entity\UserGroup;
+use Src\Exception\Http as Http;
 use Src\Message\CloseAllTasks;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
@@ -55,81 +53,94 @@ class ContactController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return JsonResponse
+     * @throws \Src\Exception\Http\ForbiddenException
      */
     public function getContacts(
         Request             $request,
-        CommandBus          $commandBus,
-        NormalizerInterface $normalizer
+        CommandBus          $commandBus
     ): JsonResponse
     {
+        $input = new Input();
+
+        if ($this->isGranted("ROLE_ADMIN") || $this->isGranted("ROLE_RCC")) {
+            $input->setParameters($request->query->all());
+        } else if ($this->isGranted("ROLE_TEAM_LEADER")) {
+            // Если руководитель группы, устанавливаю параметр user_group_id
+            if (!$this->getUser()->getGroup() instanceof UserGroup) {
+                throw new Http\ForbiddenException("To access the list, you need to join the group.");
+            }
+
+            $input->setParameters($request->query->all());
+
+            // Руководитель группы видит только свои проекты.
+            $input->setParameter("user_group_id", $this->getUser()->getGroup()->getId());
+        } else {
+
+            if (!$this->getUser()->getProject() instanceof Entity\Project) {
+                // Если у оператора не выбран проект, запрещаем дальнейшее действие.
+                throw new Http\ForbiddenException("Access denied, project required!");
+            }
+
+            $input->setParameters($request->query->all());
+
+            // Все остальные (операторы) получают только свои контакты активного проекта.
+            $input->setParameter("project_id", $this->getUser()->getProject()->getId());
+            $input->setParameter("owner_id", $this->getUser()->getId());
+        }
+
+
         // Поиск исключительно по номеру телефона
         if (preg_match("/^[0-9+]+/s", $request->get("q", ""))) {
             $data = $commandBus
                 ->get("ContactFindByPhoneNumber")
                 ->setup(new Input([
                     "q" => $request->get("q", ""),
-                    "fields" => $request->get("fields", "")
-                ]))->handle();
+                    "order_by" => $request->get("order_by", "by_name"),
+                    "order_direction" => $request->get("order_direction", "asc")
+                ]))
+                ->validate()
+                ->handle()
+                ->getData();
+
+            return $this->json($data);
         }
 
         // Только новые контакты
         if ($request->get("only_new", false)) {
-            /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
-            $paginator = $commandBus->get("ContactsGetListOfNew")
+            $data = $commandBus->get("ContactsGetListOfNew")
                 ->setup(new Input([
                     "offset" => $request->get("offset", 0),
                     "count" => $request->get("count", 50)
-                ]))->handle()->getData();
+                ]))
+                ->validate()
+                ->handle()
+                ->getData();
 
-            return $this->json([
-                "meta" => [
-                    "count" => $paginator->count()
-                ],
-                "data" => $normalizer->normalize($paginator->getQuery()->getResult())
-            ]);
+            return $this->json($data);
         }
 
         // Очередь лидов
         if ($request->get("queue_leads", false)) {
-            $paginator = $commandBus->get("ContactGetQueueList")
+            $data = $commandBus->get("ContactGetQueueList")
                 ->setup(new Input([
                     "offset" => $request->get("offset", 0),
                     "count" => $request->get("count", 50)
-                ]))->handle()->getData();
+                ]))
+                ->validate()
+                ->handle()
+                ->getData();
 
-            return $this->json([
-                "meta" => [
-                    "count" => $paginator["count"]
-                ],
-                "data" => $normalizer->normalize($paginator["result"])
-            ]);
+            return $this->json($data);
         }
 
-        $input = new Input($request->query->all());
-
-        if ($this->isGranted("ROLE_ADMIN") or $this->isGranted("ROLE_RCC")) {
-            // Для оператора, заменяю параметр владельца, что бы видеть только свои контакты.
-            if ($request->query->has("owner_id")) {
-                $input->setParameter("owner_id", $request->get("owner_id"));
-            }
-        } else {
-            // Все остальные получают только свои контакты.
-            $input->setParameter("owner_id", $this->getUser()->getId());
-        }
-
-        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
-        $paginator = $commandBus->get("ContactGet")
+        // Обычный поиск
+        $data = $commandBus->get("ContactGet")
             ->setup($input)
             ->validate()
             ->handle()
             ->getData();
 
-        return $this->json([
-            "meta" => [
-                "count" => $paginator->count()
-            ],
-            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
-        ]);
+        return $this->json($data);
     }
 
     /**
@@ -172,9 +183,9 @@ class ContactController extends AbstractController
      * @param ContactTagRepository   $contactTagRepository
      *
      * @return Response
-     * @throws BadRequestException
-     * @throws UnprocessableEntity
-     * @throws ConflictException|ConnectionException
+     * @throws Http\BadRequestException
+     * @throws Http\UnprocessableEntity
+     * @throws Http\ConflictException|ConnectionException
      */
     public function patchContacts(
         int $contact_id,
@@ -269,7 +280,7 @@ class ContactController extends AbstractController
                     // Проверка на уникальность. UNIQ в entity не добавить т.к. в разных
                     // организациях могут быть одинаковые имена.
                     if ($contactTagRepository->findOneBy(["name" => $item["name"]])) {
-                        throw new UnprocessableEntity("Tag \"{$item["name"]}\" not unique", "tag_not_unique");
+                        throw new Http\UnprocessableEntity("Tag \"{$item["name"]}\" not unique", "tag_not_unique");
                     }
 
                     // При обновлении контакта могут быть созданы новые контакты
@@ -302,7 +313,7 @@ class ContactController extends AbstractController
 
         } catch (ConnectionException $e) {
             $manager->getConnection()->rollBack();
-            throw new ConflictException("Contact update error", "update_contacts_error");
+            throw new Http\ConflictException("Contact update error", "update_contacts_error");
         }
 
         return new Response("", Response::HTTP_NO_CONTENT);
@@ -324,7 +335,7 @@ class ContactController extends AbstractController
      * @param TranslatorInterface    $translator
      *
      * @return Response
-     * @throws NotFoundException
+     * @throws Http\NotFoundException
      */
     public function setDefaultPhoneNumber(
         int $contact_id,
@@ -339,13 +350,13 @@ class ContactController extends AbstractController
         $contact = $contactRepository->find($contact_id);
 
         if (!$contact instanceof Contact) {
-            throw new NotFoundException($translator->trans("Contact not found.", [], null, $request->getLocale()), "contact_not_found");
+            throw new Http\NotFoundException($translator->trans("Contact not found.", [], null, $request->getLocale()), "contact_not_found");
         }
 
         $contactPhone = $contactPhoneRepository->find($phone_number_id);
 
         if (!$contactPhone instanceof ContactPhone) {
-            throw new NotFoundException($translator->trans("The phone number was not found.", [], null, $request->getLocale()), "phone_number_not_found");
+            throw new Http\NotFoundException($translator->trans("The phone number was not found.", [], null, $request->getLocale()), "phone_number_not_found");
         }
 
         $contact->setDefaultPhone($contactPhone);
@@ -375,7 +386,7 @@ class ContactController extends AbstractController
      *
      * @return JsonResponse
      * @throws ExceptionInterface
-     * @throws NotFoundException
+     * @throws Http\NotFoundException
      * @throws NumberParseException
      */
     public function getById(
@@ -388,7 +399,7 @@ class ContactController extends AbstractController
         $contact = $contactRepository->find($id);
 
         if (!$contact instanceof Contact) {
-            throw new NotFoundException("Contact not found", "contact_not_found");
+            throw new Http\NotFoundException("Contact not found", "contact_not_found");
         }
 
         $contactsNormalized = $normalizer->normalize($contact, null, [
@@ -434,10 +445,9 @@ class ContactController extends AbstractController
      * @param LibPhoneNumber      $libPhoneNumber
      *
      * @return JsonResponse
-     * @throws BadRequestException
-     * @throws ExceptionInterface
-     * @throws NotFoundException
-     * @throws NonUniqueResultException
+     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getByPhoneNumber(
         string $number,
@@ -447,7 +457,7 @@ class ContactController extends AbstractController
     ): JsonResponse
     {
         if (!$libPhoneNumber->validate($number)) {
-            throw new BadRequestException('The phone number is incorrect', 'invalid_phone_number');
+            throw new Http\BadRequestException('The phone number is incorrect', 'invalid_phone_number');
         }
         $phoneNumber = $libPhoneNumber->parsePhoneNumber($number);
         $phoneUtils = $libPhoneNumber->getPhoneUtil();
@@ -457,7 +467,7 @@ class ContactController extends AbstractController
         );
 
         if (!$contact instanceof Contact) {
-            throw new NotFoundException("Contact not found", "contact_not_found");
+            throw new Http\NotFoundException("Contact not found", "contact_not_found");
         }
 
         $contactsNormalized = $normalizer->normalize($contact, "json", [
@@ -507,8 +517,7 @@ class ContactController extends AbstractController
      * @param EntityManagerInterface $manager
      *
      * @return Response
-     * @throws NotFoundException
-     * @throws UnprocessableEntity
+     * @throws \Src\Exception\Http\NotFoundException
      */
     public function delete(
         int $id,
@@ -521,7 +530,7 @@ class ContactController extends AbstractController
         $contact = $contactRepository->find($id);
 
         if (!$contact instanceof Contact) {
-            throw new NotFoundException("Contact not found", "contact_not_found");
+            throw new Http\NotFoundException("Contact not found", "contact_not_found");
         }
 
         $contact->setDeletedAt(new DateTime());

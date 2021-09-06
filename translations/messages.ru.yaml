@@ -31,6 +31,8 @@ It is forbidden to perform this operation without installed filters.: Запре
 The group cannot be deleted. Already as it is already in use.: Группа не может быть удалена. Уже так, как уже используется.
 Internal server error.: Внутренняя Ошибка Сервера.
 It is required to indicate the country in your profile.: Требуется указать страну в вашем профиле.
+To access the list, you need to join the group.: Для доступа к списку, требуется вступить в группу.
+The requested statistics type is not available.: Запрашиваемый тип статистики недоступен.
 Deleted: Удалён
 Contact unavailable.: Контакт недоступен.
 System users: Пользователи системы

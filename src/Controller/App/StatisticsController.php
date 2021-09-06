@@ -14,14 +14,14 @@ use Src\Classes\Helper;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\StatsActivityType;
-use Src\Entity\Project;
+use Src\Entity as Entity;
+use Src\Exception\Http as Http;
 use Src\Repository\StatsActivityRepository;
 use Src\Security\Open\JWTTokenStorage;
 use Src\Service\Statistic;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -44,108 +44,88 @@ class StatisticsController extends AbstractController
 
         // Отключаю глобальные фильтры для всех отчётов.
         // Это позволит выбирать данные удалённых сотрудников и контактов.
+        $entityManager->getFilters()->disable("project_is_deleted");
         $entityManager->getFilters()->disable("user_is_deleted");
-        $entityManager->getFilters()->disable("contact_deleted");
+        $entityManager->getFilters()->disable("contact_is_deleted");
     }
 
     /**
+     * Статистика по последним вызовам.
+     * Типы запрашиваемой статистики:
+     * ***********************************************
+     * - pie         - круговая диаграмма звонков.
+     * - total-calls - количество совершённых звонков
+     * - history     - история последних звонков.
+     * ***********************************************
+     *
      * @Route(
-     *     path="/pie",
+     *     path="/recent-calls/{type}",
+     *     requirements={"type": "[a-z-_0-9]+"},
      *     methods={"GET"}
      *     )
+     * @param string                               $type
      * @param Request                              $request
      * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \Src\Exception\Http\ForbiddenException
+     * @throws \Src\Exception\Http\NotFoundException
      */
-    public function pie(
+    public function recentCalls(
+        string $type,
         Request $request,
         CommandBus $commandBus
     ): JsonResponse
     {
         set_time_limit(180);
-        $input = new Input($request->query->all());
+        $input = new Input();
 
-        // По умолчанию пользователи видят только свою статистику.
-        $input->setParameter("owner_id",  $this->getUser()->getId());
+        if ($this->isGranted("ROLE_ADMIN") || $this->isGranted("ROLE_RCC")) {
+            // Если администратор или руководитель КЦ
 
-        if ($this->getUser()->getProject() instanceof Project) {
-            $input->setParameter("project_id",  $this->getUser()->getProject()->getId());
+            $input->setParameters($request->query->all());
+        } else if ($this->isGranted("ROLE_TEAM_LEADER"))  {
+            // Если только руководитель группы
+
+            if (!$this->getUser()->getGroup() instanceof Entity\UserGroup) {
+                throw new Http\ForbiddenException("To access the list, you need to join the group.");
+            }
+
+            $input->setParameters($request->query->all());
+
+            // Переопределяю user_group_id = <id группы текущего пользователя>
+            $input->setParameter("user_group_id", $this->getUser()->getGroup()->getId());
+        } else {
+            // Если только оператор
+
+            if (!$this->getUser()->getProject() instanceof Entity\Project) {
+                throw new Http\ForbiddenException("Требуется установить проект.");
+            }
+
+            $input->setParameters($request->query->all());
+
+            // Переопределяю owner_id = <id текущего пользователя>
+            $input->setParameter("owner_id",  $this->getUser()->getId());
         }
 
-        if ($this->isGranted("ROLE_ADMIN")) {
-            $input = new Input($request->query->all());
+        // Доступные типы статистики.
+        $commandsAvailable = [
+            "pie" => "StatisticRecentCallPie",
+            "history" => "StatisticRecentCallHistory",
+            "total-calls" => "StatisticTotalCalls"
+        ];
+
+        if (!key_exists($type, $commandsAvailable)) {
+            throw new Http\NotFoundException("The requested statistics type is not available.");
         }
-        //Получение данных круговой диаграммы
-        $pie = $commandBus
-            ->get("StatisticRecentCallPie")
+
+        return $this->json($commandBus
+            ->get($commandsAvailable[$type])
             ->setup($input)
             ->handle()
-            ->getData();
-
-        $pieLabels = [];
-        $pieSeries = [];
-        $pieColors = [];
-
-        foreach ($pie as $item) {
-            $pieLabels[] = sprintf("%s - %d (%s)", $item["status_name"], $item["total"], $item["project_name"]);
-            $pieSeries[] = (integer)$item["total"];
-            $pieColors[] = $item["status_color"];
-        }
-
-        return $this->json([
-            "labels" => $pieLabels,
-            "series" => $pieSeries,
-            "colors" => $pieColors
-        ]);
+            ->getData());
     }
 
-    /**
-     * @Route(
-     *     path="/history",
-     *     methods={"GET"}
-     *   )
-     * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
-     *
-     * @return JsonResponse
-     * @throws \Src\Exception\Http\BadRequestException
-     */
-    public function getHistory(
-        Request $request,
-        CommandBus $commandBus,
-        NormalizerInterface $normalizer
-    ): JsonResponse
-    {
-        set_time_limit(180);
-        $input = new Input($request->query->all());
-
-        // По умолчанию пользователи видят только свою статистику.
-        $input->setParameter("owner_id",  $this->getUser()->getId());
-
-        if ($this->getUser()->getProject() instanceof Project) {
-            $input->setParameter("project_id",  $this->getUser()->getProject()->getId());
-        }
-
-        if ($this->isGranted("ROLE_ADMIN") or $this->isGranted("ROLE_RCC")) {
-            $input = new Input($request->query->all());
-        }
-
-        /** @var \Src\Classes\NativePaginator $paginator */
-        $paginator = $commandBus->get("StatisticRecentCallHistory")
-            ->setup($input)
-            ->handle()
-            ->getData();
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $paginator->count(),
-            ],
-            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
-        ]);
-    }
 
     /**
      * @Route(
@@ -768,46 +748,6 @@ class StatisticsController extends AbstractController
                 }, $StatsActivityType)
             ],
             "data" => $newCollection
-        ]);
-    }
-
-    /**
-     * Количество совершённых звонков
-     *
-     * @Route(
-     *     path="/total-calls",
-     *     methods={"GET"}
-     *   )
-     * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
-     *
-     * @return JsonResponse
-     * @throws \Src\Exception\Http\BadRequestException
-     */
-    public function totalCalls(
-        Request $request,
-        CommandBus $commandBus
-    ): JsonResponse
-    {
-        $input = new Input($request->query->all());
-
-        if ($this->isGranted("ROLE_ADMIN") or $this->isGranted("ROLE_RCC")) {
-            // Администратор и руководитель КЦ имеет полный доступ к параметрам.
-            $input = new Input($request->query->all());
-        } else {
-            $input->setParameter("owner_id",  $this->getUser()->getId());
-            $input->setParameter("project_id",  $this->getUser()->getProject()->getId());
-        }
-
-       $count = $commandBus
-           ->get("StatisticTotalCalls")
-           ->setup($input)
-           ->validate()
-           ->handle()
-           ->getData();
-
-        return $this->json([
-            "count" => $count
         ]);
     }
 

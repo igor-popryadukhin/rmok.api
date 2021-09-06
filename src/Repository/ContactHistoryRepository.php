@@ -11,7 +11,6 @@ use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use InvalidArgumentException;
 use Src\Classes\DateRange;
 use Src\Classes\ObjectResult;
 use Src\DBAL\ContactHistoryType;
@@ -396,7 +395,7 @@ class ContactHistoryRepository extends ServiceEntityRepository
         $contact_created_at = key_exists("contact_created_at", $params) ? $params["contact_created_at"] : null;
         $period = key_exists("period", $params) ? $params["period"] : null;
 
-        $this->_em->getFilters()->disable("contact_deleted");
+        $this->_em->getFilters()->disable("contact_is_deleted");
 
         $qb = $this->createQueryBuilder("ch")
             ->leftJoin("ch.contact", "ch_contact")
