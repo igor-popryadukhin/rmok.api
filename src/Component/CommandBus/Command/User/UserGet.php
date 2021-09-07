@@ -65,11 +65,11 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
     /**
      * @param InputInterface $input
      *
-     * @return \Symfony\Component\Validator\ConstraintViolationListInterface
+     * @throws \Src\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -84,7 +84,7 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
                                 new Assert\Positive(),
                             ])
                         ],
-                        "group_id" => [
+                        "user_group_id" => [
                             new Assert\Optional([
                                 new Assert\Positive(),
                             ])
@@ -102,5 +102,9 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
                     ]
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

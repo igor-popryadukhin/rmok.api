@@ -56,12 +56,14 @@ class UserController extends AbstractController
             if (!$this->getUser()->getGroup() instanceof Entity\UserGroup) {
                 throw new Http\ForbiddenException("To access the list, you need to join the group.");
             }
-            $input->setParameter("group_id", $this->getUser()->getId());
+            // Для руководителя группы переопределить данный параметр.
+            $input->setParameter("user_group_id", $this->getUser()->getGroup()->getId());
         }
 
         /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
         $paginator = $commandBus->get("UserGet")
             ->setup($input)
+            ->validate()
             ->handle()
             ->getData();
 
