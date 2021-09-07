@@ -201,40 +201,14 @@ class ProjectController extends AbstractController
         $input->setParameter("offset", $request->get("offset", 0));
         $input->setParameter("count", $request->get("count", 50));
 
-        /** @var \Doctrine\Common\Collections\ArrayCollection $members */
-        $members = $commandBus
+        $data = $commandBus
             ->get("ProjectGetMembers")
             ->setup($input)
             ->validate()
             ->handle()
             ->getData();
 
-        // TODO: В будущем можно выполнить поиск с применением LIKE, а пока сосём лапу.
-        // @see https://github.com/doctrine/orm/issues/7534#issuecomment-904692223
-//        if ($request->query->has("q")) {
-//            $criteria = Criteria::create();
-//
-//            $q = $request->get("q");
-//
-//            $criteria
-//                ->orWhere(new Comparison("first_name", "LIKE", "%$q%"))
-//                ->orWhere(new Comparison("last_name", "LIKE", "%$q%"))
-//                ->orWhere(new Comparison("middle_name", "LIKE", "%$q%"));
-//
-//            $members = $members->matching($criteria);
-//        }
-
-        return $this->json([
-            "meta" => [
-                "count" => $members->count(),
-            ],
-            "data" => $normalizer
-                ->normalize(
-                    $members->slice(
-                        $request->get("offset", 0),
-                        $request->get("count", 50)
-                    ))
-        ]);
+        return $this->json($data);
     }
 
 

@@ -2,6 +2,7 @@
 
 namespace Src\Component\CommandBus\Command\Project;
 
+use Doctrine\Common\Collections\Criteria;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
@@ -34,8 +35,29 @@ class ProjectGetMembers extends AbstractCommand implements CommandBusHandleInter
         if (!$project instanceof Entity\Project) {
             throw new NotFoundException("The project was not found.");
         }
+        $criteria = Criteria::create();
+        $criteria
+            ->orderBy([
+                "last_activity_at" => "DESC"
+            ]);
 
-        $output->write($project->getMembers());
+        // Члены проекта.
+        $members = $project
+            ->getMembers()
+            ->matching($criteria);
+
+        $output->write([
+            "meta" => [
+                "count" => $members->count(),
+            ],
+            "data" => $this->normalizer
+                ->normalize(array_values(
+                    $members->slice(
+                        $input->getParameter("offset", 0),
+                        $input->getParameter("count", 50)
+                    )
+                ))
+        ]);
     }
 
     /**
