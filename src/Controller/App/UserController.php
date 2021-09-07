@@ -226,17 +226,16 @@ class UserController extends AbstractController
      *     methods={"GET"}
      *     )
      * @param int                 $id
-     * @param Request             $request
      * @param UserRepository      $userRepository
      * @param NormalizerInterface $normalizer
      *
      * @return JsonResponse
      * @throws ExceptionInterface
      * @throws Http\NotFoundException
+     * @throws \Src\Exception\Http\ForbiddenException
      */
     public function getById(
         int $id,
-        Request $request,
         UserRepository $userRepository,
         NormalizerInterface $normalizer
     ): JsonResponse
@@ -244,16 +243,26 @@ class UserController extends AbstractController
         $user = $userRepository->find($id);
 
         if (!$user instanceof Entity\User) {
-            throw new Http\NotFoundException("User not found.", "user_not_found");
+            throw new Http\NotFoundException("User not found.");
         }
 
-        // $this->denyAccessUnlessGranted(UserVoter::VIEW, $user);
+        if ($this->isGranted("ROLE_TEAM_LEADER")) {
+            // Руководитель группы может редактировать только свои пользователей.
 
-        $fields = array_map(function ($e) {
-            return trim($e);
-        }, explode(",", $request->get("fields", "role,project")));
+            if (!$this->getUser()->getGroup() instanceof Entity\UserGroup) {
+                throw new Http\ForbiddenException("Access denied!");
+            }
 
-        $userNormalized = $normalizer->normalize($user, "json", $fields);
+            if (!$user->getGroup() instanceof Entity\UserGroup) {
+                throw new Http\ForbiddenException("Access denied!");
+            }
+
+            if ($user->getGroup()->getId() != $this->getUser()->getGroup()->getId()) {
+                throw new Http\ForbiddenException("Access denied!");
+            }
+        }
+
+        $userNormalized = $normalizer->normalize($user);
 
         return $this->json($userNormalized);
     }
