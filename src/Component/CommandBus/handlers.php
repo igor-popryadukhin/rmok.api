@@ -14,6 +14,7 @@ return [
     "UserPBXConfigSave" => Command\User\UserPBXConfigSave::class,
     "UserPBXConfigDelete" => Command\User\UserPBXConfigDelete::class,
     "UserPBXConfigGet" => Command\User\UserPBXConfigGet::class,
+    "UserLoginVerification" => Command\User\UserLoginVerification::class,
     // Роли
     "RoleGet" => Command\Role\RoleGet::class,
     "RoleEdit" => Command\Role\RoleEdit::class,
