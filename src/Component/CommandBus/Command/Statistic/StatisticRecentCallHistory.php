@@ -142,24 +142,24 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
         }
 
         // Сортировка
-        if ($input->hasParameter('order_by')) {
-            switch ($input->getParameter('order_by')) {
-                case 'contact':
+        if ($input->hasParameter("order_by")) {
+            switch ($input->getParameter("order_by")) {
+                case "contact":
                     $orderBy = "contact_full_name";
                     break;
-                case 'result':
+                case "result":
                     $orderBy = "ch.status_result";
                     break;
-                case 'comment':
+                case "comment":
                     $orderBy = "ch.comment";
                     break;
-                case 'callDuration':
+                case "call_duration":
                     $orderBy = "call_duration";
                     break;
-                case 'sessionDuration':
+                case "session_duration":
                     $orderBy = "session_duration";
                     break;
-                case 'manager':
+                case "manager":
                     $orderBy = "manager_full_name";
                     break;
                 default:
@@ -169,7 +169,7 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
         } else {
             $orderBy = "ch.created_at";
         }
-        $orderBy .= $input->getParameter('order_direction') ? ' ' . $input->getParameter('order_direction') : ' ASC';
+        $orderBy .= $input->getParameter("order_direction") ? " " . $input->getParameter("order_direction") : " ASC";
 
         $where = join(" AND ", $whereCollection);
 
