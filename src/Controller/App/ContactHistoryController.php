@@ -4,33 +4,25 @@ namespace Src\Controller\App;
 
 use Aws\Exception\AwsException;
 use Aws\Sdk;
-use DateTime;
-use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use GuzzleHttp\Psr7\Stream;
 use Src\Classes\AbstractController;
-use Src\DBAL\ContactCallOriginatorType;
-use Src\DBAL\ContactHistoryType;
+use Src\Component\CommandBus\CommandBus;
+use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
-use Src\Entity\Project;
-use Src\Entity\Status;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\NotFoundException;
+use Src\Message\SSENotification;
 use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactRepository;
-use Src\Repository\StatusRepository;
 use Src\Service\FileCache;
-use Src\Validator\PropertyValidator\Constraints\HistoryScheme;
-use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -43,50 +35,51 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class ContactHistoryController extends AbstractController
 {
     /**
+     * Вернёт историю одного контакта.
+     *
      * @Route(
      *     path="/contacts/{contact_id}/history",
      *     requirements={"contact_id": "\d+"},
      *     methods={"GET"}
      * )
-     * @param int                      $contact_id
-     * @param Request                  $request
-     * @param ContactHistoryRepository $contactHistoryRepository
-     * @param NormalizerInterface      $normalizer
+     * @param int                               $contact_id
+     * @param Request                           $request
+     * @param \Src\Repository\ContactRepository $contactRepository
+     * @param NormalizerInterface               $normalizer
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
+     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
-    public function getHistory(int $contact_id, Request $request, ContactHistoryRepository $contactHistoryRepository, NormalizerInterface $normalizer): JsonResponse
+    public function getHistory(
+        int $contact_id,
+        Request $request,
+        ContactRepository $contactRepository,
+        NormalizerInterface $normalizer
+    ): JsonResponse
     {
-        $criteria["contact"] = $contact_id;
 
-        // TODO: УБРАТЬ, ДАТЬ ВОЗМОЖНОСТЬ ОПЕРАТОРУ ВИДЕТЬ ИСТОРИЮ
-//        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-//            // Контакты только текущего оператора
-//            $criteria["owner"] = $this->getUser()->getId();
-//
-//            if ($this->getUser()->getProject() instanceof Project) {
-//                $criteria["project"] = $this->getUser()->getProject()->getId();
-//            }
-//        }
+        $contact = $contactRepository->find($contact_id);
 
-        $orderBy["id"] = "DESC";
+        if (!$contact instanceof Contact) {
+            throw new NotFoundException("Contact not found");
+        }
 
-        $contactHistories = $contactHistoryRepository->findBy(
-            $criteria,
-            $orderBy,
-            $request->get("count", 100),
-            $request->get("offset", 0)
-        );
+        $collection = $contact->getHistory(!$request->get("all", false));
 
-        $contactHistoriesNormalized = $normalizer->normalize($contactHistories, null, [
+        $contactHistoriesNormalized = $normalizer->normalize(
+            $collection->slice(
+                $request->get("offset", 0),
+                $request->get("count", 50)
+            ),
+            null, [
             "status", "transform", "contact"
         ]);
 
         return $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $contactHistoryRepository->count($criteria)
+                "count" => $collection->count()
             ],
             "data" => $contactHistoriesNormalized
         ]);
@@ -97,33 +90,53 @@ class ContactHistoryController extends AbstractController
      * @Route(
      *     path="/contacts/history/{history_id}",
      *     requirements={"history_id": "\d+"},
-     *     methods={"GET"}
+     *     methods={"GET", "PATH"}
      * )
-     * @param int                      $history_id
-     * @param Request                  $request
-     * @param ContactHistoryRepository $contactHistoryRepository
-     * @param NormalizerInterface      $normalizer
-     * @param TranslatorInterface      $translator
+     * @param int                                                          $history_id
+     * @param Request                                                      $request
+     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
+     * @param \Src\Component\CommandBus\CommandBus                         $commandBus
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
-     * @throws NotFoundException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
-    public function getHistoryById(int $history_id, Request $request, ContactHistoryRepository $contactHistoryRepository, NormalizerInterface $normalizer, TranslatorInterface $translator): JsonResponse
+    public function contactHistory(
+        int                 $history_id,
+        Request             $request,
+        NormalizerInterface $normalizer,
+        CommandBus          $commandBus,
+        MessageBusInterface $messageBus
+    ): JsonResponse
     {
-        $contactHistory = $contactHistoryRepository->find($history_id);
+        if ($request->getMethod() == "GET") {
+            $data = $commandBus->get("ContactHistoryGetById")
+                ->setup(new Input([
+                    "id" => $history_id
+                ]))
+                ->validate()
+                ->handle()
+                ->getData();
 
-        if (!$contactHistory instanceof ContactHistory) {
-            throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
+            return  $this->json($normalizer->normalize($data, null, [
+                "status",
+                "project",
+                "owner"
+            ]));
+        } else {
+            $input = new Input($request->request->all());
+            $input->setParameter("id", $history_id);
+
+            $commandBus->get("ContactHistoryEdit")
+                ->setup($input)
+                ->validate()
+                ->handle();
+
+            $messageBus->dispatch(new SSENotification("contact-history-changed", [], $this->getUser()->getId()));
+
+            return $this->json([
+                "message" => "Success"
+            ]);
         }
-
-        $contactHistoryNormalized = $normalizer->normalize($contactHistory, null, [
-            "status", "transform"
-        ]);
-
-        $this->logInfo(LogActionType::CONTACTHISTORY_GETHISTORYBYID);
-
-        return $this->json($contactHistoryNormalized);
     }
 
 
@@ -135,150 +148,71 @@ class ContactHistoryController extends AbstractController
      *     requirements={"contact_id": "\d+"},
      *     methods={"POST"}
      * )
-     * @param int                    $contact_id
-     * @param Request                $request
-     * @param ContactRepository      $contactRepository
-     * @param EntityManagerInterface $manager
-     * @param TranslatorInterface    $translator
-     * @param PropertyValidator      $propertyValidator
+     * @param int                                              $contact_id
+     * @param Request                                          $request
+     * @param CommandBus                                       $commandBus
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
      *
      * @return Response
-     * @throws BadRequestException
-     * @throws ConflictException
-     * @throws NotFoundException
      */
     public function createHistory(
-        int $contact_id,
-        Request $request,
-        ContactRepository $contactRepository,
-        EntityManagerInterface $manager,
-        TranslatorInterface $translator,
-        PropertyValidator $propertyValidator
+        int                 $contact_id,
+        Request             $request,
+        CommandBus          $commandBus,
+        MessageBusInterface $messageBus
     ): Response
     {
-        // Проверяю входящие данные
-        $propertyValidator->validate($request->request->all(), HistoryScheme::class);
+        $data = $commandBus
+            ->get("ContactHistoryCreate")
+            ->setup(new Input(array_merge($request->request->all(), [
+                "contact_id" => $contact_id
+            ])))
+            ->validate()
+            ->handle()
+            ->getData();
 
-        $contact = $contactRepository->find($contact_id);
+        // Информирую об изменении.
+        $messageBus->dispatch(new SSENotification("contact-history-changed", [], $this->getUser()->getId()));
 
-        if (!$contact instanceof Contact) {
-            throw new NotFoundException("Contact not found");
-        }
-
-        /*
-         * Если контакт вне проекта, не разрешать выполнение запроса, конфликт интересов.
-         * Такого в принципе не произойдёт, но мало ли.
-         * Потому что, далее это проект будет записан в историю.
-         */
-        if (!$contact->getProject() instanceof Project) {
-            throw new ConflictException("Project unavailable", "project_unavailable");
-        }
-
-        $contact->setUsed(true); // Помечаю, факт использования
-        $contact->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
-
-        $contactHistory = new ContactHistory();
-
-        // Session time
-        if ($request->get("type") == ContactHistoryType::CALL) {
-            if (!$request->request->has("session_start_time") or !$request->request->has("session_end_time")) {
-                throw new BadRequestException($translator->trans("Falsch formulierte Anfrage", [], null, $request->getLocale()));
-            }
-            $sessionStartTime = new DateTime();
-            $sessionStartTime->setTimestamp($request->get("session_start_time"));
-
-            $sessionEndTime = new DateTime();
-            $sessionEndTime->setTimestamp($request->get("session_end_time"));
-
-            $contactHistory->setSessionStartTime($sessionStartTime);
-            $contactHistory->setSessionEndTime($sessionEndTime);
-        }
-
-        $callStartTime = null;
-        $callEndTime = null;
-
-        if ($request->request->has("start_timestamp") and $request->request->has("end_timestamp")) {
-            // Объект Date, указывающий время начала сеанса звонка.
-            $callStartTime = new DateTime();
-            $callStartTime->setTimestamp($request->get("start_timestamp", $callStartTime->getTimestamp()));
-
-            // Объект Date, указывающий время окончания сеанса звонка.
-            $callEndTime = new DateTime();
-            $callEndTime->setTimestamp($request->get("end_timestamp", $callEndTime->getTimestamp()));
-        }
-
-        $contactHistory->setContact($contact);
-        $contactHistory->setCallStartTime($callStartTime);
-        $contactHistory->setCallEndTime($callEndTime);
-        $contactHistory->setType($request->get("type"));
-        $contactHistory->setOriginator($request->get("originator", ContactCallOriginatorType::UNDEFINED));
-        $contactHistory->setCause($request->get("cause", 0));
-        $contactHistory->setDirection($request->get("direction"));
-        $contactHistory->setTarget($request->get("target"));
-        $contactHistory->setComment($request->get("comment"));
-        $contactHistory->setOwner($this->getUser()); // Владелец записи.
-        $contactHistory->setCreator($this->getUser()); // Создатель записи.
-        $contactHistory->setUserGroup($this->getUser()->getGroup());
-        $contactHistory->setAudioRecordingId($request->get("audio_record_id"));
-        $contactHistory->setOrganization($contact->getOrganization());
-        $contactHistory->setProject($contact->getProject()); // Устанавливаю проект контакта
-
-        $manager->persist($contactHistory);
-        $manager->flush();
-
-
-        return $this->json([
-            "id" => $contactHistory->getId()
-        ], Response::HTTP_CREATED);
+        return $this->json($data, 201);
     }
 
 
     /**
+     * Редактирует параметры истории.
+     *
      * @Route(
      *     path="/contacts/history/{history_id}",
      *     requirements={"history_id": "\d+"},
      *     methods={"PATCH"}
      * )
-     * @param int                      $history_id
-     * @param Request                  $request
-     * @param ContactHistoryRepository $contactHistoryRepository
-     * @param StatusRepository         $statusRepository
-     * @param EntityManagerInterface   $manager
-     * @param TranslatorInterface      $translator
+     * @param int                                              $history_id
+     * @param Request                                          $request
+     * @param CommandBus                                       $commandBus
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
      *
      * @return Response
-     * @throws NotFoundException
      */
     public function patchHistory(
-        int $history_id,
-        Request $request,
-        ContactHistoryRepository $contactHistoryRepository,
-        StatusRepository $statusRepository,
-        EntityManagerInterface $manager,
-        TranslatorInterface $translator
+        int                 $history_id,
+        Request             $request,
+        CommandBus          $commandBus,
+        MessageBusInterface $messageBus
     ): Response
     {
-        $contactHistory = $contactHistoryRepository->find($history_id);
+        $input = new Input($request->request->all());
+        $input->setParameter("history_id", $history_id);
 
-        if (!$contactHistory instanceof ContactHistory) {
-            throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
-        }
+        $commandBus
+            ->get("ContactHistoryEdit")
+            ->setup($input)
+            ->handle();
 
-        if ($request->request->has("status_id")) {
-            $status = $statusRepository->find($request->get("status_id", 0));
-            if ($status instanceof Status) {
-                $contactHistory->setStatus($status);
-                $contactHistory->setStatusResult($status->getName());
-                $contactHistory->setStatusColor($status->getGroup()->getColor());
-            }
-        }
+        // Сообщаю браузеру об изменении данных.
+        // Так себе конечно.
+        $messageBus->dispatch(new SSENotification("contact-history-changed", [], $this->getUser()->getId()));
 
-        $contactHistory->setComment($request->get("comment", $contactHistory->getComment()));
-        $contactHistory->getContact()->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
-
-        $manager->flush();
-
-        return $this->json("", Response::HTTP_NO_CONTENT);
+        return new Response();
     }
 
 
@@ -288,14 +222,19 @@ class ContactHistoryController extends AbstractController
      *     requirements={"history_id": "\d+"},
      *     methods={"GET"}
      * )
-     * @param int                      $history_id
-     * @param Request                  $request
-     * @param ContactHistoryRepository $contactHistoryRepository
-     * @param TranslatorInterface      $translator
-     * @param FileCache                $fileCache
+     * @param int                                               $history_id
+     * @param Request                                           $request
+     * @param ContactHistoryRepository                          $contactHistoryRepository
+     * @param TranslatorInterface                               $translator
+     * @param FileCache                                         $fileCache
+     * @param \Symfony\Contracts\HttpClient\HttpClientInterface $client
      *
      * @return JsonResponse
-     * @throws NotFoundException
+     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface
+     * @throws \Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface
+     * @throws \Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface
+     * @throws \Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface
      */
     public function getAudioRecord(
         int $history_id,
@@ -407,9 +346,6 @@ class ContactHistoryController extends AbstractController
     ): BinaryFileResponse
     {
         if ($fileCache->isStored($file_name)) {
-
-            $this->logInfo(LogActionType::CONTACTHISTORY_GETAUDIOFILE);
-
             return new BinaryFileResponse($fileCache->getFile($file_name), Response::HTTP_OK, [
                 "Content-Disposition" => "attachment; filename=\"$file_name\""
             ]);

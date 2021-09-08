@@ -7,7 +7,6 @@ use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use InvalidArgumentException;
 use Src\Classes\ObjectResult;
 use Src\Entity\Project;
 
@@ -30,12 +29,10 @@ class ProjectRepository extends ServiceEntityRepository
      *
      * @return Paginator
      */
-    public function findProjects($params = [])
+    public function findProjects(array $params = []): Paginator
     {
         $q = (string)$params["q"] ?? "";
         $member_id = (string)$params["member_id"] ?? 0;
-        $offset = (integer)$params["offset"] ?? 0;
-        $count = (integer)$params["count"] ?? 100;
 
         $qb = $this->createQueryBuilder("p");
 
@@ -50,9 +47,6 @@ class ProjectRepository extends ServiceEntityRepository
             $qb = $qb->andWhere("members.id = :member_id")
                 ->setParameter("member_id", $member_id);
         }
-
-        $qb = $qb->setFirstResult($offset);
-        $qb = $qb->setMaxResults($count);
 
         return new Paginator($qb->getQuery());
     }

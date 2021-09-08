@@ -1,0 +1,14 @@
+[
+  {
+    "comment": "Command ls -la",
+    "schedule": "@every 1m",
+    "command": "ls -la",
+    "container": "rmok.app"
+  },
+  {
+    "comment": "Create contact",
+    "schedule": "@every 1m",
+    "command": "php bin/app make:contact",
+    "container": "rmok.app"
+  }
+]

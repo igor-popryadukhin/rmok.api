@@ -47,13 +47,13 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @Assert\NotBlank
      * @ORM\Column(type="string", unique=true)
      */
-    private ?string $login;
+    private ?string $login = null;
 
     /**
      * @var string|null
      * @ORM\Column(type="string")
      */
-    private ?string $password;
+    private ?string $password = null;
 
     /**
      * @var string|null
@@ -71,19 +71,19 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $first_name;
+    private ?string $first_name = null;
 
     /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $last_name;
+    private ?string $last_name = null;
 
     /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $middle_name;
+    private ?string $middle_name = null;
 
     /**
      * @var string|null
@@ -110,21 +110,21 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     private ?UserGroup $group = null;
 
     /**
-     * @ORM\OneToOne(targetEntity="UserPBXConfig", mappedBy="user", cascade={"ALL"}, fetch="LAZY")
+     * @ORM\OneToOne(targetEntity="UserPBXConfig", mappedBy="user", cascade={"ALL"}, fetch="EXTRA_LAZY")
      */
-    private ?UserPBXConfig $pbx_config;
+    private ?UserPBXConfig $pbx_config = null;
 
     /**
      * @ORM\ManyToOne(targetEntity="UserRole", inversedBy="users", fetch="EAGER")
      */
-    private ?UserRole $role;
+    private ?UserRole $role = null;
 
     /**
      * @var Organization|null
      * @ORM\Cache("READ_ONLY")
      * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
      */
-    private ?Organization $organization;
+    private ?Organization $organization = null;
 
     /**
      * @var ArrayCollection|PersistentCollection
@@ -136,9 +136,8 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * Текущий проект пользователя
      *
      * @ORM\ManyToOne (targetEntity="Project", inversedBy="users", fetch="LAZY")
-     * @ORM\JoinColumn(name="project_id", referencedColumnName="id", onDelete="SET NULL")
      */
-    private ?Project $project;
+    private ?Project $project = null;
 
 
     /**
@@ -167,7 +166,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @var ArrayCollection|PersistentCollection
      * @ORM\OneToMany(
      *     targetEntity="Task",
-     *     mappedBy="performer",
+     *     mappedBy="owner",
      *     cascade={"persist"},
      *     orphanRemoval=true,
      *     fetch="EXTRA_LAZY"
@@ -213,16 +212,24 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     private ?DateTime $last_login;
 
     /**
+     * Дата Время последнего действия.
+     *
+     * @var \Datetime
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private $last_activity_at;
+
+    /**
      * @ORM\Column(type="json", nullable=true)
      */
-    private $schedule;
+    private $schedule = [];
 
     /**
      * Страна пользователя.
      *
      * @ORM\ManyToOne (targetEntity="Country")
      */
-    private ?Country $country;
+    private ?Country $country = null;
 
     /**
      * User constructor.
@@ -434,9 +441,16 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         $this->locked_at = $lockedAt;
     }
 
-    public function getRoles()
+    public function getRoles(): array
     {
-        return [];
+        $role = $this->role;
+        if ($role instanceof UserRole) {
+            return $role->getPermissions()
+                ->map(function (Permission $permission) {
+                    return $permission->getValue();
+                })->toArray();
+        }
+        return ['ROLE_OPERATOR'];
     }
 
     public function getSalt()
@@ -444,9 +458,9 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         // TODO: Implement getSalt() method.
     }
 
-    public function getUsername()
+    public function getUsername(): ?string
     {
-        // TODO: Implement getUsername() method.
+        return $this->login;
     }
 
     public function eraseCredentials()
@@ -471,7 +485,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     }
 
     /**
-     * @return mixed
+     * @return UserRole|null
      */
     public function getRole()
     {
@@ -481,7 +495,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * @param mixed $role
      */
-    public function setRole($role): void
+    public function setRole(UserRole $role): void
     {
         $this->role = $role;
     }
@@ -707,5 +721,109 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     public function setCountry(?Country $country): void
     {
         $this->country = $country;
+    }
+
+    /**
+     * @param array|null $roles
+     *
+     * @return User
+     */
+    public function setRoles(?array $roles): User
+    {
+        $this->roles = $roles;
+        return $this;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getFullName (): ?string
+    {
+        $chunks = [];
+
+        if (!empty($this->last_name)) {
+            $chunks[] = $this->last_name;
+        }
+
+        if (!empty($this->first_name)) {
+            $chunks[] = $this->first_name;
+        }
+
+        if (!empty($this->middle_name)) {
+            $chunks[] = $this->middle_name;
+        }
+
+        $name = implode(" ", $chunks);
+
+        if (!empty($name)) {
+            return $name;
+        }
+
+        return "Без имени";
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getAbbreviation (): ?string
+    {
+        $chunks = [];
+
+        if (!empty($this->last_name)) {
+            $chunks[] = mb_substr($this->last_name, 0, 1) ?? "";
+        }
+
+        if (!empty($this->first_name)) {
+            $chunks[] = mb_substr($this->first_name, 0, 1) ?? "";
+        }
+
+        $name = implode("", $chunks);
+
+        if (!empty($name)) {
+            return $name;
+        }
+
+        return "";
+    }
+
+    /**
+     * @return string
+     */
+    public function __toString()
+    {
+        return self::class;
+    }
+
+    /**
+     * @return Datetime|int
+     */
+    public function getLastActivityAt(bool $unixtime = false)
+    {
+        if ($unixtime and $this->last_activity_at instanceof DateTime) {
+            return $this->last_activity_at->getTimestamp();
+        }
+        return $this->last_activity_at;
+    }
+
+    /**
+     *
+     * @param int $precession
+     * @return bool
+     */
+    public function isOnline(int $precession = 60): bool
+    {
+        if ($this->getLastActivityAt() instanceof DateTime) {
+            return ((new DateTime())->getTimestamp() - $this->getLastActivityAt()->getTimestamp()) < $precession;
+        }
+
+        return  false;
+    }
+
+    /**
+     * @param Datetime $last_activity_at
+     */
+    public function setLastActivityAt(Datetime $last_activity_at): void
+    {
+        $this->last_activity_at = $last_activity_at;
     }
 }

@@ -3,6 +3,7 @@
 namespace Src\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Src\Entity\UserRole;
 
@@ -19,29 +20,20 @@ class UserRoleRepository extends ServiceEntityRepository
         parent::__construct($registry, UserRole::class);
     }
 
-
     /**
-     * @param int $organization_id
-     *
      * @param int $offset
      * @param int $count
      *
-     * @return int|mixed|string
+     * @return Paginator
      */
-    /*
-     * [AlexZ] TODO: закомментировал т.к. никогде не используется
-    public function findByOrganizationId(int $organization_id, $offset = 0, $count = 1000)
+    public function get(int $offset = 0, int $count = 100): Paginator
     {
-            return $this->createQueryBuilder("r")
-                ->andWhere("r.organization = :organization_id")
-                ->setParameter("organization_id", $organization_id)
-                ->setFirstResult($offset)
-                ->setMaxResults($count)
-                ->setLifetime(3600)
-                ->getQuery()
-                ->getResult();
+        return new Paginator($this->createQueryBuilder("r")
+            ->setFirstResult($offset)
+            ->setMaxResults($count)
+            ->getQuery());
     }
-    */
+
 
 
 }

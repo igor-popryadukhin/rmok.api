@@ -31,7 +31,7 @@ class StatusRepository extends ServiceEntityRepository
      *
      * @return Status[] Returns an array of Status objects
      */
-    public function findByProjectId(int $project_id)
+    public function search(int $project_id): array
     {
         return $this->createQueryBuilder("s")
             ->leftJoin("s.group", "group")

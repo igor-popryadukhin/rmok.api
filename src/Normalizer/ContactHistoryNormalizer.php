@@ -5,20 +5,15 @@ namespace Src\Normalizer;
 
 use DateTime;
 use Exception;
-use Src\Entity\Contact;
-use Src\Entity\ContactHistory;
-use Src\Entity\Status;
-use Src\Entity\User;
-use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
+use Src\Entity as Entity;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class GroupNormalizer
  *
  * @package Src\Normalizer
  */
-class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
+class ContactHistoryNormalizer implements ContextAwareNormalizerInterface
 {
 
     /**
@@ -26,20 +21,8 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
      */
     private array $context;
 
-    private TranslatorInterface $translator;
-
     /**
-     * ContactHistoryNormalizer constructor.
-     *
-     * @param TranslatorInterface $translator
-     */
-    public function __construct(TranslatorInterface $translator)
-    {
-        $this->translator = $translator;
-    }
-
-    /**
-     * @param ContactHistory $object
+     * @param Entity\ContactHistory $object
      * @param string|null    $format
      * @param array          $context
      *
@@ -60,7 +43,6 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
             "audio_recording_id" => $object->getAudioRecordingId(),
             "type" => $object->getType(),
             "target" => $object->getTarget(),
-
             "call_start_time" => $object->getCallStartTime(),
             "call_end_time" => $object->getCallEndTime(),
             "session_start_time" => $object->getSessionStartTime(),
@@ -70,17 +52,31 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
 
 
         // Создатель исторической записи
-        $normalized["creator"] = null;
+//        $normalized["creator"] = null;
+//        try {
+//            if ($object->getCreator() instanceof Entity\User) {
+//                $normalized["creator"]["id"] = $object->getCreator()->getId();
+//                $normalized["creator"]["first_name"] = $object->getCreator()->getFirstName();
+//                $normalized["creator"]["last_name"] = $object->getCreator()->getLastName();
+//                $normalized["creator"]["middle_name"] = $object->getCreator()->getMiddleName();
+//                $normalized["creator"]["is_deleted"] = $object->getCreator()->isDeletedAt();
+//            }
+//        } catch (Exception $exception) {
+//            $normalized["creator"] = null;
+//        }
+
+        $normalized["owner"] = null;
         try {
-            if ($object->getCreator() instanceof User) {
-                $normalized["creator"]["id"] = $object->getCreator()->getId();
-                $normalized["creator"]["first_name"] = $object->getCreator()->getFirstName();
-                $normalized["creator"]["last_name"] = $object->getCreator()->getLastName();
-                $normalized["creator"]["middle_name"] = $object->getCreator()->getMiddleName();
-                $normalized["creator"]["is_deleted"] = $object->getCreator()->isDeletedAt();
+            $owner = $object->getOwner();
+            if ($owner instanceof Entity\User) {
+                $normalized["owner"]["id"] = $owner->getId();
+                $normalized["owner"]["first_name"] = $owner->getFirstName();
+                $normalized["owner"]["last_name"] = $owner->getLastName();
+                $normalized["owner"]["middle_name"] = $owner->getMiddleName();
+                $normalized["owner"]["full_name"] = $owner->getFullName();
             }
         } catch (Exception $exception) {
-            $normalized["creator"] = null;
+            $normalized["owner"] = null;
         }
 
         if ($this->hasContextOption("status")) {
@@ -88,7 +84,7 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
 
             $normalized["status"] = null;
             try {
-                if ($status instanceof Status) {
+                if ($status instanceof Entity\Status) {
                     $normalized["status"]["id"] = $status->getId();
                     $normalized["status"]["name"] = $status->getName();
                     $normalized["status"]["color"] = $status->getGroup()->getColor();
@@ -102,38 +98,39 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
             $contact = $object->getContact();
 
             $normalized["contact"] = null;
-            if ($contact instanceof Contact) {
-                /* [AlexZ] Здесь случается такое что контакт может быть "удалён" (т.е. его deleted_at != NULL) и поэтому он глобально отфильтровывается SQL-фильтром.
-                           Фильтр отключать не хочется. Поэтому Doctrine  "спотыкается" при выдаче ФИО/города контакта, но с Id всё в порядке, Doctrine позволяет получить Id.
-                           Поскольку на фронте будут проблемы если мы не передадим в JSON ФИО и город, то мы, когда "споткнёмся" об Exception, заполним эти поля заглушкой "Удалён"
-                           (перевод есть в messages.ru.yaml). Думаю заглушки "удалён" вполне достаточно, ведь контакт удалён, нахрена нам знать детали - ФИО/город.
-                 */
-                try {
-                    $normalized["contact"]["id"] = $contact->getId();
-                    $normalized["contact"]["owner_id"] = $contact->getOwner()->getId();
-                    $normalized["contact"]["first_name"] = $contact->getFirstName();
-                    $normalized["contact"]["last_name"] = $contact->getLastName();
-                    $normalized["contact"]["middle_name"] = $contact->getMiddleName();
-                    $normalized["contact"]["city"] = $contact->getCity();
-                } catch (Exception $e) {
-                    $normalized["contact"] = null;
-                }
+            if ($contact instanceof Entity\Contact) {
+                $normalized["contact"]["id"] = $contact->getId();
+                $normalized["contact"]["owner_id"] = $contact->getOwner()->getId();
+                $normalized["contact"]["first_name"] = $contact->getFirstName();
+                $normalized["contact"]["last_name"] = $contact->getLastName();
+                $normalized["contact"]["middle_name"] = $contact->getMiddleName();
+                $normalized["contact"]["name"] = $contact->getFullName();
+                $normalized["contact"]["city"] = $contact->getCity();
             }
         }
 
-        if ($this->hasContextOption("owner")) {
-            $owner = $object->getOwner();
+        // Проект
+        if ($this->hasContextOption("project")) {
+            $project = $object->getProject();
 
-            $normalized["owner"] = null;
+            $normalized["project"] = null;
             try {
-                if ($owner instanceof User) {
-                    $normalized["owner"]["id"] = $owner->getId();
-                    $normalized["owner"]["first_name"] = $owner->getFirstName();
-                    $normalized["owner"]["last_name"] = $owner->getLastName();
-                    $normalized["owner"]["middle_name"] = $owner->getMiddleName();
+                if ($project instanceof Entity\Project) {
+                    $normalized["project"]["id"] = $project->getId();
+                    $normalized["project"]["name"] = $project->getName();
+                    $normalized["project"]["description"] = $project->getDescription();
+                    $normalized["project"]["statuses"] = $project->getStatuses()
+                        ->map(function (Entity\StatusGroup $statusGroup) {
+                            return [
+                                "id" => $statusGroup->getId(),
+                                "name" => $statusGroup->getName(),
+                                "color" => $statusGroup->getColor(),
+                                "children" => $statusGroup->getStatuses(),
+                            ];
+                        });
                 }
             } catch (Exception $exception) {
-                $normalized["owner"] = null;
+                $normalized["contact"] = null;
             }
         }
 
@@ -151,17 +148,11 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
                 $normalized[$key] = $normalized[$key]->getTimestamp();
             }
         }
-        // Transformation
-        if ($this->hasContextOption("transform")) {
-            // [AlexZ] ушёл от использования array_map т.к. можно напрямую модифицирвать массив, ведь у нас только 1 массив, а array_map хорош когда мы модифицируем несколько массивов
-            $normalized["call_duration"] = (int)$normalized["call_end_time"] - (int)$normalized["call_start_time"];
-            unset($normalized["call_start_time"]);
-            unset($normalized["call_end_time"]);
 
-            $normalized["session_duration"] = (int)$normalized["session_end_time"] - (int)$normalized["session_start_time"];
-            unset($normalized["session_start_time"]);
-            unset($normalized["session_end_time"]);
-        }
+        $normalized["call_duration"] = (int)$normalized["call_end_time"] - (int)$normalized["call_start_time"];
+
+        $normalized["session_duration"] = (int)$normalized["session_end_time"] - (int)$normalized["session_start_time"];
+
         return $normalized;
     }
 
@@ -186,15 +177,6 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface, Cache
      */
     public function supportsNormalization($data, string $format = null, array $context = []): bool
     {
-        return $data instanceof ContactHistory;
+        return $data instanceof Entity\ContactHistory;
     }
-
-    /**
-     * @return bool
-     */
-    public function hasCacheableSupportsMethod(): bool
-    {
-        return true;
-    }
-
 }

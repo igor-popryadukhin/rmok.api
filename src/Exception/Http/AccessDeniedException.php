@@ -22,11 +22,11 @@ class AccessDeniedException extends Exception implements IHTTPStatus
      * NotFoundException constructor.
      *
      * @param       $error_message
-     * @param       $error_code
+     * @param string $error_code
      * @param array $errors
      * @param       $previous
      */
-    public function __construct($error_message, $error_code, $errors = [], $previous = null)
+    public function __construct($error_message, string $error_code = "access_denied", $errors = [], $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 

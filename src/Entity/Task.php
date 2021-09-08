@@ -10,7 +10,7 @@ use Src\Repository\TaskRepository;
  * @ORM\Entity(repositoryClass=TaskRepository::class)
  * @ORM\Table(name="tasks")
  */
-class Task implements OrganizationFilterableInterface
+class Task implements OrganizationFilterableInterface, OwnerInterface
 {
     /**
      * @ORM\Id
@@ -29,7 +29,7 @@ class Task implements OrganizationFilterableInterface
      * @var string|null
      * @ORM\Column(name="`type`", type="task_type")
      */
-    private ?string $type;
+    private ?string $type = 'task';
 
     /**
      * @var DateTime|null
@@ -38,10 +38,10 @@ class Task implements OrganizationFilterableInterface
     private ?DateTime $planned_for;
 
     /**
-     * @var string
+     * @var string|null
      * @ORM\Column(type="task_state_type", options={"default": "0"})
      */
-    private ?string $state;
+    private ?string $state = 'pending';
 
     /**
      * @var DateTime|null
@@ -56,43 +56,58 @@ class Task implements OrganizationFilterableInterface
     private ?DateTime $updated_at = null;
 
     /**
-     * Владелец задачи
+     * Владелец задачи, он же исполнитель.
      *
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User", inversedBy="tasks", fetch="LAZY")
      */
-    private ?User $performer;
+    private ?User $owner;
 
     /**
+     * Автор задачи.
+     *
      * @var User|null
      * @ORM\ManyToOne(targetEntity="User", fetch="EXTRA_LAZY")
      */
     private ?User $author;
 
     /**
+     * Организация.
+     *
      * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="Organization")
      */
     private ?Organization $organization;
 
     /**
+     * Контакт.
+     *
      * @var Contact|null
-     * @ORM\ManyToOne(targetEntity="Contact", inversedBy="tasks", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="Contact", inversedBy="tasks")
      */
     private ?Contact $contact = null;
 
     /**
+     * Проект.
+     *
      * @var Project|null
-     * @ORM\ManyToOne(targetEntity="Project", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="Project")
      */
     private ?Project $project = null;
 
     /**
-     * Task constructor.
+     * @param \Src\Entity\User $owner
+     * @param \Src\Entity\User $author
      */
-    public function __construct()
+    public function __construct(
+        User $owner,
+        User $author
+    )
     {
+        $this->owner = $owner;
+        $this->author = $author;
         $this->created_at = new DateTime();
+        $this->organization = $owner->getOrganization();
     }
 
     /**
@@ -106,17 +121,17 @@ class Task implements OrganizationFilterableInterface
     /**
      * @return User|null
      */
-    public function getPerformer(): ?User
+    public function getOwner(): ?User
     {
-        return $this->performer;
+        return $this->owner;
     }
 
     /**
-     * @param User|null $performer
+     * @param User|null $owner
      */
-    public function setPerformer(?User $performer): void
+    public function setOwner(?User $owner): void
     {
-        $this->performer = $performer;
+        $this->owner = $owner;
     }
 
     /**

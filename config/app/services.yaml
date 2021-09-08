@@ -7,15 +7,12 @@ parameters:
   app.project_dir: '%kernel.project_dir%'
   app.cache_dir: '%kernel.cache_dir%'
   app.voters:
-    - Src\Security\Voter\UserVoter
+    - Src\Security\Voter\MainVoter
+    - Src\Security\Voter\SystemVoter
+    - Src\Security\Voter\UserManagementVoter
     - Src\Security\Voter\ContactVoter
-    - Src\Security\Voter\ReportVoter
-    - Src\Security\Voter\DevToolVoter
-    - Src\Security\Voter\TaskVoter
-    - Src\Security\Voter\SectionsVoter
-    - Src\Security\Voter\ProjectVoter
-    - Src\Security\Voter\GroupVoter
-    - Src\Security\Voter\RoleVoter
+    - Src\Security\Voter\SectionVoter
+  app.contact_file_domain: '%env(FILE_CONTACT_CACHE_DOMAIN)%'
 
 services:
   # default configuration for services in *this* file
@@ -32,6 +29,7 @@ services:
       - '%kernel.project_dir%/src/Entity/'
       - '%kernel.project_dir%/src/Kernel.php'
       - '%kernel.project_dir%/src/Tests/'
+      - '%kernel.project_dir%/src/Component/CommandBus/handlers.php'
 
   # controllers are imported separately to make sure services can be injected
   # as action arguments even if you don't extend any base controller class
@@ -50,14 +48,25 @@ services:
       $jwt_key: '%env(JWT_KEY)%'
       $jwt_exp: '%env(JWT_EXP)%'
 
-  Src\Listeners\UserPhoneNumberListener:
+  Src\EventListener\EntityTaskListener:
     tags:
       - name: 'doctrine.orm.entity_listener'
-        event: 'prePersist'
-        entity: Src\Entity\User
+        event: 'postPersist'
+        entity: Src\Entity\Task
+        lazy: true
+      - name: 'doctrine.orm.entity_listener'
+        event: 'postUpdate'
+        entity: Src\Entity\Task
         lazy: true
 
-  Src\Listeners\ContactHistoryListener:
+  Src\EventListener\EntityContactListener:
+    tags:
+      - name: 'doctrine.orm.entity_listener'
+        event: 'preUpdate'
+        entity: Src\Entity\Contact
+        lazy: true
+
+  Src\EventListener\EntityContactHistoryListener:
     tags:
       - name: 'doctrine.orm.entity_listener'
         event: 'prePersist'
@@ -81,7 +90,7 @@ services:
         lazy: true
 
   # Измерение времени перерыва
-  Src\Listeners\UserStatsActivityListener:
+  Src\EventListener\UserStatsActivityListener:
     tags:
       - name: 'doctrine.orm.entity_listener'
         event: 'postLoad'
@@ -93,7 +102,7 @@ services:
         lazy: true
 
   # Устанавливает время в секундах от последнего звонка
-  Src\Listeners\StatsActivityListener:
+  Src\EventListener\StatsActivityListener:
     tags:
     - name: 'doctrine.orm.entity_listener'
       event: 'prePersist'
@@ -146,3 +155,8 @@ services:
   Src\Classes\SipProcessor:
     tags:
       - { name: monolog.processor, handler: sip }
+
+  Src\Service\SSENotification:
+    arguments:
+      - '@mercure.hub.default'
+      - '%env(MERCURE_SUBSCRIBER)%'

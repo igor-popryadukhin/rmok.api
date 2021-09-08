@@ -15,9 +15,11 @@ doctrine:
       stats_activity_type:  Src\DBAL\StatsActivityType
       log_action_type: Src\DBAL\LogActionType
       tz: Src\DBAL\DateTimeZoneType
+      notification_priority_type: Src\DBAL\NotificationPriorityType
       # Override default
       datetime: Src\DBAL\UTCDateTimeType
       datetimetz: Src\DBAL\UTCDateTimeType
+      array_collection: Src\DBAL\ArrayCollectionType
     mapping_types:
       enum: string
 
@@ -34,15 +36,30 @@ doctrine:
         class:   Src\SQLFilter\UserIsDeletedFilter
         enabled: true
 
+      # Фильтрация удалённых проектов.
+      project_is_deleted:
+        class:   Src\SQLFilter\ProjectDeleteFilter
+        enabled: true
+
       # Фильтрация удалённых контактов.
-      contact_deleted:
+      contact_is_deleted:
         class:   Src\SQLFilter\ContactDeletedFilter
+        enabled: true
+
+      # Фильтрация закрытых уведомлений.
+      notification_already:
+        class:   Src\SQLFilter\NotificationAlreadyFilter
         enabled: true
 
       # Фильтрация удалённых параметров интеграции.
       contact_integration_deleted:
         class:   Src\SQLFilter\ContactIntegrationDeletedFilter
         enabled: true
+
+#      # Фильтрация по владельцам
+#      owner:
+#        class:   Src\SQLFilter\OwnerFilter
+#        enabled: true
 
     dql:
       datetime_functions:

@@ -2,16 +2,17 @@
 
 namespace Src\Controller\App;
 
-use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
+use Src\Component\CommandBus\CommandBus;
+use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\Entity\Permission;
 use Src\Entity\UserRole;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\NotFoundException;
 use Src\Repository\UserRoleRepository;
-use Src\Security\Voter\RoleVoter;
+use Src\Security\Voter\SystemVoter;
 use Src\Validator\PropertyValidator\Constraints\RoleScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -31,18 +32,32 @@ class RoleController extends AbstractController
 {
     /**
      * @Route(methods={"GET"})
-     * @param UserRoleRepository  $userRoleRepository
-     * @param NormalizerInterface $normalizer
+     * @param Request                                                      $request
+     * @param CommandBus                                                   $commandBus
+     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
-    public function findRoles(UserRoleRepository $userRoleRepository, NormalizerInterface $normalizer): JsonResponse
+    public function getRoles(
+        Request $request,
+        CommandBus $commandBus,
+        NormalizerInterface $normalizer
+    ): JsonResponse
     {
-        $roles = $userRoleRepository->findAll();
-        $rolesNormalized = $normalizer->normalize($roles);
+        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
+        $paginator =  $commandBus->get("RoleGet")
+            ->setup(new Input($request->query->all()))
+            ->validate()
+            ->handle()
+            ->getData();
 
-        return $this->json($rolesNormalized);
+        return $this->json([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 
     /**
@@ -62,8 +77,6 @@ class RoleController extends AbstractController
     public function getById(string $role_id, UserRoleRepository $userRoleRepository, NormalizerInterface $normalizer): JsonResponse
     {
         $role = $userRoleRepository->find($role_id);
-
-        $this->denyAccessUnlessGranted(RoleVoter::VIEW, $role, "У вас не достаточно привилегий для просмотра роли");
 
         if (!$role instanceof UserRole) {
             throw new NotFoundException("Role not found.", "role_not_found");
@@ -95,21 +108,24 @@ class RoleController extends AbstractController
         PropertyValidator $validator
     ): Response
     {
+        $this->denyAccessUnlessGranted(SystemVoter::EDIT_ROLE);
+
         $validator->validate($request->request->all(), RoleScheme::class, [
             "create"
         ]);
 
         $role = new UserRole();
         $role->setName($request->get("name"));
-        $role->setUse($request->get("use"));
+        // TODO: ROLE_FIX
+        // $role->setUse($request->get("use"));
         $role->setOrganization($this->getUser()->getOrganization());
 
         // Устанавливаю разрешения
+        // TODO: ROLE_FIX
         foreach ($request->get("permissions", []) as $permission) {
-            $role->getPermissions()->add(new Permission($permission, $role));
+            $role->getValue()->add(new Permission($permission, $role));
         }
 
-        $this->denyAccessUnlessGranted(RoleVoter::CREATE, $role, "You do not have sufficient rights to perform this action");
 
         $entityManager->persist($role);
         $entityManager->flush();
@@ -130,61 +146,28 @@ class RoleController extends AbstractController
      *     requirements={"role_id": "\w+"},
      *     methods={"PATCH"}
      * )
-     * @param int                    $role_id
-     * @param Request                $request
-     * @param UserRoleRepository     $userRoleRepository
-     * @param EntityManagerInterface $entityManager
-     * @param PropertyValidator      $validator
+     * @param int                                  $role_id
+     * @param Request                              $request
+     * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
-     * @throws ConnectionException
-     * @throws NotFoundException
      */
     public function edit(
-        int $role_id,
-        Request $request,
-        UserRoleRepository $userRoleRepository,
-        EntityManagerInterface $entityManager,
-        PropertyValidator $validator
+        int        $role_id,
+        Request    $request,
+        CommandBus $commandBus
     ): Response
     {
-        $validator->validate($request->request->all(), RoleScheme::class);
+        $input = new Input($request->request->all());
+        $input->setParameter("role_id", $role_id);
 
-        $role = $userRoleRepository->findOneBy([
-            "id" => $role_id,
-            "organization" => $this->getUser()->getOrganization()->getId()
-        ]);
+        $commandBus
+            ->get("RoleEdit")
+            ->setup($input)
+            ->validate()
+            ->handle();
 
-        if (!$role instanceof UserRole) {
-            throw new NotFoundException("Role not found.", "role_not_found");
-        }
-
-        $this->denyAccessUnlessGranted(RoleVoter::EDIT, $role, "You do not have sufficient rights to perform this action");
-
-        $entityManager->getConnection()->beginTransaction();
-
-        $role->setName($request->get("name", $role->getName()));
-
-        // Аннулировать все предыдущие разрешения, далее установим новые
-        $role->getPermissions()->map(function ($e) use ($entityManager) {
-            $entityManager->remove($e);
-        });
-        $entityManager->flush();
-
-        // Устанавливаю новые разрешения
-        foreach ($request->get("permissions", []) as $permission) {
-            $role->getPermissions()->add(new Permission($permission, $role));
-        }
-
-        $entityManager->flush();
-        $entityManager->getConnection()->commit();
-
-        $this->logInfo(LogActionType::ROLE_EDIT, [
-            "id" => $role_id
-        ]);
-
-        return new Response("", Response::HTTP_NO_CONTENT);
+        return new Response();
     }
 
 

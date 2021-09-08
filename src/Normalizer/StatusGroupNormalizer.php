@@ -46,20 +46,15 @@ class StatusGroupNormalizer implements ContextAwareNormalizerInterface, Cacheabl
             "color" => $object->getColor()
         ];
 
-        // Организация
-        if (in_array("group", $context)) {
-            $normalized["statuses"] = [];
-            if ($object->getStatuses() instanceof PersistentCollection) {
-                $normalized["statuses"] = $object->getStatuses()->map(function (Status $status) {
-                    return [
-                        "id" => $status->getId(),
-                        "name" => $status->getName(),
-                        "actions" => $status->getActions()
-                    ];
-                });
-            }
+        if ($object->getStatuses() instanceof PersistentCollection) {
+            $normalized["children"] = $object->getStatuses()->map(function (Status $status) {
+                return [
+                    "id" => $status->getId(),
+                    "name" => $status->getName(),
+                    "actions" => $status->getActions()
+                ];
+            });
         }
-
         return $normalized;
     }
 

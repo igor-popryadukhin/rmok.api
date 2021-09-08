@@ -89,25 +89,8 @@ class ExportService
      */
     public function setData(ArrayCollection $data, $typeReport = "export_contact")
     {
-        switch ($typeReport) {
-            case "export_contact":
-            {
-                $data = $this->exportContact($data);
-                $this->typeReport = $typeReport;
-                break;
-            }
-            case "export_call_quality":
-            {
-                $data = $this->exportCallQuality($data);
-                $this->typeReport = $typeReport;
-                break;
-            }
-            default:
-            {
-                $data = $this->exportContact($data);
-                $this->typeReport = $typeReport;
-            }
-        }
+        $data = $this->exportCallQuality($data);
+        $this->typeReport = $typeReport;
 
         return $data;
     }
@@ -118,22 +101,7 @@ class ExportService
      */
     public function generateXlsx()
     {
-        switch ($this->typeReport) {
-            case "export_contact":
-            {
-                $file = $this->contactXlsx();
-                break;
-            }
-            case "export_call_quality":
-            {
-                $file = $this->callQualityXlsx();
-                break;
-            }
-            default:
-            {
-                $file = $this->contactXlsx();
-            }
-        }
+        $file = $this->callQualityXlsx();
 
         return $file ?? null;
     }
@@ -144,26 +112,10 @@ class ExportService
      */
     public function generateCsv()
     {
-        switch ($this->typeReport) {
-            case "export_contact":
-            {
-                $file = $this->contactCsv();
-                break;
-            }
-            case "export_call_quality":
-            {
-                $file = $this->callQualityCsv();
-                break;
-            }
-            default:
-            {
-                $file = $this->contactCsv();
-            }
-        }
+        $file = $this->callQualityCsv();
 
         return $file ?? null;
     }
-
 
     /**
      * Качество связи
@@ -197,53 +149,6 @@ class ExportService
                 $val->getRating(),
                 !is_null($val->getCountry()) ? $val->getCountry()->getName() : '-',
                 $val->getComment() ?? ""
-            ];
-        }
-
-        $this->data = $criteria;
-
-        return $this;
-    }
-
-    /**
-     * Подготовка данных
-     *
-     * @param ArrayCollection $data
-     *
-     * @return $this
-     */
-    private function exportContact(ArrayCollection $data): ExportService
-    {
-        $criteria[] = [
-            'Контакт',
-            'Направление вызова',
-            'Телефон, на который звонили',
-            'Комментарий',
-            'Регион',
-            'Город',
-            'Адрес',
-            'Описание организации',
-            'Дата',
-            'Статус события',
-            'Сотрудник'
-        ];
-
-        /** @var Contact $val */
-        foreach ($data as $val) {
-            $criteria[] = [
-                $val->getLastName() . ' ' . $val->getFirstName() . ' ' . $val->getMiddleName(),
-                $val->getRegion(),
-                implode(", ", $val->getPhones()->map(function (ContactPhone $contact) {
-                    return $contact->getRaw();
-                })->toArray()),
-                "",
-                $val->getRegion(),
-                $val->getCity(),
-                $val->getAddress(),
-                "",
-                $val->getCreatedAt(),
-                "",
-                $val->getOwner()->getLastName() . ' ' . $val->getOwner()->getFirstName() . ' ' . $val->getOwner()->getMiddleName()
             ];
         }
 
@@ -300,60 +205,6 @@ class ExportService
         return $tempFile;
     }
 
-    /**
-     * Генерация файла в формате xlsx
-     *
-     * @return false|string
-     * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
-     * @throws Exception
-     */
-    private function contactXlsx()
-    {
-
-        $this->spreadsheet->createSheet();
-        $this->spreadsheet->setActiveSheetIndex(0)->setTitle("Контакты")
-            ->fromArray($this->data)
-            ->freezePane('A2');
-
-        $sheet = $this->spreadsheet->getActiveSheet();
-        $sheet->setSelectedCell("A1");
-
-        // Устанавливаем стили листа
-        $sheet->getColumnDimension("A")->setWidth($this->colWidth['260']);
-        $sheet->getColumnDimension("B")->setWidth($this->colWidth['260']);
-        $sheet->getColumnDimension("C")->setWidth($this->colWidth['200']);
-        $sheet->getColumnDimension("D")->setWidth($this->colWidth['150']);
-        $sheet->getColumnDimension("E")->setWidth($this->colWidth['200']);
-        $sheet->getColumnDimension("F")->setWidth($this->colWidth['150']);
-        $sheet->getColumnDimension("G")->setWidth($this->colWidth['150']);
-        $sheet->getColumnDimension("H")->setWidth($this->colWidth['150']);
-        $sheet->getColumnDimension("I")->setWidth($this->colWidth['150']);
-        $sheet->getColumnDimension("J")->setWidth($this->colWidth['150']);
-        $sheet->getColumnDimension("K")->setWidth($this->colWidth['150']);
-
-        $hColumn = $sheet->getHighestColumn();
-        $sheet->getStyle('A1:' . $hColumn . '1')->applyFromArray($this->style['header']);
-
-        // Перенос по словам
-        $hRow = $sheet->getHighestRow();
-        // Phones
-        $sheet->getStyle('C2:C' . $hRow)->getAlignment()->setWrapText(true);
-        // Comments
-        $sheet->getStyle('D2:D' . $hRow)->getAlignment()->setWrapText(true);
-
-        $writer = new Xlsx($this->spreadsheet);
-        $writer->setPreCalculateFormulas(false);
-
-
-        $tempFile = tempnam(sys_get_temp_dir(), "contacts_");
-        $writer->save($tempFile);
-
-        // Чистим память
-        $this->spreadsheet->disconnectWorksheets();
-        unset($this->spreadsheet);
-
-        return $tempFile;
-    }
 
     /**
      * @return false|string
@@ -361,7 +212,6 @@ class ExportService
      */
     private function callQualityCsv()
     {
-
         $this->spreadsheet->createSheet();
         $this->spreadsheet->setActiveSheetIndex(0)->fromArray($this->data);
 
@@ -381,31 +231,5 @@ class ExportService
         return $tempFile;
     }
 
-    /**
-     * Генерация файла в формате csv
-     *
-     * @return false|string
-     * @throws Exception
-     */
-    private function contactCsv()
-    {
 
-        $this->spreadsheet->createSheet();
-        $this->spreadsheet->setActiveSheetIndex(0)->fromArray($this->data);
-
-        $sheet = $this->spreadsheet->getActiveSheet();
-        $sheet->setSelectedCell("A1");
-
-        $writer = new Csv($this->spreadsheet);
-        $writer->setPreCalculateFormulas(false);
-
-        $tempFile = tempnam(sys_get_temp_dir(), "contacts_");
-        $writer->save($tempFile);
-
-        // Чистим память
-        $this->spreadsheet->disconnectWorksheets();
-        unset($this->spreadsheet);
-
-        return $tempFile;
-    }
 }

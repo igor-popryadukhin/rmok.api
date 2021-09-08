@@ -2,31 +2,19 @@
 
 namespace Src\Controller\App;
 
-use DateInterval;
-use DatePeriod;
-use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use Src\Classes\AbstractController;
-use Src\Classes\Helper;
+use Src\Component\CommandBus\CommandBus;
+use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
-use Src\DBAL\RoleUseType;
-use Src\DBAL\TaskType;
-use Src\Entity\Contact;
-use Src\Entity\Project;
-use Src\Entity\Task;
-use Src\Entity\User;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\NotFoundException;
-use Src\Exception\Http\UnprocessableEntity;
-use Src\Repository\ContactRepository;
+use Src\Entity as Entity;
+use Src\Exception\Http as Http;
+use Src\Message\CalculateTaskPendingCount;
 use Src\Repository\TaskRepository;
-use Src\Repository\UserRepository;
-use Src\Validator\PropertyValidator\Constraints\TaskScheme;
-use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -40,199 +28,133 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 class TaskController extends AbstractController
 {
     /**
-     * Список задач
+     * Вернёт список задач пользователя.
      *
      * @Route(
      *     methods={"GET"}
      * )
-     * @param Request             $request
-     * @param TaskRepository      $taskRepository
-     * @param NormalizerInterface $normalizer
+     * @param Request                                                      $request
+     * @param CommandBus                                                   $commandBus
+     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @throws \Src\Exception\Http\ForbiddenException
      */
     public function getTasks(
-        Request $request,
-        TaskRepository $taskRepository,
+        Request             $request,
+        CommandBus          $commandBus,
         NormalizerInterface $normalizer
     ): JsonResponse
     {
-        $state = $request->get("state", "pending"); // Состояние задачи
-        $performer_id = (integer)$request->get("performer_id", 0);
-        $project_id = (integer)$request->get("project_id", 0);
-        $status_id = (integer)$request->get("status_id", 0);
-        $contact_id = (integer)$request->get("contact_id", 0);
+        $input = new Input($request->query->all());
 
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            $performer_id = $this->getUser()->getId();
-
-            if ($this->getUser()->getProject() instanceof Project) {
-                $project_id = $this->getUser()->getProject()->getId();
-            } else {
-                // Если у оператора не установлен проект, верни пустой массив.
-                return $this->json([
-                    "meta" => [
-                        "type" => "array",
-                        "count" => 0,
-                    ],
-                    "data" => []
-                ]);
-            }
+        // Можем просматривать только свои задачи, не запрашиваем задачи контакта
+        if (!$input->hasParameter("contact_id")) {
+            $input->setParameter("owner_id", $this->getUser()->getId());
         }
 
-        $sorting = [];
-
-        if ($request->query->has("sort")) {
-            if ($request->get("sort") == "created_asc") {
-                $sorting = [
-                    "created_at" => "ASC"
-                ];
-            } else if ($request->get("sort") == "created_desc") {
-                $sorting = [
-                    "created_at" => "DESC"
-                ];
-            }
-
-        } else {
-            $sorting = [
-                "state" => "ASC",
-                "planned_for" => "ASC"
-            ];
+        // Если у оператора не выбран проект, запрещаем дальнейшее действие.
+        if (!$this->getUser()->getProject() instanceof Entity\Project) {
+            throw new Http\ForbiddenException("Access denied, project required!");
         }
 
-        $sorting["contact"] = "ASC";
+        // Все остальные (операторы) получают только свои контакты в разрезе проекта.
+        $input->setParameter("project_id", $this->getUser()->getProject()->getId());
 
-        $planned_for = null;
-
-        if ($request->query->has("planned_for")) {
-
-            if (preg_match("/(\d+,\d+)|(\d+)/s", $request->get("planned_for"))) {
-                $planned_for = Helper::unixtimeToDatePeriod($request->get("planned_for"));
-            }
-
-        } else {
-            $dateStart = new DateTime();
-            $dateEnd = new DateTime();
-
-            $dateStart->sub(new DateInterval("P1M"));
-            $dateStart->setTime(0, 0);
-            $dateEnd->setTime(23, 59, 59);
-            $planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
-        }
-
-        // $contact_id противоречит $performer_id
-        // $contact_id имеет приоритет над $performer_id
-        if ($contact_id > 0) {
-            $performer_id = 0;
-        }
-
-        // Поиск задач...
-        $tasks = $taskRepository->findTasks([
-                "performer_id" => $performer_id,
-                "planned_for" => $planned_for,
-                "contact_id" => $contact_id,
-                "project_id" => $project_id,
-                "status_id" => $status_id,
-                "state" => $state,
-                "sorting" => $sorting,
-                "q" => $request->get("q", ""),
-                "offset" => $request->get("offset", 0),
-                "count" => $request->get("count", 100),
-            ]
-        );
-
-        $tasksNormalized = $normalizer->normalize($tasks->getQuery()->getResult(), null, [
-            "contact" => [
-                "last_status"
-            ], "author", "performer"
-        ]);
+        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
+        $paginator = $commandBus->get("TaskGet")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData();
 
         return $this->json([
             "meta" => [
-                "type" => "array",
-                "count" => $tasks->count(),
+                "count" => $paginator->count()
             ],
-            "data" => $tasksNormalized
+            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
         ]);
     }
 
     /**
-     * Метод для получения количества задач по заданными периодам.
-     * ----------------------------------------------------------
-     * Бизнес хочет знать, сколько на данный момент у него тех или иных задач
+     * Возвращает количество открытых задач текущего пользователя.
      *
      * @Route(
-     *     path="/count",
+     *     path="/count/pending",
      *     methods={"GET"}
      * )
-     * @param Request        $request
-     * @param TaskRepository $taskRepository
+     * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws Exception
+     * @throws \Src\Exception\Http\ForbiddenException
      */
-    public function getTasksCount(
-        Request $request,
-        TaskRepository $taskRepository
+    public function taskPendingCount(
+        CommandBus $commandBus
     ): JsonResponse
     {
+        $input = new Input();
 
-        $performer_id = $request->get("performer_id", 0);
-        $project_id = $request->get("project_id", 0);
-        $contact_id = $request->get("contact_id", 0);
-        $status_id = $request->get("status_id", 0);
-        $state = $request->get("state", "all");
-
-        if ($this->getUser()->getRole()->getUse() === RoleUseType::FOR_CALLS) {
-            $performer_id = $this->getUser()->getId();
-
-            if ($this->getUser()->getProject() instanceof Project) {
-                $project_id = $this->getUser()->getProject()->getId();
-            } else {
-                // Если у оператора не установлен проект
-                return $this->json([
-                    "data" => [
-                        "count" => 0
-                    ]
-                ]);
-            }
+        // Если у оператора не выбран проект, запрещаем дальнейшее действие.
+        if (!$this->getUser()->getProject() instanceof Entity\Project) {
+            throw new Http\ForbiddenException("Access denied, project required!");
         }
 
-        $planned_for = null;
+        // Задачи текущего проекта.
+        $input->setParameter("project_id", $this->getUser()->getProject()->getId());
+        // Только мои задачи.
+        $input->setParameter("owner_id", $this->getUser()->getId());
 
-        if ($request->query->has("planned_for")) {
-
-            if (preg_match("/(\d+,\d+)|(\d+)/s", $request->get("planned_for"))) {
-                $planned_for = Helper::unixtimeToDatePeriod($request->get("planned_for"));
-            }
-
-        } else {
-            $dateStart = new DateTime();
-            $dateEnd = new DateTime();
-
-            $dateStart->sub(new DateInterval("P1M"));
-            $dateStart->setTime(0, 0);
-            $dateEnd->setTime(23, 59, 59);
-            $planned_for = new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd);
-        }
-
-        $calculatedResult = $taskRepository->calcCount([
-            "performer_id" => $performer_id,
-            "planned_for" => $planned_for,
-            "contact_id" => $contact_id,
-            "project_id" => $project_id,
-            "status_id" => $status_id,
-            "state" => $state
-        ]);
+        $count = $commandBus
+            ->get("TaskPendingCount")
+            ->setup($input)
+            ->handle()
+            ->getData();
 
         return $this->json([
-            "data" => [
-                "count" => $calculatedResult
-            ]
+            "count" => $count
         ]);
     }
 
+
+    /**
+     *
+     * @Route(
+     *     path="/count/calculate",
+     *     methods={"POST"}
+     * )
+     * @param Request                                          $request
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     * @throws \Src\Exception\Http\ForbiddenException
+     */
+    public function taskCalculateCount(
+        Request             $request,
+        MessageBusInterface $messageBus
+    ): Response
+    {
+        // TODO: Здесь нужно валидировать входящие параметры.
+        $params = $request->request->all();
+
+        // Если у оператора не выбран проект, запрещаем дальнейшее действие.
+        if (!$this->getUser()->getProject() instanceof Entity\Project) {
+            throw new Http\ForbiddenException("Access denied, project required!");
+        }
+
+        // Внедрение параметр текущего проекта.
+        foreach ($params as $key => $item) {
+            $params[$key]["params"]["project_id"] = $this->getUser()->getProject()->getId();
+        }
+
+        /*
+            Когда будет произведён подсчёт количества задач,
+            данные будут переданы в SSE концентратор, для доставки клиенту
+        */
+        $messageBus->dispatch(new CalculateTaskPendingCount($this->getUser()->getId(), $params));
+
+        return new Response("", Response::HTTP_ACCEPTED);
+    }
 
     /**
      * @Route(
@@ -283,7 +205,7 @@ class TaskController extends AbstractController
         foreach ($ids as $id) {
             $task = $taskRepository->find(trim($id));
 
-            if ($task instanceof Task) {
+            if ($task instanceof Entity\Task) {
                 $entityManager->remove($task);
             }
 
@@ -299,179 +221,92 @@ class TaskController extends AbstractController
     }
 
     /**
+     * Редактирует задачу.
      * @Route(
      *     path="/{tasks_id}",
      *     methods={"PATCH"}
      * )
-     * @param int                    $tasks_id
-     * @param Request                $request
-     * @param TaskRepository         $taskRepository
-     * @param UserRepository         $userRepository
-     * @param EntityManagerInterface $entityManager
-     * @param PropertyValidator      $propertyValidator
+     *
+     * @param int                                  $tasks_id
+     * @param Request                              $request
+     * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
-     * @throws NotFoundException
-     * @throws UnprocessableEntity
      */
     public function edit(
         int $tasks_id,
         Request $request,
-        TaskRepository $taskRepository,
-        UserRepository $userRepository,
-        EntityManagerInterface $entityManager,
-        PropertyValidator $propertyValidator
+        CommandBus $commandBus
     ): Response
     {
-        $propertyValidator->validate($request->request->all(), TaskScheme::class);
-
-        $task = $taskRepository->find($tasks_id);
-
-        if (!$task instanceof Task) {
-            throw new NotFoundException("Task not found");
-        }
-
-        $plannedFor = new DateTime();
-        $plannedFor->setTimestamp($request->get("planned_for"));
-
-        $task->setPlannedFor($plannedFor);
-        $task->setDescription($request->get("description", $task->getDescription()));
-        $task->setType($request->get("type", $task->getType()));
-        $task->setUpdatedAt(new DateTime());
-
-        if ($request->request->has("performer_id")) {
-            $performer = $userRepository->find($request->get("performer_id"));
-
-            if (!$performer instanceof User) {
-                throw new NotFoundException("Performer not found", "performer_not_found");
-            }
-
-            $task->setPerformer($performer);
-        }
-
-        $entityManager->flush();
-
-        $this->logInfo(LogActionType::TASK_EDIT, [
+        $input = new Input(array_merge($request->request->all(), [
             "id" => $tasks_id
-        ]);
+        ]));
 
-        return new Response("", Response::HTTP_NO_CONTENT);
+        $commandBus
+            ->get("TaskEdit")
+            ->setup($input)
+            ->handle();
+
+        return new Response();
     }
 
     /**
+     * Создаёт задачу.
+     *
      * @Route(
      *     methods={"POST"}
      * )
-     * @param Request                $request
-     * @param UserRepository         $userRepository
-     * @param ContactRepository      $contactRepository
-     * @param EntityManagerInterface $entityManager
-     * @param PropertyValidator      $validator
+     * @param Request                              $request
+     * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
-     * @throws BadRequestException
-     * @throws NotFoundException
-     * @throws UnprocessableEntity
      */
     public function create(
-        Request $request,
-        UserRepository $userRepository,
-        ContactRepository $contactRepository,
-        EntityManagerInterface $entityManager,
-        PropertyValidator $validator
+        Request    $request,
+        CommandBus $commandBus
     ): Response
     {
-        $validator->validate($request->request->all(), TaskScheme::class);
-        $dateTime = new DateTime();
-        $dateTime->setTimestamp($request->get("planned_for"));
+        $data = $commandBus
+            ->get("TaskCreate")
+            ->setup(new Input($request->request->all()))
+            ->validate()
+            ->handle()
+            ->getData();
 
-        $task = new Task();
-        $task->setPlannedFor($dateTime);
-        $task->setDescription($request->get("description"));
-        $task->setType($request->get("type", "other"));
-        $task->setState("pending");
-
-        // Если не передать performer_id то задача будет создана для текущего пользователя
-        if ($request->request->has("performer_id")) {
-            $performer = $userRepository->find($request->get("performer_id"));
-
-            if (!$performer instanceof User) {
-                throw new NotFoundException("Performer not found", "performer_not_found");
-            }
-
-            $task->setPerformer($performer);
-        } else {
-            $task->setPerformer($this->getUser());
-        }
-
-        // Проверяю, могу я устанавливать исполнителя.
-        // $this->denyAccessUnlessGranted(TaskVoter::SET_RESPONSIBLE, $task, "Вам запрещено устанавливать исполнителя!");
-
-        if ($task->getType() === TaskType::CALL) {
-            if (!$request->request->has("contact_id")) {
-                throw new BadRequestException("The request must contain required parameters");
-            }
-            $contact = $contactRepository->find($request->get("contact_id"));
-            if (!$contact instanceof Contact) {
-                throw new UnprocessableEntity("The current user does not belong to any organization", "organization_not_assigned");
-            }
-            $task->setContact($contact);
-            $task->setProject($contact->getProject());
-        }
-
-        $task->setAuthor($this->getUser());
-        $task->setOrganization($this->getUser()->getOrganization());
-
-        $errors = $validator->validateEntity($task);
-
-        if (count($errors) > 0) {
-            $errorsString = (string)$errors;
-            throw new BadRequestException($errorsString);
-        }
-
-        $entityManager->persist($task);
-        $entityManager->flush();
-
-        $this->logInfo(LogActionType::TASK_CREATE, [
-            "id" => $task->getId()
-        ]);
-
-        return $this->json([
-            "id" => $task->getId()
-        ], Response::HTTP_CREATED);
+        return $this->json($data, 201);
     }
 
     /**
+     * Устанавливает статус задаче.
+     *
      * @Route(
      *     path="/{task_id}/{state}",
      *     methods={"GET"}
      * )
-     * @param int                    $task_id
-     * @param string                 $state
-     * @param TaskRepository         $taskRepository
-     * @param EntityManagerInterface $entityManager
+     * @param int        $task_id
+     * @param string     $state
+     * @param CommandBus $commandBus
      *
-     * @return Response
-     * @throws NotFoundException
+     * @return JsonResponse
      */
     public function setState(
-        int $task_id,
-        string $state,
-        TaskRepository $taskRepository,
-        EntityManagerInterface $entityManager
-    )
+        int        $task_id,
+        string     $state,
+        CommandBus $commandBus
+    ): JsonResponse
     {
-        $task = $taskRepository->find($task_id);
+        $commandBus
+            ->get("TaskSetState")
+            ->setup(new Input([
+                "task_id" => $task_id,
+                "state" => $state,
+            ]))
+            ->handle()
+            ->getData();
 
-        if (!$task instanceof Task) {
-            throw new NotFoundException("Task not found.", "task_not_found");
-        }
-
-        $task->setState($state);
-
-        $entityManager->flush();
-
-        return new Response("", Response::HTTP_NO_CONTENT);
+        return $this->json([
+            "message" => "Successfully"
+        ]);
     }
 }

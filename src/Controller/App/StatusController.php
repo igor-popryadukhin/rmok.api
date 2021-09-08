@@ -3,12 +3,11 @@
 namespace Src\Controller\App;
 
 use Src\Classes\AbstractController;
-use Src\Entity\Contact;
+use Src\Component\CommandBus\CommandBus;
+use Src\Component\CommandBus\Input\Input;
 use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Exception\Http\NotFoundException;
-use Src\Repository\ContactRepository;
-use Src\Repository\StatusGroupRepository;
 use Src\Repository\StatusRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -34,56 +33,46 @@ class StatusController extends AbstractController
      *     methods={"GET"}
      * )
      *
-     * @param Request               $request
-     * @param StatusRepository      $statusRepository
-     * @param StatusGroupRepository $statusGroupRepository
-     * @param ContactRepository     $contactRepository
-     * @param NormalizerInterface   $normalizer
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
      */
     public function getAllStatuses(
-        Request $request,
-        StatusRepository $statusRepository,
-        StatusGroupRepository $statusGroupRepository,
-        ContactRepository $contactRepository,
-        NormalizerInterface $normalizer
+        Request    $request,
+        CommandBus $commandBus
     ): JsonResponse
     {
-        $project_id = 0;
-        if ($request->query->has("project_id")) {
-            $project_id = (integer)$request->get("project_id");
-        } else if ($request->query->has("contact_id")) {
-            // Опционально
-            $contact = $contactRepository->findOneBy(["id" => $request->get("contact_id", 0)]);
-            if ($contact instanceof Contact) {
-                if ($contact->getProject() instanceof Project) {
-                    $project_id = $contact->getProject()->getId();
-                }
-            }
-        } else {
+        if ($request->query->has("ids")) {
+            // Выбрать только по идентификаторам
+            $data = $commandBus->get("StatusGetByIds")
+                ->setup(new Input([
+                    "ids" => $request->get("ids")
+                ]))
+                ->handle()
+                ->getData();
+
+            return $this->json($data);
+        }
+
+        $input = new Input($request->query->all());
+
+        if (!($this->isGranted('ROLE_ADMIN') && $this->isGranted('ROLE_RCC'))) {
+
             if ($this->getUser()->getProject() instanceof Project) {
-                $project_id = $this->getUser()->getProject()->getId();
+                // Переопределить параметр проекта если оператор
+                $input->setParameter("project_id", $this->getUser()->getProject()->getId());
             }
+
         }
 
-        if ((boolean)$request->get("group", false)) {
-            $statuses = $statusGroupRepository->findByProjectId($project_id);
-        } else {
-            $statuses = $statusRepository->findByProjectId($project_id);
-        }
+        $data = $commandBus->get("StatusFind")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData();
 
-        $statusesNormalized = $normalizer->normalize($statuses, null, [
-            "group"
-        ]);
-
-        return $this->json([
-            "meta" => [
-                "type" => "array"
-            ],
-            "data" => $statusesNormalized
-        ]);
+        return $this->json($data);
     }
 
 

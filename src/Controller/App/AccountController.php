@@ -5,14 +5,14 @@ namespace Src\Controller\App;
 
 
 use DateTime;
-use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Jose\Component\Core\AlgorithmManager;
 use Src\Classes\AbstractController;
+use Src\Component\CommandBus\CommandBus;
+use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\Entity\User;
 use Src\Exception\Http\UnauthorizedException;
-use Src\Repository\CountryRepository;
 use Src\Repository\UserRepository;
 use Src\Security\Open\JWTTokenStorage;
 use Src\Service\JWT;
@@ -78,7 +78,12 @@ class AccountController extends AbstractController
             $access_token = $JWT->makeAccessToken([
                 "user_id" => $user->getId(),
                 "organization_id" => $user->getOrganization()->getId(),
-                "login" => $user->getLogin()
+                "login" => $user->getLogin(),
+                "mercure" => [
+                    "subscribe" => [
+                        "*"
+                    ]
+                ]
             ]);
 
             // make refresh token
@@ -195,7 +200,7 @@ class AccountController extends AbstractController
         $user = $this->getUser();
 
         $userNormalized = $normalizer->normalize($user, "json", [
-            "project", "organization", "role", "role.permissions", "country"
+            "project", "organization", "role", "role.permissions", "country", "pbx_config"
         ]);
         return $this->json($userNormalized);
     }
@@ -207,44 +212,25 @@ class AccountController extends AbstractController
      *     path="/profile",
      *     methods={"PATCH"}
      * )
-     * @param Request                $request
-     * @param User                   $currentUser
-     * @param CountryRepository      $countryRepository
-     * @param EntityManagerInterface $entityManager
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
-     * @return Response
+     * @return \Symfony\Component\HttpFoundation\Response
      */
     public function updateProfile(
         Request $request,
-        User $currentUser,
-        CountryRepository $countryRepository,
-        EntityManagerInterface $entityManager
-    )
+        CommandBus $commandBus
+    ): Response
     {
-        $currentUser->setFirstName($request->get("first_name", $currentUser->getFirstName()));
-        $currentUser->setLastName($request->get("last_name", $currentUser->getLastName()));
-        $currentUser->setMiddleName($request->get("middle_name", $currentUser->getMiddleName()));
-        $currentUser->setEmail($request->get("email", $currentUser->getEmail()));
+        $input = new Input($request->request->all());
+        $input->setParameter("user_id", $this->getUser()->getId());
 
-        if ($request->request->has("phone")) {
-            $currentUser->setPhone($request->get("phone", $currentUser->getPhone()));
-        }
+        $commandBus
+            ->get("UserEdit")
+            ->setup($input)
+            ->handle();
 
-        if ($request->request->has("tz")) {
-            $currentUser->setTz(new DateTimeZone($request->get("tz")));
-        }
-
-        if ($request->request->has("country_id")) {
-            $currentUser->setCountry($countryRepository->find((int)$request->get("country_id")));
-        }
-
-        $this->logInfo(LogActionType::ACCOUNT_UPDATEPROFILE, [
-            "user" => $currentUser
-        ]);
-
-        $entityManager->flush();
-
-        return new Response("", Response::HTTP_NO_CONTENT);
+        return new Response();
     }
 
     /**

@@ -16,6 +16,7 @@ The request could not be fulfilled due to the lack of a responsible person.: З�
 The request could not be fulfilled due to the lack of configuration for connecting to the PBX.: Запрос не может быть выполнен из-за отсутствия конфигурации подключения к АТС.
 The current user is not a member of any group: Текущий пользователь не состоит ни в одной группе
 Access denied!: Доступ запрещён!
+There are no parameters for connecting to the PBX.: Параметры для подключения к АТС отсутствуют.
 You are not authorized to perform this action.: Нет прав для выполнения этого действия.
 You do not have sufficient rights to perform this action: У вас недостаточно прав для выполнения этого действия.
 Bad request.: Неверный запрос.
@@ -30,9 +31,12 @@ It is forbidden to perform this operation without installed filters.: Запре
 The group cannot be deleted. Already as it is already in use.: Группа не может быть удалена. Уже так, как уже используется.
 Internal server error.: Внутренняя Ошибка Сервера.
 It is required to indicate the country in your profile.: Требуется указать страну в вашем профиле.
+To access the list, you need to join the group.: Для доступа к списку, требуется вступить в группу.
+The requested statistics type is not available.: Запрашиваемый тип статистики недоступен.
 Deleted: Удалён
 Contact unavailable.: Контакт недоступен.
 System users: Пользователи системы
+User management: Управление пользователями
 Contacts: Контакты
 Reports: Отчёты
 Dev tools: Инструменты разработчика
@@ -41,6 +45,8 @@ Sections: Разделы
 Projects: Проекты
 Groups: Группы пользователей
 Roles: Роли пользователей в системе
+System: Система
+Statistic: Статистика
 
 role:
   create: Разрешить создавать новые роли
@@ -57,24 +63,45 @@ group:
 restrictions:
   only_users_from_my_group: Видит пользователей только из своей группы.
 
-user:
-  create: Разрешить создание новых пользователей.
-  view: Разрешить просматривать личную информацию пользователей.
-  view_outside_your_group: Разрешить просматривать пользователей за пределами своей группы.
-  edit: Разрешить изменять личную информацию пользователей.
-  delete: Разрешить удалять пользователей.
-  set_permission: Разрешить устанавливать разрешение другим пользователям (кроме себя).
-  set_project: Разрешить назначать проекты другим пользователям.
+USER_CREATE: Cоздание новых пользователей.
+USER_EDIT: Изменение параметров пользователей.
+USER_DELETE: Удаление пользователей.
+SEE_ALL_CONTACTS: Видеть все контакты.
+TRANSFER_CONTACTS: Передача контактов.
+IMPORT_EXPORT_CONTACTS: Импорт/Экспорт контактов.
+EDIT_ROLE: Изменять параметры ролей.
+SECTION_CONTACTS_NEW: Доступ к разделу "Новые".
+SECTION_USERS: Доступ к разделу "Пользователи".
+SECTION_GROUPS: Доступ к разделу "Группы".
+SECTION_DEV_TOOLS: Доступ к разделу "Для разработчика".
+SECTION_PROJECTS: Доступ к разделу "Проекты".
+SECTION_TASKS: Доступ к разделу "Задачи".
+SECTION_CONTACTS: Доступ к разделу "Контакты"
+SECTION_INTEGRATIONS: Доступ к разделу "Интеграции"
+STATISTICS_RECENT_CALLS: Доступ к статистике "По последним вызовам"
+STATISTICS_ALL_CALLS: Доступ к статистике "По всем вызовам"
+STATISTICS_CALL_COUNT: Доступ к статистике "По количеству звонков"
+STATISTICS_ACTIVITY: Доступ к статистике "Активность"
+STATISTICS_UNAUTHORIZED_BREAKS: Доступ к статистике "Несанкционированные перерывы"
 
 contact:
   create: Разрешить создавать контакты
   view: Разрешить просматривать
   view_outside_group: Разрешить просматривать контакты за пределами своей группы
+  view_outside_project: Разрешить просматривать контакты за пределами своего проекта
   view_phone: Разрешить просматривать номер телефона
   edit: Разрешить изменять контакты.
   delete: Разрешить удалять контакты.
   transfer: Разрешить передавать контакты
-  import: Разрешить импортировать контакты
+  import_export: Импорт/Экспорт
+  filter_project: Фильтр по проектам
+  filter_status: Фильтр по статусам
+  filter_user: Фильтр по ответственным
+  filter_group: Фильтр по группам
+  filter_tag: Фильтр по тегам
+  filter_task: Фильтр по задачам
+  filter_call: Фильтр по звонкам
+  filter_created: Фильтр по дате создания
 
 report:
   create: Разрешить создавать отчёты
@@ -86,14 +113,26 @@ dev_tool:
 
 task:
   set_responsible: Разрешить устанавливать исполнителя другим пользователям
+  filter_by_projects: Фильтр по проектам
+
 
 section:
-  organization: Разрешить раздел "Организации"
-  users: Разрешить раздел "Пользователи"
-  groups: Разрешить раздел "Группы"
-  projects: Разрешить раздел "Проекты"
-  statistics: Разрешить раздел "Статистика"
-  contacts: Разрешить раздел "Контакты"
+  calling: Прозвон
+  users: Пользователи
+  roles: Роли
+  groups: Группы
+  projects: Проекты
+  tasks: Задачи
+  statistics: Статистика
+  statistics_recent_calls: Статистика по последним вызовам
+  statistics_all_calls: Статистика по всем вызовам
+  statistics_call_count: Статистика по количеству звонков
+  statistics_activity: Статистика активности
+  statistics_unauthorized_breaks: Статистика несанкционированных перерывов
+  contacts: Контакты
+  dev_tools: Инструменты разработчика
+  integrations: Интеграции
+  queue: Очередь
 
 card_filling: Заполняет карточку
 speaking_time: Время в разговорах

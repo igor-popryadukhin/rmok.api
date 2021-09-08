@@ -4,6 +4,7 @@ namespace Src\Entity;
 
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
 use Src\Repository\ContactRepository;
@@ -13,8 +14,13 @@ use Src\Repository\ContactRepository;
  * @ORM\Table(name="contacts", indexes={
  *     @ORM\Index(columns={"first_name", "last_name", "middle_name"}, flags={"fulltext"})}
  *    )
+ *
  */
-class Contact implements OrganizationFilterableInterface, ContactDeletedFilterableInterface
+class Contact implements
+    OrganizationFilterableInterface,
+    ContactDeletedFilterableInterface,
+    ContactInProject,
+    OwnerInterface
 {
     /**
      * @ORM\Id
@@ -100,7 +106,7 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
      * Владелец контакта
      *
      * @var User|null
-     * @ORM\ManyToOne(targetEntity="User", inversedBy="contacts", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="User", inversedBy="contacts", fetch="EAGER")
      * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?User $owner;
@@ -181,6 +187,14 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     private ?Status $last_status;
 
     /**
+     * Коллекция установленных последних статусов.
+     *
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany (targetEntity="ContactLastStatus", mappedBy="contact")
+     */
+    private $last_statuses;
+
+    /**
      * Теги контактов
      *
      * @var ArrayCollection|PersistentCollection
@@ -191,6 +205,13 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
      *  )
      */
     private $tags;
+
+    /**
+     * Тайм зона на основе номера телефона, генерируется через CLI
+     *
+     * @ORM\Column(type="string", length=140, nullable=true)
+     */
+    private ?string $timezone;
 
 
     /**
@@ -203,6 +224,7 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
         $this->history = new ArrayCollection();
         $this->tasks = new ArrayCollection();
         $this->tags = new ArrayCollection();
+        $this->last_statuses = new ArrayCollection();
         $this->created_at = new DateTime();
     }
 
@@ -295,6 +317,46 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     }
 
     /**
+     * Полное имя контакта.
+     *
+     * @return string|null
+     */
+    public function getFullName(): ?string
+    {
+        $chunks = [];
+
+        if (!empty($this->last_name)) {
+            $chunks[] = $this->last_name;
+        }
+
+        if (!empty($this->first_name)) {
+            $chunks[] = $this->first_name;
+        }
+
+        if (!empty($this->middle_name)) {
+            $chunks[] = $this->middle_name;
+        }
+
+        $name = implode(" ", $chunks);
+
+        if (!empty($name)) {
+            return $name;
+        }
+
+
+        if ($this->default_phone instanceof ContactPhone) {
+            return $this->default_phone->getInternational();
+        }
+
+        $phoneFirst = $this->getPhones()->first();
+        if ($phoneFirst instanceof ContactPhone) {
+            return $phoneFirst->getInternational();
+        }
+
+        return "Без имени";
+    }
+
+    /**
      * @return string|null
      */
     public function getCity(): ?string
@@ -377,8 +439,21 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     /**
      * @return ArrayCollection|PersistentCollection
      */
-    public function getHistory()
+    public function getHistory($only_project = true)
     {
+        if ($only_project) {
+            /*
+                Данная опция позволит получать историю текущего проекта.
+            */
+            $criteria = Criteria::create();
+            $criteria
+                ->andWhere(Criteria::expr()->eq("project", $this->getProject()))
+                ->orderBy([
+                    "id" => "DESC"
+                ]);
+
+            return $this->history->matching($criteria);
+        }
         return $this->history;
     }
 
@@ -502,8 +577,21 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     /**
      * @return ArrayCollection|PersistentCollection
      */
-    public function getTasks()
+    public function getTasks(bool $only_project = false)
     {
+        if ($only_project) {
+            /*
+                Данная опция позволит получать задачи только текущего проекта.
+            */
+            $criteria = Criteria::create();
+            $criteria
+                ->andWhere(Criteria::expr()->eq("project", $this->project))
+                ->orderBy([
+                    "created_at" => "ASC"
+                ]);
+
+            return $this->tasks->matching($criteria);
+        }
         return $this->tasks;
     }
 
@@ -631,5 +719,79 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
         }
 
         return $this;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getTimezone(): ?string
+    {
+        return $this->timezone;
+    }
+
+    /**
+     * @param string|null $timezone
+     *
+     * @return $this
+     */
+    public function setTimezone(?string $timezone): self
+    {
+        $this->timezone = $timezone;
+
+        return $this;
+    }
+
+    /**
+     * @return ArrayCollection|PersistentCollection
+     */
+    public function getLastStatuses()
+    {
+        return $this->last_statuses;
+    }
+
+    /**
+     * Проверяет, содержится ли запись в коллекции.
+     *
+     * @param ContactLastStatus $contactLastStatus
+     *
+     * @return bool
+     */
+    public function containsLastStatuses(ContactLastStatus $contactLastStatus): bool
+    {
+        $compareEntityKey = function ($entity1, $entity2) {
+            return $entity1->getId() == $entity2->getId();
+        };
+
+        $predicate = function ($index, ContactLastStatus $element) use ($contactLastStatus, $compareEntityKey) {
+            return
+                $compareEntityKey($element->getContact(), $contactLastStatus->getContact()) and
+                $compareEntityKey($element->getProject(), $contactLastStatus->getProject()) and
+                $compareEntityKey($element->getOwner(), $contactLastStatus->getOwner());
+        };
+
+        return $this->getLastStatuses()->exists($predicate);
+    }
+
+    /**
+     * Возвращает объект класса ContactLastStatus если таковой имеется.
+     *
+     * @return ContactLastStatus|null
+     */
+    public function getOwnLastStatus()
+    {
+        $criteria = Criteria::create()
+            ->andWhere(Criteria::expr()->eq("contact", $this))
+            ->andWhere(Criteria::expr()->eq("owner", $this->getOwner()))
+            ->andWhere(Criteria::expr()->eq("project", $this->getProject()));
+
+        return $this->getLastStatuses()->matching($criteria)->first();
+    }
+
+    /**
+     * @return string
+     */
+    public function __toString()
+    {
+        return self::class;
     }
 }

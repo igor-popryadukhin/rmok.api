@@ -137,12 +137,12 @@ class Authenticator implements AuthenticatorInterface
                     return false;
                 }
 
-                // Включаю фильтр и устанавливаю параметры
-                // organization_id = идентификатор организация
-                $this->entityManager
-                    ->getFilters()
-                    ->enable("organization")
-                    ->setParameter("organization_id", (string)$payload['organization_id']);
+                if ($this->entityManager->getFilters()->has("organization_id")) {
+                    $this->entityManager
+                        ->getFilters()
+                        ->enable("organization")
+                        ->setParameter("organization_id", $payload["organization_id"]);
+                }
 
                 $this->JWTTokenStorage->setPayload($payload);
                 return true;

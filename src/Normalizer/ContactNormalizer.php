@@ -4,7 +4,6 @@
 namespace Src\Normalizer;
 
 
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\PersistentCollection;
 use Exception;
 use Psr\Log\LoggerInterface;
@@ -13,16 +12,13 @@ use Src\Entity\ContactEmail;
 use Src\Entity\ContactHistory;
 use Src\Entity\ContactPhone;
 use Src\Entity\ContactTag;
-use Src\Entity\Organization;
 use Src\Entity\Project;
 use Src\Entity\Status;
 use Src\Entity\StatusGroup;
 use Src\Entity\User;
 use Symfony\Component\Security\Core\Security;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
-use function Aws\map;
 
 /**
  * Class ContactNormalizer
@@ -68,6 +64,7 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
             "first_name" => $object->getFirstName(),
             "last_name" => $object->getLastName(),
             "middle_name" => $object->getMiddleName(),
+            "contact_name" => $object->getFullName(),
             "city" => $object->getCity(),
             "region" => $object->getRegion(),
             "address" => $object->getAddress(),
@@ -78,50 +75,52 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
         ];
 
         // Номер телефона по умолчанию.
-        $normalized["default_phone"] = null;
-        if ($object->getDefaultPhone() instanceof ContactPhone) {
-            $normalized["default_phone"] = [
-                "id" => $object->getDefaultPhone()->getId(),
-                "raw" => $object->getDefaultPhone()->getRaw(), // todo: Супер администратор не должен видеть телефоны
-                "international" => $object->getDefaultPhone()->getInternational(), // todo: Супер администратор не должен видеть телефоны
-                "label" => $object->getDefaultPhone()->getLabel(),
-                "country_code" => $object->getDefaultPhone()->getCountryCode(),
-                "country_calling_code" => $object->getDefaultPhone()->getCountryCallingCode()
-            ];
-        } else {
-            // Если не выбран по умолчанию, то выбираем первый из списка
-            $phoneFirst = $object->getPhones()->first();
-            if ($phoneFirst instanceof ContactPhone) {
+        if ($this->hasContextOption("default_phone", $context)) {
+            $normalized["default_phone"] = null;
+            if ($object->getDefaultPhone() instanceof ContactPhone) {
                 $normalized["default_phone"] = [
-                    "id" => $phoneFirst->getId(),
-                    "raw" => $phoneFirst->getRaw(), // todo: Супер администратор не должен видеть телефоны
-                    "international" => $phoneFirst->getInternational(), // todo: Супер администратор не должен видеть телефоны
-                    "label" => $phoneFirst->getLabel(),
-                    "country_code" => $phoneFirst->getCountryCode(),
-                    "country_calling_code" => $phoneFirst->getCountryCallingCode()
+                    "id" => $object->getDefaultPhone()->getId(),
+                    "raw" => $object->getDefaultPhone()->getRaw(), // todo: Супер администратор не должен видеть телефоны
+                    "international" => $object->getDefaultPhone()->getInternational(), // todo: Супер администратор не должен видеть телефоны
+                    "label" => $object->getDefaultPhone()->getLabel(),
+                    "country_code" => $object->getDefaultPhone()->getCountryCode(),
+                    "country_calling_code" => $object->getDefaultPhone()->getCountryCallingCode()
                 ];
+            } else {
+                // Если не выбран по умолчанию, то выбираем первый из списка
+                $phoneFirst = $object->getPhones()->first();
+                if ($phoneFirst instanceof ContactPhone) {
+                    $normalized["default_phone"] = [
+                        "id" => $phoneFirst->getId(),
+                        "raw" => $phoneFirst->getRaw(), // todo: Супер администратор не должен видеть телефоны
+                        "international" => $phoneFirst->getInternational(), // todo: Супер администратор не должен видеть телефоны
+                        "label" => $phoneFirst->getLabel(),
+                        "country_code" => $phoneFirst->getCountryCode(),
+                        "country_calling_code" => $phoneFirst->getCountryCallingCode()
+                    ];
+                }
             }
         }
 
         // Ответственный
-        if (in_array("responsible", $context) or key_exists("responsible", $context)) {
-            $normalized["responsible"] = null;
+        if (in_array("owner", $context) or key_exists("owner", $context)) {
+            $normalized["owner"] = null;
             try {
                 if ($object->getOwner() instanceof User) {
-                    $normalized["responsible"] = [
+                    $normalized["owner"] = [
                         "id" => $object->getOwner()->getId(),
                         "first_name" => $object->getOwner()->getFirstName(),
-                        "last_name" => $object->getOwner()->getLastName()
+                        "last_name" => $object->getOwner()->getLastName(),
+                        "full_name" => $object->getOwner()->getFullName(),
                     ];
                 }
             } catch (Exception $exception) {
-                $this->logger->critical($exception->getMessage());
-                $normalized["responsible"] = null;
+                $normalized["owner"] = null;
             }
         }
 
         // Теги
-        if (in_array("tags", $context) or key_exists("responsible", $context)) {
+        if (in_array("tags", $context) or key_exists("tags", $context)) {
             $normalized["tags"] = [];
             try {
                 if ($object->getOwner() instanceof User) {
@@ -139,67 +138,39 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
             }
         }
 
-        // Только супер администратор видит организацию
-        if ($this->user->isSuperAdmin()) {
-            if (in_array("organization", $context) or key_exists("organization", $context)) {
-                $normalized["organization"] = null;
-                if ($object->getOrganization() instanceof Organization) {
-                    $normalized["organization"] = [
-                        "id" => $object->getOrganization()->getId(),
-                        "name" => $object->getOrganization()->getName()
-                    ];
-                }
-            }
-        }
-
         // Проект
         if ($this->hasContextOption("project", $context)) {
             $normalized["project"] = null;
-            try {
-                if ($object->getProject() instanceof Project) {
+            if ($object->getProject() instanceof Project) {
+                $normalized["project"] = [
+                  "id" => $object->getProject()->getId(),
+                  "name" => $object->getProject()->getName()
+                ];
 
-                    $attributes = [
-                        "id",
-                        "name",
-                        "description",
-                        "createdAt",
-                    ];
-
-                    if ($this->hasContextOption("statuses", $context["project"] ?? [])) {
-                        $attributes = array_merge($attributes, ["statuses"]);
-                    }
-
-                    $normalized["project"] = $this->normalizer->normalize($object->getProject(), null, [
-                        AbstractNormalizer::ATTRIBUTES => $attributes,
-                        AbstractNormalizer::CALLBACKS => [
-                            "statuses" => function ($inner) use ($context) {
-                                if ($inner instanceof PersistentCollection) {
-                                    return array_map(function (StatusGroup $statusGroup) {
-                                        return [
-                                            "id" => $statusGroup->getId(),
-                                            "name" => $statusGroup->getName(),
-                                            "color" => $statusGroup->getColor(),
-                                            "children" => array_map(function (Status $s) {
-                                                return [
-                                                    "id" => $s->getId(),
-                                                    "name" => $s->getName(),
-                                                ];
-                                            }, $statusGroup->getStatuses()->toArray())
-                                        ];
-                                    }, $inner->toArray());
-                                }
-
-                                return [];
-                            }
-                        ]
-                    ]);
+                if ($this->hasContextOption("scenario", $context["project"] ?? [])) {
+                    $normalized["project"]["scenario"] = $object->getProject()->getScenario();
                 }
-            } catch (Exception $exception) {
-                $this->logger->critical($exception->getMessage());
-                $normalized["project"] = null;
+
+                if ($this->hasContextOption("statuses", $context["project"] ?? [])) {
+                    $normalized["project"]["statuses"] = $object->getProject()
+                        ->getStatuses()
+                        ->map(function (StatusGroup $sg) {
+                            return [
+                                "id" => $sg->getId(),
+                                "name" => $sg->getName(),
+                                "color" => $sg->getColor(),
+                                "children" => $sg->getStatuses()
+                                    ->map(function (Status $s) {
+                                        return [
+                                            "id" => $s->getId(),
+                                            "name" => $s->getName(),
+                                        ];
+                                    }),
+                            ];
+                        });
+                }
             }
         }
-
 
         // Телефоны
         if (in_array("phones", $context)) {
@@ -236,12 +207,12 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
 
         // Дата последнего звонка
         if (in_array("last_used_at", $context)) {
-            $normalized[" last_used_at"] = null;
+            $normalized["last_used_at"] = null;
             if ($object->getHistory() instanceof PersistentCollection) {
                 /** @var ContactHistory $lastHistory */
                 $lastHistory = $object->getHistory()->last();
                 if ($lastHistory instanceof ContactHistory) {
-                    $normalized[" last_used_at"] = $lastHistory->getCreatedAt(true);
+                    $normalized["last_used_at"] = $lastHistory->getCreatedAt(true);
                 }
             }
         }
@@ -249,8 +220,12 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
         // Последний установленный статус
         if (in_array("last_status", $context)) {
             $normalized["last_status"] = null;
-            if ($object->getLastStatus() instanceof Status) {
-                $normalized["last_status"] = $object->getLastStatus();
+            try {
+                if ($object->getLastStatus() instanceof Status) {
+                    $normalized["last_status"] = $object->getLastStatus();
+                }
+            } catch (Exception $exception) {
+                $normalized["last_status"] = null;
             }
         }
 

@@ -131,7 +131,7 @@ class RegionTimezone
         if (!is_null($key) && array_key_exists($key, self::REGION_TIMEZONE_IATA)) {
             return self::REGION_TIMEZONE_IATA[$key];
         } else {
-            return "unknown timezone";
+            return "UTC";
         }
     }
 

@@ -85,4 +85,14 @@ class DateTimeZoneType extends DateTimeType
     {
         return self::TYPE_NAME;
     }
+
+    /**
+     * @param AbstractPlatform $platform
+     *
+     * @return bool
+     */
+    public function requiresSQLCommentHint(AbstractPlatform $platform)
+    {
+        return true;
+    }
 }

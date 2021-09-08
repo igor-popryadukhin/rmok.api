@@ -9,6 +9,7 @@ use Doctrine\ORM\PersistentCollection;
 use Exception;
 use Src\Entity\Country;
 use Src\Entity\Organization;
+use Src\Entity\Permission;
 use Src\Entity\Project;
 use Src\Entity\User;
 use Src\Entity\UserGroup;
@@ -53,7 +54,9 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "first_name" => $object->getFirstName(),
             "last_name" => $object->getLastName(),
             "middle_name" => $object->getMiddleName(),
+            "full_name" => $object->getFullName(),
             "userpic" => $object->getUserpic(),
+            "abbreviation" => $object->getAbbreviation(),
             "login" => $object->getLogin(),
             "email" => $object->getEmail(),
             "phone" => $object->getPhone(),
@@ -63,8 +66,16 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "is_locked" => $object->getLockedAt() instanceof DateTime,
             "tz" => $object->getTz(),
             "last_login" => $object->getLastLogin(true),
-            "schedule_available" => (bool)$object->getSchedule()        // True = Расписание установлено
+            "last_activity_at" => $object->getLastActivityAt(true),
+            "schedule_available" => (bool)$object->getSchedule(),      // True = Расписание установлено
+            "roles" => $object->getRoles()
         ];
+
+        $normalized["online"] = false;
+        if ($object->getLastActivityAt() instanceof DateTime) {
+            $current = new DateTime();
+            $normalized["online"] = ($current->getTimestamp() - $object->getLastActivityAt()->getTimestamp()) < 60;
+        }
 
         $normalized["created_at"] = null;
         if ($object->getCreatedAt() instanceof DateTime) {
@@ -141,23 +152,16 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
         }
 
         // Роль
-        if (in_array("role", $context)) {
-            if ($object->getRole() instanceof UserRole) {
-                $normalized["role"] = [
-                    "id" => $object->getRole()->getId(),
-                    "name" => $object->getRole()->getName(),
-                    "use" => $object->getRole()->getUse()
-                ];
-
-                if (in_array("role.permissions", $context)) {
-                    $normalized["role"]["permissions"] = $object->getRole()->getPermissions()->map(function ($inner) {
-                        return $inner->getName();
-                    });
-                }
-            }
+        if ($object->getRole() instanceof UserRole) {
+            $normalized["role"] = [
+                "id" => $object->getRole()->getId(),
+                "name" => $object->getRole()->getName(),
+                "permissions" => $object->getRole()->getPermissions()->map(function (Permission $permission) {
+                    return $permission->getValue();
+                })
+            ];
         }
 
-        // Роль
         if (in_array("pbx_config", $context)) {
             $normalized["pbx_config"] = null;
             if ($object->getPbxConfig() instanceof UserPBXConfig) {

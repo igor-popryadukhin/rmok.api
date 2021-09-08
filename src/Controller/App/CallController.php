@@ -5,23 +5,18 @@ namespace Src\Controller\App;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
-use libphonenumber\PhoneNumberFormat;
 use PhpOffice\PhpSpreadsheet\Exception;
 use Src\Classes\AbstractController;
 use Src\DBAL\LogActionType;
 use Src\Entity\CommunicationQuality;
 use Src\Entity\Contact;
-use Src\Entity\ContactPhone;
 use Src\Entity\Country;
 use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\InternalServerError;
-use Src\Exception\Http\NotFoundException;
-use Src\Exception\Http\UnprocessableEntity;
 use Src\Repository\CommunicationQualityRepository;
 use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactRepository;
-use Src\Security\Voter\ContactVoter;
 use Src\Service\ExportService;
 use Src\Service\LibPhoneNumber;
 use Src\Validator\PropertyValidator\PropertyValidator;
@@ -91,20 +86,20 @@ class CallController extends AbstractController
                     return $inner->getId();
                 },
 
-                "phoneNumberDefault" => function ($inner) use ($libPhoneNumber) {
-                    if ($inner instanceof ContactPhone) {
-                        $phoneNumber = $libPhoneNumber->parsePhoneNumber($inner->getRaw());
-                        $phone_number = $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL);
-
-                        if (!$this->isGranted(ContactVoter::VIEW, Contact::class)) {
-                            $inner->setRaw(preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $phone_number));
-                        } else {
-                            $inner->setRaw($phone_number);
-                        }
-                    }
-
-                    return $inner;
-                }
+//                "phoneNumberDefault" => function ($inner) use ($libPhoneNumber) {
+//                    if ($inner instanceof ContactPhone) {
+//                        $phoneNumber = $libPhoneNumber->parsePhoneNumber($inner->getRaw());
+//                        $phone_number = $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL);
+//
+//                        if (!$this->isGranted(ContactVoter::VIEW, Contact::class)) {
+//                            $inner->setRaw(preg_replace('/([a-z0-9- ]{4})([0-9a-z-]+)([a-z0-9-\s]{3})$/ism', "$1***$3", $phone_number));
+//                        } else {
+//                            $inner->setRaw($phone_number);
+//                        }
+//                    }
+//
+//                    return $inner;
+//                }
             ]
         ]);
 

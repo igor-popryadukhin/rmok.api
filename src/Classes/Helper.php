@@ -7,6 +7,7 @@ use DateInterval;
 use DatePeriod;
 use DateTime;
 use Exception;
+use InvalidArgumentException;
 
 /**
  * Class Helper
@@ -39,17 +40,26 @@ class Helper
 
         if (preg_match('/^(\d+),(\d+)$/s', $value)) {
             $unix_time_range = Functions::explode(",", $value, 2, ["trim", "intval"]);
+
+            if (!((integer)$unix_time_range[0] <= PHP_INT_MAX) && ((integer)$unix_time_range[0] >= ~PHP_INT_MAX)) {
+                throw new InvalidArgumentException("The value is not unixtime");
+            }
+
+            if (!((integer)$unix_time_range[1] <= PHP_INT_MAX) && ((integer)$unix_time_range[1] >= ~PHP_INT_MAX)) {
+                throw new InvalidArgumentException("The value is not unixtime");
+            }
+
             $start->setTimestamp($unix_time_range[0]);
 
             $end = clone $start;
             $end->setTimestamp($unix_time_range[1]);
         } else {
+            if (!((integer)$value <= PHP_INT_MAX) && ((integer)$value >= ~PHP_INT_MAX)) {
+                throw new InvalidArgumentException("The value is not unixtime");
+            }
             $start->setTimestamp((int)$value);
             $end = clone $start;
         }
-
-        $start = $start->setTime(0, 0);
-        $end = $end->setTime(23, 59, 59);
 
         return new DatePeriod($start, new DateInterval($interval_spec), $end);
     }

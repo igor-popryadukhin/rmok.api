@@ -31,33 +31,33 @@ class UserPBXConfig
      * @var string|null
      * @ORM\Column(type="string")
      */
-    private ?string $server;
+    private ?string $server = '';
 
     /**
      * @var int
      * @ORM\Column(type="integer")
      */
-    private int $port;
+    private int $port = 443;
 
     /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $display_name;
+    private ?string $display_name = '';
 
     /**
      * @Assert\NotBlank()
      * @var string|null
      * @ORM\Column(type="string")
      */
-    private ?string $login;
+    private ?string $login = '';
 
     /**
      * @Assert\NotBlank
      * @var string|null
      * @ORM\Column(type="string")
      */
-    private ?string $password;
+    private ?string $password = '';
 
     /**
      * @return User|null

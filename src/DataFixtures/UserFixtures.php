@@ -15,29 +15,45 @@ use Src\Entity\User;
 class UserFixtures extends Fixture implements DependentFixtureInterface
 {
 
+    const USERS = [
+        [
+            "reference" => "admin_reference",
+            "first_name" => "Сергей",
+            "last_name" => "Мельников",
+            "middle_name" => "Даниилович",
+            "login" => "admin",
+            "password" => "admin",
+        ]
+    ];
 
     /**
      * @param ObjectManager $manager
      */
     public function load(ObjectManager $manager)
     {
-        $superAdmin = new User();
-        $superAdmin->setSuperAdmin(true);
-        $superAdmin->setFirstName("Игорь");
-        $superAdmin->setLastName("Попрядухин");
+        foreach (self::USERS as $USER) {
+            $user = new User();
+            $user->setFirstName($USER["first_name"]);
+            $user->setLastName($USER["last_name"]);
+            $user->setMiddleName($USER["middle_name"]);
+            $user->setLogin($USER["login"]);
+            $user->setPassword(password_hash($USER["password"], PASSWORD_BCRYPT));
+            $user->setRole($this->getReference(RoleFixtures::$roles[0]["reference"]));
+            $user->setOrganization($this->getReference(OrganizationFixtures::$ORGANIZATION_REFERENCE));
 
-        $superAdmin->setLogin("admin");
-        $superAdmin->setPassword(password_hash("admin", PASSWORD_BCRYPT));
+            $this->setReference($USER["reference"], $user);
 
-        $superAdmin->setRole($this->getReference("role_administrator"));
-        $superAdmin->setOrganization($this->getReference("organization"));
+            $manager->persist($user);
+        }
 
-        $manager->persist($superAdmin);
         $manager->flush();
     }
 
 
-    public function getDependencies()
+    /**
+     * @return string[]
+     */
+    public function getDependencies(): array
     {
         return [
             OrganizationFixtures::class,
