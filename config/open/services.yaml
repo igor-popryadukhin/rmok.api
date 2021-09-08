@@ -53,3 +53,8 @@ services:
   src.validator.property_validator.property_validator:
     class: Src\Validator\PropertyValidator\PropertyValidator
     autowire: true
+
+  Src\Service\SSENotification:
+    arguments:
+      - '@mercure.hub.default'
+      - '%env(MERCURE_SUBSCRIBER)%'
