@@ -31,17 +31,11 @@ class StatisticContactHistoryDTONormalizer implements ContextAwareNormalizerInte
                 "first_name" => $object->getOwnerFirstName(),
                 "last_name" => $object->getOwnerLastName(),
                 "middle_name" => $object->getOwnerMiddleName(),
-            ],
-            "contact" => [
-                "id" => $object->getContactId(),
-                "first_name" => $object->getContactFirstName(),
-                "last_name" => $object->getContactLastName(),
-                "middle_name" => $object->getContactMiddleName(),
-            ],
-            "status" => [
-                "id" => $object->getStatusId(),
-                "name" => $object->getStatusName(),
-                "color" => $object->getStatusColor()
+                "full_name" => trim(join(" ", [
+                    $object->getOwnerLastName(),
+                    $object->getOwnerFirstName(),
+                    $object->getOwnerMiddleName()
+                ])),
             ],
             "call_duration" => $object->getCallDuration(),
             "session_duration" => $object->getSessionDuration(),
@@ -50,10 +44,23 @@ class StatisticContactHistoryDTONormalizer implements ContextAwareNormalizerInte
             "comment" => $object->getComment()
         ];
 
+        $normalized["status"] = null;
+        if ($object->getStatusId() > 0) {
+            $normalized["status"] = [
+                "id" => $object->getStatusId(),
+                "name" => $object->getStatusName(),
+                "color" => $object->getStatusColor()
+            ];
+        }
+
         $normalized["created_at"] = null;
         if ($object->getCreatedAt()) {
-            $normalized["created_at"] = (new DateTime($object->getCreatedAt(), new DateTimeZone("utc")))
-                ->getTimestamp();
+            if ($object->getCreatedAt() instanceof DateTime) {
+                $normalized["created_at"] = $object->getCreatedAt()->getTimestamp();
+            } else {
+                $normalized["created_at"] = (new DateTime($object->getCreatedAt(), new DateTimeZone("utc")))
+                    ->getTimestamp();
+            }
         }
 
         $normalized["contact"] = null;
@@ -63,7 +70,16 @@ class StatisticContactHistoryDTONormalizer implements ContextAwareNormalizerInte
                 "first_name" => $object->getContactFirstName(),
                 "last_name" => $object->getContactLastName(),
                 "middle_name" => $object->getContactMiddleName(),
+                "full_name" => trim(join(" ", [
+                    $object->getContactLastName(),
+                    $object->getContactFirstName(),
+                    $object->getContactMiddleName()
+                ])),
             ];
+
+            if (empty($normalized["contact"]["full_name"])) {
+                $normalized["contact"]["full_name"] = "Без имени";
+            }
         }
 
         return $normalized;
