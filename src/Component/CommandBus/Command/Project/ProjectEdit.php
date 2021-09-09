@@ -8,7 +8,6 @@ use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity\Project;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -19,11 +18,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 class ProjectEdit extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
     /**
-     * @param InputInterface $input
-     *
-     * @return JsonResponse
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
      */
-    public function handle(InputInterface $input, OutputInterface $output): JsonResponse
+    public function handle(InputInterface $input, OutputInterface $output)
     {
         $projectRepository =  $this->getEntityManager()->getRepository(Project::class);
 
@@ -33,10 +31,6 @@ class ProjectEdit extends AbstractCommand implements CommandBusHandleInterface, 
         $project->setScenario($input->getParameter("scenario", $project->getScenario()));
 
         $this->getEntityManager()->flush();
-
-        return $this->json([
-            "message" => "Successfully"
-        ]);
     }
 
     /**
