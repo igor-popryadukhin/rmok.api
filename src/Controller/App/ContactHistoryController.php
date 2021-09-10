@@ -2,30 +2,27 @@
 
 namespace Src\Controller\App;
 
-use Aws\Exception\AwsException;
-use Aws\Sdk;
-use Exception;
-use GuzzleHttp\Psr7\Stream;
+use SplFileInfo;
 use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
-use Src\DBAL\LogActionType;
 use Src\Entity\Contact;
 use Src\Entity\ContactHistory;
+use Src\Exception\Http as Http;
 use Src\Exception\Http\NotFoundException;
 use Src\Message\SSENotification;
 use Src\Repository\ContactHistoryRepository;
 use Src\Repository\ContactRepository;
-use Src\Service\FileCache;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class ContactController
@@ -217,19 +214,18 @@ class ContactHistoryController extends AbstractController
 
 
     /**
+     * Возвращает бинарные данные аудиозаписи.
+     *
      * @Route(
      *     path="/contacts/history/{history_id}/audio",
      *     requirements={"history_id": "\d+"},
      *     methods={"GET"}
      * )
      * @param int                                               $history_id
-     * @param Request                                           $request
      * @param ContactHistoryRepository                          $contactHistoryRepository
-     * @param TranslatorInterface                               $translator
-     * @param FileCache                                         $fileCache
      * @param \Symfony\Contracts\HttpClient\HttpClientInterface $client
      *
-     * @return JsonResponse
+     * @return \Symfony\Component\HttpFoundation\BinaryFileResponse
      * @throws \Src\Exception\Http\NotFoundException
      * @throws \Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface
      * @throws \Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface
@@ -237,120 +233,54 @@ class ContactHistoryController extends AbstractController
      * @throws \Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface
      */
     public function getAudioRecord(
-        int $history_id,
-        Request $request,
+        int                      $history_id,
         ContactHistoryRepository $contactHistoryRepository,
-        TranslatorInterface $translator,
-        FileCache $fileCache,
-        HttpClientInterface $client
-    ): JsonResponse
+        HttpClientInterface      $client
+    ): BinaryFileResponse
     {
+        set_time_limit(180);
         $contactHistory = $contactHistoryRepository->find($history_id);
 
         if (!$contactHistory instanceof ContactHistory) {
-            throw new NotFoundException($translator->trans("Contact history not found.", [], null, $request->getLocale()));
+            throw new Http\NotFoundException("Audio file not found.");
         }
 
         $audio_record_id = $contactHistory->getAudioRecordingId();
-        $fileName = $contactHistory->getAudioRecordingId() . ".mp3";
 
-        if ($fileCache->isStored($fileName)) {
-            $url = $fileCache->resolve($fileName);
-        } else {
-            // TODO: КОСТЫЛЬ ПО ПРОСЬБЕ ЯНУШКОВСКОГО АЛЕКСАНДРА.
-            $response = $client->request(
-                "GET",
-                "https://api.prod.rk-env.ru/callrecording/v1/bycallid/$audio_record_id?api_key=3f8ddc70-d01e-11eb-ba60-19cc747a7e82",
-                [
-                    "max_redirects" => 1
-                ]
-            );
+        $response = $client->request(
+            "GET",
+            "https://api.prod.rk-env.ru/callrecording/v1/bycallid/$audio_record_id?api_key=3f8ddc70-d01e-11eb-ba60-19cc747a7e82",
+            [
+                "max_redirects" => 1
+            ]
+        );
 
-            if ( $response->getStatusCode() === 200) {
-                $fileCache->store($fileName, $response->getContent(false));
-                $url = $fileCache->resolve($fileName);
-
-                return $this->json([
-                    "url" => $url
-                ]);
-            }
-
-            // Если файла в кеше нет, достаём его из S3
-            // В конкретном случае, это временное решение
-            // Логику можно вынести в отдельный сервис, мало ли где ещё понадобится доступ к внешнему хранилищу
-            $sdk = new Sdk([
-                "credentials" => [
-                    "key" => $_ENV["AWS_ACCESS_KEY_ID"],
-                    "secret" => $_ENV["AWS_SECRET_ACCESS_KEY"],
-                ],
-                "region" => "us-east-1",
-                "endpoint" => "https://storage.yandexcloud.net",
-                "version" => "latest",
-            ]);
-            $s3Client = $sdk->createS3();
-
-            try {
-                $result = $s3Client->getObject([
-                    "Bucket" => "crm-callrecords",
-                    "Key" => $contactHistory->getAudioRecordingId() . ".mp3",
-                ]);
-
-            } catch (Exception | AwsException $exception) {
-
-                if ($exception instanceof AwsException) {
-                    $message = $translator->trans("Audio file not found in cloud, cause: cause_param", [
-                        "cause_param" => $exception->getAwsErrorMessage()
-                    ], null, $request->getLocale());
-                } else {
-                    $message = $translator->trans("Audio file not found in cloud, cause: cause_param", [
-                        "cause_param" => $exception->getMessage()
-                    ], null, $request->getLocale());
-                }
-
-                throw new NotFoundException($message, "audio_not_found");
-            }
-
-            /** @var Stream $stream */
-            $stream = $result["Body"];
-
-            $fileCache->store($fileName, $stream->getContents());
-            $url = $fileCache->resolve($fileName);
+        if ($response->getStatusCode() !== 200) {
+            throw new Http\NotFoundException("Audio file not found.");
         }
 
-        $this->logInfo(LogActionType::CONTACTHISTORY_GETAUDIORECORD);
+        // Директория для сохранения аудиофайла.
+        $audio_record_file_path = $this->getParameter("app.cache_dir") . "/audio-records";
 
-        return $this->json([
-            "url" => $url
-        ]);
-    }
+        $filesystem = new Filesystem();
 
-
-    /**
-     * Отдача статического файла звукозаписи
-     * Что бы не зависеть от конфигурации сервера отдаём файл средствами Symfony
-     *
-     * @Route(
-     *     path="/contacts/history/audio/{file_name}",
-     *     requirements={"file_name": "([a-z0-9\-]+)\.(mp3)"},
-     *     methods={"GET"}
-     * )
-     * @param string    $file_name
-     * @param FileCache $fileCache
-     *
-     * @return BinaryFileResponse
-     * @throws NotFoundException
-     */
-    public function getAudioFile(
-        string $file_name,
-        FileCache $fileCache
-    ): BinaryFileResponse
-    {
-        if ($fileCache->isStored($file_name)) {
-            return new BinaryFileResponse($fileCache->getFile($file_name), Response::HTTP_OK, [
-                "Content-Disposition" => "attachment; filename=\"$file_name\""
-            ]);
-        } else {
-            throw new NotFoundException("Audio file not found in cache ", "audio_not_found");
+        if (!$filesystem->exists($audio_record_file_path)) {
+            $filesystem->mkdir($audio_record_file_path);
         }
+
+        // Сохраняю временный файл.
+        $temp_pointer = tmpfile();
+        fwrite($temp_pointer, $response->getContent(false));
+        $filesystem->copy(stream_get_meta_data($temp_pointer)["uri"], "$audio_record_file_path/$audio_record_id", true);
+        fclose($temp_pointer);
+
+        $spl = new SplFileInfo("$audio_record_file_path/$audio_record_id");
+
+        $binaryResponse = new BinaryFileResponse($spl->getRealPath(), Response::HTTP_OK);
+        $binaryResponse->setPublic();
+        $binaryResponse->setMaxAge(3600);
+        $binaryResponse->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, "$audio_record_id.mp3");
+
+        return $binaryResponse;
     }
 }

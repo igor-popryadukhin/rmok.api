@@ -105,6 +105,7 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface
                 $normalized["contact"]["last_name"] = $contact->getLastName();
                 $normalized["contact"]["middle_name"] = $contact->getMiddleName();
                 $normalized["contact"]["name"] = $contact->getFullName();
+                $normalized["contact"]["full_name"] = $contact->getFullName();
                 $normalized["contact"]["city"] = $contact->getCity();
             }
         }
