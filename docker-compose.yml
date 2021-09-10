@@ -19,10 +19,7 @@ services:
       context: .
       dockerfile: docker/dev/php/Dockerfile
     volumes:
-      - ./src:/www/src
-      - ./config:/www/config
-      - ./translations:/www/translations
-      - ./docker/dev/php/usr/local/etc/php/custom.d:/usr/local/etc/php/custom.d
+      - .:/www
       - symfony_var_cache_audio:/www/var/cache/app/audio
       - symfony_public:/www/public
     depends_on:
@@ -72,7 +69,9 @@ services:
   nginx-app:
     container_name: rmok.nginx-app
     image: rmok/nginx-app:latest
-    build: docker/dev/nginx/app
+    build:
+      context: docker/dev/nginx/app
+      dockerfile: Dockerfile
     restart: always
     volumes:
       - symfony_var_cache_audio:/www/var/cache/app/audio
