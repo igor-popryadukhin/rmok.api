@@ -13,7 +13,6 @@ final class TransferContacts
     private array $userIds;
     private int $projectId = 0;
     private int $originator;
-    private ?DateTime $newDateTime = null;
 
     /**
      * @param array $contactIds Массив идентификаторов контактов.
@@ -57,22 +56,6 @@ final class TransferContacts
     public function getOriginator(): int
     {
         return $this->originator;
-    }
-
-    /**
-     * @return \DateTime|null
-     */
-    public function getNewDateTime(): ?DateTime
-    {
-        return $this->newDateTime;
-    }
-
-    /**
-     * @param \DateTime|null $newDateTime
-     */
-    public function setNewDateTime(?DateTime $newDateTime): void
-    {
-        $this->newDateTime = $newDateTime;
     }
 
     /**
