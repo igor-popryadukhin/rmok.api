@@ -16,7 +16,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Передача контактов пользователям.
  */
-class ContactTransfer extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
+class ContactTransfer extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
     private MessageBusInterface $messageBus;
 
@@ -29,24 +29,6 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return mixed|void
-     */
-    public function beforeHandle(InputInterface $input)
-    {
-        if ($input->hasParameter("new_date")) {
-            $unixtime = $input->getParameter("new_date");
-
-            // Новая дата создания контакта создаётся с учётом региональных настроек пользователя.
-            $newDateTime = new DateTime();
-            $newDateTime->setTimestamp($unixtime);
-
-            $input->setParameter("new_date", $newDateTime);
-        }
-    }
-
-    /**
      * @param InputInterface $input
      *
      * @return void
@@ -56,7 +38,6 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
         $contactIds = $input->getParameter("contact_ids");
         $userIds = $input->getParameter("user_ids");
         $targetProjectId = $input->getParameter("project_id", 0);
-        $newDateTime = $input->getParameter("new_date");
 
         // Передача контакта(ов) пользователю(ям).
         $message = new TransferContacts(
@@ -66,7 +47,6 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
         );
 
         // Опционально установить новую дату создания контакта.
-        $message->setNewDateTime($newDateTime);
         $message->setProjectId($targetProjectId);
 
         $this->messageBus->dispatch($message);
@@ -96,11 +76,6 @@ class ContactTransfer extends AbstractCommand implements CommandBusHandleInterfa
                                 new Assert\PositiveOrZero()
                             ])
                         ],
-                        "new_date" => [
-                            new Assert\Optional([
-                                new Assert\Positive()
-                            ])
-                        ]
                     ]
                 ])
             );
