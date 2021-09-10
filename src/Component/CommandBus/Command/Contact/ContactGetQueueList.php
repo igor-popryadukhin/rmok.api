@@ -57,7 +57,7 @@ class ContactGetQueueList extends AbstractCommand implements CommandBusHandleInt
 
         $contactRepository = $this->getRepository(Entity\Contact::class);
 
-        $paginator = $contactRepository->findSmartSortLeads([
+        $contacts = $contactRepository->findSmartSortLeads([
             "owner_id" => $this->getUser()->getId(),
             "projectSettings" => $projectSettings,
             "project_id" => $currentProject->getId(),
@@ -67,9 +67,9 @@ class ContactGetQueueList extends AbstractCommand implements CommandBusHandleInt
 
         $output->write([
             "meta" => [
-                "count" => $paginator->count()
+                "count" => $contacts["count"]
             ],
-            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
+            "data" => $this->normalizer->normalize($contacts["result"])
         ]);
     }
 
