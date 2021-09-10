@@ -33,6 +33,7 @@ class ContactItemDTONormalizer implements ContextAwareNormalizerInterface
             "last_name" => $object->getLastName(),
             "middle_name" => $object->getMiddleName(),
             "contact_name" => trim(join(" ", [$object->getFirstName(), $object->getLastName(), $object->getMiddleName()])),
+            "full_name" => trim(join(" ", [$object->getFirstName(), $object->getLastName(), $object->getMiddleName()])),
             "owner" => [
                 "id" => $object->getOwnerId(),
                 "first_name" => $object->getOwnerFirstName(),
@@ -45,6 +46,10 @@ class ContactItemDTONormalizer implements ContextAwareNormalizerInterface
 
         if (empty($normalized["contact_name"])) {
             $normalized["contact_name"] = "Без имени";
+        }
+
+        if (empty($normalized["full_name"])) {
+            $normalized["full_name"] = "Без имени";
         }
 
         $normalized["project"] = null;
