@@ -115,11 +115,6 @@ final class TransferContactsHandler implements MessageHandlerInterface
                 $task->setProject($contact->getProject()); // Так же меняем проект задачи.
             }
 
-            // Опционально меняю дату создания контакта.
-            if ($message->getNewDateTime() instanceof DateTime) {
-                $contact->setCreatedAt($message->getNewDateTime());
-            }
-
             $usersIterator->next();
             $contactsIterator->next();
 
