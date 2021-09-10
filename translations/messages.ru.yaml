@@ -227,3 +227,5 @@ user_getbyid: Получение пользователя по ID
 user_setproject: Установка проекта пользователю
 userschedule_getschedule: Получение графика работы
 userschedule_setschedule: Установка графика работы
+To get access to a contact, you need to become the owner.: Чтобы получить доступ к контакту, вам нужно стать его владельцем.
+If the error persists, contact your service representative.: Если ошибка повторяется, обратитесь к представителю сервисной службы.
