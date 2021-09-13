@@ -226,16 +226,18 @@ class UserController extends AbstractController
      *     methods={"GET"}
      *     )
      * @param int                 $id
+     * @param Request             $request
      * @param UserRepository      $userRepository
      * @param NormalizerInterface $normalizer
      *
      * @return JsonResponse
      * @throws ExceptionInterface
+     * @throws Http\ForbiddenException
      * @throws Http\NotFoundException
-     * @throws \Src\Exception\Http\ForbiddenException
      */
     public function getById(
         int $id,
+        Request $request,
         UserRepository $userRepository,
         NormalizerInterface $normalizer
     ): JsonResponse
@@ -262,7 +264,11 @@ class UserController extends AbstractController
             }
         }
 
-        $userNormalized = $normalizer->normalize($user);
+        $fields = array_map(function ($e) {
+            return trim($e);
+        }, explode(",", $request->get("fields", "project,group,country")));
+
+        $userNormalized = $normalizer->normalize($user, "",  $fields);
 
         return $this->json($userNormalized);
     }
