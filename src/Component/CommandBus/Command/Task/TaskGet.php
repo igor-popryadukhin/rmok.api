@@ -41,11 +41,19 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
                 $input->setParameter("planned_for", $plannedForPeriod);
             }
         }
+
+        if ($input->hasParameter("state")) {
+            if ($input->getParameter("state") == "all") {
+                $input->setParameter("state", null); // null = позволит вернуть все задачи.
+            }
+        }
     }
 
     /**
      * @param \Src\Component\CommandBus\Input\InputInterface   $input
      * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     *
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -63,7 +71,7 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
                 "contact_id" => $input->getParameter("contact_id", 0),
                 "project_id" => $input->getParameter("project_id", 0),
                 "status_id" => $input->getParameter("status_id", 0),
-                "state" => $input->getParameter("state", "pending"),
+                "state" => $input->getParameter("state"),
                 "sorting" => $sorting,
                 "q" => $input->getParameter("q", ""),
                 "offset" => $input->getParameter("offset", 0),
@@ -71,7 +79,12 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
             ]
         );
 
-        $output->write($paginator);
+        $output->write([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 
     /**

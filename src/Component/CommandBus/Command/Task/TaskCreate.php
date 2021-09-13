@@ -23,6 +23,7 @@ class TaskCreate extends AbstractCommand implements
     CommandBusHandleInterface,
     CommandBusValidator
 {
+    use ComputePendingCountTrait;
 
     private HTMLPurifier $purifier;
 
@@ -79,6 +80,11 @@ class TaskCreate extends AbstractCommand implements
         $task->setProject($contact->getProject());
 
         $this->getEntityManager()->persist($task);
+        $this->getEntityManager()->flush();
+
+        // Вычисляет количество открытых задач и записывает значение
+        $this->compute($task);
+
         $this->getEntityManager()->flush();
 
         $output->write([
