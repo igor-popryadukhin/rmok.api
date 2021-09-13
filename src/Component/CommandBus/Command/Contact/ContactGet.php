@@ -150,7 +150,10 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                         ],
                         "task" => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
+                                new Assert\Choice([
+                                    "multiple" => false,
+                                    "choices" => ["available", "unavailable", "overdue", "not_overdue"]
+                                ])
                             ])
                         ],
                         "calling" => [

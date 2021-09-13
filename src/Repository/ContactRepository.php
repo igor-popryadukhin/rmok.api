@@ -64,8 +64,8 @@ class ContactRepository extends ServiceEntityRepository
         $qb = $qb->leftJoin("c.project", "project");
         $qb = $qb->leftJoin("c.last_status", "last_status");
         $qb = $qb->leftJoin("last_status.group", "last_status_group");
+        $qb = $qb->leftJoin("c.tasks", "tasks");
 
-        // Для сортировка
         $qb = $qb->select("NEW Src\DTO\ContactItemDTO(
             c.id,
             c.first_name,
@@ -85,6 +85,7 @@ class ContactRepository extends ServiceEntityRepository
             c.created_at
         )");
 
+        // Для сортировки
         $qb = $qb->addSelect("CONCAT(c.first_name,  ' ', c.last_name, ' ', c.middle_name) as HIDDEN full_name");
         $qb = $qb->addSelect("project.id as HIDDEN project_id");
 
@@ -153,13 +154,6 @@ class ContactRepository extends ServiceEntityRepository
         }
 
         if (!empty($task)) {
-            $available_task_arguments = ["available", "unavailable", "overdue", "not_overdue"];
-
-            if (!in_array($task, $available_task_arguments)) {
-                throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available arguments [%s]", $params->task, implode(", ", $available_task_arguments)));
-            }
-
-            $qb = $qb->leftJoin("c.tasks", "tasks");
 
             if ($task == "available") {
 
@@ -167,10 +161,13 @@ class ContactRepository extends ServiceEntityRepository
                 $qb = $qb
                     ->andWhere("(c.tasks is not empty AND tasks.state = :state)")
                     ->setParameter("state", TaskStateType::convert("pending"));
+
             } elseif ($task == "unavailable") {
 
-                // Выбрать контакты у которых нет задач
-                $qb = $qb->andWhere("c.tasks is empty");
+                // Выбрать контакты без открытых задач.
+                $qb = $qb
+                    ->andWhere("c.tasks_pending_count = 0");
+
             } elseif ($task == "overdue") {
 
                 // Выбрать контакты с просроченными задачами и статусом pending

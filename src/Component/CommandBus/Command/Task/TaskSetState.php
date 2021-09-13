@@ -17,7 +17,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 class TaskSetState extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
-
+    use ComputePendingCountTrait;
 
     /**
      * @throws NotFoundException
@@ -34,6 +34,11 @@ class TaskSetState extends AbstractCommand implements CommandBusHandleInterface,
         }
 
         $task->setState($input->getParameter("state"));
+
+        $this->getEntityManager()->flush();
+
+        // Вычисляет количество открытых задач и записывает значение
+        $this->compute($task);
 
         $this->getEntityManager()->flush();
     }

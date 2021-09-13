@@ -43,10 +43,10 @@ class TaskStateType extends Type
     {
         switch ($value) {
             case 0:
-            default:
                 return self::PENDING;
             case 1:
                 return self::DONE;
+            default: return null;
         }
     }
 

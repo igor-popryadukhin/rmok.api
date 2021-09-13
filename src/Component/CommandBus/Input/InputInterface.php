@@ -21,7 +21,7 @@ interface InputInterface
      *
      * @return mixed
      */
-    public function setParameter(string $name, $value = null);
+    public function setParameter(string $name, $value);
     public function hasParameter(string $name): bool;
     public function getParameters(): array;
 }
