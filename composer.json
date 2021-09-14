@@ -1,6 +1,6 @@
 {
     "type": "project",
-    "version": "v2.0.1",
+    "version": "v2.0.2",
     "license": "proprietary",
     "require": {
         "php": ">=7.4",
