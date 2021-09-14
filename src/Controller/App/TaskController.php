@@ -33,24 +33,32 @@ class TaskController extends AbstractController
      * @Route(
      *     methods={"GET"}
      * )
-     * @param Request                                                      $request
-     * @param CommandBus                                                   $commandBus
-     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      * @throws \Src\Exception\Http\ForbiddenException
      */
     public function getTasks(
         Request             $request,
-        CommandBus          $commandBus,
-        NormalizerInterface $normalizer
+        CommandBus          $commandBus
     ): JsonResponse
     {
-        $input = new Input($request->query->all());
+        $input = new Input(array_merge([
+            // параметры по умолчанию.
+            "state" => "pending"
+        ], $request->query->all()));
 
-        // Можем просматривать только свои задачи, не запрашиваем задачи контакта
-        if (!$input->hasParameter("contact_id")) {
+        if ($input->hasParameter("contact_id")) {
+
+            // Все задачи, принадлежащие контакту.
+            return $this->json($commandBus->get("TaskGet")
+                ->setup($input)
+                ->validate()
+                ->handle()
+                ->getData());
+        } else {
+            // Все задачи владельца
             $input->setParameter("owner_id", $this->getUser()->getId());
         }
 
@@ -62,19 +70,11 @@ class TaskController extends AbstractController
         // Все остальные (операторы) получают только свои контакты в разрезе проекта.
         $input->setParameter("project_id", $this->getUser()->getProject()->getId());
 
-        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
-        $paginator = $commandBus->get("TaskGet")
+        return $this->json($commandBus->get("TaskGet")
             ->setup($input)
             ->validate()
             ->handle()
-            ->getData();
-
-        return $this->json([
-            "meta" => [
-                "count" => $paginator->count()
-            ],
-            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
-        ]);
+            ->getData());
     }
 
     /**

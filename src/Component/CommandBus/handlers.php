@@ -61,4 +61,5 @@ return [
     "StatisticRecentCallHistory" => Command\Statistic\StatisticRecentCallHistory::class,
     "StatisticTotalCalls" => Command\Statistic\StatisticTotalCalls::class,
     "StatisticClientCalls" => Command\Statistic\StatisticClientCalls::class,
+    "StatisticAllCalls" => Command\Statistic\StatisticAllCalls::class,
 ];

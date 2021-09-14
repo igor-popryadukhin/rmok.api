@@ -118,6 +118,13 @@ class Contact implements
     private $tasks;
 
     /**
+     * Количество открытых задач.
+     *
+     * @ORM\Column(type="smallint")
+     */
+    private int $tasks_pending_count = 0;
+
+    /**
      * @var Project|null
      * @ORM\ManyToOne(targetEntity="Project", fetch="EXTRA_LAZY")
      * @ORM\Cache("NONSTRICT_READ_WRITE")
@@ -793,5 +800,21 @@ class Contact implements
     public function __toString()
     {
         return self::class;
+    }
+
+    /**
+     * @return int
+     */
+    public function getTasksPendingCount(): int
+    {
+        return $this->tasks_pending_count;
+    }
+
+    /**
+     * @param int $tasks_pending_count
+     */
+    public function setTasksPendingCount(int $tasks_pending_count): void
+    {
+        $this->tasks_pending_count = $tasks_pending_count;
     }
 }

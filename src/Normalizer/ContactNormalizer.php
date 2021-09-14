@@ -65,6 +65,7 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
             "last_name" => $object->getLastName(),
             "middle_name" => $object->getMiddleName(),
             "contact_name" => $object->getFullName(),
+            "full_name" => $object->getFullName(),
             "city" => $object->getCity(),
             "region" => $object->getRegion(),
             "address" => $object->getAddress(),

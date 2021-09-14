@@ -17,6 +17,7 @@ use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
 use Src\Entity\ContactTag;
+use Src\Entity\User;
 use Src\Entity\UserGroup;
 use Src\Exception\Http as Http;
 use Src\Message\CloseAllTasks;
@@ -388,6 +389,7 @@ class ContactController extends AbstractController
      * @throws ExceptionInterface
      * @throws Http\NotFoundException
      * @throws NumberParseException
+     * @throws Http\ForbiddenException
      */
     public function getById(
         int $id,
@@ -399,7 +401,26 @@ class ContactController extends AbstractController
         $contact = $contactRepository->find($id);
 
         if (!$contact instanceof Contact) {
-            throw new Http\NotFoundException("Contact not found", "contact_not_found");
+            throw new Http\NotFoundException("If the error persists, contact your service representative.", "contact_not_found");
+        }
+
+        // Оператор или Рук. группы
+        // Запретить проходить по прямой ссылке ОП не своего контакта
+        if (
+            !(
+                $this->isGranted("ROLE_ADMIN")
+                || $this->isGranted("ROLE_RCC")
+                || $this->isGranted("ROLE_TEAM_LEADER")
+            ) ||
+            $this->isGranted("ROLE_TEAM_LEADER")
+        ) {
+
+            if (
+                !($contact->getOwner() instanceof User) ||
+                $contact->getOwner()->getId() !== $this->getUser()->getId()
+            ) {
+                throw new Http\ForbiddenException("To get access to a contact, you need to become the owner.");
+            }
         }
 
         $contactsNormalized = $normalizer->normalize($contact, null, [

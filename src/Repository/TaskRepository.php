@@ -8,7 +8,6 @@ use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use InvalidArgumentException;
 use Src\DBAL\TaskStateType;
 use Src\Entity\Task;
 
@@ -43,12 +42,6 @@ class TaskRepository extends ServiceEntityRepository
         $offset = (integer)$params["offset"] ?? 0;
         $count = (integer)$params["count"] ?? 50;
         $sorting = (array)($params["sorting"] ?? []);
-
-        $available_states = array_merge(["all"], TaskStateType::toArray()); // Доступные варианты
-
-        if (!in_array($state, $available_states)) {
-            throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available values [%s]", $available_states, implode(", ", $available_states)));
-        }
 
         $qb = $this->createQueryBuilder("t");
         // Ручной Mapping на DTO ради экономии.
@@ -102,10 +95,7 @@ class TaskRepository extends ServiceEntityRepository
             $qb = $qb->andWhere("t.project = :project_id")->setParameter("project_id", $project_id);
         }
 
-        if ($state == "done") {
-            $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convert($state));
-        } else if ($state == "pending") {
+        if (!empty($state)) {
             $qb = $qb->andWhere("t.state = :state")
                 ->setParameter("state", TaskStateType::convert($state));
         }

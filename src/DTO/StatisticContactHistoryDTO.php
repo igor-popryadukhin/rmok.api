@@ -24,7 +24,7 @@ class StatisticContactHistoryDTO
     private ?string $call_duration;
     private ?string $session_duration;
     private ?string $listens_beeps;
-    private ?string $created_at;
+    private $created_at;
 
     public function __construct(
         ?int    $id = 0,
@@ -44,7 +44,7 @@ class StatisticContactHistoryDTO
         ?string $call_duration = null,
         ?string $session_duration = null,
         ?string $listens_beeps = null,
-        ?string $created_at = null
+        $created_at = null
     )
     {
         $this->id = $id;

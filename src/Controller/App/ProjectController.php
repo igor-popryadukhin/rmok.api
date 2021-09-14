@@ -20,7 +20,6 @@ use Src\Message\SystemNotification;
 use Src\Repository\ProjectRepository;
 use Src\Repository\StatusGroupRepository;
 use Src\Repository\StatusRepository;
-use Src\Security\Voter\SectionVoter;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -126,8 +125,6 @@ class ProjectController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
-        $this->denyAccessUnlessGranted(SectionVoter::class);
-
         $input = new Input();
         $input->setParameter("project_id", $id);
 
