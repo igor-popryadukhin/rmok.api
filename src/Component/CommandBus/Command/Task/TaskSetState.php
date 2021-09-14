@@ -3,6 +3,7 @@
 namespace Src\Component\CommandBus\Command\Task;
 
 use Src\Component\CommandBus\AbstractCommand;
+use Src\Component\CommandBus\CommandBusBeforeHandle;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
@@ -15,9 +16,28 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Устанавливает статус задаче.
  */
-class TaskSetState extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+class TaskSetState extends AbstractCommand
+    implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
 {
     use ComputePendingCountTrait;
+
+    /**
+     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     *
+     * @return void
+     */
+    public function beforeHandle(InputInterface $input)
+    {
+        // Отключаю фильтрацию удалённых пользователей системы.
+        if ($this->getEntityManager()->getFilters()->has("user_is_deleted")) {
+            $this->getEntityManager()->getFilters()->disable("user_is_deleted");
+        }
+
+        // Отключаю фильтрацию удалённых проектов.
+        if ($this->getEntityManager()->getFilters()->has("project_is_deleted")) {
+            $this->getEntityManager()->getFilters()->disable("project_is_deleted");
+        }
+    }
 
     /**
      * @throws NotFoundException
