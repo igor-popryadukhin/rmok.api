@@ -117,9 +117,24 @@ class ContactRepository extends ServiceEntityRepository
 
         // Фильтрация по статусам
         if (count($status_ids) > 0) {
-            $qb = $qb
-                ->andWhere($qb->expr()->in("c.last_status", ":status_ids"))
-                ->setParameter("status_ids", $status_ids);
+            if (in_array(0, $status_ids)) {
+                // Удалить элемент с нулевым значением.
+                unset($status_ids[array_search(0, $status_ids)]);
+
+                // Если статусы остались, то совмещаем 2 условия
+                if (count($status_ids) > 0) {
+                    $qb = $qb
+                        ->andWhere("(c.last_status IN (:status_ids) OR c.last_status IS NULL)")
+                        ->setParameter("status_ids", $status_ids);
+                } else {
+                    // Выбрать все записи без статуса.
+                    $qb = $qb->andWhere($qb->expr()->isNull("c.last_status"));
+                }
+            } else {
+                $qb = $qb
+                    ->andWhere($qb->expr()->in("c.last_status", ":status_ids"))
+                    ->setParameter("status_ids", $status_ids);
+            }
         }
 
         // По последнему прозвону
