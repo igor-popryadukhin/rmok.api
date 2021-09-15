@@ -3,6 +3,7 @@
 namespace Src\Component\CommandBus\Command\ContactHistory;
 
 use DateTime;
+use Doctrine\Common\Collections\Criteria;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\Input\InputInterface;
@@ -79,10 +80,25 @@ class ContactHistoryEdit extends AbstractCommand implements CommandBusHandleInte
                 $contactHistory->setExecutiveAction(true);
             }
 
-            // Устанавливаю контакту актуальный статус.
-            $contactHistory
-                ->getContact()
-                ->setLastStatus($contactHistory->getStatus());
+            if ($contactHistory->getContact() instanceof Entity\Contact) {
+                /**
+                 * Данный механизм позволяет устанавливать последний статус контакту
+                 * при любом изменении.
+                 *
+                 * Последний установленный статус.
+                 * @var Entity\ContactHistory $lastHistory
+                 */
+                $lastHistory = $contactHistory
+                    ->getContact()
+                    ->getHistory()
+                    ->matching(Criteria::create()->orderBy(["id" => "DESC"]))
+                    ->first();
+
+                // Установить последний статус контакту.
+                $contactHistory
+                    ->getContact()
+                    ->setLastStatus($lastHistory->getStatus());
+            }
         }
 
         $this->getEntityManager()->flush();
