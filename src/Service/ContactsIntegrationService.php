@@ -84,10 +84,10 @@ class ContactsIntegrationService
             $res[$item['id']] = $item['limit_contact'] - $item['count'];
         }
 
-
-        if (empty($res) || max($res)==0){
+        if (empty($res) || max($res) <= 0){
             return null;
         }
+
         $arrayMax = array_keys($res, max($res));
         $id = $arrayMax[0];
 
