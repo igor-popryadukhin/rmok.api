@@ -36,7 +36,7 @@ class DatabaseController extends AbstractController
         NormalizerInterface $normalizer
     ): JsonResponse
     {
-        $countries = $countryRepository->findBy(["code" => ["RU", "KZ", "UA", "UZ", "KG", "BY"]],['name' => 'ASC']);
+        $countries = $countryRepository->findBy(["code" => ["RU", "KZ", "UA", "UZ", "KG", "BY"]], ['name' => 'ASC']);
         $countriesNormalized = $normalizer->normalize($countries);
         return $this->json($countriesNormalized);
     }
@@ -54,5 +54,70 @@ class DatabaseController extends AbstractController
 
         $codes = file_get_contents($this->getParameter("app.project_dir") . "/static/country-codes.json");
         return $this->json(json_decode($codes, true));
+    }
+
+    /**
+     * Список таймзон
+     *
+     * @Route(
+     *     path="/timezones",
+     *     methods={"GET"}
+     * )
+     * @param NormalizerInterface $normalizer
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function getTimeZone(NormalizerInterface $normalizer): JsonResponse
+    {
+        $timezone = [
+            [
+                "name" => "+2 Калининград",
+                "value" => "Europe/Kaliningrad"
+            ],
+            [
+                "name" => "+3 Москва",
+                "value" => "Europe/Moscow,Europe/Volgograd,Europe/Simferopol"
+            ],
+            [
+                "name" => "+4 Самара",
+                "value" => "Europe/Samara"
+            ],
+            [
+                "name" => "+5 Екатеринбург",
+                "value" => "Asia/Yekaterinburg"
+            ],
+            [
+                "name" => "+6 Омск",
+                "value" => "Asia/Omsk"
+            ],
+            [
+                "name" => "+7 Красноярск",
+                "value" => "Asia/Krasnoyarsk,Asia/Novokuznetsk"
+            ],
+            [
+                "name" => "+8 Иркутск",
+                "value" => "Asia/Irkutsk"
+            ],
+            [
+                "name" => "+9 Якутск",
+                "value" => "Asia/Yakutsk"
+            ],
+            [
+                "name" => "+10 Владивосток",
+                "value" => "Asia/Vladivostok"
+            ],
+            [
+                "name" => "+11 Магадан",
+                "value" => "Asia/Magadan,Asia/Srednekolymsk"
+            ],
+            [
+                "name" => "+12 Камчатка",
+                "value" => "Asia/Kamchatka,Asia/Anadyr"
+            ],
+        ];
+
+        $timezoneNormalized = $normalizer->normalize($timezone);
+        return $this->json($timezoneNormalized);
     }
 }
