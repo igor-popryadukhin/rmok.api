@@ -56,6 +56,9 @@ RUN chown -R ${USER_NAME}:${USER_NAME} ${WORKDIR}
 
 COPY . .
 
+RUN mkdir -p ./data \
+    && chmod 777 -R ./data
+
 # Тюнинг основной конфигурации php-fpm
 COPY ./docker/prod/php/www.conf /usr/local/etc/php-fpm.d/www.conf
 
