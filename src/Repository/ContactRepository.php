@@ -56,6 +56,7 @@ class ContactRepository extends ServiceEntityRepository
         $offset = (integer)($params["offset"] ?? 0);
         $count = (integer)($params["count"] ?? 50);
         $order_by = (array)($params["order_by"] ?? []);
+        $timezone = (array)($params["timezone"] ?? []);
 
         $qb = $this->createQueryBuilder("c");
 
@@ -136,6 +137,14 @@ class ContactRepository extends ServiceEntityRepository
                     ->setParameter("status_ids", $status_ids);
             }
         }
+
+        // Фильтрация по таймзонам
+        if (count($timezone) > 0) {
+            $qb = $qb
+                ->andWhere($qb->expr()->in("c.timezone", ":timezone"))
+                ->setParameter("timezone", $timezone);
+        }
+
 
         // По последнему прозвону
         if ($last_call_at instanceof DatePeriod) {

@@ -39,6 +39,10 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
             $input->setParameter("status_ids", Functions::explode(",", $input->getParameter("status_ids"), PHP_INT_MAX, ["trim", "intval"]));
         }
 
+        if ($input->hasParameter("timezone")) {
+            $input->setParameter("timezone", Functions::explode(",", $input->getParameter("timezone"), PHP_INT_MAX, ["trim"]));
+        }
+
         if ($input->hasParameter("calling")) {
             switch ($input->getParameter("calling")) {
                 case "yes":
@@ -105,6 +109,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         $params["offset"] = $input->getParameter("offset", 0);
         $params["count"] = $input->getParameter("count", 100);
         $params["order_by"] = $input->getParameter("order_by", []);
+        $params["timezone"] = $input->getParameter("timezone", []);
 
         $paginator = $contactRepository->findContacts($params);
 
@@ -205,6 +210,11 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                             ])
                         ],
                         "order_direction" => [
+                            new Assert\Optional([
+                                new Assert\Type(["string"])
+                            ])
+                        ],
+                        "timezone" => [
                             new Assert\Optional([
                                 new Assert\Type(["string"])
                             ])
