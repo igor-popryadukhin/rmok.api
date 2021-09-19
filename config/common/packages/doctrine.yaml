@@ -15,6 +15,7 @@ doctrine:
       stats_activity_type:  Src\DBAL\StatsActivityType
       log_action_type: Src\DBAL\LogActionType
       tz: Src\DBAL\DateTimeZoneType
+      report_type: Src\DBAL\ReportType
       notification_priority_type: Src\DBAL\NotificationPriorityType
       # Override default
       datetime: Src\DBAL\UTCDateTimeType

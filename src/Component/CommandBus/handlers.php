@@ -62,4 +62,8 @@ return [
     "StatisticTotalCalls" => Command\Statistic\StatisticTotalCalls::class,
     "StatisticClientCalls" => Command\Statistic\StatisticClientCalls::class,
     "StatisticAllCalls" => Command\Statistic\StatisticAllCalls::class,
+    // Отчёты
+    "ReportGet" => Command\Report\ReportGet::class,
+    "ReportRecentCallsCreate" => Command\Report\ReportRecentCallsCreate::class,
+    "ReportAllCallsCreate" => Command\Report\ReportAllCallsCreate::class,
 ];

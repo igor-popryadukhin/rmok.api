@@ -2,11 +2,11 @@ FROM php:7.4-fpm
 
 ENV USER_NAME=user
 ENV WORKDIR=/www
-ENV GUID=1000
-ENV UID=1000
+ENV GUID=2000
+ENV UID=2000
 
-RUN groupadd -g ${GUID} ${USER_NAME} \
-  && useradd -u ${UID} -g ${GUID} --create-home -s /bin/bash ${USER_NAME}
+RUN groupadd --gid ${GUID} ${USER_NAME} \
+  && useradd --uid ${UID} --gid ${GUID} --create-home -s /bin/bash ${USER_NAME}
 
 # Download script to install PHP extensions and dependencies
 ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
@@ -51,17 +51,16 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
 # Install Composer.
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
+RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+
 WORKDIR ${WORKDIR}
-# RUN chown -R ${USER_NAME}:${USER_NAME} ${WORKDIR}
-#USER ${USER_NAME}
 
+RUN mkdir -p ./data \
+    && chmod 777 -R ./data
 
-# Тюнинг основной конфигурации php-fpm
-COPY ./docker/prod/php/www.conf /usr/local/etc/php-fpm.d/www.conf
+COPY ./docker/dev/php/xdebug.ini /usr/local/etc/php/conf.d
+COPY ./docker/dev/php/opcache.ini /usr/local/etc/php/conf.d
 
-RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
-
-COPY . .
 COPY ["composer.json", "composer.lock", "./"]
 
 RUN composer install --ignore-platform-reqs

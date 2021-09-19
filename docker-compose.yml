@@ -21,7 +21,6 @@ services:
     volumes:
       - .:/www
       - symfony_var_cache_audio:/www/var/cache/app/audio
-      - symfony_public:/www/public
     depends_on:
       - db
     networks:
@@ -31,21 +30,18 @@ services:
     env_file:
       - docker/dev/php/.env
     environment:
-      PHP_INI_SCAN_DIR: ":/usr/local/etc/php/custom.d"
       TZ: "Europe/Moscow"
-#      XDEBUG_CONFIG: "client_host=2.tcp.ngrok.io client_port=12130"
-    extra_hosts:
-      - "xdebug:84.201.160.194"
+      XDEBUG_CONFIG: "client_host=2.tcp.ngrok.io client_port=13713 mode=debug idekey=PHPSTORM"
+#    extra_hosts:
+#      - "xdebug:84.201.160.194"
 
   app-consume:
     container_name: rmok.app-consume
-    image: rmok.app-consume:latest
+    image: rmok/app:latest
     restart: always
-    build:
-      context: .
-      dockerfile: docker/dev/php-consume/Dockerfile
+    entrypoint: ["bash", "docker/dev/php/message_script.sh"]
     volumes:
-      - symfony_public:/www/public
+      - .:/www
     networks:
       - symfony
     depends_on:

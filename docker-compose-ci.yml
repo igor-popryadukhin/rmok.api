@@ -4,6 +4,7 @@ networks:
   symfony:
 
 volumes:
+  app:
   symfony_public:
   symfony_var_cache_audio:
   sse_data:
@@ -20,7 +21,7 @@ services:
       context: .
       dockerfile: docker/dev/php/Dockerfile
     volumes:
-      - symfony_public:/www/public
+      - app:/www
       - symfony_var_cache_audio:/www/var/cache/app/audio
     networks:
       - symfony
@@ -31,14 +32,12 @@ services:
       TZ: "Europe/Moscow"
 
   app-consume:
-    container_name: rmok-ci.app-consume
-    image: rmok.app-consume:latest
+    container_name: rmok.app-consume
+    image: rmok/app:latest
     restart: always
-    build:
-      context: .
-      dockerfile: docker/dev/php-consume/Dockerfile
+    entrypoint: [ "bash", "docker/prod/php/message_script.sh" ]
     volumes:
-      - symfony_public:/www/public
+      - app:/www
     networks:
       - symfony
     depends_on:
