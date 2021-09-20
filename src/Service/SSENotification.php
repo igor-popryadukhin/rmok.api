@@ -21,11 +21,7 @@ class SSENotification
      * @param HubInterface             $hub
      * @param string                   $subscriberDomain
      */
-    public function __construct(
-        LoggerInterface $logger,
-        HubInterface $hub,
-        string $subscriberDomain
-    )
+    public function __construct(LoggerInterface $logger, HubInterface $hub, string $subscriberDomain)
     {
         $this->logger = $logger;
         $this->sseHub = $hub;

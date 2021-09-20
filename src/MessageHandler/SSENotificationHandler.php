@@ -2,10 +2,8 @@
 
 namespace Src\MessageHandler;
 
-use Exception;
 use Src\Message\SSENotification;
 use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
 /**
@@ -14,12 +12,18 @@ use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 final class SSENotificationHandler implements MessageHandlerInterface
 {
     private HubInterface $sseHub;
+    private \Src\Service\SSENotification $SSENotification;
 
     /**
-     * @param HubInterface $hub
+     * @param \Src\Service\SSENotification $SSENotification
+     * @param HubInterface                 $hub
      */
-    public function __construct(HubInterface $hub)
+    public function __construct(
+        \Src\Service\SSENotification $SSENotification,
+        HubInterface $hub
+    )
     {
+        $this->SSENotification = $SSENotification;
         $this->sseHub = $hub;
     }
 
@@ -30,26 +34,6 @@ final class SSENotificationHandler implements MessageHandlerInterface
      */
     public function __invoke(SSENotification $message)
     {
-        try {
-            $subscriber = $message->getSubscriber();
-            $userId = $message->getUserId();
-            if ($userId > 0) {
-                $topics = [
-                    "$subscriber/users/$userId/event"
-                ];
-            } else {
-                $topics = [
-                    "$subscriber/users/event"
-                ];
-            }
-
-            $update = new Update($topics, json_encode([
-                "name" => $message->getName(),
-                "payload" => $message->getPayload()
-            ]), false, null, "event");
-            $this->sseHub->publish($update);
-        } catch (Exception $exception) {
-
-        }
+        $this->SSENotification->emit($message->getName(), $message->getPayload(), $message->getUserId());
     }
 }

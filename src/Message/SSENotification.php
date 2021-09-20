@@ -34,19 +34,11 @@ final class SSENotification
     }
 
     /**
-     * @return int|mixed
+     * @return int
      */
-    public function getUserId()
+    public function getUserId(): int
     {
         return $this->userId;
-    }
-
-    /**
-     * @return string
-     */
-    public function getSubscriber(): string
-    {
-        return $this->subscriber ?? $_ENV["MERCURE_SUBSCRIBER"];
     }
 
     /**
@@ -58,9 +50,9 @@ final class SSENotification
     }
 
     /**
-     * @return array|mixed
+     * @return array
      */
-    public function getPayload()
+    public function getPayload(): array
     {
         return $this->payload;
     }
