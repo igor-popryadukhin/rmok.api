@@ -3,7 +3,6 @@
 namespace Src\Controller\App;
 
 use DateTime;
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\NumberParseException;
@@ -437,17 +436,18 @@ class ContactController extends AbstractController
         ]);
 
         // Вычисление временной зоны контакта по номеру телефона.
-        if (key_exists("phones", $contactsNormalized)) {
-            $phones = $contactsNormalized["phones"];
-            if ($phones instanceof ArrayCollection) {
-                if ($phones->count() > 0) {
-                    $phone = $phones->first();
-                    if (key_exists("raw", $phone)) {
-                        $contactsNormalized["tz"] = $timeZoneByPhone->getTimeZoneByPhone($phone["raw"]);
-                    }
-                }
-            }
-        }
+        // TODO: Это вызывает исключение RuntimeException в  /var/www/app.rmok/vendor/giggsey/libphonenumber-for-php/src/MultiFileMetadataSourceImpl.php:95
+//        if (key_exists("phones", $contactsNormalized)) {
+//            $phones = $contactsNormalized["phones"];
+//            if ($phones instanceof ArrayCollection) {
+//                if ($phones->count() > 0) {
+//                    $phone = $phones->first();
+//                    if (key_exists("raw", $phone)) {
+//                        $contactsNormalized["tz"] = $timeZoneByPhone->getTimeZoneByPhone($phone["raw"]);
+//                    }
+//                }
+//            }
+//        }
 
         return $this->json($contactsNormalized);
     }
