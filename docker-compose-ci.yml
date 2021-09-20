@@ -4,7 +4,7 @@ networks:
   symfony:
 
 volumes:
-  app:
+  app_volume:
   symfony_public:
   symfony_var_cache_audio:
   sse_data:
@@ -19,25 +19,22 @@ services:
     restart: always
     build:
       context: .
-      dockerfile: docker/dev/php/Dockerfile
+      dockerfile: ./docker/prod/php/Dockerfile
     volumes:
-      - app:/www
+      - app_volume:/www
       - symfony_var_cache_audio:/www/var/cache/app/audio
     networks:
       - symfony
     expose:
       - 9000
     environment:
-      PHP_INI_SCAN_DIR: ":/usr/local/etc/php/custom.d"
       TZ: "Europe/Moscow"
 
   app-consume:
     container_name: rmok-ci.app-consume
-    image: rmok/app:latest
+    image: rmok-ci/app:latest
     restart: always
     entrypoint: [ "bash", "docker/prod/php/message_script.sh" ]
-    volumes:
-      - app:/www
     networks:
       - symfony
     depends_on:
@@ -106,7 +103,7 @@ services:
     image: dunglas/mercure:latest
     restart: always
     env_file:
-      - docker/dev/sse/.env
+      - docker/prod/sse/.env
     ports:
       - "8803:80"
     volumes:

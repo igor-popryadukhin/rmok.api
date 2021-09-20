@@ -3,6 +3,7 @@
 namespace Src\MessageHandler;
 
 use DatePeriod;
+use DateTime;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use PhpOffice as PhpOffice;
@@ -50,7 +51,8 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
      */
     public function __invoke(MakeReportRecentCall $message)
     {
-        $owner = $this->entityManager->getRepository(Entity\User::class)->find($message->getUserId());
+        $owner = $this->entityManager->getRepository(Entity\User::class)
+            ->find($message->getUserId());
         $this->timezone = $owner->getTz() ?? new DateTimeZone("UTC");
 
         $spreadsheet = new PhpOffice\PhpSpreadsheet\Spreadsheet();
@@ -60,48 +62,53 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
         $workSheet->fromArray([
             "Дата/Время",
             "Клиент",
+            "Номера",
+            "Направление",
             "Результат",
             "Комментарий",
+            "Проект",
+            "Теги",
+            "Город",
+            "Регион",
             "Продолжительность звонка",
             "Длительность сессии",
             "Менеджер",
-        ])->getStyle("A1:G1")
+        ])->getStyle("A1:M1")
             ->getFont()
             ->setBold(true);
 
         $rowIndex = 2;
         $iterator = $this->fetchHistory($message, $owner);
         while ($iterator->valid()) {
-            $item = $iterator->current();
-
-            $rgb = strtoupper(ltrim($item["status_color"], "#"));
-            if (strlen($rgb) == 6) {
-                $rgb = "FF" . $rgb;
-            } else {
-                $rgb = substr($rgb, 6, 8) . substr($rgb, 0, 6);
-            }
+            $item = $this->normalize($iterator->current());
 
             $workSheet->fromArray([
                 $item["created_at"],
                 $item["contact_full_name"],
+                $item["phones"],
+                $item["direction"],
                 $item["status_name"],
                 $item["comment"],
+                $item["project"],
+                $item["tags"],
+                $item["city"],
+                $item["region"],
                 $item["call_duration"],
                 $item["session_duration"],
                 $item["manager_full_name"],
             ], null, "A$rowIndex")
-                ->getStyle("C$rowIndex")
+                ->getStyle("E$rowIndex")
                 ->getFont()
-                ->setColor(new PhpOffice\PhpSpreadsheet\Style\Color($rgb));
+                ->setColor(new PhpOffice\PhpSpreadsheet\Style\Color($item["status_color"]));
 
             $rowIndex++;
             $iterator->next();
 
-            unset($item);
+            unset($item, $created_at);
         }
 
         // Автоматическое вычисление ширины столбцов.
-        foreach (range("A", "G") as $column) {
+        foreach (range("A", "M") as $column) {
             $workSheet
                 ->getColumnDimension($column)
                 ->setAutoSize(true);
@@ -139,6 +146,48 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
         // Очистка книги из памяти
         $spreadsheet->disconnectWorksheets();
         unset($spreadsheet);
+
+        gc_collect_cycles();
+    }
+
+    /**
+     * Нормализует данные.
+     *
+     * @param array $item Массив нормализованных данных.
+     *
+     * @return array
+     */
+    private function normalize(array $item): array
+    {
+        $rgba = strtoupper(ltrim($item["status_color"], "#"));
+        if (strlen($rgba) == 6) {
+            $rgba = "FF" . $rgba;
+        } else {
+            $rgba = substr($rgba, 6, 8) . substr($rgba, 0, 6);
+        }
+        $item["status_color"] = $rgba;
+
+        $created_at = DateTime::createFromFormat("Y-m-d H:i:s", $item["created_at"], new DateTimeZone("UTC"));
+        $created_at->setTimezone($this->timezone);
+        $item["created_at"] = $created_at->format("Y.m.d H:i");
+        unset($created_at);
+
+        $direction = "";
+        switch ((int)$item["direction"]) {
+            case 1:
+            {
+                $direction = "Входящий";
+                break;
+            }
+            case 2:
+            {
+                $direction = "Исходящий";
+                break;
+            }
+        }
+        $item["direction"] = $direction;
+
+        return $item;
     }
 
 
@@ -156,11 +205,17 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
         $organization_id = $user->getOrganization()->getId();
 
         $fields = [
-            "TRIM(CONCAT(c.first_name,  ' ', c.last_name, ' ', c.middle_name))" => "contact_full_name",
-            "TRIM(CONCAT(u.first_name,  ' ', u.last_name, ' ', u.middle_name))" => "manager_full_name",
+            "TRIM(CONCAT_WS(' ', c.last_name, c.first_name, c.middle_name))" => "contact_full_name",
+            "TRIM(CONCAT_WS(' ', u.last_name, u.first_name, u.middle_name))" => "manager_full_name",
+            "c.city" => "city",
+            "c.region" => "region",
+            "GROUP_CONCAT(DISTINCT ct.name SEPARATOR ', ')" => "tags",
+            "GROUP_CONCAT(DISTINCT cp.international SEPARATOR ', ')" => "phones",
             "s.name" => "status_name",
             "sg.color" => "status_color",
             "ch.comment" => "comment",
+            "p.name" => "project",
+            "ch.direction" => "direction",
             "TIMEDIFF(ch.call_end_time, ch.call_start_time)" => "call_duration",
             "TIMEDIFF(ch.session_end_time, ch.session_start_time)" => "session_duration",
             "TIMEDIFF(TIMEDIFF(ch.session_end_time, ch.session_start_time), TIMEDIFF(ch.call_end_time, ch.call_start_time))" => "listens_beeps",
@@ -235,6 +290,9 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
         // Сортировка
         if ($message->hasParameter("order_by")) {
             switch ($message->getParameter("order_by")) {
+                case "created_at":
+                    $orderBy = "ch.id"; // Можно было бы использовать ch.created_at но это очень медленно
+                    break;
                 case "contact":
                     $orderBy = "contact_full_name";
                     break;
@@ -254,13 +312,13 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
                     $orderBy = "manager_full_name";
                     break;
                 default:
-                    $orderBy = "ch.created_at";
+                    $orderBy = "ch.id";
                     break;
             }
         } else {
-            $orderBy = "ch.created_at";
+            $orderBy = "ch.id";
         }
-        $orderBy .= $message->getParameter("order_direction") ? " " . $message->getParameter("order_direction") : " ASC";
+        $orderBy .= $message->getParameter("order_direction") ? " " . $message->getParameter("order_direction") : " DESC";
 
         $where = join(" AND ", $whereCollection);
 
@@ -275,11 +333,15 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
             FROM (SELECT MAX(ch_sq.id) AS ch_id FROM contacts_history ch_sq WHERE (ch_sq.organization_id = $organization_id $only_project) GROUP BY ch_sq.contact_id) maxch 
                 JOIN contacts_history ch ON maxch.ch_id = ch.id 
                 LEFT JOIN users u ON u.id = ch.creator_id
+                LEFT JOIN projects p ON p.id = ch.project_id
                 LEFT JOIN contacts c ON c.id = ch.contact_id
+                LEFT JOIN contacts_phones cp ON cp.contact_id = ch.contact_id
                 LEFT JOIN contacts_to_tags ctt ON ctt.contact_id = ch.contact_id
+                LEFT JOIN contacts_tags ct ON ct.id = ctt.tag_id
                 LEFT JOIN statuses s ON s.id = ch.status_id
                 LEFT JOIN statuses_groups sg ON sg.id = s.group_id
             WHERE $where 
+            GROUP BY ch.id
             ORDER BY $orderBy
         ";
 

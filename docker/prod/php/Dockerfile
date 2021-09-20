@@ -51,17 +51,17 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
 WORKDIR ${WORKDIR}
-RUN chown -R ${USER_NAME}:${USER_NAME} ${WORKDIR}
+# RUN chown -R ${USER_NAME}:${USER_NAME} ${WORKDIR}
 #USER ${USER_NAME}
 
-COPY . .
-
 RUN mkdir -p ./data \
-    && chmod 777 -R ./data
+    && mkdir -p ./public/contacts_export \
+    && chmod 777 -R ./data \
+    && chmod 777 -R ./public/contacts_export
 
 # Тюнинг основной конфигурации php-fpm
 COPY ./docker/prod/php/www.conf /usr/local/etc/php-fpm.d/www.conf
 
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
-RUN composer install --ignore-platform-reqs
+COPY . ./

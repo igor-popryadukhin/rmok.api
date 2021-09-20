@@ -56,11 +56,17 @@ RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
 WORKDIR ${WORKDIR}
 
 RUN mkdir -p ./data \
-    && chmod 777 -R ./data
+    && mkdir -p ./public/contacts_export \
+    && chmod 777 -R ./data \
+    && chmod 777 -R ./public/contacts_export
 
 COPY ./docker/dev/php/xdebug.ini /usr/local/etc/php/conf.d
 COPY ./docker/dev/php/opcache.ini /usr/local/etc/php/conf.d
 
 COPY ["composer.json", "composer.lock", "./"]
 
-RUN composer install --ignore-platform-reqs
+RUN composer install --no-scripts --no-autoloader --ignore-platform-reqs
+
+COPY . ./
+
+RUN composer dump-autoload --optimize

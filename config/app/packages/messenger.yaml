@@ -51,4 +51,4 @@ framework:
 #      'Src\Message\ImportContact': async
 #      'Src\Message\SetTimeZoneContact': async
       'Src\Message\MakeReportRecentCall': async
-      'Src\Message\MakeReportAllCall': async
+#      'Src\Message\MakeReportAllCall': async

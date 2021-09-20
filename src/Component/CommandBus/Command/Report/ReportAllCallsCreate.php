@@ -83,7 +83,33 @@ class ReportAllCallsCreate
                         new Assert\Optional([
                             new Assert\Type("array")
                         ])
-                    ]
+                    ],
+
+                    "order_by" => [
+                        new Assert\Optional([
+                            new Assert\Choice([
+                                "choices" => [
+                                    "created_at",
+                                    "contact",
+                                    "result",
+                                    "comment",
+                                    "call_duration",
+                                    "session_duration",
+                                    "manager"
+                                ],
+                                "multiple" => false
+                            ])
+                        ])
+                    ],
+
+                    "order_direction" => [
+                        new Assert\Optional([
+                            new Assert\Choice([
+                                "choices" => ["asc", "desc"],
+                                "multiple" => false
+                            ])
+                        ])
+                    ],
                 ])
             );
 
