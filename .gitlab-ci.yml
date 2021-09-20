@@ -24,18 +24,18 @@ build:
 deploy_review:
  stage: deploy-review
  script:
-   - cd ./dist                                                      # Перехожу в каталог собранного проекта
-   - rsync -rq --delete --exclude={'data','var'} . ~/rmok           # Синхронизирую файлы/каталоги.
-   - cd ~/rmok                                                      # Перехожу в рабочий каталог проекта.
-   - cat $SYMFONY_ENV_DEV | base64 -di > ./.env.local               # Копирую параметры переменных сред.
-   - composer dump-env prod                                         # Формирую PHP файл переменных сред.
-   - php bin/app cache:clear                                        # Очищаю кэш приложения.
-   - php bin/open cache:clear                                       # Очищаю кэш приложения.
-   - php bin/app doctrine:schema:update --dump-sql --force          # Обновляю схему.
+   - cd ./dist                                                        # Перехожу в каталог собранного проекта
+   - rsync -rq --delete --exclude={'data','var'} . /var/www/app.rmok  # Синхронизирую файлы/каталоги.
+   - cd /var/www/app.rmok                                             # Перехожу в рабочий каталог проекта.
+   - cat $SYMFONY_ENV_DEV | base64 -di > ./.env.local                 # Копирую параметры переменных сред.
+   - composer dump-env prod                                           # Формирую PHP файл переменных сред.
+   - php bin/app cache:clear                                          # Очищаю кэш приложения.
+   - php bin/open cache:clear                                         # Очищаю кэш приложения.
+   - php bin/app doctrine:schema:update --dump-sql --force            # Обновляю схему.
    - php bin/app doctrine:cache:clear-result
    - php bin/app doctrine:cache:clear-query
    - php bin/app doctrine:cache:clear-metadata
-   - php bin/app messenger:setup-transports                         # Устанавливаю транспорты.
+   - php bin/app messenger:setup-transports                           # Устанавливаю транспорты.
  artifacts:
    expire_in: 90 days
    paths:
@@ -53,16 +53,18 @@ deploy_review:
 deploy_production:
   stage: deploy-production
   script:
-    - cd ./dist
-    - rsync -rq --delete --exclude={'data','var'} . ~/rmok
-    - cat $SYMFONY_ENV_PROD | base64 -di > ~/rmok/.env.local
-    - cd ~/rmok
-    - php bin/app cache:clear                                   # Очищаю кэш для ядра app
-    - php bin/open cache:clear                                  # Очищаю кэш для ядра open
+    - cd ./dist                                                        # Перехожу в каталог собранного проекта
+    - rsync -rq --delete --exclude={'data','var'} . /var/www/app.rmok  # Синхронизирую файлы/каталоги.
+    - cd /var/www/app.rmok                                             # Перехожу в рабочий каталог проекта.
+    - cat $SYMFONY_ENV_PROD | base64 -di > ./.env.local                # Копирую параметры переменных сред.
+    - composer dump-env prod                                           # Формирую PHP файл переменных сред.
+    - php bin/app cache:clear                                          # Очищаю кэш приложения.
+    - php bin/open cache:clear                                         # Очищаю кэш приложения.
+    - php bin/app doctrine:schema:update --dump-sql --force            # Обновляю схему.
     - php bin/app doctrine:cache:clear-result
     - php bin/app doctrine:cache:clear-query
     - php bin/app doctrine:cache:clear-metadata
-    - php bin/app messenger:setup-transports                    # Устанавливаю транспорты.
+    - php bin/app messenger:setup-transports                           # Устанавливаю транспорты.
   artifacts:
     expire_in: 90 days
     paths:
@@ -77,7 +79,7 @@ deploy_production:
 production_db_schema_update:
   stage: production-db-schema-update
   script:
-    - cd ~/rmok
+    - cd /var/www/app.rmok
     - php bin/app doctrine:schema:update --dump-sql --force    # Обновляю схему.
   when: manual
   only:
