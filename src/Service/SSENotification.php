@@ -2,6 +2,8 @@
 
 namespace Src\Service;
 
+use Exception;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 
@@ -12,13 +14,20 @@ class SSENotification
 {
     private HubInterface $sseHub;
     private string $subscriberDomain;
+    private LoggerInterface $logger;
 
     /**
-     * @param HubInterface $hub
-     * @param string       $subscriberDomain
+     * @param \Psr\Log\LoggerInterface $logger
+     * @param HubInterface             $hub
+     * @param string                   $subscriberDomain
      */
-    public function __construct(HubInterface $hub, string $subscriberDomain)
+    public function __construct(
+        LoggerInterface $logger,
+        HubInterface $hub,
+        string $subscriberDomain
+    )
     {
+        $this->logger = $logger;
         $this->sseHub = $hub;
         $this->subscriberDomain = $subscriberDomain;
     }
@@ -46,6 +55,15 @@ class SSENotification
             "payload" => $payload
         ]), false, null, "event");
 
-        $this->sseHub->publish($update);
+        try {
+            $this->sseHub->publish($update);
+        } catch (Exception $exception) {
+            $this->logger->error("Не удалось выполнить публикацию SSE", [
+                "message" => $exception->getMessage(),
+                "file" => $exception->getFile(),
+                "line" => $exception->getLine(),
+                "stack_trace" => $exception->getTrace(),
+            ]);
+        }
     }
 }
