@@ -27,6 +27,15 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
      */
     public function beforeHandle(InputInterface $input)
     {
+        if ($input->hasParameter("q")) {
+            // Before "БЕЛИКОВ ДЕН" after "+БЕЛИКОВ* +ДЕН*"
+            $worlds = preg_split("/\s+/s", $input->getParameter("q"));
+            $worlds = array_map(function (string $s) {
+                return "+" . trim($s) . "*";
+            }, $worlds);
+            $input->setParameter("q", join(" ", $worlds));
+        }
+
         if ($input->hasParameter("contact_created_at")) {
             $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
         }

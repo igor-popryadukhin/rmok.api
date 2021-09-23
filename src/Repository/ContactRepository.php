@@ -66,6 +66,7 @@ class ContactRepository extends ServiceEntityRepository
         $qb = $qb->leftJoin("c.last_status", "last_status");
         $qb = $qb->leftJoin("last_status.group", "last_status_group");
         $qb = $qb->leftJoin("c.tasks", "tasks");
+        $qb = $qb->leftJoin("c.tags", "tags");
 
         $qb = $qb->select("NEW Src\DTO\ContactItemDTO(
             c.id,
@@ -94,7 +95,7 @@ class ContactRepository extends ServiceEntityRepository
         if (!empty($q)) {
             $qb = $qb
                 ->andWhere("MATCH(c.first_name, c.last_name, c.middle_name) AGAINST(:q IN BOOLEAN MODE) > 1")
-                ->setParameter("q", "*$q*");
+                ->setParameter("q", $q);
         }
 
         // Фильтрация по пользователям.
@@ -213,16 +214,18 @@ class ContactRepository extends ServiceEntityRepository
         // Выбрать все контакты, которые содержат указанные теги
         if (count($tag_ids) > 0) {
             if (in_array(0, $tag_ids)) {
-                // Все контакты без тегов
-                $sub = $this->createQueryBuilder('t')
-                    ->innerJoin('t.tags', 'tags')
-                    ->andWhere('t.id = c.id');
-                $qb = $qb->andWhere($qb->expr()->not($qb->expr()->exists($sub->getDQL())));
+                unset($tag_ids[array_search(0, $tag_ids)]);
+                if (count($tag_ids) > 0) {
+                    $qb = $qb
+                        ->andWhere("(c.tags is empty OR tags.id IN (:tag_ids))")
+                        ->setParameter("tag_ids", $tag_ids);
+                } else {
+                    $qb = $qb->andWhere("c.tags is empty");
+                }
             } else {
                 $qb = $qb
-                    ->leftJoin("c.tags", "c_tags")
-                    ->andWhere($qb->expr()->in("c_tags.id", ":tags"))
-                    ->setParameter("tags", $tag_ids);
+                    ->andWhere($qb->expr()->in("tags.id", ":tag_ids"))
+                    ->setParameter("tag_ids", $tag_ids);
             }
         }
 
