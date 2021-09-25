@@ -42,13 +42,13 @@ framework:
       # sync: 'sync://'
 
     routing:
-#      'Src\Message\TransferContacts': async
+      'Src\Message\TransferContacts': async
       'Src\Message\SSENotification': async
-#      'Src\Message\SystemNotification': async
+      'Src\Message\SystemNotification': async
 #      'Src\Message\AssignTagsForContacts': async
 #      'Src\Message\CalculateTaskPendingCount': async
-#      'Src\Message\ExportContact': async
+      'Src\Message\ExportContact': async
 #      'Src\Message\ImportContact': async
 #      'Src\Message\SetTimeZoneContact': async
       'Src\Message\MakeReportRecentCall': async
-      'Src\Message\MakeReportAllCall': async
+#      'Src\Message\MakeReportAllCall': async

@@ -133,6 +133,14 @@ class ReportAllCallsCreate
         if ($input->hasParameter("contact_created_at")) {
             $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
         }
+
+        if ($input->hasParameter("status_ids")) {
+            $input->setParameter("status_ids", join(",", $input->getParameter("status_ids")));
+        }
+
+        if ($input->hasParameter("tag_ids")) {
+            $input->setParameter("tag_ids", join(",", $input->getParameter("tag_ids")));
+        }
     }
 
 

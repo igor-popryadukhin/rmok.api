@@ -2,36 +2,35 @@
 
 namespace Src\Message;
 
-use DateTime;
-
 /**
  *
  */
 final class TransferContacts
 {
-    private array $contactIds;
+    private array $params;
     private array $userIds;
-    private int $projectId = 0;
-    private int $originator;
+    private int $projectId;
+    /** @var int Идентификатор пользователя от имени которого запущен воркер */
+    private int $userId;
 
     /**
-     * @param array $contactIds Массив идентификаторов контактов.
-     * @param array $userIds    Массив идентификаторов пользователей системы.
-     * @param int   $originator Идентификатор пользователя для системного информирования.
+     * @param array $params
+     * @param array $userIds Массив идентификаторов пользователей системы.
+     * @param int   $userId  Идентификатор пользователя для системного информирования.
      */
-    public function __construct(array $contactIds, array $userIds, int $originator)
+    public function __construct(array $params, array $userIds, int $userId)
      {
-         $this->contactIds = $contactIds;
+         $this->params = $params;
          $this->userIds = $userIds;
-         $this->originator = $originator;
+         $this->userId = $userId;
      }
 
     /**
      * @return array
      */
-    public function getContactIds(): array
+    public function getParams(): array
     {
-        return $this->contactIds;
+        return $this->params;
     }
 
     /**
@@ -53,9 +52,9 @@ final class TransferContacts
     /**
      * @return int
      */
-    public function getOriginator(): int
+    public function getUserId(): int
     {
-        return $this->originator;
+        return $this->userId;
     }
 
     /**

@@ -7,9 +7,12 @@ use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\Exception\Http\NotFoundException;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Routing\Annotation\Route;
 
 /**
@@ -50,26 +53,36 @@ class ContactExportController extends AbstractController
      * Что бы не зависеть от конфигурации сервера отдаём файл средствами Symfony
      *
      * @Route(
-     *     path="/file/{file_name}",
-     *     requirements={"file_name": "([a-zA-Z0-9_\-]+)\.(xlsx)"},
+     *     path="/download/{file_name}",
      *     methods={"GET"}
      * )
-     * @param string $file_name
+     * @param string                                        $file_name
+     * @param \Symfony\Component\HttpKernel\KernelInterface $kernel
      *
      * @return BinaryFileResponse
+     * @throws \Src\Exception\Http\NotFoundException
      */
     public function getContactFile(
-        string $file_name
+        string          $file_name,
+        KernelInterface $kernel
     ): BinaryFileResponse
     {
-        $file = $this->getParameter("app.project_dir") . "/public/contacts_export/$file_name";
-        if (is_file($file)) {
-            return new BinaryFileResponse($file, Response::HTTP_OK, [
-                "Content-Disposition" => "attachment; filename=\"$file_name\""
-            ]);
-        } else {
+        $pFileName = sprintf(
+            "%s/data/exports/contacts/%s/%s",
+            $kernel->getProjectDir(), $this->getUser()->getId(),
+            $file_name
+        );
+
+        $filesystem = new Filesystem();
+        if (!$filesystem->exists($pFileName)) {
             throw new NotFoundException("File not found");
         }
 
+        $binaryResponse = new BinaryFileResponse($pFileName, Response::HTTP_OK);
+        $binaryResponse->setPublic();
+        $binaryResponse->setMaxAge(3600);
+        $binaryResponse->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $file_name);
+
+        return $binaryResponse;
     }
 }

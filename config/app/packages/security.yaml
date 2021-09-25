@@ -18,10 +18,6 @@ security:
       pattern: ^/contacts/history/(\d+)/audio
       security: false
 
-    contacts_export_file:
-      pattern: ^/contacts/export/file
-      security: false
-
     main:
       anonymous: ~
       stateless: true

@@ -50,17 +50,6 @@ services:
       $jwt_key: '%env(JWT_KEY)%'
       $jwt_exp: '%env(JWT_EXP)%'
 
-  Src\EventListener\EntityTaskListener:
-    tags:
-      - name: 'doctrine.orm.entity_listener'
-        event: 'postPersist'
-        entity: Src\Entity\Task
-        lazy: true
-      - name: 'doctrine.orm.entity_listener'
-        event: 'postUpdate'
-        entity: Src\Entity\Task
-        lazy: true
-
   Src\EventListener\EntityContactListener:
     tags:
       - name: 'doctrine.orm.entity_listener'

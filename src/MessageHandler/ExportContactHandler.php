@@ -3,26 +3,18 @@
 
 namespace Src\MessageHandler;
 
-ini_set('memory_limit', '-1');
-
-use DatePeriod;
-use DateTime;
+use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
-use InvalidArgumentException;
-use PhpOffice\PhpSpreadsheet\Exception;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Writer\Csv;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use Src\DBAL\TaskStateType;
+use Exception;
+use PhpOffice as PhpOffice;
+use Src\DTO\ContactItemDTO;
 use Src\Entity as Entity;
 use Src\Message\ExportContact;
-use Src\Message\SystemNotification;
-use Symfony\Component\Messenger\Envelope;
+use Src\Service\SSENotification;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * Class ExportContactHandler
@@ -33,386 +25,286 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 final class ExportContactHandler implements MessageHandlerInterface
 {
 
-    // Стили для таблиц
-    protected array $style = [
-        // Стили для шапки таблицы
-        'header' => [
-            // Выравнивание
-            'alignment' => [
-                'horizontal' => Alignment::HORIZONTAL_LEFT,
-                'vertical' => Alignment::VERTICAL_CENTER
-            ],
-            // Заполнение цветом
-            'fill' => [
-                'fillType' => Fill::FILL_SOLID,
-                'color' => ['argb' => '00CFCFCF'],
-            ]
-        ],
-    ];
-
-    // Ширина колонки 1px == 0.1428
-    protected array $colWidth = [
-        '100' => 14.28,
-        '150' => 21.42,
-        '200' => 28.56,
-        '260' => 37.128,
-        '300' => 42.84,
-        '350' => 49.98
-    ];
-
-    protected array $data = [];
-
-    // Директория загрузки файла
-    protected string $uploadDir;
-
-    // Расширение файла
-    protected string $fileExt;
-
-    // Параметры фильтрации
-    protected array $params;
-
-    // Счетчик контактов
-    protected int $contactCounter = 0;
-
-    protected ?Spreadsheet $spreadsheet = null;
-
-    private ?EntityManagerInterface $entityManager;
-
+    private EntityManagerInterface $entityManager;
+    private SSENotification $SSENotification;
+    private string $projectDir;
+    private DateTimeZone $userTimeZone;
+    private DateTimeZone $tzUTC;
     private MessageBusInterface $messageBus;
+    private $lastWriteTime;
+    private array $colorCollection = [];
 
+    /**
+     * @param \Doctrine\ORM\EntityManagerInterface          $entityManager
+     * @param \Src\Service\SSENotification                  $SSENotification
+     * @param \Symfony\Component\HttpKernel\KernelInterface $kernel
+     */
     public function __construct(
         EntityManagerInterface $entityManager,
-        MessageBusInterface    $messageBus
+        SSENotification        $SSENotification,
+        MessageBusInterface    $messageBus,
+        KernelInterface        $kernel
     )
     {
+        $this->tzUTC = new DateTimeZone("UTC");
         $this->entityManager = $entityManager;
+        $this->SSENotification = $SSENotification;
         $this->messageBus = $messageBus;
-        $this->spreadsheet = new Spreadsheet();
+        $this->projectDir = $kernel->getProjectDir();
 
-//        if ($_ENV["REDIS_URL"]) {
-//            $cacheRedis = new RedisAdapter(
-//                RedisAdapter::createConnection($_ENV["REDIS_URL"]),
-//                $namespace = '',
-//                $defaultLifetime = 600 // 10 мин
-//            );
-//            $cache = new Psr16Cache($cacheRedis);
-//            Settings::setCache($cache);
-//        }
+        $this->lastWriteTime = microtime(true);
     }
 
+    /**
+     * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
+     */
     public function __invoke(ExportContact $message)
     {
+        $memory_limit = ini_get("memory_limit");
+        ini_set("memory_limit", "-1");
+
+        $owner = $this->entityManager
+            ->getRepository(Entity\User::class)
+            ->find($message->getUserId());
+        $this->userTimeZone = $owner->getTz();
+
+        $spreadsheet = new PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $workSheet = $spreadsheet->getActiveSheet();
+
+        // Формирую заголовок
+        $workSheet->fromArray([
+            "ФИО",
+            "Номера",
+            "Теги",
+            "Проект",
+            "Результат",
+            "Город",
+            "Регион",
+            "Адрес",
+            "Примечание",
+            "Менеджер",
+            "Временная зона",
+            "Дата создания",
+        ])->getStyle("A1:L1")
+            ->getFont()
+            ->setBold(true);
+
+        $params = $message->getParams();
+
+        $total = 0;
+        if (key_exists("ids", $params)) {
+            $iterator = $this->entityManager
+                ->getRepository(Entity\Contact::class)
+                ->findContactsByIds($params["ids"])->toIterable();
+        } else {
+            $paginator = $this->entityManager
+                ->getRepository(Entity\Contact::class)
+                ->findContacts($params);
+
+            $total = $paginator->count();
+            $iterator = $paginator->getQuery()->toIterable();
+        }
+
+        $rowIndex = 2;
+        $position = 0;
+        while ($iterator->valid()) {
+            /** @var \Src\DTO\ContactItemDTO $item */
+            $item = $iterator->current();
+
+            $normalized = $this->normalize($item);
+
+            $rgba = strtoupper(ltrim(($item->getStatusColor() ?? "#000000F5"), "#"));
+            if (strlen($rgba) == 6) {
+                $rgba = "FF" . $rgba;
+            } else {
+                $rgba = substr($rgba, 6, 8) . substr($rgba, 0, 6);
+            }
+
+            $workSheet
+                ->fromArray($normalized, null, "A$rowIndex")
+                ->getStyle("E$rowIndex")
+                ->getFont()
+                ->setColor($this->colorInstance($rgba));
+
+            // Задаю тип ячейкам
+            foreach ($normalized as $column => $item) {
+                $workSheet->getCellByColumnAndRow($column + 1, $rowIndex)
+                    ->setDataType(PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            }
+
+            $rowIndex++;
+            $iterator->next();
+
+            $this->progress(++$position, $total, $owner->getId());
+
+            unset($item, $normalized);
+        }
+
+        // Автоматическое вычисление ширины столбцов.
+        $workSheet->getColumnDimension("A")->setAutoSize(true);
+        $workSheet->getColumnDimension("B")->setAutoSize(true);
+        $workSheet->getColumnDimension("C")->setAutoSize(true);
+        $workSheet->getColumnDimension("D")->setAutoSize(true);
+        $workSheet->getColumnDimension("E")->setAutoSize(true);
+        $workSheet->getColumnDimension("F")->setAutoSize(true);
+        $workSheet->getColumnDimension("G")->setAutoSize(true);
+        $workSheet->getColumnDimension("H")->setAutoSize(true);
+        $workSheet->getColumnDimension("J")->setAutoSize(true);
+        $workSheet->getColumnDimension("K")->setAutoSize(true);
+        $workSheet->getColumnDimension("L")->setAutoSize(true);
+
         try {
-            $this->uploadDir = $message->getUploadDir();
-            $this->fileExt = $message->getFileExt();
-            $this->params = $message->getParams();
-            $exportData = $this->exportContact();
-            $file = null;
+            $this->SSENotification->emit("contacts-export-process", [
+                "message" => "Подготовка файла...",
+                "status" => "writing",
+            ], $owner->getId());
 
-            if ($this->fileExt === "excel") {
-                $file = $exportData->contactXlsx();
-            } elseif ($this->fileExt === "csv") {
-                $file = $exportData->contactCsv();
-            }
-
-            $message = new SystemNotification(
-                sprintf("Файл сформирован! Экспортировано %d контакт(ов).", $this->contactCounter),
-                $message->getOriginator()
-            );
-            $message->setUrl($file);
-            $message->setLinkType("file");
-
-            $this->messageBus->dispatch(
-                (new Envelope($message))->with(new DispatchAfterCurrentBusStamp())
-            );
-
-        } catch (\PhpOffice\PhpSpreadsheet\Writer\Exception | Exception $e) {
-            throw $e;
+            $fileName = $this->writeToFile($spreadsheet, $owner->getId(), $message->getFormat());
+            // Сообщить клиенту о завершении операции формирования отчёта.
+            $this->SSENotification->emit("contacts-export-process", [
+                "message" => "Процесс завершён успешно.",
+                "status" => "success",
+                "url" => "/contacts/export/download/$fileName"
+            ], $owner->getId());
+        } catch (Exception $exception) {
+            $this->SSENotification->emit("contacts-export-process", [
+                "message" => "Что-то пошло не так.",
+                "status" => "failure"
+            ], $owner->getId());
         }
+
+        // Очистка книги из памяти
+        $spreadsheet->disconnectWorksheets();
+        unset($spreadsheet);
+
+        gc_collect_cycles();
+
+        ini_set("memory_limit", $memory_limit);
     }
 
     /**
-     * Подготовка данных
+     * Записывает книгу на диск.
      *
-     * @return ExportContactHandler
-     */
-    private function exportContact(): ExportContactHandler
-    {
-        $collector[] = [
-            'Контакт',
-            'Направление вызова',
-            'Телефон, на который звонили',
-            'Комментарий',
-            'Регион',
-            'Город',
-            'Адрес',
-            'Описание организации',
-            'Дата',
-            'Статус события',
-            'Сотрудник'
-        ];
-
-        $contactIterator = $this->getContactIterator($this->params);
-
-        $batchSize = 20;
-        $i = 1;
-        $contactCounter = 0;
-        $entities = [];
-
-        while ($contactIterator->valid()) {
-            $contact = $contactIterator->current();
-            $entities[] = $contact;
-
-            $collector[] = [
-                $contact->getLastName() . ' ' . $contact->getFirstName() . ' ' . $contact->getMiddleName(),
-                $contact->getRegion(),
-                implode(", ", $contact->getPhones()->map(function (Entity\ContactPhone $contactPhone) {
-                    return $contactPhone->getRaw();
-                })->toArray()),
-                "",
-                $contact->getRegion(),
-                $contact->getCity(),
-                $contact->getAddress(),
-                "",
-                $contact->getCreatedAt(),
-                "",
-                $contact->getOwner()->getLastName() . ' ' . $contact->getOwner()->getFirstName() . ' ' . $contact->getOwner()->getMiddleName()
-            ];
-
-            ++$contactCounter;
-
-            if ((++$i % $batchSize) === 0) {
-                $this->entityManager->clear();
-
-                // Уничтожаю обработанные объекты.
-                foreach ($entities as $key => $item) {
-                    unset($entities[$key]);
-                }
-            }
-            $contactIterator->next();
-        }
-
-        $this->data = $collector;
-        $this->contactCounter = $contactCounter;
-        $this->entityManager->clear();
-
-        return $this;
-    }
-
-    /**
-     * Генерация файла в формате xlsx
+     * @param \PhpOffice\PhpSpreadsheet\Spreadsheet $spreadsheet
+     * @param int                                   $user_id
+     * @param string                                $format
      *
-     * @return false|string
+     * @return string
      * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
-     * @throws Exception
      */
-    private function contactXlsx()
+    private function writeToFile(
+        PhpOffice\PhpSpreadsheet\Spreadsheet $spreadsheet,
+        int                                  $user_id,
+        string                               $format
+    ):string
     {
+        $path = sprintf(
+            "%s/data/exports/contacts/%s",
+            $this->projectDir, $user_id
+        );
 
-        $this->spreadsheet->createSheet();
-        $this->spreadsheet->setActiveSheetIndex(0)->setTitle("Контакты")
-            ->fromArray($this->data)
-            ->freezePane('A2');
+        $filesystem = new Filesystem();
+        if (!$filesystem->exists($path)) {
+            $filesystem->mkdir($path);
+        }
 
-        $sheet = $this->spreadsheet->getActiveSheet();
-        $sheet->setSelectedCell("A1");
+        // Имя файла
+        $fileName = sprintf("%s.%s", uniqid("contacts_", true), $format);
+        $pFilename = "$path/$fileName";
 
-        // Устанавливаем стили листа
-        $sheet->getColumnDimension("A")->setWidth($this->colWidth['260']);
-        $sheet->getColumnDimension("B")->setWidth($this->colWidth['260']);
-        $sheet->getColumnDimension("C")->setWidth($this->colWidth['200']);
-        $sheet->getColumnDimension("D")->setWidth($this->colWidth['150']);
-        $sheet->getColumnDimension("E")->setWidth($this->colWidth['200']);
-        $sheet->getColumnDimension("F")->setWidth($this->colWidth['150']);
-        $sheet->getColumnDimension("G")->setWidth($this->colWidth['150']);
-        $sheet->getColumnDimension("H")->setWidth($this->colWidth['150']);
-        $sheet->getColumnDimension("I")->setWidth($this->colWidth['150']);
-        $sheet->getColumnDimension("J")->setWidth($this->colWidth['150']);
-        $sheet->getColumnDimension("K")->setWidth($this->colWidth['150']);
-
-        $hColumn = $sheet->getHighestColumn();
-        $sheet->getStyle('A1:' . $hColumn . '1')->applyFromArray($this->style['header']);
-
-        // Перенос по словам
-        $hRow = $sheet->getHighestRow();
-        // Phones
-        $sheet->getStyle('C2:C' . $hRow)->getAlignment()->setWrapText(true);
-        // Comments
-        $sheet->getStyle('D2:D' . $hRow)->getAlignment()->setWrapText(true);
-        // Адрес
-        $sheet->getStyle('G2:G' . $hRow)->getAlignment()->setWrapText(true);
-
-        $writer = new Xlsx($this->spreadsheet);
-        $writer->setPreCalculateFormulas(false);
-
-        // Имя файла с датой
-        $fileName = "Contacts_" . (new DateTime("NOW"))->format('dmY_Hi') . ".xlsx";
-        $excelFilepath = $this->uploadDir . "/contacts_export/" . $fileName;
-
-        $writer->save($excelFilepath);
-
-        // Чистим память
-        $this->spreadsheet->disconnectWorksheets();
-        unset($this->spreadsheet);
+        // Сохраняю файл.
+        $writer = PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, ucfirst(strtolower($format)));
+        $writer->save($pFilename);
 
         return $fileName;
     }
 
     /**
-     * Генерация файла в формате csv
+     * Нормализует данные.
      *
-     * @return false|string
-     * @throws Exception
+     * @param \Src\DTO\ContactItemDTO $item
+     *
+     * @return array
      */
-    private function contactCsv()
+    private function normalize(ContactItemDTO $item): array
     {
-        $this->spreadsheet->createSheet();
-        $this->spreadsheet->setActiveSheetIndex(0)->fromArray($this->data);
+        $arr[] = $item->getName() ?? "Без имени";
+        $arr[] = $item->getPhones() ?? "—";
+        $arr[] = $item->getTags() ?? "—";
+        $arr[] = $item->getProjectName() ?? "—";
+        $arr[] = $item->getStatusName() ?? "—";
+        $arr[] = $item->getCity() ?? "—";
+        $arr[] = $item->getRegion() ?? "—";
+        $arr[] = $item->getAddress() ?? "—";
+        $arr[] = $item->getNotes() ?? "—";
+        $arr[] = (join(" ", [
+            $item->getOwnerLastName(),
+                $item->getOwnerFirstName(),
+                $item->getOwnerMiddleName()
+            ])) ?? "—";
+        $arr[] = $item->getTimezone() ?? "—";
+        $arr[] = $item->getCreatedAt()->format("Y.m.d H:i:s");
 
-        $sheet = $this->spreadsheet->getActiveSheet();
-        $sheet->setSelectedCell("A1");
+//        if ($item->getLastCallAt() instanceof \DateTime) {
+//            $arr[] = $item->getLastCallAt()->format("Y.m.d H:i:s");
+//        } else {
+//            $arr[] = "—";
+//        }
 
-        $writer = new Csv($this->spreadsheet);
-        $writer->setPreCalculateFormulas(false);
 
-        // Имя файла с датой
-        $fileName = "Contacts_" . (new DateTime("NOW"))->format('dmY_Hi') . ".csv";
-        $excelFilepath = $this->uploadDir . '/contacts_export/' . $fileName;
-        $writer->save($excelFilepath);
-
-        // Чистим память
-        $this->spreadsheet->disconnectWorksheets();
-        unset($this->spreadsheet);
-
-        return $fileName;
+        return $arr;
     }
 
     /**
-     * @param array $params
-     *
-     * @return iterable
+     * @param int $position
+     * @param int $total
+     * @param int $user_id
      */
-    private function getContactIterator(array $params): iterable
+    private function progress(int $position, int $total, int $user_id)
     {
-        $contact_ids = (array)($params["contact_ids"] ?? []);
-        $task = $params["task"] ?? null;
-        $project_id = (integer)($params["project_id"] ?? 0);
-        $last_call_at = $params["last_call_at"] ?? null;
-        $calling = $params["calling"] ?? null;
-        $created_at = $params["created_at"] ?? null;
-        $status_ids = (array)($params["status_ids"] ?? []);
-        $tag_ids = (array)($params["tag_ids"] ?? []);
-
-        $qb = $this->entityManager->createQueryBuilder()
-            ->select("c")
-            ->from(Entity\Contact::class, "c");
-
-        // ID контактов
-        if (count($contact_ids) >= 1) {
-            $qb = $qb->andWhere($qb->expr()->in("c.id", ":id"))
-                ->setParameter("id", $contact_ids);
+        if ($position == $total){
+            $this->sendProgress($position, $total, 100, $user_id);
+            return;
         }
 
-        // Задачи
-        if (!empty($task)) {
-            $available_task_arguments = ["available", "unavailable", "overdue", "not_overdue"];
-
-            if (!in_array($task, $available_task_arguments)) {
-                throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available arguments [%s]", $params->task, implode(", ", $available_task_arguments)));
-            }
-
-            $qb = $qb->leftJoin("c.tasks", "tasks");
-
-            if ($task == "available") {
-
-                // Выбрать контакты у которых есть задачи
-                $qb = $qb
-                    ->andWhere("(c.tasks is not empty AND tasks.state = :state)")
-                    ->setParameter("state", TaskStateType::convert("pending"));
-            } elseif ($task == "unavailable") {
-
-                // Выбрать контакты у которых нет задач
-                $qb = $qb->andWhere("c.tasks is empty");
-            } elseif ($task == "overdue") {
-
-                // Выбрать контакты с просроченными задачами и статусом pending
-                $qb = $qb
-                    ->andWhere("(tasks.planned_for < :task_planned_for AND tasks.state = :state)")
-                    ->setParameter("task_planned_for", new DateTime())
-                    ->setParameter("state", TaskStateType::convert("pending"));
-
-            } elseif ($task == "not_overdue") {
-
-                // Выбрать контакты с не просроченными задачами и статусом pending
-                $qb = $qb
-                    ->andWhere("(tasks.planned_for > :task_planned_for AND tasks.state = :state)")
-                    ->setParameter("task_planned_for", new DateTime())
-                    ->setParameter("state", TaskStateType::convert("pending"));
-            }
+        $percent = round(($position * 100) / $total);
+        $timeInterval = round((microtime(true) - $this->lastWriteTime));
+        if ($timeInterval > 0.5) {
+            $this->lastWriteTime = microtime(true);
+            $this->sendProgress($position, $total, $percent, $user_id);
         }
+    }
 
-        // Фильтрация по проектам.
-        if ($project_id > 0) {
-            $qb = $qb->andWhere("c.project = :project_id")
-                ->setParameter("project_id", $project_id);
+    /**
+     * @param $position
+     * @param $total
+     * @param $percent
+     * @param $user_id
+     */
+    private function sendProgress($position, $total, $percent, $user_id)
+    {
+        $this->SSENotification->emit("contacts-export-process", [
+            "message" => "$position / $total",
+            "status" => "progress",
+            "total" => $total,
+            "position" => $position,
+            "percent" => $percent,
+        ], $user_id);
+    }
+
+    /**
+     * Создаёт объект класса PhpOffice\PhpSpreadsheet\Style\Color и возвращает его.
+     * Повторные вызовы функции с одинаковыми аргументами не создаёт новые экземпляры.
+     *
+     * @param string|null $argb
+     *
+     * @return \PhpOffice\PhpSpreadsheet\Style\Color
+     */
+    private function colorInstance(?string $argb): PhpOffice\PhpSpreadsheet\Style\Color
+    {
+        if (!array_key_exists($argb, $this->colorCollection)) {
+            $this->colorCollection[$argb] = new PhpOffice\PhpSpreadsheet\Style\Color($argb);
         }
-
-        // По последнему прозвону
-        if ($last_call_at instanceof DatePeriod) {
-            $qb->andWhere($qb
-                ->expr()
-                ->between("c.last_call_at", ":contact_start_last_call_at", ":contact_end_last_call_at")
-            )->setParameter("contact_start_last_call_at", $last_call_at->getStartDate())
-                ->setParameter("contact_end_last_call_at", $last_call_at->getEndDate());
-        }
-
-        // Факт прозвона.
-        if (is_bool($calling)) {
-            if ($calling) {
-                // Опционально выбираем все, у которых нет NULL, принципиально отличается от предыдущего условия
-                $qb->andWhere($qb->expr()->isNotNull("c.last_call_at"));
-            } else {
-                // Если по контакту не было совершено ни одного звонка, в базе данных будет значение NULL
-                // Опционально выбираем все, у которых есть NULL
-                $qb->andWhere($qb->expr()->isNull("c.last_call_at"));
-            }
-        }
-
-        // Дата создания контакта (период создания контакта)
-        if ($created_at instanceof DatePeriod) {
-            $qb = $qb
-                ->andWhere($qb
-                    ->expr()
-                    ->between("c.created_at", ":contact_start_created_at", ":contact_end_created_at")
-                )->setParameter("contact_start_created_at", $created_at->getStartDate())
-                ->setParameter("contact_end_created_at", $created_at->getEndDate());
-        }
-
-        // Фильтрация по статусам
-        if (count($status_ids) > 0) {
-            $qb = $qb
-                ->andWhere($qb->expr()->in("c.last_status", ":status_ids"))
-                ->setParameter("status_ids", $status_ids);
-        }
-
-        // Выбрать все контакты, которые содержат указанные теги
-        if (count($tag_ids) > 0) {
-            if (in_array(0, $tag_ids)) {
-                // Все контакты без тегов
-                $sub = $this->entityManager->createQueryBuilder()
-                    ->select("t")
-                    ->from(Entity\ContactTag::class, "t")
-                    ->innerJoin('t.tags', 'tags')
-                    ->andWhere('t.id = c.id');
-                $qb = $qb->andWhere($qb->expr()->not($qb->expr()->exists($sub->getDQL())));
-            } else {
-                $qb = $qb
-                    ->leftJoin("c.tags", "c_tags")
-                    ->andWhere($qb->expr()->in("c_tags.id", ":tags"))
-                    ->setParameter("tags", $tag_ids);
-            }
-        }
-
-        return $qb->getQuery()->toIterable();
+        return $this->colorCollection[$argb];
     }
 }

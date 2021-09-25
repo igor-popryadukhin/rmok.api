@@ -11,7 +11,7 @@ interface CommandBusBeforeHandle
 {
     /**
      * @param InputInterface $input
-     * @return mixed
+     * @return void
      */
     public function beforeHandle(InputInterface $input);
 }

@@ -33,16 +33,24 @@ class NativePaginator
     {
         if(!$this->count)
         {
-            //change to a count query by changing the bit before the FROM
-            $sql = explode(' FROM ', $this->query->getSql());
-            $sql[0] = 'SELECT COUNT(*)';
-            $sql = implode(' FROM ', $sql);
+            $sql = $this->query->getSql();
+            $sql = preg_replace("/(limit | offset).*?$/si", "", $sql);
 
-            // Удалить ограничители
-            $sql = preg_replace("/(limit | order by).*?$/mis", "", $sql);
+            // Определить наличие признака группирования.
+            if (preg_match("/FROM.*?GROUP\s+BY/mis", $sql)) {
+                $sql = "SELECT COUNT(*) FROM ($sql) t";
+            } else {
+                $sql = explode(' FROM ', $sql);
+                $sql[0] = 'SELECT COUNT(*)';
+                $sql = implode(' FROM ', $sql);
+            }
 
             $db = $this->query->getEntityManager()->getConnection();
-            $this->count = (int) $db->fetchOne($sql, $this->query->getParameters()->toArray());
+            $params = [];
+            foreach ($this->query->getParameters() as $parameter) {
+                $params[$parameter->getName()] = $parameter->getValue();
+            }
+            $this->count = (int) $db->fetchOne($sql, $params);
         }
 
         return $this->count;
@@ -54,6 +62,6 @@ class NativePaginator
      */
     public function getQuery(): ORM\NativeQuery
     {
-        return clone $this->query;
+        return $this->query;
     }
 }

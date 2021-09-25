@@ -24,7 +24,9 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
     private EntityManagerInterface $entityManager;
     private SSENotification $SSENotification;
     private string $projectDir;
-    private DateTimeZone $timezone;
+    private DateTimeZone $userTimeZone;
+    private DateTimeZone $tzUTC;
+    private array $colorCollection = [];
 
     /**
      * @param \Doctrine\ORM\EntityManagerInterface          $entityManager
@@ -37,6 +39,7 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
         KernelInterface        $kernel
     )
     {
+        $this->tzUTC = new DateTimeZone("UTC");
         $this->entityManager = $entityManager;
         $this->SSENotification = $SSENotification;
         $this->projectDir = $kernel->getProjectDir();
@@ -48,12 +51,14 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
      * @throws \Doctrine\DBAL\Exception
      * @throws \PhpOffice\PhpSpreadsheet\Exception
      * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
+     * @throws \Exception
      */
     public function __invoke(MakeReportRecentCall $message)
     {
-        $owner = $this->entityManager->getRepository(Entity\User::class)
+        $owner = $this->entityManager
+            ->getRepository(Entity\User::class)
             ->find($message->getUserId());
-        $this->timezone = $owner->getTz() ?? new DateTimeZone("UTC");
+        $this->userTimeZone = $owner->getTz();
 
         $spreadsheet = new PhpOffice\PhpSpreadsheet\Spreadsheet();
         $workSheet = $spreadsheet->getActiveSheet();
@@ -80,7 +85,9 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
         $rowIndex = 2;
         $iterator = $this->fetchHistory($message, $owner);
         while ($iterator->valid()) {
-            $item = $this->normalize($iterator->current());
+            $item = $iterator->current();
+
+           $this->normalize($item);
 
             $workSheet->fromArray([
                 $item["created_at"],
@@ -99,12 +106,12 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
             ], null, "A$rowIndex")
                 ->getStyle("E$rowIndex")
                 ->getFont()
-                ->setColor(new PhpOffice\PhpSpreadsheet\Style\Color($item["status_color"]));
+                ->setColor($this->colorInstance($item["status_color"]));
 
             $rowIndex++;
             $iterator->next();
 
-            unset($item, $created_at);
+            unset($item);
         }
 
         // Автоматическое вычисление ширины столбцов.
@@ -145,7 +152,7 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
 
         // Очистка книги из памяти
         $spreadsheet->disconnectWorksheets();
-        unset($spreadsheet);
+        unset($spreadsheet, $report);
 
         gc_collect_cycles();
     }
@@ -155,9 +162,9 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
      *
      * @param array $item Массив нормализованных данных.
      *
-     * @return array
+     * @return void
      */
-    private function normalize(array $item): array
+    private function normalize(array &$item): void
     {
         $rgba = strtoupper(ltrim($item["status_color"], "#"));
         if (strlen($rgba) == 6) {
@@ -167,8 +174,8 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
         }
         $item["status_color"] = $rgba;
 
-        $created_at = DateTime::createFromFormat("Y-m-d H:i:s", $item["created_at"], new DateTimeZone("UTC"));
-        $created_at->setTimezone($this->timezone);
+        $created_at = DateTime::createFromFormat("Y-m-d H:i:s", $item["created_at"], $this->tzUTC);
+        $created_at->setTimezone($this->userTimeZone);
         $item["created_at"] = $created_at->format("Y.m.d H:i");
         unset($created_at);
 
@@ -186,8 +193,22 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
             }
         }
         $item["direction"] = $direction;
+    }
 
-        return $item;
+    /**
+     * Создаёт объект класса PhpOffice\PhpSpreadsheet\Style\Color и возвращает его.
+     * Повторные вызовы функции с одинаковыми аргументами не создаёт новые экземпляры.
+     *
+     * @param string|null $argb
+     *
+     * @return \PhpOffice\PhpSpreadsheet\Style\Color
+     */
+    private function colorInstance(?string $argb): PhpOffice\PhpSpreadsheet\Style\Color
+    {
+        if (!array_key_exists($argb, $this->colorCollection)) {
+            $this->colorCollection[$argb] = new PhpOffice\PhpSpreadsheet\Style\Color($argb);
+        }
+        return $this->colorCollection[$argb];
     }
 
 
@@ -224,17 +245,16 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
 
         $whereCollection = [];
         $whereCollection[] = "ch.organization_id = $organization_id";
-        $whereCollection[] = "ch.status_id IS NOT NULL";
 
         if ($message->getParameter("period") instanceof DatePeriod) {
             /** @var \DatePeriod $period */
             $period = $message->getParameter("period");
 
             $start = $period->getStartDate();
-            $start->setTimezone($this->timezone);
+            $start->setTimezone($this->userTimeZone);
 
             $end = $period->getEndDate();
-            $end->setTimezone($this->timezone);
+            $end->setTimezone($this->userTimeZone);
 
             $whereCollection[] = sprintf("ch.created_at BETWEEN '%s' AND '%s'",
                 $start->format("Y-m-d H:i:s"),
@@ -276,10 +296,10 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
             $contactCreatedAt = $message->getParameter("contact_created_at");
 
             $start = $contactCreatedAt->getStartDate();
-            $start->setTimezone($this->timezone);
+            $start->setTimezone($this->userTimeZone);
 
             $end = $contactCreatedAt->getEndDate();
-            $end->setTimezone($this->timezone);
+            $end->setTimezone($this->userTimeZone);
 
             $whereCollection[] = sprintf("c.created_at BETWEEN '%s' AND '%s'",
                 $start->format("Y-m-d H:i:s"),

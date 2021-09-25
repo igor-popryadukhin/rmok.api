@@ -9,47 +9,28 @@ namespace Src\Message;
  */
 final class ExportContact
 {
-    private int $originator;
-    private string $uploadDir;
-    private string $fileExt;
+    private int $user_id;
     private array $params;
+    private string $format;
 
     /**
      * @param array  $params
-     * @param string $uploadDir
-     * @param string $fileExt
-     * @param int    $originator
+     * @param int    $user_id
+     * @param string $format
      */
-    public function __construct(array $params, string $uploadDir, string $fileExt, int $originator)
+    public function __construct(array $params, int $user_id, string $format = "xlsx")
     {
-        $this->uploadDir = $uploadDir;
-        $this->originator = $originator;
-        $this->fileExt = $fileExt;
+        $this->user_id = $user_id;
         $this->params = $params;
+        $this->format = $format;
     }
 
     /**
      * @return int
      */
-    public function getOriginator(): int
+    public function getUserid(): int
     {
-        return $this->originator;
-    }
-
-    /**
-     * @return string
-     */
-    public function getFileExt(): string
-    {
-        return $this->fileExt;
-    }
-
-    /**
-     * @return string
-     */
-    public function getUploadDir(): string
-    {
-        return $this->uploadDir;
+        return $this->user_id;
     }
 
     /**
@@ -58,5 +39,13 @@ final class ExportContact
     public function getParams(): array
     {
         return $this->params;
+    }
+
+    /**
+     * @return string
+     */
+    public function getFormat(): string
+    {
+        return $this->format;
     }
 }

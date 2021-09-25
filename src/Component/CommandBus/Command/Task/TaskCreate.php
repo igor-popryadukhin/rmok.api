@@ -3,7 +3,6 @@
 namespace Src\Component\CommandBus\Command\Task;
 
 use DateTime;
-use DateTimeZone;
 use HTMLPurifier;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
@@ -70,7 +69,7 @@ class TaskCreate extends AbstractCommand implements
             $this->getUser()    // Автор
         );
 
-        $plannedFor = new DateTime("now", $performer->getTz() ?? new DateTimeZone("Europe/Moscow"));
+        $plannedFor = new DateTime("now", $performer->getTz());
         $plannedFor->setTimestamp($input->getParameter("planned_for"));
         $task->setPlannedFor($plannedFor);
 

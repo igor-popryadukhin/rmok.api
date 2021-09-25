@@ -24,8 +24,9 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
     private EntityManagerInterface $entityManager;
     private SSENotification $SSENotification;
     private string $projectDir;
-    private DateTimeZone $timezone;
+    private DateTimeZone $userTimeZone;
     private DateTimeZone $tzUTC;
+    private array $colorCollection = [];
 
     /**
      * @param \Doctrine\ORM\EntityManagerInterface          $entityManager
@@ -57,7 +58,7 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
         $owner = $this->entityManager
             ->getRepository(Entity\User::class)
             ->find($message->getUserId());
-        $this->timezone = $owner->getTz() ?? new DateTimeZone("UTC");
+        $this->userTimeZone = $owner->getTz();
 
         $spreadsheet = new PhpOffice\PhpSpreadsheet\Spreadsheet();
         $workSheet = $spreadsheet->getActiveSheet();
@@ -105,7 +106,7 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
             ], null, "A$rowIndex")
                 ->getStyle("E$rowIndex")
                 ->getFont()
-                ->setColor(new PhpOffice\PhpSpreadsheet\Style\Color($item["status_color"]));
+                ->setColor($this->colorInstance($item["status_color"]));
 
             $rowIndex++;
             $iterator->next();
@@ -174,7 +175,7 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
         $item["status_color"] = $rgba;
 
         $created_at = DateTime::createFromFormat("Y-m-d H:i:s", $item["created_at"], $this->tzUTC);
-        $created_at->setTimezone($this->timezone);
+        $created_at->setTimezone($this->userTimeZone);
         $item["created_at"] = $created_at->format("Y.m.d H:i");
         unset($created_at);
 
@@ -192,6 +193,22 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
             }
         }
         $item["direction"] = $direction;
+    }
+
+    /**
+     * Создаёт объект класса PhpOffice\PhpSpreadsheet\Style\Color и возвращает его.
+     * Повторные вызовы функции с одинаковыми аргументами не создаёт новые экземпляры.
+     *
+     * @param string|null $argb
+     *
+     * @return \PhpOffice\PhpSpreadsheet\Style\Color
+     */
+    private function colorInstance(?string $argb): PhpOffice\PhpSpreadsheet\Style\Color
+    {
+        if (!array_key_exists($argb, $this->colorCollection)) {
+            $this->colorCollection[$argb] = new PhpOffice\PhpSpreadsheet\Style\Color($argb);
+        }
+        return $this->colorCollection[$argb];
     }
 
 
@@ -234,10 +251,10 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
             $period = $message->getParameter("period");
 
             $start = $period->getStartDate();
-            $start->setTimezone($this->timezone);
+            $start->setTimezone($this->userTimeZone);
 
             $end = $period->getEndDate();
-            $end->setTimezone($this->timezone);
+            $end->setTimezone($this->userTimeZone);
 
             $whereCollection[] = sprintf("ch.created_at BETWEEN '%s' AND '%s'",
                 $start->format("Y-m-d H:i:s"),
@@ -245,32 +262,29 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
             );
         }
 
-        $only_project = ""; // Последний статус контакта в проекте
         // Проект
         if ($message->hasParameter("project_id")) {
-            $whereCollection[] = sprintf("ch.project_id = %d", $message->getParameter('project_id'));
-            // $only_project = sprintf("AND ch_sq.project_id = %d", $message->getParameter("project_id"));
+            $whereCollection[] = "ch.project_id = :project_id";
         }
 
         // Владелец
         if ($message->hasParameter("owner_id")) {
-            $whereCollection[] = sprintf("ch.owner_id = %d", $message->getParameter("owner_id"));
+            $whereCollection[] = "ch.owner_id = :owner_id";
         }
 
-        // Группа пользователя. (В прошедшем времени)
-        // * В прошедшем времени - это когда в историю записали ID группы, а пользователь был перемещён в другую.
+        // Группа пользователя.
         if ($message->hasParameter("user_group_id")) {
-            $whereCollection[] = sprintf("ch.user_group_id = %d", $message->getParameter('user_group_id'));
+            $whereCollection[] = "ch.user_group_id = :user_group_id";
         }
 
         // Статусы
         if (count($message->getParameter("status_ids", [])) > 0) {
-            $whereCollection[] = sprintf("ch.status_id IN (%s)", join(",", $message->getParameter("status_ids")));
+            $whereCollection[] = "ch.status_id IN (:status_ids)";
         }
 
         // Теги
         if (count($message->getParameter("tag_ids", [])) > 0) {
-            $whereCollection[] = sprintf("ctt.tag_id IN (%s)", join(",", $message->getParameter("tag_ids")));
+            $whereCollection[] = "ctt.tag_id IN (:tag_ids)";
         }
 
         // Дата создания контакта
@@ -279,10 +293,10 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
             $contactCreatedAt = $message->getParameter("contact_created_at");
 
             $start = $contactCreatedAt->getStartDate();
-            $start->setTimezone($this->timezone);
+            $start->setTimezone($this->userTimeZone);
 
             $end = $contactCreatedAt->getEndDate();
-            $end->setTimezone($this->timezone);
+            $end->setTimezone($this->userTimeZone);
 
             $whereCollection[] = sprintf("c.created_at BETWEEN '%s' AND '%s'",
                 $start->format("Y-m-d H:i:s"),
@@ -349,7 +363,7 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
 
         return $this->entityManager
             ->getConnection()
-            ->executeQuery($sql)
+            ->executeQuery($sql, $message->getParameters())
             ->iterateAssociative();
     }
 }

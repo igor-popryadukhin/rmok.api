@@ -590,6 +590,7 @@ class ContactController extends AbstractController
         $commandBus
             ->get("ContactTransfer")
             ->setup(new Input($request->request->all()))
+            ->validate()
             ->handle();
 
         return new Response("", Response::HTTP_ACCEPTED);

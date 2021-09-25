@@ -63,7 +63,9 @@ class SystemNotificationHandler  implements MessageHandlerInterface
         $this->entityManager->persist($notification);
         $this->entityManager->flush();
 
-        $this->SSENotification->emit("system-notification", [], $user->getId());
+        if ($user->isOnline()) {
+            $this->SSENotification->emit("system-notification", [], $user->getId());
+        }
     }
 
     /**

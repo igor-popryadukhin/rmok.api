@@ -47,6 +47,14 @@ final class MakeReportAllCall
     }
 
     /**
+     * @return array
+     */
+    public function getParameters(): array
+    {
+        return $this->parameters;
+    }
+
+    /**
      * @return int
      */
     public function getUserId(): int

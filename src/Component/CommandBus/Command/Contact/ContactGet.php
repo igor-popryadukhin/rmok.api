@@ -61,36 +61,6 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                     $input->setParameter("calling", false);
             }
         }
-
-        if ($input->hasParameter("order_by") && $input->hasParameter("order_direction")) {
-            $sort = "";
-            switch ($input->getParameter("order_by")) {
-                // Сортировка по имени контакта
-                case "by_name":
-                {
-                    $sort = "full_name";
-                    break;
-                }
-                // Сортировка по дате последнего звонка
-                case "by_last_call_at": {
-                    $sort = "c.last_call_at";
-                    break;
-                }
-                // Сортировка по дате создания контакта
-                case "by_created_at": {
-                    $sort = "c.created_at";
-                    break;
-                }
-                // Сортировка по проектам
-                case "by_project": {
-                    $sort = "project_id";
-                    break;
-                }
-            }
-            $input->setParameter("order_by", [
-                $sort => $input->getParameter("order_direction")
-            ]);
-        }
     }
 
     /**
@@ -104,23 +74,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         /** @var ContactRepository $contactRepository */
         $contactRepository = $this->getRepository(Entity\Contact::class);
 
-        $params = [];
-        $params["owner_id"] = $input->getParameter("owner_id", 0);
-        $params["project_id"] = $input->getParameter("project_id", 0);
-        $params["user_group_id"] = $input->getParameter("user_group_id", 0);
-        $params["q"] = $input->getParameter("q");
-        $params["task"] = $input->getParameter("task");
-        $params["calling"] = $input->getParameter("calling");
-        $params["last_call_at"] = $input->getParameter("last_call_at");
-        $params["created_at"] = $input->getParameter("contact_created_at");
-        $params["tag_ids"] = $input->getParameter("tag_ids", []);
-        $params["status_ids"] = $input->getParameter("status_ids", []);
-        $params["offset"] = $input->getParameter("offset", 0);
-        $params["count"] = $input->getParameter("count", 100);
-        $params["order_by"] = $input->getParameter("order_by", []);
-        $params["timezone"] = $input->getParameter("timezone", []);
-
-        $paginator = $contactRepository->findContacts($params);
+        $paginator = $contactRepository->findContacts($this->paramsCasting($input));
 
         $output->write([
             "meta" => [
@@ -215,12 +169,22 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                         ],
                         "order_by" => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
+                                new Assert\Choice([
+                                    "choices" => [
+                                        "contact_name", "project", "created_at", "last_call_at"
+                                    ],
+                                    "multiple" => false
+                                ])
                             ])
                         ],
                         "order_direction" => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
+                                new Assert\Choice([
+                                    "choices" => [
+                                        "asc", "desc", "ASC", "DESC"
+                                    ],
+                                    "multiple" => false
+                                ])
                             ])
                         ],
                         "timezone" => [
@@ -235,5 +199,72 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         if (count($violations) > 0) {
             $this->throwBadRequest($violations);
         }
+    }
+
+    private function paramsCasting(InputInterface $input): array
+    {
+        $params = [];
+
+        if ($input->hasParameter("owner_id")) {
+            $params["owner_id"] = $input->getParameter("owner_id");
+        }
+
+        if ($input->hasParameter("project_id")) {
+            $params["project_id"] = $input->getParameter("project_id");
+        }
+
+        if ($input->hasParameter("user_group_id")) {
+            $params["user_group_id"] = $input->getParameter("user_group_id");
+        }
+
+        if ($input->hasParameter("q")) {
+            $params["q"] = $input->getParameter("q");
+        }
+
+        if ($input->hasParameter("task")) {
+            $params["task"] = $input->getParameter("task");
+        }
+
+        if ($input->hasParameter("calling")) {
+            $params["calling"] = $input->getParameter("calling");
+        }
+
+        if ($input->hasParameter("last_call_at")) {
+            $params["last_call_at"] = $input->getParameter("last_call_at");
+        }
+
+        if ($input->hasParameter("contact_created_at")) {
+            $params["contact_created_at"] = $input->getParameter("contact_created_at");
+        }
+
+        if ($input->hasParameter("tag_ids")) {
+            $params["tag_ids"] = $input->getParameter("tag_ids");
+        }
+
+        if ($input->hasParameter("status_ids")) {
+            $params["status_ids"] = $input->getParameter("status_ids");
+        }
+
+        if ($input->hasParameter("timezone")) {
+            $params["timezone"] = $input->getParameter("timezone");
+        }
+
+        if ($input->hasParameter("order_by")) {
+            $params["order_by"] = $input->getParameter("order_by");
+        }
+
+        if ($input->hasParameter("order_direction")) {
+            $params["order_direction"] = $input->getParameter("order_direction");
+        }
+
+        if ($input->hasParameter("offset")) {
+            $params["offset"] = $input->getParameter("offset");
+        }
+
+        if ($input->hasParameter("count")) {
+            $params["count"] = $input->getParameter("count");
+        }
+
+        return $params;
     }
 }

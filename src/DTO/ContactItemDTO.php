@@ -10,89 +10,85 @@ use DateTime;
 class ContactItemDTO
 {
     private $id;
-    private $first_name;
-    private $last_name;
-    private $middle_name;
+    private $name;
     private $owner_id;
     private $owner_first_name;
     private $owner_last_name;
     private $owner_middle_name;
     private $project_id;
     private $project_name;
-    private $last_status_id;
-    private $last_status_name;
-    private $last_status_color;
-    private ?DateTime $last_call_at;
+    private $status_id;
+    private $status_name;
+    private $status_color;
+    private $last_call_at;
     private $timezone;
+    private $tags;
+    private $phones;
     private ?DateTime $created_at;
+    private $notes;
+    private $region;
+    private $city;
+    private $address;
 
     public function __construct(
         $id = null,
-        $first_name = null,
-        $last_name = null,
-        $middle_name = null,
+        $name = null,
         $owner_id = null,
         $owner_first_name = null,
         $owner_last_name = null,
         $owner_middle_name = null,
         $project_id = null,
         $project_name = null,
-        $last_status_id = null,
-        $last_status_name = null,
-        $last_status_color = null,
-        $last_call_at = null,
+        $status_id = null,
+        $status_name = null,
+        $status_color = null,
+        $tags = null,
+        $phones = null,
         $timezone = null,
-        ?DateTime $created_at = null
+        ?DateTime $last_call_at = null,
+        ?DateTime $created_at = null,
+        $notes = null,
+        $region = null,
+        $city = null,
+        $address = null
     )
     {
         $this->id = $id;
-        $this->first_name = $first_name;
-        $this->last_name = $last_name;
-        $this->middle_name = $middle_name;
+        $this->name = $name;
         $this->owner_id = $owner_id;
         $this->owner_first_name = $owner_first_name;
         $this->owner_last_name = $owner_last_name;
         $this->owner_middle_name = $owner_middle_name;
         $this->project_id = $project_id;
         $this->project_name = $project_name;
-        $this->last_status_id = $last_status_id;
-        $this->last_status_name = $last_status_name;
-        $this->last_status_color = $last_status_color;
+        $this->status_id = $status_id;
+        $this->status_name = $status_name;
+        $this->status_color = $status_color;
+        $this->tags = $tags;
+        $this->phones = $phones;
         $this->last_call_at = $last_call_at;
         $this->timezone = $timezone;
         $this->created_at = $created_at;
-    }
-
-    /**
-     * @return int
-     */
-    public function getId(): int
-    {
-        return (int)$this->id;
+        $this->notes = $notes;
+        $this->region = $region;
+        $this->city = $city;
+        $this->address = $address;
     }
 
     /**
      * @return mixed|null
      */
-    public function getFirstName()
+    public function getId()
     {
-        return $this->first_name;
+        return $this->id;
     }
 
     /**
      * @return mixed|null
      */
-    public function getLastName()
+    public function getName()
     {
-        return $this->last_name;
-    }
-
-    /**
-     * @return mixed|null
-     */
-    public function getMiddleName()
-    {
-        return $this->middle_name;
+        return $this->name;
     }
 
     /**
@@ -146,29 +142,29 @@ class ContactItemDTO
     /**
      * @return mixed|null
      */
-    public function getLastStatusId()
+    public function getStatusId()
     {
-        return $this->last_status_id;
+        return $this->status_id;
     }
 
     /**
      * @return mixed|null
      */
-    public function getLastStatusName()
+    public function getStatusName()
     {
-        return $this->last_status_name;
+        return $this->status_name;
     }
 
     /**
      * @return mixed|null
      */
-    public function getLastStatusColor()
+    public function getStatusColor()
     {
-        return $this->last_status_color;
+        return $this->status_color;
     }
 
     /**
-     * @return \DateTime|mixed|null
+     * @return mixed|null
      */
     public function getLastCallAt()
     {
@@ -184,12 +180,58 @@ class ContactItemDTO
     }
 
     /**
-     * @return \DateTime|null
+     * @return mixed|null
      */
-    public function getCreatedAt(): ?DateTime
+    public function getTags()
+    {
+        return $this->tags;
+    }
+
+    /**
+     * @return mixed|null
+     */
+    public function getPhones()
+    {
+        return $this->phones;
+    }
+
+    /**
+     * @return mixed|null
+     */
+    public function getCreatedAt()
     {
         return $this->created_at;
     }
 
+    /**
+     * @return mixed|null
+     */
+    public function getNotes()
+    {
+        return $this->notes;
+    }
 
+    /**
+     * @return mixed|null
+     */
+    public function getRegion()
+    {
+        return $this->region;
+    }
+
+    /**
+     * @return mixed|null
+     */
+    public function getCity()
+    {
+        return $this->city;
+    }
+
+    /**
+     * @return mixed|null
+     */
+    public function getAddress()
+    {
+        return $this->address;
+    }
 }

@@ -29,11 +29,7 @@ class ContactItemDTONormalizer implements ContextAwareNormalizerInterface
     {
         $normalized = [
             "id" => $object->getId(),
-            "first_name" => $object->getFirstName(),
-            "last_name" => $object->getLastName(),
-            "middle_name" => $object->getMiddleName(),
-            "contact_name" => trim(join(" ", [$object->getFirstName(), $object->getLastName(), $object->getMiddleName()])),
-            "full_name" => trim(join(" ", [$object->getFirstName(), $object->getLastName(), $object->getMiddleName()])),
+            "name" => $object->getName(),
             "owner" => [
                 "id" => $object->getOwnerId(),
                 "first_name" => $object->getOwnerFirstName(),
@@ -44,12 +40,8 @@ class ContactItemDTONormalizer implements ContextAwareNormalizerInterface
             "tz" => $object->getTimezone() ?? "Europe/Moscow",
         ];
 
-        if (empty($normalized["contact_name"])) {
-            $normalized["contact_name"] = "Без имени";
-        }
-
-        if (empty($normalized["full_name"])) {
-            $normalized["full_name"] = "Без имени";
+        if (empty($normalized["name"])) {
+            $normalized["name"] = "Без имени";
         }
 
         $normalized["project"] = null;
@@ -59,18 +51,11 @@ class ContactItemDTONormalizer implements ContextAwareNormalizerInterface
         }
 
         $normalized["last_status"] = null;
-        if ($object->getLastStatusId()) {
-            $normalized["last_status"]["id"] = $object->getLastStatusId();
-            $normalized["last_status"]["name"] = $object->getLastStatusName();
-            $normalized["last_status"]["color"] = $object->getLastStatusColor();
+        if ($object->getStatusId()) {
+            $normalized["last_status"]["id"] = $object->getStatusId();
+            $normalized["last_status"]["name"] = $object->getStatusName();
+            $normalized["last_status"]["color"] = $object->getStatusColor();
         }
-
-//        else {
-//            // Несуществующий статус
-//            $normalized["last_status"]["id"] = 0;
-//            $normalized["last_status"]["name"] = "Новый";
-//            $normalized["last_status"]["color"] = "#4a99f5";
-//        }
 
         $normalized["last_call_at"] = null;
         if ($object->getLastCallAt() instanceof DateTime) {
