@@ -5,13 +5,11 @@ namespace Src\Controller\Open;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Faker\Provider\cs_CZ\DateTime;
 use libphonenumber\PhoneNumberFormat;
 use Monolog\Handler\RotatingFileHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use Src\Classes\AbstractController;
-use Src\DQL\Date;
 use Src\Entity\Contact;
 use Src\Entity\ContactEmail;
 use Src\Entity\ContactPhone;
@@ -180,7 +178,6 @@ class ContactsController extends AbstractController
         $contact->setOrganization($this->getCurrentOrganization());
         $contact->setProject($project);
         $contact->setExternalId($request->get("external_lead_id", null));
-        $contact->setUtcOffset((int)$request->get("utc_offset", 0));
 
         // Emails
         $emails = $request->get("emails", []);
