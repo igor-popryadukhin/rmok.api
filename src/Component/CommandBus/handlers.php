@@ -50,6 +50,7 @@ return [
     "ContactGetQueueList" => Command\Contact\ContactGetQueueList::class,
     "ContactExport" => Command\Contact\ContactExport::class,
     "ContactImport" => Command\Contact\ContactImport::class,
+    "ContactDelete" => Command\Contact\ContactDelete::class,
     // История контактов
     "ContactHistoryCreate" => Command\ContactHistory\ContactHistoryCreate::class,
     "ContactHistoryEdit" => Command\ContactHistory\ContactHistoryEdit::class,

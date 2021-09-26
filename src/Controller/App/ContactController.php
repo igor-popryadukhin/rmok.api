@@ -2,7 +2,6 @@
 
 namespace Src\Controller\App;
 
-use DateTime;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\NumberParseException;
@@ -529,41 +528,22 @@ class ContactController extends AbstractController
 
     /**
      * @Route(
-     *     path="/{id}",
-     *     requirements={"id": "\d+"},
      *     methods={"DELETE"}
      * )
-     * @param int                    $id
-     * @param ContactRepository      $contactRepository
-     * @param EntityManagerInterface $manager
+     * @param \Src\Component\CommandBus\CommandBus      $commandBus
+     * @param \Symfony\Component\HttpFoundation\Request $request
      *
      * @return Response
-     * @throws \Src\Exception\Http\NotFoundException
      */
-    public function delete(
-        int $id,
-        ContactRepository $contactRepository,
-        EntityManagerInterface $manager
-    )
+    public function delete(CommandBus $commandBus, Request $request): Response
     {
-        // $this->denyAccessUnlessGranted(ContactVoter::DELETE, Contact::class);
+        $commandBus
+            ->get("ContactDelete")
+            ->setup(new Input($request->query->all()))
+            ->validate()
+            ->handle();
 
-        $contact = $contactRepository->find($id);
-
-        if (!$contact instanceof Contact) {
-            throw new Http\NotFoundException("Contact not found", "contact_not_found");
-        }
-
-        $contact->setDeletedAt(new DateTime());
-
-        $manager->persist($contact);
-        $manager->flush();
-
-        $this->logInfo(LogActionType::CONTACT_DELETE, [
-            "id" => $id
-        ]);
-
-        return new Response("", Response::HTTP_NO_CONTENT);
+        return new Response("", Response::HTTP_ACCEPTED);
     }
 
 
