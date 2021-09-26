@@ -5,18 +5,18 @@ namespace Src\Controller\App;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Classes\AbstractController;
 use Src\Classes\Functions;
+use Src\Component\CommandBus\CommandBus;
+use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
 use Src\Entity\ContactTag;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\UnprocessableEntity;
-use Src\Message\AssignTagsForContacts;
 use Src\Repository\ContactTagRepository;
 use Src\Validator\PropertyValidator\Constraints\ContactTagScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
@@ -144,20 +144,18 @@ class ContactTagController extends AbstractController
      *     path="/tags/set",
      *     methods={"POST"}
      * )
-     * @param \Symfony\Component\HttpFoundation\Request        $request
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param \Src\Component\CommandBus\CommandBus      $commandBus
+     * @param \Symfony\Component\HttpFoundation\Request $request
      *
      * @return Response
      */
-    public function setTags(
-        Request             $request,
-        MessageBusInterface $messageBus
-    ): Response
+    public function setTags(CommandBus $commandBus, Request $request): Response
     {
-        $contactIds = $request->get("contact_ids", []);
-        $tagIds = $request->get("tag_ids", []);
-
-        $messageBus->dispatch(new AssignTagsForContacts($tagIds, $contactIds, $this->getUser()->getId()));
+        $commandBus
+            ->get("ContactAssignTags")
+            ->setup(new Input($request->request->all()))
+            ->validate()
+            ->handle();
 
         return new Response("", Response::HTTP_ACCEPTED);
     }

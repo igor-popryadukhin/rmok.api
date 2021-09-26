@@ -7,20 +7,36 @@ namespace Src\Message;
  */
 final class AssignTagsForContacts
 {
-    private array $tagIds;
-    private array $contactIds;
-    private int $userId;
+    private int $user_id;
+    private array $params;
+    private array $tag_ids;
 
     /**
-     * @param array $tagIds     Идентификаторы тегов.
-     * @param array $contactIds Идентификаторы контактов.
-     * @param int   $userId     Идентификатор пользователя для системного информирования.
+     * @param array  $params
+     * @param int    $user_id
+     * @param string $format
      */
-    public function __construct(array $tagIds, array $contactIds, int $userId)
+    public function __construct(array $params, array $tag_ids, int $user_id)
     {
-        $this->tagIds = $tagIds;
-        $this->contactIds = $contactIds;
-        $this->userId = $userId;
+        $this->user_id = $user_id;
+        $this->params = $params;
+        $this->tag_ids = $tag_ids;
+    }
+
+    /**
+     * @return int
+     */
+    public function getUserid(): int
+    {
+        return $this->user_id;
+    }
+
+    /**
+     * @return array
+     */
+    public function getParams(): array
+    {
+        return $this->params;
     }
 
     /**
@@ -28,22 +44,6 @@ final class AssignTagsForContacts
      */
     public function getTagIds(): array
     {
-        return $this->tagIds;
-    }
-
-    /**
-     * @return array
-     */
-    public function getContactIds(): array
-    {
-        return $this->contactIds;
-    }
-
-    /**
-     * @return int
-     */
-    public function getUserId(): int
-    {
-        return $this->userId;
+        return $this->tag_ids;
     }
 }

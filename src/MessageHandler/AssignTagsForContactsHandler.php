@@ -6,6 +6,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Src\Entity as Entity;
 use Src\Message\AssignTagsForContacts;
 use Src\Message\SystemNotification;
+use Src\Service\SSENotification;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -16,20 +17,27 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  */
 final class AssignTagsForContactsHandler implements MessageHandlerInterface
 {
+    use DisableEntityListeners;
+
     private EntityManagerInterface $entityManager;
     private MessageBusInterface $messageBus;
+    private SSENotification $SSENotification;
+    private $lastWriteTime = 0;
 
     /**
      * @param EntityManagerInterface                           $entityManager
      * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param \Src\Service\SSENotification                     $SSENotification
      */
     public function __construct(
         EntityManagerInterface $entityManager,
-        MessageBusInterface    $messageBus
+        MessageBusInterface    $messageBus,
+        SSENotification        $SSENotification
     )
     {
         $this->entityManager = $entityManager;
         $this->messageBus = $messageBus;
+        $this->SSENotification = $SSENotification;
     }
 
     /**
@@ -37,56 +45,75 @@ final class AssignTagsForContactsHandler implements MessageHandlerInterface
      */
     public function __invoke(AssignTagsForContacts $message)
     {
-        $this->entityManager->getConfiguration()->setSQLLogger(null);
+        $this->disableEntityListeners($this->entityManager, Entity\Contact::class);
 
-        // Итератор контактов
-        $contactIterator = $this->getContacts($message->getContactIds());
-
-        // Массив тегов для установки
-        $tags = $this->getTags($message->getTagIds());
-
-        $batchSize = 10; // Количество итераций для фиксации.
-        $i = 0;
-        $entities = []; // Для освобождения памяти.
-
-        /**
-         * Итерация списка контактов.
-         * @var Entity\Contact $contact
-         */
-        foreach ($contactIterator as $contact) {
-            $entities[] = $contact;
-
-            // Очищаю предыдущие связи.
-            $contact->getTags()->clear();
-
-            /**
-             * Назначаю новые теги.
-             * @var Entity\ContactTag $tag
-             */
-            foreach ($tags as $tag) {
-                $contact->getTags()->add($tag);
-            }
-
-            if ((++$i % $batchSize) === 0) {
-                $this->entityManager->flush(); // Executes all updates.
-
-                // Уничтожаю обработанные объекты.
-                foreach ($entities as $key => $item) {
-                    unset($entities[$key]);
-                }
+        if ($this->entityManager->getFilters()->has("user_is_deleted")) {
+            if ($this->entityManager->getFilters()->isEnabled("user_is_deleted")) {
+                $this->entityManager->getFilters()->disable("user_is_deleted");
             }
         }
 
-        $this->entityManager->flush();
+        $owner = $this->entityManager
+            ->getRepository(Entity\User::class)
+            ->find($message->getUserId());
+
+        $params = $message->getParams();
+
+        $tags = $this->getTags($message->getTagIds());
+
+        if (key_exists("ids", $params)) {
+            $this->assignTags($params["ids"], $tags);
+            $this->SSENotification->emit("contacts-assign-tags-process", [
+                "message" => "Все теги присвоены.",
+                "status" => "success",
+            ], $owner->getId());
+            return;
+        }
+
+        $paginator = $this->entityManager
+            ->getRepository(Entity\Contact::class)
+            ->findContacts($params);
+
+        $total = $paginator->count();
+        $iterator = $paginator->getQuery()->toIterable();
+        $position = 0;
+        $contactIds = [];
+
+        while ($iterator->valid()) {
+            /** @var \Src\DTO\ContactItemDTO $item */
+            $item = $iterator->current();
+
+            $contactIds[] = $item->getId();
+
+            if (count($contactIds) >= 50) {
+                $this->assignTags($contactIds, $tags);
+                $contactIds = [];
+            }
+
+            $this->progress(++$position, $total, $owner->getId());
+
+            $iterator->next();
+            unset($item);
+        }
+
+        if (count($contactIds) >= 0) {
+            $this->assignTags($contactIds, $tags);
+        }
+
+        $this->SSENotification->emit("contacts-assign-tags-process", [
+            "message" => "Все теги присвоены.",
+            "status" => "success",
+        ], $owner->getId());
+
 
         $tagNames = [];
         foreach ($tags as $tag) {
             $tagNames[] = $tag->getName();
         }
         if (count($tagNames) > 1) {
-            $text = sprintf("Теги [%s] присвоены.", join(",", $tagNames));
+            $text = sprintf("Теги [%s] присвоены.", join(", ", $tagNames));
         } else {
-            $text = sprintf("Тег %s присвоен.", join(",", $tagNames));
+            $text = sprintf("Тег [%s] присвоен.", join(", ", $tagNames));
         }
 
         if ($message->getUserId()) {
@@ -116,21 +143,71 @@ final class AssignTagsForContactsHandler implements MessageHandlerInterface
     }
 
     /**
-     * @param array $ids
-     *
-     * @return iterable
+     * @param int $position
+     * @param int $total
+     * @param int $user_id
      */
-    private function getContacts(array $ids): iterable
+    private function progress(int $position, int $total, int $user_id)
     {
-        $qb = $this->entityManager
-            ->createQueryBuilder();
+        if ($total == 0) {
+            $this->sendProgress($position, 0, 0, $user_id);
+            return;
+        }
 
-        return $qb
-            ->select("c")
-            ->from(Entity\Contact::class, "c")
-            ->where($qb->expr()->in("c.id", $ids))
-            ->getQuery()
-            ->toIterable();
+        if ($position == $total){
+            $this->sendProgress($position, $total, 100, $user_id);
+            return;
+        }
+
+        $percent = round(($position * 100) / $total);
+        $timeInterval = round((microtime(true) - $this->lastWriteTime));
+        if ($timeInterval > 0.5) {
+            $this->lastWriteTime = microtime(true);
+            $this->sendProgress($position, $total, $percent, $user_id);
+        }
+    }
+
+    /**
+     * @param $position
+     * @param $total
+     * @param $percent
+     * @param $user_id
+     */
+    private function sendProgress($position, $total, $percent, $user_id)
+    {
+        $this->SSENotification->emit("contacts-assign-tags-process", [
+            "message" => "$position / $total",
+            "status" => "progress",
+            "total" => $total,
+            "position" => $position,
+            "percent" => $percent,
+        ], $user_id);
+    }
+
+    private function assignTags(array $contactIds, array $tags)
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $this->entityManager->getConnection()->setAutoCommit(false);
+
+        $contacts = $this->entityManager
+            ->getRepository(Entity\Contact::class)
+            ->findBy(["id" => $contactIds]);
+
+        foreach ($contacts as $contact) {
+            $contact->getTags()->clear();
+
+            foreach ($tags as $tag) {
+                $contact->getTags()->add($tag);
+            }
+        }
+
+        $this->entityManager->getConnection()->commit();
+        $this->entityManager->flush();
+        $this->entityManager->getConnection()->setAutoCommit(true);
+
+        foreach ($contacts as $key => $item) {
+            unset($contacts[$key]);
+        }
     }
 
 }

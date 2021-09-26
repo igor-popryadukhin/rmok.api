@@ -51,6 +51,7 @@ return [
     "ContactExport" => Command\Contact\ContactExport::class,
     "ContactImport" => Command\Contact\ContactImport::class,
     "ContactDelete" => Command\Contact\ContactDelete::class,
+    "ContactAssignTags" => Command\Contact\ContactAssignTags::class,
     // История контактов
     "ContactHistoryCreate" => Command\ContactHistory\ContactHistoryCreate::class,
     "ContactHistoryEdit" => Command\ContactHistory\ContactHistoryEdit::class,

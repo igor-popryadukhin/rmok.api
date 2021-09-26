@@ -18,6 +18,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  */
 final class TransferContactsHandler implements MessageHandlerInterface
 {
+    use DisableEntityListeners;
+
     private EntityManagerInterface $entityManager;
     private MessageBusInterface $messageBus;
     private Service\SSENotification $SSENotification;
@@ -45,8 +47,8 @@ final class TransferContactsHandler implements MessageHandlerInterface
      */
     public function __invoke(Message\TransferContacts $message)
     {
-        $this->disableListeners(Entity\Task::class);
-        $this->disableListeners(Entity\Contact::class);
+        $this->disableEntityListeners($this->entityManager, Entity\Task::class);
+        $this->disableEntityListeners($this->entityManager,Entity\Contact::class);
 
         if ($this->entityManager->getFilters()->has("user_is_deleted")) {
             if ($this->entityManager->getFilters()->isEnabled("user_is_deleted")) {
@@ -233,25 +235,6 @@ final class TransferContactsHandler implements MessageHandlerInterface
 
         foreach ($objects as $key => $item) {
             unset($objects[$key]);
-        }
-    }
-
-    /**
-     * @param string $entityClassName
-     *
-     * @return void
-     * @throws \Doctrine\Persistence\Mapping\MappingException
-     * @throws \ReflectionException
-     */
-    private function disableListeners(string $entityClassName)
-    {
-        // Очистить слушателей ContactHistory при передаче истории.
-        $metadata = $this->entityManager->getMetadataFactory()->getMetadataFor($entityClassName);
-        foreach ($metadata->entityListeners as $event => $listeners) {
-            foreach ($listeners as $key => $listener) {
-                unset($listeners[$key]);
-            }
-            $metadata->entityListeners[$event] = $listeners;
         }
     }
 
