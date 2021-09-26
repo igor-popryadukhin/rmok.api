@@ -167,7 +167,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
     private function transferContacts(array $contactIds, array $userIds, int $projectId = 0)
     {
         $project = null;
-        if ($project instanceof Entity\Project) {
+        if ($projectId > 0) {
             $project = $this->entityManager->getRepository(Entity\Project::class)->find($projectId);
         }
 
