@@ -53,6 +53,12 @@ class PhoneNumbersPlan
     private ?DateTime $created_at;
 
     /**
+     *
+     * @ORM\Column(type="string", length=140, nullable=true)
+     */
+    private ?string $timezone;
+
+    /**
      *  constructor.
      */
     public function __construct()
@@ -185,5 +191,21 @@ class PhoneNumbersPlan
     public function setCreatedAt(?DateTime $created_at): void
     {
         $this->created_at = $created_at;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getTimezone(): ?string
+    {
+        return $this->timezone;
+    }
+
+    /**
+     * @param string|null $timezone
+     */
+    public function setTimezone(?string $timezone): void
+    {
+        $this->timezone = $timezone;
     }
 }
