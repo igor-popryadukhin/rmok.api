@@ -6,17 +6,15 @@ use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
-use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice as PhpOffice;
 use Psr\Log\LoggerInterface;
 use Src\Classes\FIOAnalyzerHelper;
 use Src\Entity as Entity;
 use Src\Exception\Http\MimeTypeException;
 use Src\Message\ImportContact;
-use Src\Message\SystemNotification;
-use Symfony\Component\Messenger\Envelope;
+use Src\Service\SSENotification;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 
 /**
@@ -27,16 +25,35 @@ final class ImportContactsHandler implements MessageHandlerInterface
     private EntityManagerInterface $entityManager;
     private MessageBusInterface $messageBus;
     private LoggerInterface $logger;
+    private FIOAnalyzerHelper $fioAnalyzer;
+    private PhoneNumberUtil $phoneNumberUtil;
+    private array $tags = [];
+    private array $columnMap = [
+        "fio" => "A",
+        "tags" => "C",
+        "phones" => "B",
+        "city" => "F",
+        "region" => "G",
+        "address" => "H",
+        "notes" => "I",
+    ];
+    private SSENotification $SSENotification;
+    private int $usleep = 0;
+    private $lastWriteTime = 0;
 
     public function __construct(
         EntityManagerInterface $entityManager,
         MessageBusInterface    $messageBus,
+        SSENotification        $SSENotification,
         LoggerInterface        $logger
     )
     {
         $this->entityManager = $entityManager;
         $this->messageBus = $messageBus;
+        $this->SSENotification = $SSENotification;
         $this->logger = $logger;
+        $this->fioAnalyzer = new FIOAnalyzerHelper();
+        $this->phoneNumberUtil = PhoneNumberUtil::getInstance();
     }
 
     /**
@@ -48,97 +65,286 @@ final class ImportContactsHandler implements MessageHandlerInterface
     {
         $this->entityManager->getConnection()->getConfiguration()->setSQLLogger(null);
 
-        $owner = $this->entityManager->getRepository(Entity\User::class)->find($message->getUser()->getId());
+        $owner = $this->entityManager->getRepository(Entity\User::class)->find($message->getUserId());
 
-        $uploadedFile = $message->getFileName();
+        $spreadsheet = PhpOffice\PhpSpreadsheet\IOFactory::load($message->getPathFileName());
+        // Убираем первую строку с названиями столбцов
+        $spreadsheet->getActiveSheet()->removeRow(1);
+        // Данные превращаются в массив
+        $rowIterator = $spreadsheet->getActiveSheet()->getRowIterator(2);
 
-        try {
-            $spreadsheet = IOFactory::load($uploadedFile);
-            // Убираем первую строку с названиями столбцов
-            $spreadsheet->getActiveSheet()->removeRow(1);
-            // Данные превращаются в массив
-            $sheetData = $spreadsheet->getActiveSheet()->toArray(null, true, true, true);
+        $forCleaning = []; // Массив объектов для уничтожения в процессе операции.
+        $batchSize = 20;
+        $i = 1;
+        $total = $spreadsheet->getActiveSheet()->getHighestDataRow(); // Общее количество строк в активной книге.
+        $position = 0;
 
-            // Счетчик вставленных строк в БД.
-            // @TODO Может есть готовый метод в доктрине
-            $countInsertRow = 0;
-            // Размер пакета для вставки
-            $batchSize = 40;
-            $fioNormalInstance = new FIOAnalyzerHelper();
-            foreach ($sheetData as $key => $row) {
-                try {
-                    // Удаляем все лишние пробелы
-                    $rowFIO = preg_replace('/^ +| +$|( ) +/m', '$1', $row["A"]);
-                    $fioNormal = $fioNormalInstance->fioNormalizer($rowFIO);
-                    $phones = explode(",", $row["C"]);
-
-                    $importData = [
-                        "first_name" => $fioNormal["first_name"] ?? null,
-                        "last_name" => $fioNormal["last_name"] ?? null,
-                        "middle_name" => $fioNormal["middle_name"] ?? null,
-                        "phones" => [],
-                        "notes" => $row["D"] ?? null,
-                        "city" => $row["F"] ?? null,
-                        "address" => null,
-                        "region" => $row["E"] ?? null
-                    ];
-
-                    foreach ($phones as $phone) {
-                        $importData["phones"][] = [
-                            "label" => "Частный",
-                            "value" => $phone
-                        ];
-                    }
-
-                    $contact = new Entity\Contact();
-                    $contact->setFirstName($importData["first_name"]);
-                    $contact->setLastName($importData["last_name"]);
-                    $contact->setMiddleName($importData["middle_name"]);
-                    $contact->setNotes($importData["notes"]);
-                    $contact->setCity($importData["city"]);
-                    $contact->setRegion($importData["region"]);
-                    $contact->setAddress($importData["address"]);
-
-                    $contact->setOwner($message->getUser());
-                    $contact->setOrganization($owner->getOrganization());
-                    $contact->setProject($owner->getProject());
-
-                    foreach ($importData["phones"] as $item) {
-
-                        $number = PhoneNumberUtil::getInstance()->parse($item["value"], "RU");
-
-                        $contactPhone = new Entity\ContactPhone();
-                        $contactPhone->setRaw(PhoneNumberUtil::getInstance()->format($number, PhoneNumberFormat::E164));
-                        $contactPhone->setCountryCode("RU");
-                        $contactPhone->setCountryCallingCode($number->getCountryCode());
-                        $contactPhone->setInternational(PhoneNumberUtil::getInstance()->format($number, PhoneNumberFormat::INTERNATIONAL));
-                        $contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);
-                        $contactPhone->setContact($contact);
-
-                        $this->entityManager->persist($contactPhone);
-                    }
-                    $this->entityManager->persist($contact);
-                    if (($key % $batchSize) === 0) {
-                        $this->entityManager->flush();
-                    }
-                    $countInsertRow++;
-                } catch (Exception $exception) {
-                    $this->logger->critical($exception->getMessage(), $exception->getTrace());
-                }
+        switch ($total) {
+            case ($total <= 100):
+            {
+                $this->usleep = 500;
+                break;
             }
+            case ($total < 500 && $total > 100):
+            {
+                $this->usleep = 400;
+                break;
+            }
+        }
+
+        //<editor-fold desc="Перебор строк активной книги.">
+        while ($rowIterator->valid()) {
+            $this->progress($position, $total, $message->getUserId());
+
+            $row = $rowIterator->current();
+            $forCleaning[] = $row;
+
+            $cellIterator = $row->getCellIterator();
+            $forCleaning[] = $cellIterator;
+
+            $contact = new Entity\Contact();
+            $forCleaning[] = $contact;
+
+            $contact->setOrganization($owner->getOrganization());
+            $contact->setOwner($owner);
+
+            while ($cellIterator->valid()) {
+                $cell = $cellIterator->current();
+                $forCleaning[] = $cell;
+
+                $value = $cell->getValue();
+
+                switch ($cell->getColumn()) {
+                    case $this->columnMap["fio"]:
+                    {
+                        $nameArray = $this->fioAnalyzer->fioNormalizer($value);
+                        $contact->setFirstName($nameArray["first_name"]);
+                        $contact->setLastName($nameArray["last_name"]);
+                        $contact->setMiddleName($nameArray["middle_name"]);
+                        break;
+                    }
+                    case $this->columnMap["phones"]:
+                    {
+                        $tags = explode(",", $value);
+                        $tags = array_map(function ($e) {
+                            return trim($e);
+                        }, $tags);
+
+                        foreach ($tags as $number) {
+                            $pn = $this->phoneNumberUtil->parse($number, "RU"); // TODO: Пока только Россия.
+
+                            $phoneNumber = new Entity\ContactPhone();
+                            $phoneNumber->setLabel("Персональный");
+                            $phoneNumber->setRaw($this->phoneNumberUtil->format($pn, PhoneNumberFormat::E164));
+                            $phoneNumber->setInternational($this->phoneNumberUtil->format($pn, PhoneNumberFormat::INTERNATIONAL));
+                            $phoneNumber->setContact($contact);
+                            $phoneNumber->setCountryCode("RU"); // TODO: Пока только Россия.
+                            $phoneNumber->setCountryCallingCode($pn->getCountryCode()); // TODO: Пока только Россия.
+
+                            $forCleaning[] = $phoneNumber;
+
+                            $contact->getPhones()->add($phoneNumber);
+
+                            unset($pn);
+                        }
+                        break;
+                    }
+                    case $this->columnMap["region"]:
+                    {
+                        $contact->setRegion($value);
+                        break;
+                    }
+                    case $this->columnMap["city"]:
+                    {
+                        $contact->setCity($value);
+                        break;
+                    }
+                    case $this->columnMap["address"]:
+                    {
+                        $contact->setAddress($value);
+                        break;
+                    }
+                    case $this->columnMap["notes"]:
+                    {
+                        $contact->setNotes($value);
+                        break;
+                    }
+                    case $this->columnMap["tags"]:
+                    {
+                        $tagNames = explode(",", $value);
+                        $tagNames = array_map(function ($e) {
+                            return trim($e);
+                        }, $tagNames);
+
+                        foreach ($tagNames as $tagName) {
+                            $contactTag = $this->getTag($tagName);
+                            // $contactTag->setContact($contact);
+                            $contactTag->setOrganization($contact->getOrganization());
+                            $contact->getTags()->add($contactTag);
+                        }
+
+                        unset($tagNames);
+                        break;
+                    }
+                }
+
+                $cellIterator->next();
+            }
+
+            unset($cellIterator);
+
+            $contact->setDefaultPhone($contact->getPhones()->first());
+
+            $this->setTimeZone($contact);
+
+            $this->entityManager->persist($contact);
+
+            if (($i % $batchSize) === 0) {
+                try {
+                    $this->entityManager->flush();
+                } catch (Exception $exception) {
+                    $this->SSENotification->emit("contacts-import-process", [
+                        "message" => $exception->getMessage(),
+                        "status" => "failure",
+                        "total" => $total,
+                        "position" => $position,
+                        "percent" => 100,
+                    ], $message->getUserId());
+                }
+
+                // Уничтожить не используемые объекты.
+                foreach ($forCleaning as $key => $item) {
+                    unset($forCleaning[$key]);
+                }
+
+                gc_collect_cycles();
+            }
+
+            $i++;
+            $position++;
+
+            $rowIterator->next();
+
+            if ($this->usleep > 0) {
+                usleep($this->usleep);
+            }
+        }
+        //</editor-fold>
+
+        // Сохранять объекты, которые не составляли целую партию
+        try {
             $this->entityManager->flush();
+            $this->entityManager->clear();
 
-            $message = new SystemNotification(
-                sprintf("Импортировано %d контакт(ов).", $countInsertRow),
-                $message->getUser()->getId()
-              );
+            $this->SSENotification->emit("contacts-import-process", [
+                "message" => "$position / $total",
+                "status" => "success",
+                "total" => $total,
+                "position" => $position,
+                "percent" => 100,
+            ], $message->getUserId());
+        } catch (Exception $exception) {
+            $this->SSENotification->emit("contacts-import-process", [
+                "message" => $exception->getMessage(),
+                "status" => "failure",
+                "total" => $total,
+                "position" => $position,
+                "percent" => 100,
+            ], $message->getUserId());
+        }
 
-            $this->messageBus->dispatch(
-                (new Envelope($message))->with(new DispatchAfterCurrentBusStamp())
-            );
 
-        } catch (Exception $e) {
-            throw new MimeTypeException($e->getMessage());
+        // Очистка книги из памяти
+        $spreadsheet->disconnectWorksheets();
+        unset($spreadsheet, $rowIterator, $owner);
+
+        gc_collect_cycles();
+    }
+
+    /**
+     * @param string $name
+     *
+     * @return \Src\Entity\ContactTag
+     */
+    private function getTag(string $name): Entity\ContactTag
+    {
+        if (key_exists($name, $this->tags)) {
+            return $this->tags[$name];
+        }
+
+        $contactTag = $this->entityManager
+            ->getRepository(Entity\ContactTag::class)
+            ->findOneBy(["name" => $name]);
+
+        if (!$contactTag instanceof Entity\ContactTag) {
+            $contactTag = new Entity\ContactTag();
+            $contactTag->setName($name);
+            $contactTag->setColor("#" . str_pad(dechex(mt_rand(0, 0xFFFFFF)), 6, "0", STR_PAD_LEFT));
+        }
+
+        return $this->tags[$name] = $contactTag;
+    }
+
+    /**
+     * @param int $position
+     * @param int $total
+     * @param int $user_id
+     */
+    private function progress(int $position, int $total, int $user_id)
+    {
+        if ($position == $total) {
+            $this->sendProgress($position, $total, 100, $user_id);
+            return;
+        }
+
+        $percent = round(($position * 100) / $total);
+        $timeInterval = round((microtime(true) - $this->lastWriteTime));
+        if ($timeInterval > 0.5) {
+            $this->lastWriteTime = microtime(true);
+            $this->sendProgress($position, $total, $percent, $user_id);
+        }
+    }
+
+    /**
+     * @param $position
+     * @param $total
+     * @param $percent
+     * @param $user_id
+     */
+    private function sendProgress($position, $total, $percent, $user_id)
+    {
+        $this->SSENotification->emit("contacts-import-process", [
+            "message" => "$position / $total",
+            "status" => "progress",
+            "total" => $total,
+            "position" => $position,
+            "percent" => $percent,
+        ], $user_id);
+    }
+
+    /**
+     * @param \Src\Entity\Contact $contact
+     *
+     * @return void
+     */
+    private function setTimeZone(Entity\Contact $contact)
+    {
+        /** @var \Src\Entity\ContactPhone $phoneNumber */
+        $phoneNumber = $contact->getPhones()->first();
+
+        if ($phoneNumber instanceof Entity\ContactPhone) {
+            $ccc = $phoneNumber->getCountryCallingCode();
+            $raw = $phoneNumber->getRaw();
+
+            $number = str_replace("+$ccc", "" ,$raw);
+
+            $phoneNumberPlan = $this->entityManager
+                ->getRepository(Entity\PhoneNumbersPlan::class)
+                ->getTimeZoneByPhones((int)$number);
+
+            if ($phoneNumberPlan instanceof Entity\PhoneNumbersPlan) {
+                $contact->setTimezone($phoneNumberPlan->getTimezone() ?? "UTC");
+            }
         }
     }
 }

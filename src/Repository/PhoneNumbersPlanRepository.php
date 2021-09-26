@@ -22,18 +22,14 @@ class PhoneNumbersPlanRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param int $zoneNumber
-     * @param int $phone
+     * @param string $phone
      *
-     * @return int|mixed|string|null
+     * @return PhoneNumbersPlan|null
      */
-    public function getTimeZoneByPhones(string $zoneNumber, string $phone)
+    public function getTimeZoneByPhones(string $phone): ?PhoneNumbersPlan
     {
         try {
-            $result = $this->createQueryBuilder("p")
-                ->select("p.region")
-                ->where("p.zone_number = :zone")
-                ->setParameter("zone", $zoneNumber)
+            return $this->createQueryBuilder("p")
                 ->andWhere("p.phone_number_start < :phone")
                 ->setParameter("phone", $phone)
                 ->andWhere("p.phone_number_end > :phone")
@@ -41,11 +37,10 @@ class PhoneNumbersPlanRepository extends ServiceEntityRepository
                 ->getQuery()
                 ->useQueryCache(true)
                 ->setLifetime(30 * 86400) // 30 * 86400 = 30 суток
-                ->getSingleScalarResult();
+                ->getSingleResult();
         } catch (NoResultException | NonUniqueResultException $e) {
-            $result = null;
+            return null;
         }
-        return $result;
     }
 
     // /**

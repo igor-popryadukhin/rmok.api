@@ -3,42 +3,42 @@
 
 namespace Src\Message;
 
-
 use Src\Entity\User;
-use Symfony\Component\HttpFoundation\File\File;
 
+/**
+ *
+ */
 class ImportContact
 {
-    private string $fileName;
-    private User $user;
+    private string $pathFileName;
+    private int $userId;
 
 
     /**
      * ImportContact constructor.
      *
-     * @param string $fileName
+     * @param string $pathFileName
      * @param User   $user
      */
-    public function __construct(string $fileName, User $user)
+    public function __construct(string $pathFileName, int $userId)
     {
-        $this->fileName = $fileName;
-        $this->user = $user;
+        $this->pathFileName = $pathFileName;
+        $this->userId = $userId;
     }
 
     /**
      * @return string
      */
-    public function getFileName(): string
+    public function getPathFileName(): string
     {
-        return $this->fileName;
+        return $this->pathFileName;
     }
 
     /**
-     * @return User
+     * @return int
      */
-    public function getUser(): User
+    public function getUserId(): int
     {
-        return $this->user;
+        return $this->userId;
     }
-
 }

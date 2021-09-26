@@ -50,7 +50,7 @@ class FIOAnalyzerHelper
 
         if ($fullName) {
             // Чистим строку от всех символов кроме букв и пробела
-            $fullName = preg_replace('/[^а-яА-ЯёЁa-zA-Z ]/u', '', $fullName);
+            $fullName = preg_replace("/[^А-яёЁA-z\s+]/su", "", $fullName);
 
             if ($uppercase) {
                 $fullName = mb_strtoupper(trim($fullName));
@@ -84,7 +84,7 @@ class FIOAnalyzerHelper
                 }
             }
 
-            // Если не смогли исправить ФИО то возвращаем пустую строку
+            // Если не смогли исправить ФИО – то возвращаем пустую строку
             $fioNormal = [
                 "last_name" => $fioNormal["last_name"] ?? "",
                 "first_name" => $fioNormal["first_name"] ?? "",
@@ -112,9 +112,9 @@ class FIOAnalyzerHelper
 
         // Может быть 0, поэтому проверяем строго
         if ($index !== false && !is_null($index)) {
-            $clearFIO = str_ireplace($this->prefixMiddle[$index],'', $fullName);
+            $clearFIO = str_ireplace($this->prefixMiddle[$index],"", $fullName);
             // Удаляем все лишние пробелы
-            $clearFIO = preg_replace('/^ +| +$|( ) +/m', '$1', $clearFIO);
+            $clearFIO = preg_replace("/^ +| +$|( ) +/m", "$1", $clearFIO);
             return ["fio" => $clearFIO, "index" => $index];
         }
 

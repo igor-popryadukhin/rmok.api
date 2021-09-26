@@ -93,7 +93,7 @@ class ContactTag
      */
     public function setColor(?string $color): void
     {
-        $this->color = $color;
+        $this->color = strtoupper($color);
     }
 
     /**

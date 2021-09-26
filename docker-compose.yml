@@ -31,7 +31,7 @@ services:
       - docker/dev/php/.env
     environment:
       TZ: "Europe/Moscow"
-      XDEBUG_CONFIG: "client_host=2.tcp.ngrok.io client_port=14396 mode=debug idekey=PHPSTORM"
+      XDEBUG_CONFIG: "client_host=0.tcp.ngrok.io client_port=13982 mode=debug idekey=PHPSTORM"
 #    extra_hosts:
 #      - "xdebug:84.201.160.194"
 
