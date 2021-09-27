@@ -217,6 +217,10 @@ class ContactExport
     {
         $params = [];
 
+        if ($input->hasParameter("ids")) {
+            return $params["ids"] = $input->getParameter("ids");
+        }
+
         if ($input->hasParameter("owner_id")) {
             $params["owner_id"] = $input->getParameter("owner_id");
         }

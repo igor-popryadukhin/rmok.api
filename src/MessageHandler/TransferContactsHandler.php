@@ -58,9 +58,22 @@ final class TransferContactsHandler implements MessageHandlerInterface
 
         $this->entityManager->getConnection()->getConfiguration()->setSQLLogger();
 
-        $contactsPaginator = $this->entityManager
-            ->getRepository(Entity\Contact::class)
-            ->findContacts($message->getParams());
+        $params = $message->getParams();
+
+        if (key_exists("ids", $params)) {
+            $this->transferContacts($params["ids"], $message->getUserIds(), $message->getProjectId());
+
+            $this->SSENotification->emit("contacts-transfer-process", [
+                "message" => "Процесс завершён успешно.",
+                "status" => "success",
+            ], $message->getUserId());
+
+            return;
+        } else {
+            $contactsPaginator = $this->entityManager
+                ->getRepository(Entity\Contact::class)
+                ->findContacts($params);
+        }
 
         $total = $contactsPaginator->count();
         $position = 0;

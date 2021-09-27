@@ -35,9 +35,10 @@ final class ExportContactHandler implements MessageHandlerInterface
     private array $colorCollection = [];
 
     /**
-     * @param \Doctrine\ORM\EntityManagerInterface          $entityManager
-     * @param \Src\Service\SSENotification                  $SSENotification
-     * @param \Symfony\Component\HttpKernel\KernelInterface $kernel
+     * @param \Doctrine\ORM\EntityManagerInterface             $entityManager
+     * @param \Src\Service\SSENotification                     $SSENotification
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param \Symfony\Component\HttpKernel\KernelInterface    $kernel
      */
     public function __construct(
         EntityManagerInterface $entityManager,

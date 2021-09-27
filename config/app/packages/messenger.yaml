@@ -28,8 +28,12 @@ framework:
 
     transports:
       # https://symfony.com/doc/current/messenger.html#transport-configuration
-      async: '%env(MESSENGER_TRANSPORT_DSN)%'
-#        dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+      async:
+        dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+        options:
+          consumer: '%env(MESSENGER_CONSUMER_NAME)%'
+          auto_setup: true
+          delete_after_ack: true
 #        # default configuration
 #        retry_strategy:
 #          max_retries: 3
