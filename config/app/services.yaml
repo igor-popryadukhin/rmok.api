@@ -109,15 +109,6 @@ services:
   src.service.request_validator:
     class: Src\Service\RequestValidator
 
-  # Сервис для временного хранения файлов записи
-  Src\Service\FileCache:
-    arguments:
-      $options:
-        root: '%kernel.cache_dir%/audio'
-        domain: '%env(FILE_CACHE_DOMAIN)%'
-        prefix: 'contacts/history/audio'
-        time_life: 86400
-
   # Сервис для определение временной зоны по номеру телефона
   src.service.time_zone_by_phone:
     class: Src\Service\TimeZoneByPhone

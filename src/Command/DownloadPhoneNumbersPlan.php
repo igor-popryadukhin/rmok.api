@@ -3,6 +3,7 @@
 
 namespace Src\Command;
 
+use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Src\Entity\PhoneNumbersPlan;
@@ -177,7 +178,7 @@ class DownloadPhoneNumbersPlan extends Command
                 $numbersPlan->setPhoneNumberEnd($item["phoneNumberEnd"]);
                 $numbersPlan->setOperatorName($item["operatorName"]);
                 $numbersPlan->setRegion($item["region"]);
-                $numbersPlan->setTimezone(self::REGION_TIMEZONE[$item["region"]] ?? "UTC");
+                $numbersPlan->setTimezone(new DateTimeZone(self::REGION_TIMEZONE[$item["region"]] ?? date_default_timezone_get()));
 
                 $forCleaning[] = $numbersPlan;
 

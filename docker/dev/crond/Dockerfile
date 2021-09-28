@@ -1,6 +1,5 @@
 FROM library/docker:stable
 
-ARG APP_ENV=dev
 ENV HOME_DIR=/opt/crontab
 
 RUN apk add --no-cache --virtual .run-deps bash jq \
@@ -8,7 +7,7 @@ RUN apk add --no-cache --virtual .run-deps bash jq \
     && adduser -S docker -D \
     && sed -i "s/999/99/" /etc/group
 
-COPY config.${APP_ENV}.json ${HOME_DIR}/config.json
+COPY config.json ${HOME_DIR}/config.json
 COPY graylogger.sh /bin/graylogger.sh
 COPY docker-entrypoint.sh /
 
