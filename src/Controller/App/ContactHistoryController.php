@@ -62,7 +62,9 @@ class ContactHistoryController extends AbstractController
             throw new NotFoundException("Contact not found");
         }
 
-        $collection = $contact->getHistory(!$request->get("all", false));
+        $collection = $contact->getHistory(!$request->get("all", false), [
+            "id" => "DESC"
+        ]);
 
         $contactHistoriesNormalized = $normalizer->normalize(
             $collection->slice(

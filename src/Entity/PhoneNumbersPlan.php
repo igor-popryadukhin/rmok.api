@@ -3,6 +3,7 @@
 namespace Src\Entity;
 
 use DateTime;
+use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
 use Src\Repository\PhoneNumbersPlanRepository;
 
@@ -54,9 +55,9 @@ class PhoneNumbersPlan
 
     /**
      *
-     * @ORM\Column(type="string", length=140, nullable=true)
+     * @ORM\Column(type="tz", nullable=true)
      */
-    private ?string $timezone;
+    private ?DateTimeZone $timezone;
 
     /**
      *  constructor.
@@ -194,17 +195,17 @@ class PhoneNumbersPlan
     }
 
     /**
-     * @return string|null
+     * @return \DateTimeZone|null
      */
-    public function getTimezone(): ?string
+    public function getTimezone(): ?DateTimeZone
     {
-        return $this->timezone;
+        return $this->timezone ?? new DateTimeZone(date_default_timezone_get());
     }
 
     /**
      * @param string|null $timezone
      */
-    public function setTimezone(?string $timezone): void
+    public function setTimezone(DateTimeZone $timezone): void
     {
         $this->timezone = $timezone;
     }

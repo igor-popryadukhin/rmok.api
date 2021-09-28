@@ -3,6 +3,7 @@
 namespace Src\Entity;
 
 use DateTime;
+use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Mapping as ORM;
@@ -12,8 +13,9 @@ use Src\Repository\ContactRepository;
 /**
  * @ORM\Entity(repositoryClass=ContactRepository::class)
  * @ORM\Table(name="contacts", indexes={
- *     @ORM\Index(columns={"first_name", "last_name", "middle_name"}, flags={"fulltext"})}
- *    )
+ *     @ORM\Index(columns={"first_name", "last_name", "middle_name"}, flags={"fulltext"}),
+ *     @ORM\Index(columns={"owner_id", "project_id", "weight"})
+ *    })
  *
  */
 class Contact implements
@@ -126,8 +128,7 @@ class Contact implements
 
     /**
      * @var Project|null
-     * @ORM\ManyToOne(targetEntity="Project", fetch="EXTRA_LAZY")
-     * @ORM\Cache("NONSTRICT_READ_WRITE")
+     * @ORM\ManyToOne(targetEntity="Project", fetch="EAGER")
      */
     private ?Project $project;
 
@@ -206,9 +207,20 @@ class Contact implements
     /**
      * Тайм зона на основе номера телефона, генерируется через CLI
      *
-     * @ORM\Column(type="string", length=140, nullable=true)
+     * @ORM\Column(type="tz", length=140, nullable=true)
      */
-    private ?string $timezone;
+    private ?DateTimeZone $timezone;
+
+    /**
+     * Значение весов
+     * @ORM\Column(type="float", nullable=true)
+     */
+    private ?float $weight = null;
+    /**
+     *
+     * @ORM\Column(type="string", length=9, nullable=true)
+     */
+    private ?string $weight_color = null;
 
 
     /**
@@ -434,24 +446,39 @@ class Contact implements
     }
 
     /**
-     * @return ArrayCollection|PersistentCollection
+     * @param bool           $only_project Только в проекте этого контакта.
+     * @param array|string[] $orderings    Поля по которым следует сортировать.
+     * @param int|null       $offset       Смещение относительно первого найденного элемента для выборки подмножеств.
+     * @param int|null       $count        Количество возвращаемых элементов.
+     *
+     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\Common\Collections\Collection|\Doctrine\ORM\PersistentCollection
      */
-    public function getHistory($only_project = true)
+    public function getHistory(
+        bool  $only_project = true,
+        array $orderings = [],
+        int   $offset = null,
+        int   $count = null
+    )
     {
-        if ($only_project) {
-            /*
-                Данная опция позволит получать историю текущего проекта.
-            */
-            $criteria = Criteria::create();
-            $criteria
-                ->andWhere(Criteria::expr()->eq("project", $this->getProject()))
-                ->orderBy([
-                    "id" => "DESC"
-                ]);
+        $criteria = Criteria::create();
 
-            return $this->history->matching($criteria);
+        if ($only_project) {
+            $criteria = $criteria->andWhere(Criteria::expr()->eq("project", $this->getProject()));
         }
-        return $this->history;
+
+        if (!empty($orderings)) {
+            $criteria = $criteria->orderBy($orderings);
+        }
+
+        if ($offset >= 0) {
+            $criteria = $criteria->setFirstResult($offset);
+        }
+
+        if ($count > 0) {
+            $criteria = $criteria->setMaxResults($count);
+        }
+
+        return $this->history->matching($criteria);
     }
 
     /**
@@ -703,23 +730,20 @@ class Contact implements
     }
 
     /**
-     * @return string|null
+     * @return ?\DateTimeZone|null
      */
-    public function getTimezone(): ?string
+    public function getTimezone(): ?DateTimeZone
     {
-        return $this->timezone;
+        return $this->timezone ?? new DateTimeZone(date_default_timezone_get());
     }
 
     /**
-     * @param string|null $timezone
+     * @param \DateTimeZone $timezone
      *
-     * @return $this
      */
-    public function setTimezone(?string $timezone): self
+    public function setTimezone(DateTimeZone $timezone)
     {
         $this->timezone = $timezone;
-
-        return $this;
     }
 
     /**
@@ -790,5 +814,37 @@ class Contact implements
     public function setTasksPendingCount(int $tasks_pending_count): void
     {
         $this->tasks_pending_count = $tasks_pending_count;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getWeight(): ?int
+    {
+        return $this->weight;
+    }
+
+    /**
+     * @param string|null $weight
+     */
+    public function setWeight(?string $weight): void
+    {
+        $this->weight = $weight;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getWeightColor(): ?string
+    {
+        return $this->weight_color;
+    }
+
+    /**
+     * @param string|null $weight_color
+     */
+    public function setWeightColor(?string $weight_color): void
+    {
+        $this->weight_color = $weight_color;
     }
 }

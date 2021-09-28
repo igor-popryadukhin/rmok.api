@@ -4,7 +4,6 @@ namespace Src\Controller\App;
 
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
-use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
@@ -23,7 +22,6 @@ use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\ContactTagRepository;
 use Src\Service\LibPhoneNumber;
-use Src\Service\TimeZoneByPhone;
 use Src\Validator\PropertyValidator\Constraints\ContactScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -31,7 +29,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -119,11 +116,16 @@ class ContactController extends AbstractController
         }
 
         // Очередь лидов
-        if ($request->get("queue_leads", false)) {
+        if ($request->get("queue", false)) {
+            if (!$this->getUser()->getProject() instanceof Entity\Project) {
+                throw new Http\ForbiddenException("Для получения списка, требуется установить проект.");
+            }
             $data = $commandBus->get("ContactGetQueueList")
                 ->setup(new Input([
+                    "owner_id" => $this->getUser()->getId(),
+                    "project_id" => $this->getUser()->getProject()->getId(),
                     "offset" => $request->get("offset", 0),
-                    "count" => $request->get("count", 50)
+                    "count" => $request->get("count", 30)
                 ]))
                 ->validate()
                 ->handle()
@@ -381,19 +383,15 @@ class ContactController extends AbstractController
      * @param ContactRepository   $contactRepository
      * @param NormalizerInterface $normalizer
      *
-     * @param TimeZoneByPhone     $timeZoneByPhone
-     *
      * @return JsonResponse
-     * @throws ExceptionInterface
-     * @throws Http\NotFoundException
-     * @throws NumberParseException
-     * @throws Http\ForbiddenException
+     * @throws \Src\Exception\Http\ForbiddenException
+     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getById(
         int $id,
         ContactRepository $contactRepository,
-        NormalizerInterface $normalizer,
-        TimeZoneByPhone $timeZoneByPhone
+        NormalizerInterface $normalizer
     ): JsonResponse
     {
         $contact = $contactRepository->find($id);
@@ -433,20 +431,6 @@ class ContactController extends AbstractController
                 "scenario"
             ]
         ]);
-
-        // Вычисление временной зоны контакта по номеру телефона.
-        // TODO: Это вызывает исключение RuntimeException в  /var/www/app.rmok/vendor/giggsey/libphonenumber-for-php/src/MultiFileMetadataSourceImpl.php:95
-//        if (key_exists("phones", $contactsNormalized)) {
-//            $phones = $contactsNormalized["phones"];
-//            if ($phones instanceof ArrayCollection) {
-//                if ($phones->count() > 0) {
-//                    $phone = $phones->first();
-//                    if (key_exists("raw", $phone)) {
-//                        $contactsNormalized["tz"] = $timeZoneByPhone->getTimeZoneByPhone($phone["raw"]);
-//                    }
-//                }
-//            }
-//        }
 
         return $this->json($contactsNormalized);
     }

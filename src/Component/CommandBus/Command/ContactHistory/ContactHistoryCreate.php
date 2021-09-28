@@ -14,6 +14,7 @@ use Src\Entity as Entity;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
+use Src\Service\QueueStrategyCompute;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -23,6 +24,16 @@ class ContactHistoryCreate extends AbstractCommand implements
     CommandBusHandleInterface,
     CommandBusValidator
 {
+    private QueueStrategyCompute $queueStrategyCompute;
+
+    /**
+     * @param \Src\Service\QueueStrategyCompute $queueStrategyCompute
+     */
+    public function __construct(QueueStrategyCompute $queueStrategyCompute)
+    {
+        $this->queueStrategyCompute = $queueStrategyCompute;
+    }
+
     /**
      * @param InputInterface                                   $input
      * @param \Src\Component\CommandBus\Output\OutputInterface $output
@@ -98,6 +109,10 @@ class ContactHistoryCreate extends AbstractCommand implements
         $contactHistory->setProject($contact->getProject()); // Устанавливаю проект контакта
 
         $this->getEntityManager()->persist($contactHistory);
+        $this->getEntityManager()->flush();
+
+        // Вычисляю позицию в очереди.
+        $this->queueStrategyCompute->compute($contactHistory->getContact());
         $this->getEntityManager()->flush();
 
         $output->write([
