@@ -3,12 +3,11 @@
 
 namespace Src\Command;
 
-ini_set('memory_limit', '-1');
-
 use Doctrine\ORM\EntityManagerInterface;
-use libphonenumber\NumberParseException;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
+use Src\Entity\PhoneNumbersPlan;
 use Src\Service\TimeZoneByPhone;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
@@ -20,8 +19,6 @@ class ContactSetTimeZone extends Command
     private EntityManagerInterface $entityManager;
 
     private TimeZoneByPhone $timeZoneByPhone;
-
-    private $phoneNumber = null;
 
     /**
      * MakeUser constructor.
@@ -46,51 +43,59 @@ class ContactSetTimeZone extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        // Чистим консоль
-        $output->write(sprintf("\033\143"));
-
-        $contacts = $this->entityManager
+        $paginator = new Paginator($this->entityManager
             ->createQueryBuilder()
             ->select("c")
             ->from(Contact::class, "c")
             ->where("c.timezone IS NULL")
-            ->getQuery()
-            ->toIterable();
+            ->getQuery());
 
-        $contactCount = $this->entityManager
-            ->createQueryBuilder()
-            ->select("count(c.id)")
-            ->from(Contact::class, "c")
-            ->where("c.timezone IS NULL")
-            ->getQuery()
-            ->getSingleScalarResult();
+        $contactIterator = $paginator->getQuery()->toIterable();
 
-        $progressBar = new ProgressBar($output, $contactCount);
-        $progressBar->setBarCharacter('<comment>▉</comment>');
+        $progressBar = new ProgressBar($output, $paginator->count());
+        $progressBar->setBarCharacter('█');
         $progressBar->setEmptyBarCharacter('░');
-        $progressBar->setProgressCharacter('▉');
-        $progressBar->setBarWidth($contactCount);
+        $progressBar->setProgressCharacter('█');
+        $progressBar->setBarWidth($paginator->count());
         $progressBar->start();
 
-        foreach ($contacts as $row) {
+        $batchSize = 500;
+        $i = 0;
 
-            $phoneFirst = $row->getPhones()->first();
-            if ($phoneFirst instanceof ContactPhone) {
-                $this->phoneNumber = $phoneFirst->getRaw();
+        while ($contactIterator->valid()) {
+            /** @var Contact $contact */
+            $contact = $contactIterator->current();
+
+            $contactPhoneNumber = $contact->getPhones()->first();
+
+            if ($contactPhoneNumber instanceof ContactPhone) {
+                $ccc = $contactPhoneNumber->getCountryCallingCode();
+                $raw = $contactPhoneNumber->getRaw();
+
+                $number = str_replace("+$ccc", "" ,$raw);
+
+                $plan = $this->entityManager
+                    ->getRepository(PhoneNumbersPlan::class)
+                    ->getTimeZoneByPhones($number);
+
+                if ($plan instanceof PhoneNumbersPlan) {
+                    $contact->setTimezone($plan->getTimezone());
+                }
             }
 
-            try {
-                $row->setTimeZone($this->timeZoneByPhone->getTimeZoneByPhone($this->phoneNumber));
-            } catch (NumberParseException $e) {
-                $output->writeln([
-                    sprintf("  <error>Ошибка: %s </error>", $e->getMessage()),
-                ]);
+            if ((++$i % $batchSize) === 0) {
+                $this->entityManager->flush(); // Фиксирую изменения.
+                $this->entityManager->clear();
+
+                gc_collect_cycles();
             }
 
+            $contactIterator->next();
             $progressBar->advance();
         }
 
         $this->entityManager->flush();
+        $this->entityManager->clear();
 
         return 0;
     }

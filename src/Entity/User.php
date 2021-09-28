@@ -659,7 +659,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      */
     public function getTz(): ?DateTimeZone
     {
-        return $this->tz ?? new DateTimeZone("UTC");
+        return $this->tz ?? new DateTimeZone(date_default_timezone_get());
     }
 
     /**

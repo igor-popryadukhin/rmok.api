@@ -11,6 +11,7 @@ use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
 use Src\Message\CreateNewTask;
+use Src\Service\QueueStrategyCompute;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -19,13 +20,19 @@ use Symfony\Component\Messenger\MessageBusInterface;
 class ContactHistoryEdit extends AbstractCommand implements CommandBusHandleInterface
 {
     private MessageBusInterface $messageBus;
+    private QueueStrategyCompute $queueStrategyCompute;
 
     /**
      * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param \Src\Service\QueueStrategyCompute                $queueStrategyCompute
      */
-    public function __construct(MessageBusInterface $messageBus)
+    public function __construct(
+        MessageBusInterface $messageBus,
+        QueueStrategyCompute $queueStrategyCompute
+    )
     {
         $this->messageBus = $messageBus;
+        $this->queueStrategyCompute = $queueStrategyCompute;
     }
 
     /**
@@ -101,6 +108,10 @@ class ContactHistoryEdit extends AbstractCommand implements CommandBusHandleInte
             }
         }
 
+        $this->getEntityManager()->flush();
+
+        // Вычисляю позицию в очереди.
+        $this->queueStrategyCompute->compute($contactHistory->getContact());
         $this->getEntityManager()->flush();
     }
 }

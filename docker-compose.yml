@@ -5,7 +5,6 @@ networks:
 
 volumes:
   symfony_public:
-  symfony_var_cache_audio:
   sse_data:
   sse_config:
 
@@ -20,7 +19,6 @@ services:
       dockerfile: docker/dev/php/Dockerfile
     volumes:
       - .:/www
-      - symfony_var_cache_audio:/www/var/cache/app/audio
     depends_on:
       - db
     networks:
@@ -31,7 +29,7 @@ services:
       - docker/dev/php/.env
     environment:
       TZ: "Europe/Moscow"
-      XDEBUG_CONFIG: "client_host=8.tcp.ngrok.io client_port=16883 mode=debug idekey=PHPSTORM"
+      XDEBUG_CONFIG: "client_host=6.tcp.ngrok.io client_port=11874 mode=debug idekey=PHPSTORM"
 #    extra_hosts:
 #      - "xdebug:84.201.160.194"
 
@@ -85,8 +83,6 @@ services:
       context: docker/dev/nginx/app
       dockerfile: Dockerfile
     restart: always
-    volumes:
-      - symfony_var_cache_audio:/www/var/cache/app/audio
     ports:
       - "8901:80"
     depends_on:

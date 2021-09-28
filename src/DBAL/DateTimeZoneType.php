@@ -4,8 +4,6 @@
 namespace Src\DBAL;
 
 
-use DateTime;
-use DateTimeInterface;
 use DateTimeZone;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\ConversionException;
@@ -22,14 +20,14 @@ class DateTimeZoneType extends DateTimeType
     const TYPE_NAME = 'tz';
 
     /**
-     * @param array            $fieldDeclaration
+     * @param array            $column
      * @param AbstractPlatform $platform
      *
      * @return string
      */
-    public function getSQLDeclaration(array $fieldDeclaration, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "VARCHAR(255)";
+        return "VARCHAR(100)";
     }
 
     /**
@@ -45,43 +43,33 @@ class DateTimeZoneType extends DateTimeType
             return $value->getName();
         }
 
-        return parent::convertToDatabaseValue($value, $platform);
+        return null;
     }
 
     /**
      * @param mixed            $value
      * @param AbstractPlatform $platform
      *
-     * @return DateTime|DateTimeInterface|false|mixed|null
-     * @throws ConversionException
+     * @return \DateTimeZone|null
      */
-    public function convertToPHPValue($value, AbstractPlatform $platform)
+    public function convertToPHPValue($value, AbstractPlatform $platform): ?DateTimeZone
     {
-        if ($value instanceof DateTimeZone) {
-            return $value ?? new DateTimeZone("Europe/London");
-        }
-
         if (empty($value)) {
             return null;
         }
 
         try {
-            $converted = new DateTimeZone($value);
+            return new DateTimeZone($value);
         } catch (Exception $exception) {
-            throw ConversionException::conversionFailedFormat(
-                $value,
-                $this->getName(),
-                $platform->getDateTimeFormatString()
-            );
+            return null;
         }
 
-        return $converted;
     }
 
     /**
      * @return string
      */
-    public function getName()
+    public function getName(): string
     {
         return self::TYPE_NAME;
     }
@@ -91,7 +79,7 @@ class DateTimeZoneType extends DateTimeType
      *
      * @return bool
      */
-    public function requiresSQLCommentHint(AbstractPlatform $platform)
+    public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;
     }

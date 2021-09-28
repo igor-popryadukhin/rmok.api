@@ -72,7 +72,7 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
             "notes" => $object->getNotes(),
             "last_call_at" => $object->getLastCallAt(true), // Последний звонок (unixtime)
             "created_at" => $object->getCreatedAt(true),
-            "tz" => $object->getTimezone() ?? "Europe/Moscow"
+            "tz" => $object->getTimezone()->getName()
         ];
 
         // Номер телефона по умолчанию.

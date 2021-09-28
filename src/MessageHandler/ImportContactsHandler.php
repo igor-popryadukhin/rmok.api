@@ -2,6 +2,7 @@
 
 namespace Src\MessageHandler;
 
+use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use libphonenumber\PhoneNumberFormat;
@@ -343,7 +344,7 @@ final class ImportContactsHandler implements MessageHandlerInterface
                 ->getTimeZoneByPhones((int)$number);
 
             if ($phoneNumberPlan instanceof Entity\PhoneNumbersPlan) {
-                $contact->setTimezone($phoneNumberPlan->getTimezone() ?? "UTC");
+                $contact->setTimezone($phoneNumberPlan->getTimezone() ?? new DateTimeZone("UTC"));
             }
         }
     }
