@@ -57,13 +57,11 @@ final class AssignTagsForContactsHandler implements MessageHandlerInterface
             ->getRepository(Entity\User::class)
             ->find($message->getUserId());
 
-        $params = $message->getParams();
-
         $tags = $this->getTags($message->getTagIds());
 
         $paginator = $this->entityManager
             ->getRepository(Entity\Contact::class)
-            ->findContacts($params);
+            ->findContacts($message->getParams());
 
         $total = $paginator->count();
         $iterator = $paginator->getQuery()->toIterable();

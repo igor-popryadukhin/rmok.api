@@ -150,8 +150,8 @@ class ContactAssignTags
     {
         $params = $input->getParameter("params");
 
-        if ($input->hasParameter("q")) {
-            $input->setParameter("q", $this->maEq($input->getParameter("q")));
+        if (isset($params["q"])) {
+            $params["q"] = $this->maEq($params["q"]);
         }
 
         if (isset($params["contact_created_at"])) {
