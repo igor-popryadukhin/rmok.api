@@ -2,6 +2,8 @@
 
 namespace Src\Component\CommandBus\Command\Contact;
 
+use Exception;
+use Psr\Log\LoggerInterface;
 use Src\Classes\Functions;
 use Src\Classes\Helper;
 use Src\Component\CommandBus\AbstractCommand;
@@ -11,6 +13,7 @@ use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
+use Src\Exception\Http\InternalServerError;
 use Src\Repository\ContactRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -19,69 +22,16 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 class ContactGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
 {
-    /**
-     * @param InputInterface $input
-     *
-     * @return void
-     * @throws \Exception
-     */
-    public function beforeHandle(InputInterface $input)
-    {
-        if ($input->hasParameter("q")) {
-            // Before "БЕЛИКОВ ДЕН" after "+БЕЛИКОВ* +ДЕН*"
-            $worlds = preg_split("/\s+/s", $input->getParameter("q"));
-            $worlds = array_map(function (string $s) {
-                return "+" . trim($s) . "*";
-            }, $worlds);
-            $input->setParameter("q", join(" ", $worlds));
-        }
+    use MatchAgainst;
 
-        if ($input->hasParameter("contact_created_at")) {
-            $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
-        }
-
-        if ($input->hasParameter("tag_ids")) {
-            $input->setParameter("tag_ids", Functions::explode(",", $input->getParameter("tag_ids"), PHP_INT_MAX, ["trim", "intval"]));
-        }
-
-        if ($input->hasParameter("status_ids")) {
-            $input->setParameter("status_ids", Functions::explode(",", $input->getParameter("status_ids"), PHP_INT_MAX, ["trim", "intval"]));
-        }
-
-        if ($input->hasParameter("timezone")) {
-            $input->setParameter("timezone", Functions::explode(",", $input->getParameter("timezone"), PHP_INT_MAX, ["trim"]));
-        }
-
-        if ($input->hasParameter("calling")) {
-            switch ($input->getParameter("calling")) {
-                case "yes":
-                    $input->setParameter("calling", true);
-                    break;
-                case "no":
-                    $input->setParameter("calling", false);
-            }
-        }
-    }
+    private LoggerInterface $logger;
 
     /**
-     * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @param \Psr\Log\LoggerInterface $logger
      */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function __construct(LoggerInterface $logger)
     {
-        /** @var ContactRepository $contactRepository */
-        $contactRepository = $this->getRepository(Entity\Contact::class);
-
-        $paginator = $contactRepository->findContacts($this->paramsCasting($input));
-
-        $output->write([
-            "meta" => [
-                "count" => $paginator->count()
-            ],
-            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
-        ]);
+        $this->logger = $logger;
     }
 
     /**
@@ -144,17 +94,12 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                         ],
                         "tag_ids" => [
                             new Assert\Optional([
-                                new Assert\Type("string")
+                                new Assert\Type("array")
                             ])
                         ],
                         "status_ids" => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
-                        ],
-                        "fields" => [
-                            new Assert\Optional([
-                                new Assert\Type(["string"])
+                                new Assert\Type(["array"])
                             ])
                         ],
                         "offset" => [
@@ -201,70 +146,66 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         }
     }
 
-    private function paramsCasting(InputInterface $input): array
+    /**
+     * @param InputInterface $input
+     *
+     * @return void
+     * @throws \Exception
+     */
+    public function beforeHandle(InputInterface $input)
     {
-        $params = [];
-
-        if ($input->hasParameter("owner_id")) {
-            $params["owner_id"] = $input->getParameter("owner_id");
-        }
-
-        if ($input->hasParameter("project_id")) {
-            $params["project_id"] = $input->getParameter("project_id");
-        }
-
-        if ($input->hasParameter("user_group_id")) {
-            $params["user_group_id"] = $input->getParameter("user_group_id");
-        }
-
         if ($input->hasParameter("q")) {
-            $params["q"] = $input->getParameter("q");
-        }
-
-        if ($input->hasParameter("task")) {
-            $params["task"] = $input->getParameter("task");
-        }
-
-        if ($input->hasParameter("calling")) {
-            $params["calling"] = $input->getParameter("calling");
-        }
-
-        if ($input->hasParameter("last_call_at")) {
-            $params["last_call_at"] = $input->getParameter("last_call_at");
+            $input->setParameter("q", $this->maEq($input->getParameter("q")));
         }
 
         if ($input->hasParameter("contact_created_at")) {
-            $params["contact_created_at"] = $input->getParameter("contact_created_at");
-        }
-
-        if ($input->hasParameter("tag_ids")) {
-            $params["tag_ids"] = $input->getParameter("tag_ids");
-        }
-
-        if ($input->hasParameter("status_ids")) {
-            $params["status_ids"] = $input->getParameter("status_ids");
+            $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
         }
 
         if ($input->hasParameter("timezone")) {
-            $params["timezone"] = $input->getParameter("timezone");
+            $input->setParameter("timezone", Functions::explode(",", $input->getParameter("timezone"), PHP_INT_MAX, ["trim"]));
         }
 
-        if ($input->hasParameter("order_by")) {
-            $params["order_by"] = $input->getParameter("order_by");
+        if ($input->hasParameter("calling")) {
+            switch ($input->getParameter("calling")) {
+                case "yes":
+                    $input->setParameter("calling", true);
+                    break;
+                case "no":
+                    $input->setParameter("calling", false);
+            }
+        }
+    }
+
+    /**
+     * @param InputInterface                                   $input
+     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     *
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @throws \Src\Exception\Http\InternalServerError
+     */
+    public function handle(InputInterface $input, OutputInterface $output)
+    {
+        /** @var ContactRepository $contactRepository */
+        $contactRepository = $this->getRepository(Entity\Contact::class);
+
+        try {
+            $paginator = $contactRepository->findContacts($input->getParameters());
+        } catch (Exception $e) {
+            $this->logger->critical($e->getMessage(), [
+                "code" => $e->getCode(),
+                "file" => $e->getFile(),
+                "line" => $e->getLine(),
+                "trace" => $e->getTrace()
+            ]);
+            throw new InternalServerError("Во время получения данных произошла ошибка");
         }
 
-        if ($input->hasParameter("order_direction")) {
-            $params["order_direction"] = $input->getParameter("order_direction");
-        }
-
-        if ($input->hasParameter("offset")) {
-            $params["offset"] = $input->getParameter("offset");
-        }
-
-        if ($input->hasParameter("count")) {
-            $params["count"] = $input->getParameter("count");
-        }
-
-        return $params;
+        $output->write([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 }

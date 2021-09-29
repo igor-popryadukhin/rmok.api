@@ -25,6 +25,7 @@ class ContactDelete
     extends AbstractCommand
     implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
 {
+    use MatchAgainst;
 
     private MessageBusInterface $messageBus;
 
@@ -100,17 +101,12 @@ class ContactDelete
                         ],
                         "tag_ids" => [
                             new Assert\Optional([
-                                new Assert\Type("string")
+                                new Assert\Type("array")
                             ])
                         ],
                         "status_ids" => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
-                        ],
-                        "fields" => [
-                            new Assert\Optional([
-                                new Assert\Type(["string"])
+                                new Assert\Type(["array"])
                             ])
                         ],
                         "timezone" => [
@@ -137,24 +133,11 @@ class ContactDelete
     public function beforeHandle(InputInterface $input)
     {
         if ($input->hasParameter("q")) {
-            // Before "БЕЛИКОВ ДЕН" after "+БЕЛИКОВ* +ДЕН*"
-            $worlds = preg_split("/\s+/s", $input->getParameter("q"));
-            $worlds = array_map(function (string $s) {
-                return "+" . trim($s) . "*";
-            }, $worlds);
-            $input->setParameter("q", join(" ", $worlds));
+            $input->setParameter("q", $this->maEq($input->getParameter("q")));
         }
 
         if ($input->hasParameter("contact_created_at")) {
             $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
-        }
-
-        if ($input->hasParameter("tag_ids")) {
-            $input->setParameter("tag_ids", Functions::explode(",", $input->getParameter("tag_ids"), PHP_INT_MAX, ["trim", "intval"]));
-        }
-
-        if ($input->hasParameter("status_ids")) {
-            $input->setParameter("status_ids", Functions::explode(",", $input->getParameter("status_ids"), PHP_INT_MAX, ["trim", "intval"]));
         }
 
         if ($input->hasParameter("timezone")) {
@@ -181,70 +164,10 @@ class ContactDelete
     public function handle(InputInterface $input, OutputInterface $output)
     {
         $message = new DeleteContacts(
-            $this->paramsCasting($input),
+            $input->getParameters(),
             $this->getUser()->getId(),
         );
 
         $this->messageBus->dispatch($message);
-    }
-
-    /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return array
-     */
-    private function paramsCasting(InputInterface $input): array
-    {
-        $params = [];
-
-        if ($input->hasParameter("ids")) {
-            $params["ids"] = $input->getParameter("ids");
-        }
-
-        if ($input->hasParameter("owner_id")) {
-            $params["owner_id"] = $input->getParameter("owner_id");
-        }
-
-        if ($input->hasParameter("project_id")) {
-            $params["project_id"] = $input->getParameter("project_id");
-        }
-
-        if ($input->hasParameter("user_group_id")) {
-            $params["user_group_id"] = $input->getParameter("user_group_id");
-        }
-
-        if ($input->hasParameter("q")) {
-            $params["q"] = $input->getParameter("q");
-        }
-
-        if ($input->hasParameter("task")) {
-            $params["task"] = $input->getParameter("task");
-        }
-
-        if ($input->hasParameter("calling")) {
-            $params["calling"] = $input->getParameter("calling");
-        }
-
-        if ($input->hasParameter("last_call_at")) {
-            $params["last_call_at"] = $input->getParameter("last_call_at");
-        }
-
-        if ($input->hasParameter("contact_created_at")) {
-            $params["contact_created_at"] = $input->getParameter("contact_created_at");
-        }
-
-        if ($input->hasParameter("tag_ids")) {
-            $params["tag_ids"] = $input->getParameter("tag_ids");
-        }
-
-        if ($input->hasParameter("status_ids")) {
-            $params["status_ids"] = $input->getParameter("status_ids");
-        }
-
-        if ($input->hasParameter("timezone")) {
-            $params["timezone"] = $input->getParameter("timezone");
-        }
-
-        return $params;
     }
 }

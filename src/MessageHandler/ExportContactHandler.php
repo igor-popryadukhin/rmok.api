@@ -90,21 +90,12 @@ final class ExportContactHandler implements MessageHandlerInterface
             ->getFont()
             ->setBold(true);
 
-        $params = $message->getParams();
+        $paginator = $this->entityManager
+            ->getRepository(Entity\Contact::class)
+            ->findContacts($message->getParams());
 
-        $total = 0;
-        if (key_exists("ids", $params)) {
-            $iterator = $this->entityManager
-                ->getRepository(Entity\Contact::class)
-                ->findContactsByIds($params["ids"])->toIterable();
-        } else {
-            $paginator = $this->entityManager
-                ->getRepository(Entity\Contact::class)
-                ->findContacts($params);
-
-            $total = $paginator->count();
-            $iterator = $paginator->getQuery()->toIterable();
-        }
+        $total = $paginator->count();
+        $iterator = $paginator->getQuery()->toIterable();
 
         $rowIndex = 2;
         $position = 0;

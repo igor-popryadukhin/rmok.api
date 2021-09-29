@@ -58,24 +58,11 @@ final class TransferContactsHandler implements MessageHandlerInterface
 
         $this->entityManager->getConnection()->getConfiguration()->setSQLLogger();
 
-        $params = $message->getParams();
+        $paginator = $this->entityManager
+            ->getRepository(Entity\Contact::class)
+            ->findContacts($message->getParams());
 
-        if (key_exists("ids", $params)) {
-            $this->transferContacts($params["ids"], $message->getUserIds(), $message->getProjectId());
-
-            $this->SSENotification->emit("contacts-transfer-process", [
-                "message" => "Процесс завершён успешно.",
-                "status" => "success",
-            ], $message->getUserId());
-
-            return;
-        } else {
-            $contactsPaginator = $this->entityManager
-                ->getRepository(Entity\Contact::class)
-                ->findContacts($params);
-        }
-
-        $total = $contactsPaginator->count();
+        $total = $paginator->count();
         $position = 0;
         if ($total === 0) {
             return;
@@ -94,7 +81,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
             }
         }
 
-        $contactIterator = $contactsPaginator->getQuery()->toIterable();
+        $contactIterator = $paginator->getQuery()->toIterable();
         $contactTransferLimit = 50;
         $this->transferCounter = [];
         $contactIds = [];

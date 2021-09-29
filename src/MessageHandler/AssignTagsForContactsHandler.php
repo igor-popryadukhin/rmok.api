@@ -61,15 +61,6 @@ final class AssignTagsForContactsHandler implements MessageHandlerInterface
 
         $tags = $this->getTags($message->getTagIds());
 
-        if (key_exists("ids", $params)) {
-            $this->assignTags($params["ids"], $tags);
-            $this->SSENotification->emit("contacts-assign-tags-process", [
-                "message" => "Все теги присвоены.",
-                "status" => "success",
-            ], $owner->getId());
-            return;
-        }
-
         $paginator = $this->entityManager
             ->getRepository(Entity\Contact::class)
             ->findContacts($params);

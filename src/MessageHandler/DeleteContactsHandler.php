@@ -53,20 +53,9 @@ final class DeleteContactsHandler implements MessageHandlerInterface
             ->getRepository(Entity\User::class)
             ->find($message->getUserId());
 
-        $params = $message->getParams();
-
-        if (key_exists("ids", $params)) {
-            $this->contactDeleteByIds($params["ids"]);
-            $this->SSENotification->emit("contacts-delete-process", [
-                "message" => "Все контакты удалены.",
-                "status" => "success",
-            ], $owner->getId());
-            return;
-        }
-
         $paginator = $this->entityManager
             ->getRepository(Entity\Contact::class)
-            ->findContacts($params);
+            ->findContacts($message->getParams());
 
         $total = $paginator->count();
         $iterator = $paginator->getQuery()->toIterable();

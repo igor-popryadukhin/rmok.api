@@ -152,6 +152,14 @@ class ContactRepository extends ServiceEntityRepository
 
         //<editor-fold desc="Параметры для выполнения запроса.">
 
+        //<editor-fold desc="По первичному ключу IN (1,2,3,...)">
+        if (key_exists("ids", $params)) {
+            // Конечно это не безопасно, есть вариант лучше?
+            $ids = join(",", $params["ids"]);
+            $whereCollection[] = "c.id IN ($ids)";
+        }
+        //</editor-fold>
+
         //<editor-fold desc="Полнотекстовый поиск.">
         if (key_exists("q", $params)) {
             $whereCollection[] = "MATCH(c.first_name, c.last_name, c.middle_name) AGAINST(':q' IN BOOLEAN MODE) > 0.1";
@@ -257,6 +265,16 @@ class ContactRepository extends ServiceEntityRepository
 
             $paramsCollection->add(new Parameter("contact_created_at_start", $contactCreatedAt->getStartDate()->format("Y-m-d H:i:s"), "string"));
             $paramsCollection->add(new Parameter("contact_created_at_end", $contactCreatedAt->getEndDate()->format("Y-m-d H:i:s"), "string"));
+        }
+        //</editor-fold>
+
+        //<editor-fold desc="Факт наличия хотя бы одного звонка">
+        if (isset($params["calling"])) {
+            if ($params["calling"]) {
+                $whereCollection[] = "c.last_call_at IS NOT NULL";
+            } else {
+                $whereCollection[] = "c.last_call_at IS NULL";
+            }
         }
         //</editor-fold>
 

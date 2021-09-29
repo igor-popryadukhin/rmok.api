@@ -25,6 +25,7 @@ class ContactAssignTags
     extends AbstractCommand
     implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
 {
+    use MatchAgainst;
 
     private MessageBusInterface $messageBus;
 
@@ -149,26 +150,12 @@ class ContactAssignTags
     {
         $params = $input->getParameter("params");
 
-        if (isset($params["q"])) {
-            // Before "БЕЛИКОВ ДЕН" after "+БЕЛИКОВ* +ДЕН*"
-            $worlds = preg_split("/\s+/s", $params["q"]);
-            $worlds = array_map(function (string $s) {
-                return "+" . trim($s) . "*";
-            }, $worlds);
-
-            $params["q"] = join(" ", $worlds);
+        if ($input->hasParameter("q")) {
+            $input->setParameter("q", $this->maEq($input->getParameter("q")));
         }
 
         if (isset($params["contact_created_at"])) {
             $params["contact_created_at"] = Helper::unixtimeToDatePeriod($params["contact_created_at"]);
-        }
-
-        if (isset($params["tag_ids"])) {
-            $params["tag_ids"] = Functions::explode(",", $params["tag_ids"], PHP_INT_MAX, ["trim", "intval"]);
-        }
-
-        if (isset($params["status_ids"])) {
-            $params["status_ids"] = Functions::explode(",", $params["status_ids"], PHP_INT_MAX, ["trim", "intval"]);
         }
 
         if (isset($params["timezone"])) {

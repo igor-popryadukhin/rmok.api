@@ -21,6 +21,8 @@ class ContactTransfer
     extends AbstractCommand
     implements CommandBusBeforeHandle, CommandBusHandleInterface, CommandBusValidator
 {
+    use MatchAgainst;
+
     private MessageBusInterface $messageBus;
 
     /**
@@ -48,7 +50,9 @@ class ContactTransfer
                             new Assert\Collection([
                                 "fields" => [
                                     "ids" => [
-                                        new Assert\Optional()
+                                        new Assert\Optional([
+                                            new Assert\Type("array")
+                                        ])
                                     ],
 
                                     "owner_id" => [
@@ -100,12 +104,12 @@ class ContactTransfer
                                     ],
                                     "tag_ids" => [
                                         new Assert\Optional([
-                                            new Assert\Type("string")
+                                            new Assert\Type("array")
                                         ])
                                     ],
                                     "status_ids" => [
                                         new Assert\Optional([
-                                            new Assert\Type(["string"])
+                                            new Assert\Type(["array"])
                                         ])
                                     ],
                                     "timezone" => [
@@ -116,10 +120,10 @@ class ContactTransfer
                                 ]
                             ])
                         ],
-                        "user_ids" => [
+                        "destination_user_ids" => [
                             new Assert\Type(["array"])
                         ],
-                        "project_id" => [
+                        "destination_project_id" => [
                             new Assert\Optional([
                                 new Assert\PositiveOrZero()
                             ])
@@ -144,25 +148,11 @@ class ContactTransfer
         $params = $input->getParameter("params");
 
         if (isset($params["q"])) {
-            // Before "БЕЛИКОВ ДЕН" after "+БЕЛИКОВ* +ДЕН*"
-            $worlds = preg_split("/\s+/s", $params["q"]);
-            $worlds = array_map(function (string $s) {
-                return "+" . trim($s) . "*";
-            }, $worlds);
-
-            $params["q"] = join(" ", $worlds);
+            $params["q"] = $this->maEq($params["q"]);
         }
 
         if (isset($params["contact_created_at"])) {
             $params["contact_created_at"] = Helper::unixtimeToDatePeriod($params["contact_created_at"]);
-        }
-
-        if (isset($params["tag_ids"])) {
-            $params["tag_ids"] = Functions::explode(",", $params["tag_ids"], PHP_INT_MAX, ["trim", "intval"]);
-        }
-
-        if (isset($params["status_ids"])) {
-            $params["status_ids"] = Functions::explode(",", $params["status_ids"], PHP_INT_MAX, ["trim", "intval"]);
         }
 
         if (isset($params["timezone"])) {
@@ -194,12 +184,12 @@ class ContactTransfer
         // Передача контакта(ов) пользователю(ям).
         $message = new TransferContacts(
             $input->getParameter("params"),
-            $input->getParameter("user_ids"),
+            $input->getParameter("destination_user_ids"),
             $this->getUser()->getId()
         );
 
         // Опционально установить новую дату создания контакта.
-        $message->setProjectId($input->getParameter("project_id", 0));
+        $message->setProjectId($input->getParameter("destination_project_id", 0));
 
         $this->messageBus->dispatch($message);
     }
