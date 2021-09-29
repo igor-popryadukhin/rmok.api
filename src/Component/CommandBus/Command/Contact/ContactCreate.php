@@ -78,13 +78,12 @@ class ContactCreate extends AbstractCommand implements CommandBusHandleInterface
         foreach ($phones as $item) {
             $number = $this->libPhoneNumber->parsePhoneNumber($item["value"], $country_code); // TODO: Region code optional
 
-            $contactPhone = new Entity\ContactPhone();
+            $contactPhone = new Entity\ContactPhone($contact);
             $contactPhone->setRaw($this->libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
             $contactPhone->setCountryCode($country_code);
             $contactPhone->setCountryCallingCode($number->getCountryCode());
             $contactPhone->setInternational($this->libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
             $contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);
-            $contactPhone->setContact($contact);
 
             $this->getEntityManager()->persist($contactPhone);
         }

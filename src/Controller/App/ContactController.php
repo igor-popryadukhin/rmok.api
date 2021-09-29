@@ -248,13 +248,12 @@ class ContactController extends AbstractController
             foreach ($phones as $item) {
                 $number = $libPhoneNumber->parsePhoneNumber($item["value"], $country_code);
 
-                $contactPhone = new ContactPhone();
+                $contactPhone = new ContactPhone($contact);
                 $contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
                 $contactPhone->setCountryCode($country_code);
                 $contactPhone->setCountryCallingCode($number->getCountryCode());
                 $contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
                 $contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);
-                $contactPhone->setContact($contact);
 
                 $manager->persist($contactPhone);
             }

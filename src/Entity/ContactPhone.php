@@ -55,6 +55,11 @@ class ContactPhone
      */
     private ?Contact $contact;
 
+    public function __construct(Contact $contact)
+    {
+        $this->contact = $contact;
+    }
+
     /**
      * @return string|null
      */

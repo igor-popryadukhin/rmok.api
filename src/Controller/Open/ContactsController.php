@@ -210,13 +210,12 @@ class ContactsController extends AbstractController
 
             $number = $libPhoneNumber->parsePhoneNumber($item["value"], $item["country_code"]); // NOTE: в APP используется 'raw' вместо 'value' TODO: уточнить/стандартизировать
 
-            $contactPhone = new ContactPhone();
+            $contactPhone = new ContactPhone($contact);
             $contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
             $contactPhone->setCountryCode($item["country_code"]);
             $contactPhone->setCountryCallingCode($number->getCountryCode());
             $contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
             $contactPhone->setLabel($item["label"]);
-            $contactPhone->setContact($contact);
             $defaultPhone = ($iteration == 1) ? $contactPhone : $defaultPhone;
             $manager->persist($contactPhone);
         }

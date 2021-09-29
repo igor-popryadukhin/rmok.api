@@ -134,11 +134,10 @@ final class ImportContactsHandler implements MessageHandlerInterface
                         foreach ($tags as $number) {
                             $pn = $this->phoneNumberUtil->parse($number, "RU"); // TODO: Пока только Россия.
 
-                            $phoneNumber = new Entity\ContactPhone();
+                            $phoneNumber = new Entity\ContactPhone($contact);
                             $phoneNumber->setLabel("Персональный");
                             $phoneNumber->setRaw($this->phoneNumberUtil->format($pn, PhoneNumberFormat::E164));
                             $phoneNumber->setInternational($this->phoneNumberUtil->format($pn, PhoneNumberFormat::INTERNATIONAL));
-                            $phoneNumber->setContact($contact);
                             $phoneNumber->setCountryCode("RU"); // TODO: Пока только Россия.
                             $phoneNumber->setCountryCallingCode($pn->getCountryCode()); // TODO: Пока только Россия.
 
