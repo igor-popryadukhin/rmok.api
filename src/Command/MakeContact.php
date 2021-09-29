@@ -3,11 +3,17 @@
 
 namespace Src\Command;
 
+use DateInterval;
+use DateTime;
+use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Faker as Faker;
+use libphonenumber\PhoneNumberFormat;
+use libphonenumber\PhoneNumberUtil;
 use Src\Entity as Entity;
+use Src\Service\QueueStrategyCompute;
 use Src\Service\SSEPublisher;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -22,17 +28,25 @@ class MakeContact extends Command
 {
     private EntityManagerInterface $entityManager;
     private SSEPublisher $SSEPublisher;
+    private QueueStrategyCompute $queueStrategyCompute;
 
     /**
-     * MakeUser constructor.
+     * MakeContact constructor.
      *
-     * @param EntityManagerInterface $entityManager
+     * @param EntityManagerInterface            $entityManager
+     * @param \Src\Service\SSEPublisher         $SSEPublisher
+     * @param \Src\Service\QueueStrategyCompute $queueStrategyCompute
      */
-    public function __construct(EntityManagerInterface $entityManager, SSEPublisher $SSEPublisher)
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        SSEPublisher           $SSEPublisher,
+        QueueStrategyCompute   $queueStrategyCompute
+    )
     {
         parent::__construct();
         $this->entityManager = $entityManager;
         $this->SSEPublisher = $SSEPublisher;
+        $this->queueStrategyCompute = $queueStrategyCompute;
     }
 
     /**
@@ -41,8 +55,8 @@ class MakeContact extends Command
     protected function configure()
     {
         $this
-            ->setName("make:contact")
-            ->setDescription("")
+            ->setName("app:fixtures:contacts")
+            ->setDescription("Создаёт новый фейковый номер телефона и добавляет его в контакт лист.")
             ->setHelp("");
     }
 
@@ -68,19 +82,26 @@ class MakeContact extends Command
         $contact->setOwner($randomUser);
         $contact->setOrganization($randomUser->getOrganization());
 
-        $phoneNumber = new Entity\ContactPhone();
-        $phoneNumber->setRaw($this->randomPhoneNumber());
-        $phoneNumber->setInternational($phoneNumber->getRaw());
+        $phoneNumberUtil = PhoneNumberUtil::getInstance();
+        $pn = $phoneNumberUtil->parse($this->randomPhoneNumber(), "RU");
+
+        $phoneNumber = new Entity\ContactPhone($contact);
+        $phoneNumber->setRaw($phoneNumberUtil->format($pn, PhoneNumberFormat::E164));
+        $phoneNumber->setInternational($phoneNumberUtil->format($pn, PhoneNumberFormat::INTERNATIONAL));
         $phoneNumber->setLabel("Персональный");
-        $phoneNumber->setContact($contact);
         $phoneNumber->setCountryCode("RU");
-        $phoneNumber->setCountryCallingCode("7");
+        $phoneNumber->setCountryCallingCode($pn->getCountryCode());
+
         $this->entityManager->persist($phoneNumber);
 
         $contact->getPhones()->add($phoneNumber);
         $contact->setDefaultPhone($phoneNumber);
+        $contact->setTimezone(new DateTimeZone("Europe/Moscow"));
 
         $this->entityManager->persist($contact);
+        $this->entityManager->flush();
+
+        $this->queueStrategyCompute->compute($contact);
         $this->entityManager->flush();
 
         return 0;
@@ -91,17 +112,23 @@ class MakeContact extends Command
      */
     private function getRandomUser (): Entity\User
     {
-        $userRepository = $this->entityManager
-            ->getRepository(Entity\User::class);
+        $qb = $this->entityManager
+            ->getRepository(Entity\User::class)
+            ->createQueryBuilder("u");
 
-        $users = new ArrayCollection($userRepository->findBy([
-            "login" => [
-                "milana.procenko",
-                "alieva.janna",
-            ]
-        ], null, 1000));
+        $qb = $qb->andWhere($qb->expr()->isNotNull("u.project"));
 
-        return $users[array_rand($users->toArray(), 1)];
+        $qb = $qb->andWhere($qb
+            ->expr()
+            ->between("u.last_activity_at", ":start_last_activity_at", ":end_last_activity_at"))
+            ->setParameter("start_last_activity_at", (new DateTime())->sub(DateInterval::createFromDateString("1 hours")))
+            ->setParameter("end_last_activity_at", (new DateTime()));
+
+        $qb = $qb->setMaxResults(10);
+
+        $users = new ArrayCollection($qb->getQuery()->getResult());
+
+        return $users[array_rand($users->toArray())];
     }
 
     /**
