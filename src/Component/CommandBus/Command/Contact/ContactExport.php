@@ -222,6 +222,7 @@ class ContactExport
             "project_id",
             "user_group_id",
             "q",
+            "q_by_phone",
             "task",
             "calling",
             "last_call_at",
