@@ -64,7 +64,7 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "status" => $object->getStatus(),
             "contacts_count" => $object->getContactsCount(),
             "is_locked" => $object->getLockedAt() instanceof DateTime,
-            "tz" => $object->getTz(),
+            "tz" => $object->getTimezone(),
             "last_login" => $object->getLastLogin(true),
             "last_activity_at" => $object->getLastActivityAt(true),
             "schedule_available" => (bool)$object->getSchedule(),      // True = Расписание установлено

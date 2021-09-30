@@ -34,6 +34,7 @@ class TaskEdit extends AbstractCommand implements
      * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
      * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Exception
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -43,7 +44,7 @@ class TaskEdit extends AbstractCommand implements
             throw new NotFoundException("Task not found");
         }
 
-        $plannedFor = new DateTime("now", $task->getOwner()->getTz());
+        $plannedFor = new DateTime("now", $task->getOwner()->getTimezone());
         $plannedFor->setTimestamp($input->getParameter("planned_for"));
         $task->setPlannedFor($plannedFor);
 

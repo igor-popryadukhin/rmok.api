@@ -68,7 +68,7 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
         $targetUser->setMiddleName($input->getParameter("middle_name", $targetUser->getMiddleName()));
         $targetUser->setEmail($input->getParameter("email", $targetUser->getEmail()));
         $targetUser->setPhone($input->getParameter("phone", $targetUser->getPhone()));
-        $targetUser->setTz(new DateTimeZone($input->getParameter("tz", "Europe/Moscow")));
+        $targetUser->setTimezone(new DateTimeZone($input->getParameter("tz", "Europe/Moscow")));
 
         // идентификатор страны пользователя.
         if ($input->hasParameter("country_id")) {

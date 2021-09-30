@@ -58,7 +58,7 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
         $owner = $this->entityManager
             ->getRepository(Entity\User::class)
             ->find($message->getUserId());
-        $this->userTimeZone = $owner->getTz();
+        $this->userTimeZone = $owner->getTimezone();
 
         $spreadsheet = new PhpOffice\PhpSpreadsheet\Spreadsheet();
         $workSheet = $spreadsheet->getActiveSheet();

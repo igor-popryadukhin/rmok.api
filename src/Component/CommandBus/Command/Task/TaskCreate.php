@@ -34,8 +34,9 @@ class TaskCreate extends AbstractCommand implements
     /**
      * @param \Src\Component\CommandBus\Input\InputInterface   $input
      * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     *
      * @throws \Src\Exception\Http\InternalServerError
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \Src\Exception\Http\NotFoundException*@throws \Exception
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -69,7 +70,7 @@ class TaskCreate extends AbstractCommand implements
             $this->getUser()    // Автор
         );
 
-        $plannedFor = new DateTime("now", $performer->getTz());
+        $plannedFor = new DateTime("now", $performer->getTimezone());
         $plannedFor->setTimestamp($input->getParameter("planned_for"));
         $task->setPlannedFor($plannedFor);
 

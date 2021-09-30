@@ -207,7 +207,7 @@ class Contact implements
     /**
      * Тайм зона на основе номера телефона, генерируется через CLI
      *
-     * @ORM\Column(type="tz", length=140, nullable=true)
+     * @ORM\Column(type="timezone", nullable=true)
      */
     private ?DateTimeZone $timezone;
 

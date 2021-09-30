@@ -55,7 +55,7 @@ class PhoneNumbersPlan
 
     /**
      *
-     * @ORM\Column(type="tz", nullable=true)
+     * @ORM\Column(type="timezone", nullable=true)
      */
     private ?DateTimeZone $timezone;
 

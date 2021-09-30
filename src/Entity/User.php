@@ -199,9 +199,9 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * Временная зона пользователя.
      *
      * @var DateTimeZone|null
-     * @ORM\Column(type="tz", nullable=true)
+     * @ORM\Column(type="timezone", nullable=true)
      */
-    private ?DateTimeZone $tz = null;
+    private ?DateTimeZone $timezone = null;
 
     /**
      * Время входа пользователя
@@ -657,17 +657,17 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * @return DateTimeZone|null
      */
-    public function getTz(): ?DateTimeZone
+    public function getTimezone(): ?DateTimeZone
     {
-        return $this->tz ?? new DateTimeZone(date_default_timezone_get());
+        return $this->timezone ?? new DateTimeZone(date_default_timezone_get());
     }
 
     /**
-     * @param DateTimeZone|null $tz
+     * @param DateTimeZone|null $timezone
      */
-    public function setTz(?DateTimeZone $tz): void
+    public function setTimezone(?DateTimeZone $timezone): void
     {
-        $this->tz = $tz;
+        $this->timezone = $timezone;
     }
 
     /**

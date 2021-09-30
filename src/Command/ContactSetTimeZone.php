@@ -43,6 +43,7 @@ class ContactSetTimeZone extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        ini_set('memory_limit', '-1');
         $paginator = new Paginator($this->entityManager
             ->createQueryBuilder()
             ->select("c")
