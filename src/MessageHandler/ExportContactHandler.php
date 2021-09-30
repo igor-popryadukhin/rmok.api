@@ -221,20 +221,26 @@ final class ExportContactHandler implements MessageHandlerInterface
     private function normalize(ContactItemDTO $item): array
     {
         $arr[] = $item->getName() ?? "Без имени";
-        $arr[] = $item->getPhones() ?? "—";
-        $arr[] = $item->getTags() ?? "—";
-        $arr[] = $item->getProjectName() ?? "—";
-        $arr[] = $item->getStatusName() ?? "—";
-        $arr[] = $item->getCity() ?? "—";
-        $arr[] = $item->getRegion() ?? "—";
-        $arr[] = $item->getAddress() ?? "—";
-        $arr[] = $item->getNotes() ?? "—";
+        $arr[] = $item->getPhones();
+        $arr[] = $item->getTags();
+        $arr[] = $item->getProjectName();
+        $arr[] = $item->getStatusName();
+        $arr[] = $item->getCity();
+        $arr[] = $item->getRegion();
+        $arr[] = $item->getAddress();
+        $arr[] = $item->getNotes();
         $arr[] = (join(" ", [
             $item->getOwnerLastName(),
                 $item->getOwnerFirstName(),
                 $item->getOwnerMiddleName()
             ])) ?? "—";
-        $arr[] = $item->getTimezone() ?? "—";
+
+        if ($item->getTimezone() instanceof DateTimeZone) {
+            $arr[] = $item->getTimezone()->getName();
+        } else {
+            $arr[] = null;
+        }
+
         $arr[] = $item->getCreatedAt()->format("Y.m.d H:i:s");
 
 //        if ($item->getLastCallAt() instanceof \DateTime) {
