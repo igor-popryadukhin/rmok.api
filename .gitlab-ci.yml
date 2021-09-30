@@ -19,6 +19,8 @@ deploy_review:
    - php bin/app doctrine:cache:clear-query
    - php bin/app doctrine:cache:clear-metadata
    - php bin/app messenger:setup-transports                           # Устанавливаю транспорты.
+ after_script:
+   - sudo supervisorctl restart messenger-consume:*                   # Перезапуск воркеров.
  tags:
    - symfony
    - development
