@@ -69,8 +69,7 @@ final class ImportContactsHandler implements MessageHandlerInterface
         $owner = $this->entityManager->getRepository(Entity\User::class)->find($message->getUserId());
 
         $spreadsheet = PhpOffice\PhpSpreadsheet\IOFactory::load($message->getPathFileName());
-        // Убираем первую строку с названиями столбцов
-        $spreadsheet->getActiveSheet()->removeRow(1);
+
         // Данные превращаются в массив
         $rowIterator = $spreadsheet->getActiveSheet()->getRowIterator(2);
 
