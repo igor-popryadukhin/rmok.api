@@ -170,19 +170,20 @@ final class ImportContactsHandler implements MessageHandlerInterface
                     }
                     case $this->columnMap["tags"]:
                     {
-                        $tagNames = explode(",", $value);
-                        $tagNames = array_map(function ($e) {
-                            return trim($e);
-                        }, $tagNames);
+                        if (is_string($value) and !empty($value)) {
+                            $tagNames = explode(",", $value);
+                            $tagNames = array_map(function ($e) {
+                                return trim($e);
+                            }, $tagNames);
 
-                        foreach ($tagNames as $tagName) {
-                            $contactTag = $this->getTag($tagName);
-                            // $contactTag->setContact($contact);
-                            $contactTag->setOrganization($contact->getOrganization());
-                            $contact->getTags()->add($contactTag);
+                            foreach ($tagNames as $tagName) {
+                                $contactTag = $this->getTag($tagName);
+                                $contactTag->setOrganization($contact->getOrganization());
+                                $contact->getTags()->add($contactTag);
+                            }
+
+                            unset($tagNames);
                         }
-
-                        unset($tagNames);
                         break;
                     }
                 }
