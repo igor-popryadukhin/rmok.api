@@ -85,21 +85,21 @@ class ContactController extends AbstractController
         }
 
 
-        // Поиск исключительно по номеру телефона
-        if (preg_match("/^[0-9+]+/s", $request->get("q", ""))) {
-            $data = $commandBus
-                ->get("ContactFindByPhoneNumber")
-                ->setup(new Input([
-                    "q" => $request->get("q", ""),
-                    "order_by" => $request->get("order_by", "by_name"),
-                    "order_direction" => $request->get("order_direction", "asc")
-                ]))
-                ->validate()
-                ->handle()
-                ->getData();
-
-            return $this->json($data);
-        }
+//        // Поиск исключительно по номеру телефона
+//        if (preg_match("/^[0-9+]+/s", $request->get("q", ""))) {
+//            $data = $commandBus
+//                ->get("ContactFindByPhoneNumber")
+//                ->setup(new Input([
+//                    "q" => $request->get("q", ""),
+//                    "order_by" => $request->get("order_by", "by_name"),
+//                    "order_direction" => $request->get("order_direction", "asc")
+//                ]))
+//                ->validate()
+//                ->handle()
+//                ->getData();
+//
+//            return $this->json($data);
+//        }
 
         // Только новые контакты
         if ($request->get("only_new", false)) {

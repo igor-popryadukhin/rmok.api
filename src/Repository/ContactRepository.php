@@ -167,6 +167,13 @@ class ContactRepository extends ServiceEntityRepository
         }
         //</editor-fold>
 
+        //<editor-fold desc="Поиск по номеру телефона">
+        if (key_exists("q_by_phone", $params)) {
+            $whereCollection[] = "cp.raw LIKE :q_by_phone";
+            $paramsCollection->add(new Parameter("q_by_phone", "%" . $params["q_by_phone"] . "%", "string"));
+        }
+        //</editor-fold>
+
         //<editor-fold desc="Фильтрация по проекту">
         if (key_exists("project_id", $params)) {
             $whereCollection[] = "c.project_id = :project_id";
@@ -368,6 +375,7 @@ class ContactRepository extends ServiceEntityRepository
             "name" => "string",
             "owner_id" => "integer",
             "project_id" => "integer",
+            "timezone" => "timezone",
             "created_at" => "datetime",
             "last_call_at" => "datetime"
         ];
