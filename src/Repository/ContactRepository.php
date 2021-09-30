@@ -162,7 +162,7 @@ class ContactRepository extends ServiceEntityRepository
 
         //<editor-fold desc="Полнотекстовый поиск.">
         if (key_exists("q", $params)) {
-            $whereCollection[] = "MATCH(c.first_name, c.last_name, c.middle_name) AGAINST(':q' IN BOOLEAN MODE) > 0.1";
+            $whereCollection[] = "MATCH(c.first_name, c.last_name, c.middle_name) AGAINST(:q IN BOOLEAN MODE) > 0.1";
             $paramsCollection->add(new Parameter("q", $params["q"], "string"));
         }
         //</editor-fold>
