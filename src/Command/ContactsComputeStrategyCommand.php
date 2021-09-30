@@ -51,12 +51,20 @@ class ContactsComputeStrategyCommand extends Command
     protected function configure()
     {
         $this
-            ->setName("contacts:compute-queue")
-            ->addOption("--project", "-p", InputOption::VALUE_OPTIONAL, "Название проекта")
-            ->addOption("--owner-login", null, InputOption::VALUE_OPTIONAL, "Логин владельца контакта")
-            ->addOption("no-progress", null, InputOption::VALUE_NONE, "Скрыть индикатор выполнения")
-            ->setDescription("")
-            ->setHelp("");
+            ->setName("app:contacts:compute-weight")
+            ->addOption("project", "p", InputOption::VALUE_OPTIONAL, "Название проекта.")
+            ->addOption("owner-id", null, InputOption::VALUE_OPTIONAL, "ИД владельца контакта.")
+            ->addOption("owner-login", null, InputOption::VALUE_OPTIONAL, "Логин владельца контакта.")
+            ->addOption("no-progress", null, InputOption::VALUE_NONE, "Скрыть индикатор выполнения.")
+            ->addOption(
+                "from",
+                null,
+                InputOption::VALUE_OPTIONAL,
+                "Диапазон выборки контактов.",
+                "1 months"
+            )
+            ->setDescription("Вычислить вес контактов.")
+            ->setHelp("Эта команда позволит вычислить вес всех контактов.");
     }
 
     /**
@@ -68,10 +76,11 @@ class ContactsComputeStrategyCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        ini_set('memory_limit', '-1');
         $this->input = $input;
 
         $start = new DateTime();
-        $start->sub(DateInterval::createFromDateString("1 months"));
+        $start->sub(DateInterval::createFromDateString($input->getOption("from")));
         $end = new DateTime();
 
         $period = new DatePeriod($start, new DateInterval('P1D'), $end);

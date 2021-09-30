@@ -11,6 +11,9 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
+/**
+ * @class DownloadPhoneNumbersPlan
+ */
 class DownloadPhoneNumbersPlan extends Command
 {
 
@@ -20,7 +23,7 @@ class DownloadPhoneNumbersPlan extends Command
     const CSV_LINKS =
         "https://rossvyaz.gov.ru/upload/gallery/197/63197_0557549dc123aaab16396857172956d7e62b2ec5.csv";
 
-    const REGION_TIMEZONE = [
+    const REGION_TIMEZONE_MAP = [
         "Абзелиловский район * Белорецкий район|Абзелиловский район * Белорецкий район" => "Asia/Yekaterinburg",
         "Алтайский край" => "Asia/Krasnoyarsk",
         "Амурская обл." => "Asia/Yakutsk",
@@ -143,8 +146,8 @@ class DownloadPhoneNumbersPlan extends Command
     protected function configure()
     {
         $this
-            ->setName("phone-number-plan:setup")
-            ->setDescription("Загрузка/Обновление Базы номерных планов")
+            ->setName("app:phone-number-plan:setup")
+            ->setDescription("Загрузка/Обновление базы номерных планов")
             ->setHelp("Эта команда позволит вам создать загрузить или обновить базы номерных планов");
 
     }
@@ -178,7 +181,7 @@ class DownloadPhoneNumbersPlan extends Command
                 $numbersPlan->setPhoneNumberEnd($item["phoneNumberEnd"]);
                 $numbersPlan->setOperatorName($item["operatorName"]);
                 $numbersPlan->setRegion($item["region"]);
-                $numbersPlan->setTimezone(new DateTimeZone(self::REGION_TIMEZONE[$item["region"]] ?? date_default_timezone_get()));
+                $numbersPlan->setTimezone(new DateTimeZone(self::REGION_TIMEZONE_MAP[$item["region"]] ?? date_default_timezone_get()));
 
                 $forCleaning[] = $numbersPlan;
 
@@ -188,8 +191,8 @@ class DownloadPhoneNumbersPlan extends Command
                     $this->entityManager->flush();
                     $this->entityManager->clear();
 
-                    foreach ($forCleaning as $key => $value) {
-                        unset($forCleaning[$key]);
+                    foreach ($forCleaning as $k => $value) {
+                        unset($forCleaning[$k]);
                     }
                 }
                 $rowInsert++;

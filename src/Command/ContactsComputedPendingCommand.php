@@ -11,6 +11,7 @@ use Src\Entity as Entity;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -21,6 +22,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 class ContactsComputedPendingCommand extends Command
 {
     private EntityManagerInterface $entityManager;
+    private ProgressBar $progressBar;
 
     /**
      * MakeUser constructor.
@@ -39,9 +41,10 @@ class ContactsComputedPendingCommand extends Command
     protected function configure()
     {
         $this
-            ->setName("contacts:computed-pending")
-            ->setDescription("")
-            ->setHelp("Эта команда позволит вам подсчитать количество открытых задач");
+            ->setName("app:contacts:compute-tasks-pending")
+            ->addOption("no-progress", null, InputOption::VALUE_NONE, "Скрыть индикатор выполнения.")
+            ->setDescription("Вычислить количество открытых задач для каждого контакта.")
+            ->setHelp("Эта команда позволит вам подсчитать количество открытых задач.");
     }
 
     /**
@@ -53,6 +56,7 @@ class ContactsComputedPendingCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        ini_set('memory_limit', '-1');
         $query = $this->entityManager
             ->createQueryBuilder()
             ->select("c")
@@ -65,12 +69,9 @@ class ContactsComputedPendingCommand extends Command
         $i = 0;
         $entities = []; // Для освобождения памяти.
 
-        $progressBar = new ProgressBar($output, $paginator->count());
-        $progressBar->setBarCharacter('<comment>▉</comment>');
-        $progressBar->setEmptyBarCharacter('░');
-        $progressBar->setProgressCharacter('▉');
-        $progressBar->setBarWidth($paginator->count());
-        $progressBar->start();
+        if (!$input->getOption("no-progress")) {
+            $this->initializeProgressBar($output, $paginator->count());
+        }
 
         // Все открытые задачи.
         $criteria = Criteria::create()
@@ -78,6 +79,10 @@ class ContactsComputedPendingCommand extends Command
 
         $iterable = $paginator->getQuery()->toIterable();
         while ($iterable->valid()) {
+            if (!$input->getOption("no-progress")) {
+                $this->progressBar->advance();
+            }
+
             /** @var \Src\Entity\Contact $contact */
             $contact = $iterable->current();
             $entities[] = $contact;
@@ -95,11 +100,21 @@ class ContactsComputedPendingCommand extends Command
             }
 
             $iterable->next();
-            $progressBar->advance();
         }
 
         $this->entityManager->flush();
 
         return 0;
+    }
+
+
+    private function initializeProgressBar(OutputInterface $output, int $count)
+    {
+        $this->progressBar = new ProgressBar($output, $count);
+        $this->progressBar->setBarCharacter('█');
+        $this->progressBar->setEmptyBarCharacter('░');
+        $this->progressBar->setProgressCharacter('█');
+        $this->progressBar->setBarWidth(28);
+        $this->progressBar->start();
     }
 }

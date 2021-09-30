@@ -14,7 +14,7 @@ use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-class ContactSetTimeZone extends Command
+class ContactSetupTimeZone extends Command
 {
     private EntityManagerInterface $entityManager;
 
@@ -36,7 +36,7 @@ class ContactSetTimeZone extends Command
     protected function configure()
     {
         $this
-            ->setName("app:contact:timezone")
+            ->setName("app:contacts:setup-timezone")
             ->setDescription("Заполнить поле timezone у контактов на основе номера телефона по умолчанию")
             ->setHelp("Эта команда позволит вам заполнить поле timezone у контактов на основе номера телефона по умолчанию");
     }
