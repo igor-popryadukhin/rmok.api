@@ -60,6 +60,8 @@ class ContactCreate extends AbstractCommand implements CommandBusHandleInterface
 
         $contact->setProject($this->getUser()->getProject());
 
+        $contact->setUtcOffset((int)$input->getParameter("utc_offset", 0));
+
         // Emails
         $emails = $input->getParameter("emails", []);
         foreach ($emails as $item) {
@@ -237,7 +239,12 @@ class ContactCreate extends AbstractCommand implements CommandBusHandleInterface
                                 ])
                             ]
                         ])
-                    ]
+                    ],
+                    "utc_offset" => [
+                        new Assert\Optional([
+                            new Assert\Positive()
+                        ])
+                    ],
                 ])
             );
 

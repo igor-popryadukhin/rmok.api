@@ -5,6 +5,7 @@ namespace Src\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Src\Classes\Helper;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
 use Src\Entity\PhoneNumbersPlan;
@@ -37,7 +38,7 @@ class ContactSetupTimeZone extends Command
     {
         $this
             ->setName("app:contacts:setup-timezone")
-            ->setDescription("Заполнить поле timezone у контактов на основе номера телефона по умолчанию")
+            ->setDescription("Заполнить поле timezone и utc_offset у контактов на основе номера телефона по умолчанию")
             ->setHelp("Эта команда позволит вам заполнить поле timezone у контактов на основе номера телефона по умолчанию");
     }
 
@@ -81,6 +82,9 @@ class ContactSetupTimeZone extends Command
 
                 if ($plan instanceof PhoneNumbersPlan) {
                     $contact->setTimezone($plan->getTimezone());
+
+                    // Заполняем поле utc_offset
+                    $contact->setUtcOffset(Helper::getUtcOffset($plan->getTimezone()->getName()));
                 }
             }
 

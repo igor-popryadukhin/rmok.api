@@ -109,9 +109,9 @@ class ContactDelete
                                 new Assert\Type(["array"])
                             ])
                         ],
-                        "timezone" => [
+                        "utc_offset" => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
+                                new Assert\Positive()
                             ])
                         ]
                     ]
@@ -140,8 +140,8 @@ class ContactDelete
             $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
         }
 
-        if ($input->hasParameter("timezone")) {
-            $input->setParameter("timezone", Functions::explode(",", $input->getParameter("timezone"), PHP_INT_MAX, ["trim"]));
+        if ($input->hasParameter("utc_offset")) {
+            $input->setParameter("utc_offset", $input->getParameter("utc_offset", 0));
         }
 
         if ($input->hasParameter("calling")) {

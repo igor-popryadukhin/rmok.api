@@ -268,6 +268,13 @@ class ContactRepository extends ServiceEntityRepository
         }
         //</editor-fold>
 
+        //<editor-fold desc="Фильтрация по utc_offset">
+        if (key_exists("utc_offset", $params)) {
+            $whereCollection[] = "c.utc_offset = :utc_offset";
+            $paramsCollection->add(new Parameter("utc_offset", $params["utc_offset"], "integer"));
+        }
+        //</editor-fold>
+
         //<editor-fold desc="Факт наличия хотя бы одного звонка">
         if (isset($params["calling"])) {
             if ($params["calling"]) {

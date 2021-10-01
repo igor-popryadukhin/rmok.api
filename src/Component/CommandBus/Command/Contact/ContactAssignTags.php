@@ -118,9 +118,9 @@ class ContactAssignTags
                                             new Assert\Type(["string"])
                                         ])
                                     ],
-                                    "timezone" => [
+                                    "utc_offset" => [
                                         new Assert\Optional([
-                                            new Assert\Type(["string"])
+                                            new Assert\Positive()
                                         ])
                                     ]
                                 ]
@@ -158,9 +158,8 @@ class ContactAssignTags
             $params["contact_created_at"] = Helper::unixtimeToDatePeriod($params["contact_created_at"]);
         }
 
-        if (isset($params["timezone"])) {
-            // TODO: Нахуя
-            $params["timezone"] = Functions::explode(",", $params["timezone"], PHP_INT_MAX, ["trim"]);
+        if ($input->hasParameter("utc_offset")) {
+            $input->setParameter("utc_offset", $input->getParameter("utc_offset", 0));
         }
 
         if (isset($params["calling"])) {
