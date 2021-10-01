@@ -6,6 +6,7 @@ namespace Src\Classes;
 use DateInterval;
 use DatePeriod;
 use DateTime;
+use DateTimeZone;
 use Exception;
 use InvalidArgumentException;
 
@@ -79,5 +80,30 @@ class Helper
             new DateInterval("P1D"),
             $end->setTime(23, 59, 59)
         );
+    }
+
+    /**
+     * Возвращаем смещение по таймзоне в невалидном формате
+     * Например: 2,3,12
+     *
+     * @param string $timezone
+     *
+     * @return integer
+     */
+    static function getUtcOffset(string $timezone): int
+    {
+        if (empty($timezone)) {
+            return 0;
+        }
+
+        try {
+            $targetTimeZone = new DateTimeZone($timezone);
+            $dateTime = new DateTime('now', $targetTimeZone);
+
+            return sprintf('%d', $dateTime->format('P'));
+
+        } catch (\Exception $e) {
+            return 0;
+        }
     }
 }

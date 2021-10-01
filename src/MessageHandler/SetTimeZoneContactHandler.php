@@ -6,6 +6,7 @@ namespace Src\MessageHandler;
 
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\NumberParseException;
+use Src\Classes\Helper;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
 use Src\Exception\Http\BadRequestException;
@@ -77,6 +78,8 @@ class SetTimeZoneContactHandler implements MessageHandlerInterface
             try {
                 if ($phoneNumber) {
                     $contact->setTimeZone($this->timeZoneByPhone->getTimeZoneByPhone($phoneNumber));
+                    // Устанавливаем utc_offset
+                    $contact->setUtcOffset(Helper::getUtcOffset($this->timeZoneByPhone->getTimeZoneByPhone($phoneNumber)));
                 }
             } catch (NumberParseException $e) {
                 throw new BadRequestException($e->getMessage());

@@ -4,7 +4,6 @@
 namespace Src\Component\CommandBus\Command\Contact;
 
 
-use Src\Classes\Functions;
 use Src\Classes\Helper;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusBeforeHandle;
@@ -118,11 +117,14 @@ class ContactAssignTags
                                             new Assert\Type(["string"])
                                         ])
                                     ],
-                                    "timezone" => [
+                                    "utc_offset" => [
                                         new Assert\Optional([
-                                            new Assert\Type(["string"])
+                                            new Assert\Range([
+                                                "min" => -12,
+                                                "max" => 12
+                                            ])
                                         ])
-                                    ]
+                                    ],
                                 ]
                             ])
                         ],
@@ -162,11 +164,6 @@ class ContactAssignTags
 
         if (isset($params["contact_created_at"])) {
             $params["contact_created_at"] = Helper::unixtimeToDatePeriod($params["contact_created_at"]);
-        }
-
-        if (isset($params["timezone"])) {
-            // TODO: Нахуя
-            $params["timezone"] = Functions::explode(",", $params["timezone"], PHP_INT_MAX, ["trim"]);
         }
 
         if (isset($params["calling"])) {

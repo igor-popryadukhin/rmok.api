@@ -54,11 +54,10 @@ class ContactCreate extends AbstractCommand implements CommandBusHandleInterface
         $contact->setCity($input->getParameter("city"));
         $contact->setRegion($input->getParameter("region"));
         $contact->setAddress($input->getParameter("address"));
-
         $contact->setOwner($this->getUser());
         $contact->setOrganization($this->getUser()->getOrganization());
-
         $contact->setProject($this->getUser()->getProject());
+        $contact->setUtcOffset((int)$input->getParameter("utc_offset", 0));
 
         // Emails
         $emails = $input->getParameter("emails", []);
@@ -237,7 +236,15 @@ class ContactCreate extends AbstractCommand implements CommandBusHandleInterface
                                 ])
                             ]
                         ])
-                    ]
+                    ],
+                    "utc_offset" => [
+                        new Assert\Optional([
+                            new Assert\Range([
+                                "min" => -12,
+                                "max" => 12
+                            ])
+                        ])
+                    ],
                 ])
             );
 
