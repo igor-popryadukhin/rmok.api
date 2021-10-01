@@ -14,6 +14,7 @@ use Src\Service\TimeZoneByPhone;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 class ContactSetupTimeZone extends Command
@@ -39,6 +40,7 @@ class ContactSetupTimeZone extends Command
     {
         $this
             ->setName("app:contacts:setup-timezone")
+            ->addOption("force", "f", InputOption::VALUE_NONE)
             ->setDescription("Заполнить поле timezone и utc_offset у контактов на основе номера телефона по умолчанию")
             ->setHelp("Эта команда позволит вам заполнить поле timezone у контактов на основе номера телефона по умолчанию");
     }
@@ -46,12 +48,17 @@ class ContactSetupTimeZone extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         ini_set('memory_limit', '-1');
-        $paginator = new Paginator($this->entityManager
+
+        $qb = $this->entityManager
             ->createQueryBuilder()
             ->select("c")
-            ->from(Contact::class, "c")
-            ->where("c.timezone IS NULL")
-            ->getQuery());
+            ->from(Contact::class, "c");
+
+        if (!$input->getOption("force")) {
+            $qb = $qb->andWhere("c.timezone IS NULL");
+        }
+
+        $paginator = new Paginator($qb->getQuery());
 
         $contactIterator = $paginator->getQuery()->toIterable();
 
