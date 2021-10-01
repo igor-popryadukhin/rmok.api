@@ -106,10 +106,10 @@ final class ImportContactsHandler implements MessageHandlerInterface
         switch ($total) {
             case ($total <= 100):
             {
-                $this->usleep = 500;
+                $this->usleep = 800;
                 break;
             }
-            case ($total < 500 && $total > 100):
+            case ($total > 100 && $total < 500):
             {
                 $this->usleep = 400;
                 break;
@@ -136,25 +136,23 @@ final class ImportContactsHandler implements MessageHandlerInterface
                 $cell = $cellIterator->current();
                 $forCleaning[] = $cell;
 
-                $value = $cell->getValue();
-
                 switch ($cell->getColumn()) {
                     case $this->columnMap["fio"]:
                     {
-                        $nameArray = $this->fioAnalyzer->fioNormalizer($value);
-                        $contact->setFirstName($nameArray["first_name"]);
-                        $contact->setLastName($nameArray["last_name"]);
-                        $contact->setMiddleName($nameArray["middle_name"]);
+                        if (!empty($cell->getValue())) {
+                            $nameArray = $this->fioAnalyzer->fioNormalizer($cell->getValue());
+                            $contact->setFirstName($nameArray["first_name"]);
+                            $contact->setLastName($nameArray["last_name"]);
+                            $contact->setMiddleName($nameArray["middle_name"]);
+                        }
                         break;
                     }
                     case $this->columnMap["phones"]:
                     {
-                        $tags = explode(",", $value);
-                        $tags = array_map(function ($e) {
-                            return trim($e);
-                        }, $tags);
+                        $phoneNumbers = explode(",", $cell->getValue());
+                        $phoneNumbers = array_map("trim", $phoneNumbers);
 
-                        foreach ($tags as $number) {
+                        foreach ($phoneNumbers as $number) {
                             $pn = $this->phoneNumberUtil->parse($number, "RU"); // TODO: Пока только Россия.
 
                             $phoneNumber = new Entity\ContactPhone($contact);
@@ -174,28 +172,28 @@ final class ImportContactsHandler implements MessageHandlerInterface
                     }
                     case $this->columnMap["region"]:
                     {
-                        $contact->setRegion($value);
+                        $contact->setRegion($cell->getValue());
                         break;
                     }
                     case $this->columnMap["city"]:
                     {
-                        $contact->setCity($value);
+                        $contact->setCity($cell->getValue());
                         break;
                     }
                     case $this->columnMap["address"]:
                     {
-                        $contact->setAddress($value);
+                        $contact->setAddress($cell->getValue());
                         break;
                     }
                     case $this->columnMap["notes"]:
                     {
-                        $contact->setNotes($value);
+                        $contact->setNotes($cell->getValue());
                         break;
                     }
                     case $this->columnMap["tags"]:
                     {
-                        if (is_string($value) and !empty($value)) {
-                            $tagNames = explode(",", $value);
+                        if (is_string($cell->getValue()) and !empty($cell->getValue())) {
+                            $tagNames = explode(",", $cell->getValue());
                             $tagNames = array_map(function ($e) {
                                 return trim($e);
                             }, $tagNames);
@@ -218,7 +216,6 @@ final class ImportContactsHandler implements MessageHandlerInterface
             unset($cellIterator);
 
             $contact->setDefaultPhone($contact->getPhones()->first());
-
             $this->setTimeZone($contact);
 
             $this->entityManager->persist($contact);

@@ -74,8 +74,8 @@ final class ExportContactHandler implements MessageHandlerInterface
 
         // Формирую заголовок
         $workSheet->fromArray([
-            "ФИО",
-            "Номера",
+            "ФИО *",
+            "Номера *",
             "Теги",
             "Проект",
             "Результат",

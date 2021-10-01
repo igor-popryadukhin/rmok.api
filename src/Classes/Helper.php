@@ -89,21 +89,16 @@ class Helper
      * @param string $timezone
      *
      * @return integer
+     * @throws \Exception
      */
     static function getUtcOffset(string $timezone): int
     {
         if (empty($timezone)) {
-            return 0;
+            throw new InvalidArgumentException("The value cannot be blank.");
         }
 
-        try {
-            $targetTimeZone = new DateTimeZone($timezone);
-            $dateTime = new DateTime('now', $targetTimeZone);
-
-            return sprintf('%d', $dateTime->format('P'));
-
-        } catch (\Exception $e) {
-            return 0;
-        }
+        $targetTimeZone = new DateTimeZone($timezone);
+        $dateTime = new DateTime("now", $targetTimeZone);
+        return sprintf("%d", $dateTime->format("P"));
     }
 }

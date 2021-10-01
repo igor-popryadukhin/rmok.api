@@ -5,6 +5,7 @@ namespace Src\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Exception;
 use Src\Classes\Helper;
 use Src\Entity\Contact;
 use Src\Entity\ContactPhone;
@@ -84,7 +85,11 @@ class ContactSetupTimeZone extends Command
                     $contact->setTimezone($plan->getTimezone());
 
                     // Заполняем поле utc_offset
-                    $contact->setUtcOffset(Helper::getUtcOffset($plan->getTimezone()->getName()));
+                    try {
+                        $contact->setUtcOffset(Helper::getUtcOffset($plan->getTimezone()->getName()));
+                    } catch (Exception $e) {
+                        // Без шумно
+                    }
                 }
             }
 
