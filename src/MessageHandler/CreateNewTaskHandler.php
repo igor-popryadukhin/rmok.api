@@ -9,6 +9,7 @@ use Exception;
 use Src\DBAL\TaskStateType;
 use Src\Entity as Entity;
 use Src\Message\CreateNewTask;
+use Src\Service\QueueStrategyCompute;
 use Src\Service\SSEPublisher;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
@@ -19,18 +20,22 @@ class CreateNewTaskHandler implements MessageHandlerInterface
 {
     private EntityManagerInterface $entityManager;
     private SSEPublisher $SSEPublisher;
+    private QueueStrategyCompute $queueStrategyCompute;
 
     /**
-     * @param EntityManagerInterface $entityManager
-     * @param SSEPublisher           $SSEPublisher
+     * @param EntityManagerInterface            $entityManager
+     * @param SSEPublisher                      $SSEPublisher
+     * @param \Src\Service\QueueStrategyCompute $queueStrategyCompute
      */
     public function __construct(
         EntityManagerInterface $entityManager,
-        SSEPublisher $SSEPublisher
+        SSEPublisher           $SSEPublisher,
+        QueueStrategyCompute   $queueStrategyCompute
     )
     {
         $this->entityManager = $entityManager;
         $this->SSEPublisher = $SSEPublisher;
+        $this->queueStrategyCompute = $queueStrategyCompute;
     }
 
     /**
@@ -83,6 +88,11 @@ class CreateNewTaskHandler implements MessageHandlerInterface
 
         $this->entityManager->persist($task);
         $this->entityManager->flush();
+
+        if ($task->getContact() instanceof Entity\Contact) {
+            $this->queueStrategyCompute->compute($task->getContact());
+            $this->entityManager->flush();
+        }
     }
 
 }

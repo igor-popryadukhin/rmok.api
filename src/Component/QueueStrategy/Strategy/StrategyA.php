@@ -94,22 +94,6 @@ class StrategyA implements StrategyInterface
     /**
      * @param \Src\Entity\Contact $contact
      *
-     * @return void
-     */
-    private function makeQueue(Entity\Contact $contact)
-    {
-        if (!$contact->getQueue() instanceof Entity\ContactsQueue) {
-            $queue = new Entity\ContactsQueue($contact);
-            $contact->setQueue($queue);
-        }
-
-        $contact->getQueue()->setWeight($this->weight);
-        $contact->getQueue()->setColor($this->color);
-    }
-
-    /**
-     * @param \Src\Entity\Contact $contact
-     *
      * @return \Src\Entity\Task|null|bool
      */
     private function getPendingTask(Entity\Contact $contact)

@@ -2,6 +2,7 @@
 
 namespace Src\Component\QueueStrategy\Strategy;
 
+use Doctrine\Common\Collections\Criteria;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
@@ -50,16 +51,46 @@ class StrategyJ implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
+        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
+                ->setWeight($this->weight)
+                ->setColor($this->color);
+
         $contactHistory = $data->getHistory()->last();
 
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 if ($contactHistory->getStatus()->getName() == "Недозвон") {
-                    // return true;
+
+                    $task = $this->getPendingTask($data);
+                    if ($task instanceof Entity\Task) {
+                        // Скрыть контакт до определённого времени.
+                        $this->queue->setVisibleAfter($task->getPlannedFor());
+                        $this->queue->setIcon("mdi-fire");
+                    }
+
+                    return true;
                 }
             }
         }
 
         return false;
+    }
+
+    /**
+     * @param \Src\Entity\Contact $contact
+     *
+     * @return \Src\Entity\Task|null|bool
+     */
+    private function getPendingTask(Entity\Contact $contact)
+    {
+        $criteria = Criteria::create();
+        $criteria
+            // Открытые задачи
+            ->andWhere(Criteria::expr()->eq("state", "pending"))
+            ->orderBy([
+                "planned_for" => "ASC"
+            ]);
+
+        return $contact->getTasks()->matching($criteria)->first();
     }
 }
