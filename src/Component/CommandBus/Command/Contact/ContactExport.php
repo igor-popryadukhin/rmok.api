@@ -4,7 +4,6 @@
 namespace Src\Component\CommandBus\Command\Contact;
 
 
-use Src\Classes\Functions;
 use Src\Classes\Helper;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusBeforeHandle;
@@ -133,7 +132,10 @@ class ContactExport
                         ],
                         "utc_offset" => [
                             new Assert\Optional([
-                                new Assert\Positive()
+                                new Assert\Range([
+                                    "min" => -12,
+                                    "max" => 12
+                                ])
                             ])
                         ],
                         "format" => [
@@ -173,10 +175,6 @@ class ContactExport
 
         if ($input->hasParameter("contact_created_at")) {
             $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
-        }
-
-        if ($input->hasParameter("utc_offset")) {
-            $input->setParameter("utc_offset", $input->getParameter("utc_offset", 0));
         }
 
         if ($input->hasParameter("calling")) {
@@ -232,6 +230,7 @@ class ContactExport
             "timezone",
             "order_by",
             "order_direction",
+            "utc_offset",
         ];
 
         return array_filter($input->getParameters(), function ($e) use ($permitted, $input) {

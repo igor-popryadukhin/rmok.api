@@ -861,7 +861,7 @@ class Contact implements
     /**
      * @return int
      */
-    public function getUtcOffset(): int
+    public function getUtcOffset(): ?int
     {
         return $this->utc_offset;
     }
