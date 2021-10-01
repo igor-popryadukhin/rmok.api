@@ -3,6 +3,7 @@
 namespace Src\DTO;
 
 use DateTime;
+use DateTimeZone;
 
 /**
  * ContactItemDTO
@@ -44,7 +45,7 @@ class ContactItemDTO
         $status_color = null,
         $tags = null,
         $phones = null,
-        $timezone = null,
+        ?DateTimeZone $timezone = null,
         ?DateTime $last_call_at = null,
         ?DateTime $created_at = null,
         $notes = null,

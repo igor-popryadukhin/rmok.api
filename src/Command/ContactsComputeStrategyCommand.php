@@ -55,6 +55,7 @@ class ContactsComputeStrategyCommand extends Command
             ->addOption("project", "p", InputOption::VALUE_OPTIONAL, "Название проекта.")
             ->addOption("owner-id", null, InputOption::VALUE_OPTIONAL, "ИД владельца контакта.")
             ->addOption("owner-login", null, InputOption::VALUE_OPTIONAL, "Логин владельца контакта.")
+            ->addOption("after", null, InputOption::VALUE_OPTIONAL, "", "30 minute")
             ->addOption("no-progress", null, InputOption::VALUE_NONE, "Скрыть индикатор выполнения.")
             ->addOption(
                 "from",
@@ -86,7 +87,7 @@ class ContactsComputeStrategyCommand extends Command
         $period = new DatePeriod($start, new DateInterval('P1D'), $end);
 
         $paginator = $this->getContacts($period);
-
+        $queueLastComputed = new DateTime();
         $batchSize = 500; // Количество итераций для фиксации.
         $i = 0;
         $contactIterator = $paginator->getQuery()->toIterable();
@@ -96,6 +97,7 @@ class ContactsComputeStrategyCommand extends Command
             $this->initializeProgressBar($output, $paginator->count());
         }
 
+
         while ($contactIterator->valid()) {
             if (!$input->getOption("no-progress")) {
                 $this->progressBar->advance();
@@ -103,9 +105,10 @@ class ContactsComputeStrategyCommand extends Command
 
             /** @var \Src\Entity\Contact $contact */
             $contact = $contactIterator->current();
+            $contact->setQueueLastComputed($queueLastComputed);
 
             // Обнулить предыдущее значение.
-            $contact->setWeight(null);
+            // $contact->setWeight(null);
 
             $entities[] = $entities;
 
@@ -151,6 +154,11 @@ class ContactsComputeStrategyCommand extends Command
             ->setParameter("created_at_start", $period->getStartDate())
             ->setParameter("created_at_end", $period->getEndDate());
 
+        if ($this->input->getOption("after")) {
+            $qb = $qb->andWhere("c.queue_last_computed < :queue_last_computed or c.queue_last_computed is null")
+                ->setParameter("queue_last_computed", (new DateTime())->sub(DateInterval::createFromDateString($this->input->getOption("after"))));
+        }
+
         if ($this->input->getOption("project")) {
             $project = $this->entityManager
                 ->getRepository(Entity\Project::class)
@@ -173,6 +181,23 @@ class ContactsComputeStrategyCommand extends Command
                 ->getRepository(Entity\User::class)
                 ->findOneBy([
                     "login" => $this->input->getOption("owner-login")
+                ]);
+
+            if (!$owner instanceof Entity\User) {
+                throw new Exception("Пользователь не найден!");
+            }
+
+            $qb = $qb->andWhere("c.owner = :owner_id")
+                ->setParameter("owner_id", $owner->getId());
+
+            unset($owner);
+        }
+
+        if ($this->input->getOption("owner-id")) {
+            $owner = $this->entityManager
+                ->getRepository(Entity\User::class)
+                ->findOneBy([
+                    "id" => $this->input->getOption("owner-id")
                 ]);
 
             if (!$owner instanceof Entity\User) {

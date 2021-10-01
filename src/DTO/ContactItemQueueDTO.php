@@ -22,22 +22,24 @@ class ContactItemQueueDTO
     private $city;
     private $address;
     private $weight;
-    private $weight_color;
+    private $color;
+    private $icon;
 
     public function __construct(
-        ?int $id = null,
-        $name = null,
-        ?int $status_id = null,
-        $status_name = null,
-        $status_color = null,
+        ?int          $id = null,
+                      $name = null,
+        ?int          $status_id = null,
+                      $status_name = null,
+                      $status_color = null,
         ?DateTimeZone $timezone = null,
-        ?DateTime $last_call_at = null,
-        ?DateTime $created_at = null,
-        $region = null,
-        $city = null,
-        $address = null,
-        $weight = null,
-        $weight_color = null
+        ?DateTime     $last_call_at = null,
+        ?DateTime     $created_at = null,
+                      $region = null,
+                      $city = null,
+                      $address = null,
+                      $weight = null,
+                      $color = null,
+                      $icon = null
     )
     {
         $this->id = $id;
@@ -52,7 +54,8 @@ class ContactItemQueueDTO
         $this->city = $city;
         $this->address = $address;
         $this->weight = $weight;
-        $this->weight_color = $weight_color;
+        $this->color = $color;
+        $this->icon = $icon;
     }
 
     /**
@@ -154,8 +157,16 @@ class ContactItemQueueDTO
     /**
      * @return mixed|null
      */
-    public function getWeightColor()
+    public function getColor()
     {
-        return $this->weight_color;
+        return $this->color;
+    }
+
+    /**
+     * @return mixed|null
+     */
+    public function getIcon()
+    {
+        return $this->icon;
     }
 }

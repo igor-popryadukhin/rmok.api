@@ -4,6 +4,7 @@
 namespace Src\Component\CommandBus\Command\Contact;
 
 
+use DateTime;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
@@ -89,33 +90,37 @@ class ContactGetQueueList extends AbstractCommand
             ->getEntityManager()
             ->createQueryBuilder()
             ->select("NEW Src\DTO\ContactItemQueueDTO(
-                c.id,
-                TRIM(CONCAT_WS(' ', c.last_name, c.first_name, c.middle_name)),
+                contact.id,
+                TRIM(CONCAT_WS(' ', contact.last_name, contact.first_name, contact.middle_name)),
                 last_status.id,
                 last_status.name,
                 last_status_group.color,
-                c.timezone,
-                c.last_call_at,
-                c.created_at,
-                c.region,
-                c.city,
-                c.address,
-                c.weight,
-                c.weight_color
+                contact.timezone,
+                contact.last_call_at,
+                contact.created_at,
+                contact.region,
+                contact.city,
+                contact.address,
+                cq.weight,
+                cq.color,
+                cq.icon
             )")
-            ->from(Entity\Contact::class, "c");
+            ->from(Entity\ContactsQueue::class, "cq");
 
-        $qb = $qb->leftJoin("c.last_status", "last_status");
+        $qb = $qb->leftJoin("cq.contact", "contact");
+        $qb = $qb->leftJoin("contact.last_status", "last_status");
         $qb = $qb->leftJoin("last_status.group", "last_status_group");
 
-        $qb = $qb->andWhere($qb->expr()->isNotNull("c.weight"));
-        $qb = $qb->andWhere("c.owner = :owner_id")
+        $qb = $qb->andWhere("contact.owner = :owner_id")
             ->setParameter("owner_id", $this->getUser()->getId());
-        $qb = $qb->andWhere("c.project = :project_id")
+        $qb = $qb->andWhere("contact.project = :project_id")
             ->setParameter("project_id", $this->getUser()->getProject()->getId());
 
-        $qb = $qb->orderBy("c.weight", "DESC");
-        // $qb = $qb->addOrderBy("c.last_call_at", "ASC");
+        $qb = $qb->andWhere("(cq.visible_after <= :visible_after or cq.visible_after is null)")
+            ->setParameter("visible_after", new DateTime("now", $this->getUser()->getTimezone()));
+
+        $qb = $qb->addOrderBy("cq.weight", "DESC");
+        $qb = $qb->addOrderBy("cq.visible_after", "DESC");
 
         $qb = $qb->setFirstResult($input->getParameter("offset", 0));
         $qb = $qb->setMaxResults($input->getParameter("count", 10));

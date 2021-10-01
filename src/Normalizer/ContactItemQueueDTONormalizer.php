@@ -32,7 +32,8 @@ class ContactItemQueueDTONormalizer implements ContextAwareNormalizerInterface
             "name" => $object->getName(),
             "tz" => $object->getTimezone()->getName(),
             "weight" => $object->getWeight(),
-            "weight_color" => $object->getWeightColor(),
+            "color" => $object->getColor(),
+            "icon" => $object->getIcon(),
         ];
 
         if (empty($normalized["name"])) {

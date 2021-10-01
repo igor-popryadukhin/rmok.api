@@ -151,7 +151,13 @@ class ContactAssignTags
         $params = $input->getParameter("params");
 
         if (isset($params["q"])) {
-            $params["q"] = $this->maEq($params["q"]);
+            if (preg_match("/^[0-9+]+/s", $params["q"])) {
+                // Если номер телефона
+                $params["q_by_phone"] = $params["q"];
+                unset($params["q"]);
+            } else {
+                $params["q_by_phone"] = $this->maEq($params["q"]);
+            }
         }
 
         if (isset($params["contact_created_at"])) {

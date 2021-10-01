@@ -11,6 +11,7 @@ deploy_review:
    - composer install --quiet --no-progress --no-scripts --no-interaction --ignore-platform-reqs
    - cat $SYMFONY_ENV_DEV | base64 -di > ./.env.local                 # Копирую параметры переменных сред.
    - composer dump-env prod                                           # Формирую PHP файл переменных сред.
+   - sudo chmod 775 -R var                                            # Очень плохо, но на то есть причины.
    - php bin/app cache:clear                                          # Очищаю кэш приложения.
    - php bin/open cache:clear                                         # Очищаю кэш приложения.
    - php bin/app doctrine:schema:update --dump-sql --force            # Обновляю схему.
@@ -18,6 +19,9 @@ deploy_review:
    - php bin/app doctrine:cache:clear-query
    - php bin/app doctrine:cache:clear-metadata
    - php bin/app messenger:setup-transports                           # Устанавливаю транспорты.
+ after_script:
+   - sudo systemctl restart php7.4-fpm.service                        # Перезапуск PHP-FPM.
+   - sudo supervisorctl restart messenger-consume:*                   # Перезапуск воркеров.
  tags:
    - symfony
    - development

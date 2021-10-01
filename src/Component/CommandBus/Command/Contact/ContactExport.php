@@ -162,7 +162,13 @@ class ContactExport
     public function beforeHandle(InputInterface $input)
     {
         if ($input->hasParameter("q")) {
-            $input->setParameter("q", $this->maEq($input->getParameter("q")));
+            if (preg_match("/^[0-9+]+/s", $input->getParameter("q"))) {
+                // Если номер телефона
+                $input->setParameter("q_by_phone", $input->getParameter("q"));
+                $input->removeParameter("q");
+            } else {
+                $input->setParameter("q", $this->maEq($input->getParameter("q")));
+            }
         }
 
         if ($input->hasParameter("contact_created_at")) {
@@ -216,6 +222,7 @@ class ContactExport
             "project_id",
             "user_group_id",
             "q",
+            "q_by_phone",
             "task",
             "calling",
             "last_call_at",

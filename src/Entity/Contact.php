@@ -13,8 +13,7 @@ use Src\Repository\ContactRepository;
 /**
  * @ORM\Entity(repositoryClass=ContactRepository::class)
  * @ORM\Table(name="contacts", indexes={
- *     @ORM\Index(columns={"first_name", "last_name", "middle_name"}, flags={"fulltext"}),
- *     @ORM\Index(columns={"owner_id", "project_id", "weight"})
+ *     @ORM\Index(columns={"first_name", "last_name", "middle_name"}, flags={"fulltext"})
  *    })
  *
  */
@@ -212,13 +211,16 @@ class Contact implements
     private ?DateTimeZone $timezone;
 
     /**
-     * Значение весов
-     * @ORM\Column(type="float", nullable=true)
-     */
-    private ?float $weight = null;
-    /**
+     * Очередь.
      *
-     * @ORM\Column(type="string", length=9, nullable=true)
+     * @ORM\OneToOne (targetEntity="ContactsQueue", mappedBy="contact", cascade={"persist", "remove"})
+     */
+    private ?ContactsQueue $queue = null;
+
+    /**
+     * Очередь.
+     *
+     * @ORM\Column (type="datetime", nullable=true)
      */
     private ?string $weight_color = null;
 
@@ -824,37 +826,36 @@ class Contact implements
     {
         $this->tasks_pending_count = $tasks_pending_count;
     }
-
     /**
-     * @return string|null
+     * @return \Src\Entity\ContactsQueue|null
      */
-    public function getWeight(): ?int
+    public function getQueue(): ?ContactsQueue
     {
-        return $this->weight;
+        return $this->queue;
     }
 
     /**
-     * @param string|null $weight
+     * @param \Src\Entity\ContactsQueue|null $queue
      */
-    public function setWeight(?string $weight): void
+    public function setQueue(?ContactsQueue $queue): void
     {
-        $this->weight = $weight;
+        $this->queue = $queue;
     }
 
     /**
-     * @return string|null
+     * @return \DateTime|null
      */
-    public function getWeightColor(): ?string
+    public function getQueueLastComputed(): ?DateTime
     {
-        return $this->weight_color;
+        return $this->queue_last_computed;
     }
 
     /**
-     * @param string|null $weight_color
+     * @param \DateTime|null $queue_last_computed
      */
-    public function setWeightColor(?string $weight_color): void
+    public function setQueueLastComputed(?DateTime $queue_last_computed): void
     {
-        $this->weight_color = $weight_color;
+        $this->queue_last_computed = $queue_last_computed;
     }
 
     /**

@@ -36,4 +36,12 @@ class QueueStrategy
     {
         return $this->strategy->doAlgorithm($data);
     }
+
+    /**
+     * @return mixed
+     */
+    public function getResult()
+    {
+        return $this->strategy->getResult();
+    }
 }
