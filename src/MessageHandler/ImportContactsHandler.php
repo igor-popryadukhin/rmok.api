@@ -14,6 +14,7 @@ use Src\Entity as Entity;
 use Src\Exception\Http\MimeTypeException;
 use Src\Message\ImportContact;
 use Src\Service\SSENotification;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -63,6 +64,29 @@ final class ImportContactsHandler implements MessageHandlerInterface
      * @throws MimeTypeException
      */
     public function __invoke(ImportContact $message)
+    {
+        try {
+            $this->importProcess($message);
+        } catch (Exception $exception) {
+            $this->logger->critical($exception->getMessage(), [
+                "code" => $exception->getCode(),
+                "file" => $exception->getFile(),
+                "line" => $exception->getLine()
+            ]);
+
+            $message_error = "Процесс импорта завершился неудачей!";
+
+            $this->SSENotification->emit("contacts-import-process", [
+                "message" => $message_error,
+                "status" => "failure"
+            ], $message->getUserId());
+
+            // UnrecoverableMessageHandlingException позволит избежать повторных попыток
+            throw new UnrecoverableMessageHandlingException($message_error);
+        }
+    }
+
+    private function importProcess(ImportContact $message)
     {
         $this->entityManager->getConnection()->getConfiguration()->setSQLLogger(null);
 
