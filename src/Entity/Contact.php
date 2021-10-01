@@ -218,11 +218,10 @@ class Contact implements
     private ?ContactsQueue $queue = null;
 
     /**
-     * Очередь.
      *
-     * @ORM\Column (type="datetime", nullable=true)
+     * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?string $weight_color = null;
+    private ?DateTime $queue_last_computed = null;
 
     /**
      * Смещение часового пояса UTC+/-{tz_offset}, в часах.
