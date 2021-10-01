@@ -2,6 +2,7 @@
 
 namespace Src\Service;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Src\Component\QueueStrategy\QueueStrategy;
 use Src\Component\QueueStrategy\Strategy as Strategy;
 use Src\Entity as Entity;
@@ -13,12 +14,14 @@ class QueueStrategyCompute
 {
     private QueueStrategy $queueStrategy;
     private array $strategies;
+    private EntityManagerInterface $entityManager;
 
     /**
      *
      */
-    public function __construct()
+    public function __construct(EntityManagerInterface $entityManager)
     {
+        $this->entityManager = $entityManager;
         $this->queueStrategy = new QueueStrategy(new Strategy\StrategyA());
         $this->strategies = [
             new Strategy\StrategyA(11, "#D90E0E"),
@@ -35,6 +38,13 @@ class QueueStrategyCompute
         ];
     }
 
+    /**
+     * Вычисляет позицию контакта в очереди.
+     *
+     * @param \Src\Entity\Contact $contact
+     *
+     * @return void
+     */
     public function compute(Entity\Contact $contact)
     {
         $isChecked = false;
@@ -46,17 +56,20 @@ class QueueStrategyCompute
             // Проверю, поддерживает ли стратегия передаваемый объект.
             if ($strategy->support($contact)) {
                 if ($this->queueStrategy->check($contact)) {
-                    $isChecked = true;
-                    $contact->setWeight($strategy->getWeight());
-                    $contact->setWeightColor($strategy->getWeightColor());
+                    if ($this->queueStrategy->getResult() instanceof Entity\ContactsQueue) {
+                        $contact->setQueue($this->queueStrategy->getResult());
+                        $isChecked = true;
+                    }
                     break;
                 }
             }
         }
 
-        // Если вычисления не произошло, установи null
+        // Если ни одна стратегия не подошла, удаляем из очереди.
         if ($isChecked == false) {
-            $contact->setWeight(null);
+            if ($contact->getQueue() instanceof Entity\ContactsQueue) {
+                $this->entityManager->remove($contact->getQueue());
+            }
         }
     }
 }

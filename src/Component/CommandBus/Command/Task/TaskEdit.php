@@ -11,6 +11,7 @@ use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
+use Src\Service\QueueStrategyCompute;
 use Src\Validator\Constraints\Unixtime;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -23,10 +24,16 @@ class TaskEdit extends AbstractCommand implements
 {
 
     private HTMLPurifier $purifier;
+    private QueueStrategyCompute $queueStrategyCompute;
 
-    public function __construct(HTMLPurifier $purifier)
+    /**
+     * @param \HTMLPurifier                     $purifier
+     * @param \Src\Service\QueueStrategyCompute $queueStrategyCompute
+     */
+    public function __construct(HTMLPurifier $purifier, QueueStrategyCompute $queueStrategyCompute)
     {
         $this->purifier = $purifier;
+        $this->queueStrategyCompute = $queueStrategyCompute;
     }
 
     /**
@@ -50,6 +57,10 @@ class TaskEdit extends AbstractCommand implements
 
         $task->setDescription($this->purifier->purify($input->getParameter("description", "")));
         $task->setType($input->getParameter("type", "task"));
+
+        if ($task->getContact() instanceof Entity\Contact) {
+            $this->queueStrategyCompute->compute($task->getContact());
+        }
 
         $this->getEntityManager()->flush();
     }

@@ -8,15 +8,16 @@ use Src\Entity as Entity;
 class StrategyB implements StrategyInterface
 {
     private $weight;
-    private ?string $weightColor;
+    private ?string $color;
+    private ?Entity\ContactsQueue $queue = null;
 
     /**
      * @param null $weight
      */
-    public function __construct($weight = null, ?string $weightColor = null)
+    public function __construct($weight = null, ?string $color = null)
     {
         $this->weight = $weight;
-        $this->weightColor = $weightColor;
+        $this->color = $color;
     }
 
     /**
@@ -36,17 +37,9 @@ class StrategyB implements StrategyInterface
     /**
      * @return null
      */
-    public function getWeight()
+    public function getResult()
     {
-        return  $this->weight;
-    }
-
-    /**
-     * @return mixed
-     */
-    public function getWeightColor()
-    {
-        return $this->weightColor;
+        return $this->queue;
     }
 
     /**
@@ -54,7 +47,7 @@ class StrategyB implements StrategyInterface
      *
      * @param $data
      *
-     * @return bool
+     * @return void
      */
     public function doAlgorithm($data): bool
     {
@@ -66,6 +59,6 @@ class StrategyB implements StrategyInterface
             }
         }
 
-        return true;
+        return false;
     }
 }

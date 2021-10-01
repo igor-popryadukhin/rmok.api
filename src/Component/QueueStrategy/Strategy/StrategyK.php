@@ -2,21 +2,24 @@
 
 namespace Src\Component\QueueStrategy\Strategy;
 
+use DateInterval;
+use DateTime;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
 class StrategyK implements StrategyInterface
 {
     private $weight;
-    private ?string $weightColor;
+    private ?string $color;
+    private ?Entity\ContactsQueue $queue = null;
 
     /**
      * @param null $weight
      */
-    public function __construct($weight = null, ?string $weightColor = null)
+    public function __construct($weight = null, ?string $color = null)
     {
         $this->weight = $weight;
-        $this->weightColor = $weightColor;
+        $this->color = $color;
     }
 
     /**
@@ -36,33 +39,40 @@ class StrategyK implements StrategyInterface
     /**
      * @return null
      */
-    public function getWeight()
+    public function getResult()
     {
-        return  $this->weight;
+        return $this->queue;
     }
 
     /**
-     * @return mixed
-     */
-    public function getWeightColor()
-    {
-        return $this->weightColor;
-    }
-
-    /**
-     * Если закончились статусы, то звоним "Финальный недозвон"
+     * Финальный недозвон на завтра
      *
      * @param \Src\Entity\Contact $data
      *
-     * @return bool
+     * @throws \Exception
      */
     public function doAlgorithm($data): bool
     {
+        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
+                ->setWeight($this->weight)
+                ->setColor($this->color);
+
+        $this->queue->setIcon(null);
+        $this->queue->setVisibleAfter(null);
+
         $contactHistory = $data->getHistory()->last();
 
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 if ($contactHistory->getStatus()->getName() == "Финальный недозвон") {
+
+                    // Теперь контакт увидим только завтра.
+                    $visibleAfter = new DateTime("now", $contactHistory->getContact()->getOwner()->getTimezone());
+                    $visibleAfter->add(DateInterval::createFromDateString("1 day"));
+                    $visibleAfter->setTime(0, 0);
+
+                    $this->queue->setVisibleAfter($visibleAfter);
+
                     return true;
                 }
             }

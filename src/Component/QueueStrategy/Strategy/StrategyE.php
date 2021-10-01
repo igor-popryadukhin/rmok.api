@@ -10,15 +10,16 @@ use Src\Entity as Entity;
 class StrategyE implements StrategyInterface
 {
     private $weight;
-    private ?string $weightColor;
+    private ?string $color;
+    private ?Entity\ContactsQueue $queue = null;
 
     /**
      * @param null $weight
      */
-    public function __construct($weight = null, ?string $weightColor = null)
+    public function __construct($weight = null, ?string $color = null)
     {
         $this->weight = $weight;
-        $this->weightColor = $weightColor;
+        $this->color = $color;
     }
 
     /**
@@ -38,17 +39,9 @@ class StrategyE implements StrategyInterface
     /**
      * @return null
      */
-    public function getWeight()
+    public function getResult()
     {
-        return  $this->weight;
-    }
-
-    /**
-     * @return mixed
-     */
-    public function getWeightColor()
-    {
-        return $this->weightColor;
+        return $this->queue;
     }
 
     /**
@@ -58,7 +51,6 @@ class StrategyE implements StrategyInterface
      *
      * @param \Src\Entity\Contact $data
      *
-     * @return bool
      */
     public function doAlgorithm($data): bool
     {
@@ -83,7 +75,7 @@ class StrategyE implements StrategyInterface
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 if ($contactHistory->getStatus()->getName() == "Текущий недозвон") {
-                    return true;
+                    // return true;
                 }
             }
         }

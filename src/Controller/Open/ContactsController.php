@@ -24,6 +24,7 @@ use Src\Repository\ProjectRepository;
 use Src\Repository\UserRepository;
 use Src\Service\ContactsIntegrationService;
 use Src\Service\LibPhoneNumber;
+use Src\Service\QueueStrategyCompute;
 use Src\Validator\PropertyValidator\Constraints\OpenApiPostContactScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\Request;
@@ -78,7 +79,8 @@ class ContactsController extends AbstractController
         LibPhoneNumber $libPhoneNumber,
         ContactsIntegrationService $contactsIntegrationService,
         ContactTagRepository $contactTagRepository,
-        ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository
+        ProjectIntegrationSettingsRepository $projectIntegrationSettingsRepository,
+        QueueStrategyCompute $queueStrategyCompute
     )
     {
 
@@ -283,6 +285,9 @@ class ContactsController extends AbstractController
 
         try {
             $manager->persist($contact);
+            $manager->flush();
+
+            $queueStrategyCompute->compute($contact);
             $manager->flush();
         } catch (Exception $exception) {
             throw new ConflictException(
