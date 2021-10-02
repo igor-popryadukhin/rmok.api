@@ -218,9 +218,13 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
 
         $output->write([
             "meta" => [
-                "count" => $paginator->count(),
+                "count" => $paginator->count(true, 120),
             ],
-            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
+            "data" => $this->normalizer
+                ->normalize($paginator->getQuery()
+                    ->enableResultCache(120)
+                    ->getResult()
+                )
         ]);
     }
 }

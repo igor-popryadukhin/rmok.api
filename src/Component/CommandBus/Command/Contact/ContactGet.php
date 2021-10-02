@@ -207,7 +207,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
 
         $output->write([
             "meta" => [
-                "count" => $paginator->count()
+                "count" => $paginator->count(true, 120)
             ],
             "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
         ]);

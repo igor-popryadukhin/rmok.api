@@ -2,6 +2,7 @@
 
 namespace Src\Classes;
 
+use Doctrine\Common\Cache\Cache;
 use Doctrine\ORM as ORM;
 
 /**
@@ -14,6 +15,7 @@ class NativePaginator
      */
     protected $query;
     protected $count;
+    private ?Cache $cache;
 
     /**
      * @param ORM\NativeQuery $query
@@ -21,21 +23,31 @@ class NativePaginator
     public function __construct($query)
     {
         $this->query = $query;
+        $this->cache = $query->getEntityManager()
+            ->getConfiguration()
+            ->getResultCacheImpl();
     }
 
     /**
      * Returns the total number of rows in the result set.
      *
+     * @param bool $useCache
+     * @param int  $cacheLifeTime
+     *
      * @return integer
      * @throws \Doctrine\DBAL\Exception
      */
-    public function count(): int
+    public function count(bool $useCache = false, int $cacheLifeTime = 60): int
     {
-        if(!$this->count)
-        {
-            $sql = $this->query->getSql();
-            $sql = preg_replace("/(limit | offset).*?$/si", "", $sql);
+        $sql = $this->query->getSql();
+        $sql = preg_replace("/(limit | offset).*?$/si", "", $sql);
 
+        if ($useCache) {
+            $cache_key = md5($sql);
+            $this->count = $this->cache->fetch($cache_key) ?? 0;
+        }
+
+        if(!$this->count) {
             // Определить наличие признака группирования.
             if (preg_match("/FROM.*?GROUP\s+BY/mis", $sql)) {
                 $sql = "SELECT COUNT(*) FROM ($sql) t";
@@ -51,6 +63,10 @@ class NativePaginator
                 $params[$parameter->getName()] = $parameter->getValue();
             }
             $this->count = (int) $db->fetchOne($sql, $params);
+
+            if ($useCache) {
+                $this->cache->save($cache_key, $this->count, $cacheLifeTime);
+            }
         }
 
         return $this->count;
