@@ -14,7 +14,10 @@ use Src\Entity as Entity;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
+use Src\Message\ComputeQueue;
 use Src\Service\QueueStrategyCompute;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -25,12 +28,18 @@ class ContactHistoryCreate extends AbstractCommand implements
     CommandBusValidator
 {
     private QueueStrategyCompute $queueStrategyCompute;
+    private MessageBusInterface $messageBus;
 
     /**
-     * @param \Src\Service\QueueStrategyCompute $queueStrategyCompute
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param \Src\Service\QueueStrategyCompute                $queueStrategyCompute
      */
-    public function __construct(QueueStrategyCompute $queueStrategyCompute)
+    public function __construct(
+        MessageBusInterface $messageBus,
+        QueueStrategyCompute $queueStrategyCompute
+    )
     {
+        $this->messageBus = $messageBus;
         $this->queueStrategyCompute = $queueStrategyCompute;
     }
 
@@ -112,8 +121,9 @@ class ContactHistoryCreate extends AbstractCommand implements
         $this->getEntityManager()->flush();
 
         // Вычисляю позицию в очереди.
-        $this->queueStrategyCompute->compute($contactHistory->getContact());
-        $this->getEntityManager()->flush();
+        $this->messageBus->dispatch(new ComputeQueue($contactHistory->getContact()->getOwner()->getId()), [
+            new DelayStamp(5000),
+        ]);
 
         $output->write([
             "id" => $contactHistory->getId()

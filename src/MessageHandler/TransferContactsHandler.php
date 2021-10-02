@@ -6,6 +6,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Entity as Entity;
 use Src\Message as Message;
+use Src\Message\ComputeQueue;
 use Src\Service as Service;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
@@ -144,6 +145,9 @@ final class TransferContactsHandler implements MessageHandlerInterface
                         new DelayStamp(5000),
                     ]
                 );
+
+                // Для каждого вычисляю параметры очереди.
+                $this->computeQueue($user_id);
             }
         }
 
@@ -288,5 +292,20 @@ final class TransferContactsHandler implements MessageHandlerInterface
             "position" => $position,
             "percent" => $percent,
         ], $user_id);
+    }
+
+    /**
+     * Вычисляет параметры очереди.
+     * @param int $user_id
+     *
+     * @return void
+     */
+    private function computeQueue(int $user_id)
+    {
+        $this->messageBus->dispatch(
+            (new Envelope(
+                new ComputeQueue($user_id)
+            ))->with(new DispatchAfterCurrentBusStamp())
+        );
     }
 }

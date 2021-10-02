@@ -46,6 +46,7 @@ framework:
       # sync: 'sync://'
 
     routing:
+      'Src\Message\ComputeQueue': async
       'Src\Message\DeleteContacts': async
       'Src\Message\TransferContacts': async
       'Src\Message\SSENotification': async
