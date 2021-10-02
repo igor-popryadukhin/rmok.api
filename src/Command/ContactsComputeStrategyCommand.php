@@ -51,7 +51,7 @@ class ContactsComputeStrategyCommand extends Command
     protected function configure()
     {
         $this
-            ->setName("app:contacts:compute-weight")
+            ->setName("app:contacts:compute-queue")
             ->addOption("project", "p", InputOption::VALUE_OPTIONAL, "Название проекта.")
             ->addOption("owner-id", null, InputOption::VALUE_OPTIONAL, "ИД владельца контакта.")
             ->addOption("owner-login", null, InputOption::VALUE_OPTIONAL, "Логин владельца контакта.")
