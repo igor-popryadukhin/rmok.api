@@ -40,7 +40,7 @@ class NativePaginator
     public function count(bool $useCache = false, int $cacheLifeTime = 60): int
     {
         $sql = $this->query->getSql();
-        $sql = preg_replace("/(limit | offset).*?$/si", "", $sql);
+        $sql = preg_replace("/(limit\s+(\d+|:\w+)|offset\s+(\d+|:\w+)).*?$/is", "", $sql);
 
         if ($useCache) {
             $cache_key = md5($sql);
@@ -49,7 +49,7 @@ class NativePaginator
 
         if(!$this->count) {
             // Определить наличие признака группирования.
-            if (preg_match("/FROM.*?GROUP\s+BY/mis", $sql)) {
+            if (preg_match("/FROM.*?GROUP\s+BY/is", $sql)) {
                 $sql = "SELECT COUNT(*) FROM ($sql) t";
             } else {
                 $sql = explode(' FROM ', $sql);
