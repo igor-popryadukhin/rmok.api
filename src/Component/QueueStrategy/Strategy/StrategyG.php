@@ -51,17 +51,25 @@ class StrategyG implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
+        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
+        $this->queue->setWeight($this->weight);
+        $this->queue->setColor($this->color);
+        $this->queue->setIcon(null);
+        $this->queue->setVisibleAfter(null);
 
-        if ($data->getHistory(true)->count() >= 2) {
+        if ($data->getHistory()->count() >= 2) {
             // В истории 2 и более записей.
 
             $contactHistory = $data->getHistory()->last();
 
-            if ($contactHistory instanceof Entity\ContactHistory) {
-                if ($contactHistory->getStatus() instanceof Entity\Status) {
-                    if ($contactHistory->getStatus()->getName() == "Текущий недозвон") {
-                        // return true;
-                    }
+            if ($contactHistory->getStatus() instanceof Entity\Status) {
+
+                $statuses = [
+                    "Текущий недозвон"
+                ];
+
+                if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
+                    return true;
                 }
             }
         }

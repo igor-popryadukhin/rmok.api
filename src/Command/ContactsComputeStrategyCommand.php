@@ -11,6 +11,7 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 use Exception;
 use Src\Entity as Entity;
 use Src\Service\QueueStrategyCompute;
+use Src\Service\SSENotification;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;
@@ -28,21 +29,25 @@ class ContactsComputeStrategyCommand extends Command
     private QueueStrategyCompute $queueStrategyCompute;
     private InputInterface $input;
     private ProgressBar $progressBar;
+    private SSENotification $SSENotification;
 
     /**
      * ContactsComputeStrategyCommand constructor.
      *
      * @param EntityManagerInterface            $entityManager
      * @param \Src\Service\QueueStrategyCompute $queueStrategyCompute
+     * @param \Src\Service\SSENotification      $SSENotification
      */
     public function __construct(
         EntityManagerInterface $entityManager,
-        QueueStrategyCompute $queueStrategyCompute
+        QueueStrategyCompute   $queueStrategyCompute,
+        SSENotification        $SSENotification
     )
     {
         parent::__construct();
         $this->entityManager = $entityManager;
         $this->queueStrategyCompute = $queueStrategyCompute;
+        $this->SSENotification = $SSENotification;
     }
 
     /**
@@ -97,7 +102,6 @@ class ContactsComputeStrategyCommand extends Command
             $this->initializeProgressBar($output, $paginator->count());
         }
 
-
         while ($contactIterator->valid()) {
             if (!$input->getOption("no-progress")) {
                 $this->progressBar->advance();
@@ -107,10 +111,7 @@ class ContactsComputeStrategyCommand extends Command
             $contact = $contactIterator->current();
             $contact->setQueueLastComputed($queueLastComputed);
 
-            // Обнулить предыдущее значение.
-            // $contact->setWeight(null);
-
-            $entities[] = $entities;
+            $entities[] = $contact;
 
             // Вычисляю позицию в очереди...
             $this->queueStrategyCompute->compute($contact);

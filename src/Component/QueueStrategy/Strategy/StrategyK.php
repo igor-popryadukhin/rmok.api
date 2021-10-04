@@ -53,10 +53,9 @@ class StrategyK implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
-                ->setWeight($this->weight)
-                ->setColor($this->color);
-
+        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
+        $this->queue->setWeight($this->weight);
+        $this->queue->setColor($this->color);
         $this->queue->setIcon(null);
         $this->queue->setVisibleAfter(null);
 

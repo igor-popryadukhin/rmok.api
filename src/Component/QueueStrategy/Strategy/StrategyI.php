@@ -50,12 +50,18 @@ class StrategyI implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
+        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
+        $this->queue->setWeight($this->weight);
+        $this->queue->setColor($this->color);
+        $this->queue->setIcon(null);
+        $this->queue->setVisibleAfter(null);
+
         $contactHistory = $data->getHistory()->last();
 
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
-                if ($contactHistory->getStatus()->getName() == "Обещалка (недозвон)") {
-                    // return true;
+                if ($contactHistory->getStatus()->getName() == "Обещалка(недозвон )") {
+                     return true;
                 }
             }
         }

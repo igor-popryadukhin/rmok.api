@@ -5,6 +5,9 @@ namespace Src\Component\QueueStrategy\Strategy;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
+/**
+ * Strategy B
+ */
 class StrategyB implements StrategyInterface
 {
     private $weight;
@@ -43,7 +46,7 @@ class StrategyB implements StrategyInterface
     }
 
     /**
-     * Контакты без статуса - новый лиды, сортировка такая же, как и у поздних лидов
+     * Контакты без статуса - новый лиды, сортировка такая же, как и у поздних лидов.
      *
      * @param $data
      *
@@ -51,12 +54,15 @@ class StrategyB implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $contactHistory = $data->getHistory()->last();
+        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
+        $this->queue->setWeight($this->weight);
+        $this->queue->setColor($this->color);
+        $this->queue->setIcon(null);
+        $this->queue->setVisibleAfter(null);
 
-        if ($contactHistory instanceof Entity\ContactHistory) {
-            if ($contactHistory->getStatus() instanceof Entity\Status) {
-                return false;
-            }
+        if ($data->getHistory()->count() == 0) {
+            // По контакту не совершались звонки.
+            return true;
         }
 
         return false;

@@ -6,7 +6,9 @@ use Doctrine\Common\Collections\Criteria;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
-
+/**
+ * Strategy A
+ */
 class StrategyA implements StrategyInterface
 {
     private $weight;
@@ -54,16 +56,11 @@ class StrategyA implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
-                ->setWeight($this->weight)
-                ->setColor($this->color);
-
+        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
+        $this->queue->setWeight($this->weight);
+        $this->queue->setColor($this->color);
         $this->queue->setIcon(null);
         $this->queue->setVisibleAfter(null);
-
-        if ($data->getHistory()->count() == 0) {
-            return true;
-        }
 
         $contactHistory = $data->getHistory()->last();
 
@@ -71,9 +68,6 @@ class StrategyA implements StrategyInterface
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 // Статусы
                 $statuses = [
-                    "Недозвон",
-                    "Занят. Перезвонить",
-                    "Поздний лид",
                     "Код уточнения данных Кросс МТС",
                 ];
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {

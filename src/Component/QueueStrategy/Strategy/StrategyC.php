@@ -5,6 +5,9 @@ namespace Src\Component\QueueStrategy\Strategy;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
+/**
+ * Strategy C
+ */
 class StrategyC implements StrategyInterface
 {
     private $weight;
@@ -48,15 +51,22 @@ class StrategyC implements StrategyInterface
      *
      * @param $data
      *
+     * @return bool
      */
     public function doAlgorithm($data): bool
     {
+        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
+        $this->queue->setWeight($this->weight);
+        $this->queue->setColor($this->color);
+        $this->queue->setIcon(null);
+        $this->queue->setVisibleAfter(null);
+
         $contactHistory = $data->getHistory()->last();
 
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 if ($contactHistory->getStatus()->getName() == "Текущий недозвон") {
-                    // TODO Change data
+                    return true;
                 }
             }
         }

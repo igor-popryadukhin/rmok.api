@@ -54,6 +54,12 @@ class StrategyE implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
+        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
+        $this->queue->setWeight($this->weight);
+        $this->queue->setColor($this->color);
+        $this->queue->setIcon(null);
+        $this->queue->setVisibleAfter(null);
+
         $start = (new DateTime())->setTime(0,0);
         $end = (new DateTime())->setTime(23,59, 59);
 
@@ -74,8 +80,13 @@ class StrategyE implements StrategyInterface
 
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
-                if ($contactHistory->getStatus()->getName() == "Текущий недозвон") {
-                    // return true;
+
+                $statuses = [
+                    "Текущий недозвон"
+                ];
+
+                if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
+                    return true;
                 }
             }
         }
