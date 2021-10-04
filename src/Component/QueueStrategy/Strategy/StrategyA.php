@@ -71,6 +71,7 @@ class StrategyA implements StrategyInterface
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 // Статусы
                 $statuses = [
+                    "Недозвон",
                     "Занят. Перезвонить",
                     "Поздний лид",
                     "Код уточнения данных Кросс МТС",
