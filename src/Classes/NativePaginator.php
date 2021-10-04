@@ -42,8 +42,16 @@ class NativePaginator
         $sql = $this->query->getSql();
         $sql = preg_replace("/(limit\s+(\d+|:\w+)|offset\s+(\d+|:\w+)).*?$/is", "", $sql);
 
+        $db = $this->query->getEntityManager()->getConnection();
+        $params = [];
+        $types = [];
+        foreach ($this->query->getParameters() as $parameter) {
+            $params[$parameter->getName()] = $parameter->getValue();
+            $types[$parameter->getName()] = $parameter->getType();
+        }
+
         if ($useCache) {
-            $cache_key = md5($sql);
+            $cache_key = "count_result_" . $this->generateCacheKeys($sql, $params, $types);
             $this->count = $this->cache->fetch($cache_key) ?? 0;
         }
 
@@ -57,11 +65,6 @@ class NativePaginator
                 $sql = implode(' FROM ', $sql);
             }
 
-            $db = $this->query->getEntityManager()->getConnection();
-            $params = [];
-            foreach ($this->query->getParameters() as $parameter) {
-                $params[$parameter->getName()] = $parameter->getValue();
-            }
             $this->count = (int) $db->fetchOne($sql, $params);
 
             if ($useCache) {
@@ -79,5 +82,23 @@ class NativePaginator
     public function getQuery(): ORM\NativeQuery
     {
         return $this->query;
+    }
+
+    /**
+     * @param string $sql
+     * @param array  $params
+     * @param array  $types
+     * @param array  $connectionParams
+     *
+     * @return string
+     */
+    public function generateCacheKeys(string $sql, array $params, array $types, array $connectionParams = []): string
+    {
+        $realCacheKey = 'query=' . $sql .
+            '&params=' . serialize($params) .
+            '&types=' . serialize($types) .
+            '&connectionParams=' . hash('sha256', serialize($connectionParams));
+
+        return sha1($realCacheKey);
     }
 }
