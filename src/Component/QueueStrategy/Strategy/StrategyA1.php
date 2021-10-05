@@ -2,6 +2,8 @@
 
 namespace Src\Component\QueueStrategy\Strategy;
 
+use DateInterval;
+use DateTime;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
@@ -62,13 +64,20 @@ class StrategyA1 implements StrategyInterface
 
         $contactHistory = $data->getHistory()->last();
 
-        if ($contactHistory instanceof Entity\ContactHistory) {
+        if ($contactHistory instanceof Entity\ContactHistory and $data->getHistory()->count() == 2) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 // Статусы
                 $statuses = [
                     "Поздний лид"
                 ];
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
+
+                    // Теперь контакт увидим только завтра.
+                    $visibleAfter = new DateTime("now");
+                    $visibleAfter->add(DateInterval::createFromDateString("1 day"));
+                    $visibleAfter->setTime(0, 0);
+
+                    $this->queue->setVisibleAfter($visibleAfter);
                     return true;
                 }
             }
