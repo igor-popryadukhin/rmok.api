@@ -4,6 +4,7 @@ namespace Src\Repository;
 
 use DatePeriod;
 use DateTime;
+use DateTimeZone;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Cache;
@@ -253,12 +254,12 @@ class ContactRepository extends ServiceEntityRepository
             } elseif ($params["task"] == "overdue") {
                 // Выбрать контакты с просроченными задачами и статусом pending
                 $whereCollection[] = "t.planned_for < :task_planned_for AND t.state = 0 AND t.contact_id = c.id";
-                $paramsCollection->add(new Parameter("task_planned_for", (new DateTime("now"))->format("Y-m-d H:i:s"), "string"));
+                $paramsCollection->add(new Parameter("task_planned_for", (new DateTime("now"))->setTimezone(new DateTimeZone("UTC"))->format("Y-m-d H:i:s"), "string"));
 
             } elseif ($params["task"] == "not_overdue") {
                 // Выбрать контакты с не просроченными задачами и статусом pending
                 $whereCollection[] = "t.planned_for > :task_planned_for AND t.state = 0 AND t.contact_id = c.id";
-                $paramsCollection->add(new Parameter("task_planned_for", (new DateTime("now"))->format("Y-m-d H:i:s"), "string"));
+                $paramsCollection->add(new Parameter("task_planned_for", (new DateTime("now"))->setTimezone(new DateTimeZone("UTC"))->format("Y-m-d H:i:s"), "string"));
             }
         }
         //</editor-fold>
@@ -268,10 +269,17 @@ class ContactRepository extends ServiceEntityRepository
             /** @var \DatePeriod $contactCreatedAt */
             $contactCreatedAt = $params["contact_created_at"];
 
+            /** @var DateTime $contactCreatedAtStart */
+            $contactCreatedAtStart = $contactCreatedAt->getStartDate();
+            $contactCreatedAtStart->setTimezone(new DateTimeZone("UTC"));
+            /** @var DateTime $contactCreatedAtStart */
+            $contactCreatedAtEnd = $contactCreatedAt->getEndDate();
+            $contactCreatedAtEnd->setTimezone(new DateTimeZone("UTC"));
+
             $whereCollection[] = "c.created_at BETWEEN :contact_created_at_start AND :contact_created_at_end";
 
-            $paramsCollection->add(new Parameter("contact_created_at_start", $contactCreatedAt->getStartDate()->format("Y-m-d H:i:s"), "string"));
-            $paramsCollection->add(new Parameter("contact_created_at_end", $contactCreatedAt->getEndDate()->format("Y-m-d H:i:s"), "string"));
+            $paramsCollection->add(new Parameter("contact_created_at_start", $contactCreatedAtStart->format("Y-m-d H:i:s"), "string"));
+            $paramsCollection->add(new Parameter("contact_created_at_end", $contactCreatedAtEnd->format("Y-m-d H:i:s"), "string"));
         }
         //</editor-fold>
 
@@ -657,7 +665,7 @@ class ContactRepository extends ServiceEntityRepository
 
     /**
      * @param array $params
-     *
+     * @deprecated
      * @return array
      */
     public function findSmartSortLeads($params = []): array
@@ -753,7 +761,7 @@ class ContactRepository extends ServiceEntityRepository
      * @param array $queryBuilders
      * @param int   $offset
      * @param int   $count
-     *
+     * @deprecated
      * @return array
      */
     private function unionQueryBuilders(array $queryBuilders, int $offset = 0, int $count = 100): array
