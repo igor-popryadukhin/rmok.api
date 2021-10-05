@@ -13,8 +13,8 @@ use Src\Message\ExportContact;
 use Src\Service\SSENotification;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
-use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Class ExportContactHandler
@@ -28,29 +28,22 @@ final class ExportContactHandler implements MessageHandlerInterface
     private EntityManagerInterface $entityManager;
     private SSENotification $SSENotification;
     private string $projectDir;
-    private DateTimeZone $userTimeZone;
-    private DateTimeZone $tzUTC;
-    private MessageBusInterface $messageBus;
     private $lastWriteTime;
     private array $colorCollection = [];
 
     /**
-     * @param \Doctrine\ORM\EntityManagerInterface             $entityManager
-     * @param \Src\Service\SSENotification                     $SSENotification
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
-     * @param \Symfony\Component\HttpKernel\KernelInterface    $kernel
+     * @param \Doctrine\ORM\EntityManagerInterface          $entityManager
+     * @param \Src\Service\SSENotification                  $SSENotification
+     * @param \Symfony\Component\HttpKernel\KernelInterface $kernel
      */
     public function __construct(
         EntityManagerInterface $entityManager,
         SSENotification        $SSENotification,
-        MessageBusInterface    $messageBus,
         KernelInterface        $kernel
     )
     {
-        $this->tzUTC = new DateTimeZone("UTC");
         $this->entityManager = $entityManager;
         $this->SSENotification = $SSENotification;
-        $this->messageBus = $messageBus;
         $this->projectDir = $kernel->getProjectDir();
 
         $this->lastWriteTime = microtime(true);
@@ -61,14 +54,42 @@ final class ExportContactHandler implements MessageHandlerInterface
      */
     public function __invoke(ExportContact $message)
     {
-        $memory_limit = ini_get("memory_limit");
-        ini_set("memory_limit", "-1");
-
-        $owner = $this->entityManager
+        $user = $this->entityManager
             ->getRepository(Entity\User::class)
             ->find($message->getUserId());
-        $this->userTimeZone = $owner->getTimezone();
 
+        if (!$user instanceof Entity\User) {
+            throw new UnrecoverableMessageHandlingException("User not found");
+        }
+
+        // Установи часовой пояс по умолчанию для всех функций даты/времени в скрипте
+        // Часовой пояс пользователя, который инициировал процесс.
+        date_default_timezone_set($user->getTimezone()->getName());
+
+        try {
+            $this->export($message, $user);
+        } catch (Exception $exception) {
+            $this->SSENotification->emit("contacts-export-process", [
+                "message" => "В процессе экспорта произошла ошибка.",
+                "status" => "failure"
+            ], $user->getId());
+
+            // Ней позволяй задаче повторяться при сбое!
+            throw new UnrecoverableMessageHandlingException($exception->getMessage(), $exception->getCode(), $exception->getPrevious());
+        } finally {
+            gc_collect_cycles();
+        }
+    }
+
+    /**
+     * @param \Src\Message\ExportContact $message
+     * @param \Src\Entity\User           $user
+     *
+     * @return void
+     * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
+     */
+    private function export(ExportContact $message, Entity\User $user)
+    {
         $spreadsheet = new PhpOffice\PhpSpreadsheet\Spreadsheet();
         $workSheet = $spreadsheet->getActiveSheet();
 
@@ -100,36 +121,14 @@ final class ExportContactHandler implements MessageHandlerInterface
         $rowIndex = 2;
         $position = 0;
         while ($iterator->valid()) {
-            /** @var \Src\DTO\ContactItemDTO $item */
             $item = $iterator->current();
 
-            $normalized = $this->normalize($item);
+            $this->processItem($item, $workSheet, $rowIndex++);
+            $this->progress(++$position, $total, $user->getId());
 
-            $rgba = strtoupper(ltrim(($item->getStatusColor() ?? "#000000F5"), "#"));
-            if (strlen($rgba) == 6) {
-                $rgba = "FF" . $rgba;
-            } else {
-                $rgba = substr($rgba, 6, 8) . substr($rgba, 0, 6);
-            }
-
-            $workSheet
-                ->fromArray($normalized, null, "A$rowIndex")
-                ->getStyle("E$rowIndex")
-                ->getFont()
-                ->setColor($this->colorInstance($rgba));
-
-            // Задаю тип ячейкам
-            foreach ($normalized as $column => $item) {
-                $workSheet->getCellByColumnAndRow($column + 1, $rowIndex)
-                    ->setDataType(PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
-            }
-
-            $rowIndex++;
             $iterator->next();
 
-            $this->progress(++$position, $total, $owner->getId());
-
-            unset($item, $normalized);
+            unset($item);
         }
 
         // Автоматическое вычисление ширины столбцов.
@@ -145,33 +144,60 @@ final class ExportContactHandler implements MessageHandlerInterface
         $workSheet->getColumnDimension("K")->setAutoSize(true);
         $workSheet->getColumnDimension("L")->setAutoSize(true);
 
-        try {
-            $this->SSENotification->emit("contacts-export-process", [
-                "message" => "Подготовка файла...",
-                "status" => "writing",
-            ], $owner->getId());
+        $this->SSENotification->emit("contacts-export-process", [
+            "message" => "Подготовка файла...",
+            "status" => "writing",
+        ], $user->getId());
 
-            $fileName = $this->writeToFile($spreadsheet, $owner->getId(), $message->getFormat());
-            // Сообщить клиенту о завершении операции формирования отчёта.
-            $this->SSENotification->emit("contacts-export-process", [
-                "message" => "Процесс завершён успешно.",
-                "status" => "success",
-                "url" => "/contacts/export/download/$fileName"
-            ], $owner->getId());
-        } catch (Exception $exception) {
-            $this->SSENotification->emit("contacts-export-process", [
-                "message" => "Что-то пошло не так.",
-                "status" => "failure"
-            ], $owner->getId());
-        }
+        $fileName = $this->writeToFile($spreadsheet, $user->getId(), $message->getFormat());
+        // Сообщить клиенту о завершении операции формирования отчёта.
+        $this->SSENotification->emit("contacts-export-process", [
+            "message" => "Процесс завершён успешно.",
+            "status" => "success",
+            "url" => "/contacts/export/download/$fileName"
+        ], $user->getId());
 
         // Очистка книги из памяти
         $spreadsheet->disconnectWorksheets();
-        unset($spreadsheet);
+        unset($spreadsheet, $workSheet);
 
-        gc_collect_cycles();
+    }
 
-        ini_set("memory_limit", $memory_limit);
+    /**
+     * @param \Src\DTO\ContactItemDTO                       $item
+     * @param \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $workSheet
+     * @param int                                           $rowIndex
+     *
+     * @return void
+     */
+    private function processItem(
+        ContactItemDTO $item,
+        PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $workSheet,
+        int $rowIndex
+    )
+    {
+        $normalized = $this->normalize($item);
+
+        $rgba = strtoupper(ltrim(($item->getStatusColor() ?? "#000000F5"), "#"));
+        if (strlen($rgba) == 6) {
+            $rgba = "FF" . $rgba;
+        } else {
+            $rgba = substr($rgba, 6, 8) . substr($rgba, 0, 6);
+        }
+
+        $workSheet
+            ->fromArray($normalized, null, "A$rowIndex")
+            ->getStyle("E$rowIndex")
+            ->getFont()
+            ->setColor($this->colorInstance($rgba));
+
+        // Задаю тип ячейкам
+        foreach ($normalized as $column => $item) {
+            $workSheet->getCellByColumnAndRow($column + 1, $rowIndex)
+                ->setDataType(PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+        }
+
+        unset($normalized);
     }
 
     /**

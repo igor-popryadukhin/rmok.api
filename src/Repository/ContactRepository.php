@@ -367,8 +367,8 @@ class ContactRepository extends ServiceEntityRepository
             "phones" => "GROUP_CONCAT(DISTINCT cp.raw SEPARATOR ', ') as phones",
 
             "timezone" => "c.timezone as timezone",
-            "last_call_at" => "CONVERT_TZ(c.last_call_at, '+00:00', '+3:00') as last_call_at", // TODO: Динамически изменяемое значение.
-            "created_at" => "CONVERT_TZ(c.created_at, '+00:00', '+3:00') as created_at", // TODO: Динамически изменяемое значение.
+            "last_call_at" => "c.last_call_at as last_call_at",
+            "created_at" => "c.created_at as created_at",
 
             // Дополнительная информация о контакте
             "notes" => "c.notes as notes",
