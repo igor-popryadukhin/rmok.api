@@ -2,6 +2,8 @@
 
 namespace Src\Component\QueueStrategy\Strategy;
 
+use DateInterval;
+use DateTime;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
@@ -43,10 +45,12 @@ class StrategyI implements StrategyInterface
     }
 
     /**
-     * Звоним статусы Обещалка(Недозвон), Недозвон вчерашних к старым
+     * После назначение статуса "Обещалка(недозвон)" лид должен уходить на завтра
      *
      * @param \Src\Entity\Contact $data
      *
+     * @return bool
+     * @throws \Exception
      */
     public function doAlgorithm($data): bool
     {
@@ -61,7 +65,15 @@ class StrategyI implements StrategyInterface
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 if ($contactHistory->getStatus()->getName() == "Обещалка(недозвон )") {
-                     return true;
+
+                    // Теперь контакт увидим только завтра.
+                    $visibleAfter = new DateTime("now", $contactHistory->getContact()->getOwner()->getTimezone());
+                    $visibleAfter->add(DateInterval::createFromDateString("1 day"));
+                    $visibleAfter->setTime(0, 0);
+
+                    $this->queue->setVisibleAfter($visibleAfter);
+
+                    return true;
                 }
             }
         }
