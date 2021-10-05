@@ -24,10 +24,11 @@ class QueueStrategyCompute
         $this->entityManager = $entityManager;
         $this->queueStrategy = new QueueStrategy(new Strategy\StrategyA());
         $this->strategies = [
-            new Strategy\High(13, "#D800FDEB"),
-            new Strategy\StrategyA(12, "#D90E0E"),
-            new Strategy\StrategyA1(11, "#F56161"),
-            new Strategy\StrategyB(10, ""),
+            new Strategy\High(14, "#D800FDEB"),
+            new Strategy\StrategyA(13, "#D90E0E"),
+            new Strategy\StrategyA1(12, "#F56161"),
+            new Strategy\StrategyB(11, ""),
+            new Strategy\StrategyB1(10, "#FF8000"),
             new Strategy\StrategyC(9, "#FFDE20"),
             new Strategy\StrategyD(8, "#72CC12"),
             new Strategy\StrategyE(7, "#12CC88"),
