@@ -6,9 +6,9 @@ use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
 /**
- * Strategy B
+ * Strategy A1
  */
-class StrategyB1 implements StrategyInterface
+class StrategyA1 implements StrategyInterface
 {
     private $weight;
     private ?string $color;
@@ -46,11 +46,11 @@ class StrategyB1 implements StrategyInterface
     }
 
     /**
-     * Контакты без статуса - новый лиды, сортировка такая же, как и у поздних лидов.
+     * Статус "Поздний лид" должен быть до новых лидов, которые без статуса
      *
-     * @param $data
+     * @param \Src\Entity\Contact $data
      *
-     * @return void
+     * @return bool
      */
     public function doAlgorithm($data): bool
     {
