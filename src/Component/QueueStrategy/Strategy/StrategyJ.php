@@ -13,12 +13,12 @@ class StrategyJ implements StrategyInterface
     private ?Entity\ContactsQueue $queue = null;
 
     /**
-     * @param null $weight
+     * @param array $options
      */
-    public function __construct($weight = null, ?string $color = null)
+    public function __construct(array $options = [])
     {
-        $this->weight = $weight;
-        $this->color = $color;
+        $this->weight = $options["weight"] ?? 0;
+        $this->color = $options["color"] ?? null;
     }
 
     /**

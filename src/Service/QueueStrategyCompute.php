@@ -24,20 +24,20 @@ class QueueStrategyCompute
         $this->entityManager = $entityManager;
         $this->queueStrategy = new QueueStrategy(new Strategy\StrategyA());
         $this->strategies = [
-            new Strategy\High(14, "#D800FDEB"),
-            new Strategy\StrategyA(13, "#D90E0E"),
-            new Strategy\StrategyA1(12, "#F56161"),
-            new Strategy\StrategyB(11, ""),
-            new Strategy\StrategyB1(10, "#FF8000"),
-            new Strategy\StrategyC(9, "#FFDE20"),
-            new Strategy\StrategyD(8, "#72CC12"),
-            new Strategy\StrategyE(7, "#12CC88"),
-            new Strategy\StrategyF(6,"#1272CC"),
-            new Strategy\StrategyG(5,"#1272CC"),
-            new Strategy\StrategyH(4,"#1272CC"),
-            new Strategy\StrategyI(3,"#1272CC"),
-            new Strategy\StrategyJ(2,"#1272CC"),
-            new Strategy\StrategyK(1,"#1272CC"),
+            new Strategy\High(["weight" => 14, "color" => "#D800FDEB"]),
+            new Strategy\StrategyA(["weight" => 13, "color" => "#D90E0E"]),
+            new Strategy\StrategyA1(["weight" => 12, "color" => "#F56161"]),
+            new Strategy\StrategyB(["weight" => 11, "color" => ""]),
+            new Strategy\StrategyB1(["weight" => 10, "color" => "#FF8000"]),
+            new Strategy\StrategyC(["weight" => 9, "color" => "#FFDE20"]),
+            new Strategy\StrategyD(["weight" => 8, "color" => "#72CC12"]),
+            new Strategy\StrategyE(["weight" => 7, "color" => "#12CC88"]),
+            new Strategy\StrategyF(["weight" => 6, "color" => "#1272CC"]),
+            new Strategy\StrategyG(["weight" => 5, "color" => "#1272CC"]),
+            new Strategy\StrategyH(["weight" => 4, "color" => "#1272CC"]),
+            new Strategy\StrategyI(["weight" => 3, "color" => "#1272CC"]),
+            new Strategy\StrategyJ(["weight" => 2, "color" => "#1272CC"]),
+            new Strategy\StrategyK(["weight" => 1, "color" => "#1272CC"]),
         ];
     }
 

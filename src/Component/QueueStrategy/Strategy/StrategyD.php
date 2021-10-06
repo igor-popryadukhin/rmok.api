@@ -8,17 +8,18 @@ use Src\Entity as Entity;
 
 class StrategyD implements StrategyInterface
 {
+    private int $counter = 0;
     private $weight;
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
 
     /**
-     * @param null $weight
+     * @param array $options
      */
-    public function __construct($weight = null, ?string $color = null)
+    public function __construct(array $options = [])
     {
-        $this->weight = $weight;
-        $this->color = $color;
+        $this->weight = $options["weight"] ?? 0;
+        $this->color = $options["color"] ?? null;
     }
 
     /**
@@ -52,6 +53,10 @@ class StrategyD implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
+//        if ($this->counter > 3) {
+//            $this->weight = 0;
+//        }
+
         $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
         $this->queue->setWeight($this->weight);
         $this->queue->setColor($this->color);
@@ -74,6 +79,7 @@ class StrategyD implements StrategyInterface
                         $this->queue->setIcon("mdi-fire");
                     }
 
+                    $this->counter = $this->counter + 1;
                     return true;
                 }
             }
