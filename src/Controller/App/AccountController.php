@@ -11,8 +11,13 @@ use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
+use Src\Entity\Project;
+use Src\Entity\StatsActivity;
 use Src\Entity\User;
+use Src\Entity\UserGroup;
+use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnauthorizedException;
+use Src\Repository\StatsActivityRepository;
 use Src\Repository\UserRepository;
 use Src\Security\Open\JWTTokenStorage;
 use Src\Service\JWT;
@@ -254,6 +259,79 @@ class AccountController extends AbstractController
         $this->logInfo(LogActionType::ACCOUNT_SETSTATUS, [
             "status" => $status
         ]);
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Записывает в базу данных информацию о начале выполнения некоторого действия и возвращает идентификатор.
+     *
+     * @Route(
+     *     path="/monitoring",
+     *     methods={"POST"}
+     * )
+     * @param Request                $request
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     */
+    public function monitoringStart(
+        Request                  $request,
+        EntityManagerInterface   $entityManager
+    ): Response
+    {
+        $stateActivity = new StatsActivity();
+        $stateActivity->setUser($this->getUser());
+        $stateActivity->setOrganization($this->getUser()->getOrganization());
+
+        if ($this->getUser()->getProject() instanceof Project) {
+            $stateActivity->setProject($this->getUser()->getProject());
+        }
+
+        if ($this->getUser()->getGroup() instanceof UserGroup) {
+            $stateActivity->setGroup($this->getUser()->getGroup());
+        }
+
+        $stateActivity->setName($request->get("name"));
+        $stateActivity->setStartActionAt(new DateTime());
+
+        $entityManager->persist($stateActivity);
+        $entityManager->flush();
+
+
+        return $this->json([
+            "id" => $stateActivity->getId()
+        ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * Записывает в базу данных информацию о завершении выполнения некоторого действия используя идентификатор.
+     *
+     * @Route(
+     *     path="/monitoring/{id}",
+     *     methods={"PATCH"}
+     * )
+     * @param int                                     $id
+     * @param \Src\Repository\StatsActivityRepository $statsActivityRepository
+     * @param EntityManagerInterface                  $entityManager
+     *
+     * @return Response
+     * @throws \Src\Exception\Http\NotFoundException
+     */
+    public function monitoringEnd(
+        int $id,
+        StatsActivityRepository $statsActivityRepository,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $stateActivity = $statsActivityRepository->find($id);
+
+        if (!$stateActivity instanceof StatsActivity) {
+            throw new NotFoundException("Action not found");
+        }
+
+        $stateActivity->setEndActionAt(new DateTime());
+        $entityManager->flush();
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }

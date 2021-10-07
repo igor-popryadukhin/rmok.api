@@ -5,6 +5,7 @@ namespace Src\Repository;
 use DatePeriod;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use InvalidArgumentException;
 use Src\DBAL\StatsActivityType;
 use Src\Entity\StatsActivity;
 
@@ -30,80 +31,69 @@ class StatsActivityRepository extends ServiceEntityRepository
     /**
      * Найти статистические данные за выбранный период
      *
-     * @param DatePeriod $datePeriod   Период времени за который данные будут найдены.
-     * @param array      $targetUsers  Целевые пользователи по которым будет показан результат (массив идентификаторов).
-     * @param array      $targetGroups Целевые группы по которым будет показан результат (массив идентификаторов).
-     * @param array      $types        Типы действий (массив типов).
+     * @param array $params
      *
-     * @param bool $withUnauthorizedBreaks
-     * @param int $unauthorizedBreaksPossibleSeconds
      * @return array|int|string
      */
-    public function getByDatePeriod(
-        DatePeriod $datePeriod,
-        array $targetUsers = [],
-        array $targetGroups = [],
-        array $types = [],
-        int $project_id = 0
-    )
+    public function fetch(array $params)
     {
+        if (!($params["period"] ?? null) instanceof DatePeriod) {
+            throw new InvalidArgumentException("Parameter [period] not instance DatePeriod");
+        }
+
         $qb = $this->createQueryBuilder("sa");
-        $qb = $qb->leftJoin("sa.user", "user");
+        $qb = $qb->leftJoin("sa.user", "sa_user");
+        $qb = $qb->leftJoin("sa.group", "sa_group");
 
-        $qb = $qb->select("user.id as user_id");
-        $qb = $qb->addSelect("user.first_name");
-        $qb = $qb->addSelect("user.last_name");
-        $qb = $qb->addSelect("sa.type");
+        $qb = $qb->select("sa_user.id as user_id");
+        $qb = $qb->addSelect("sa_user.first_name");
+        $qb = $qb->addSelect("sa_user.last_name");
+        $qb = $qb->addSelect("sa.name");
         $qb = $qb->addSelect("SUM(TIMESTAMPDIFF(SECOND, sa.start_action_at, sa.end_action_at)) AS seconds");
-
-
-        // Количество звонков по каждому типу
-        $qb = $qb->addSelect("COUNT(sa.type) AS count_call");
+        $qb = $qb->addSelect("COUNT(sa.name) AS count_call"); // Количество звонков по каждому типу
 
         // Фильтрация в разрезе дат
         $qb = $qb
             ->andWhere($qb
                 ->expr()
-                ->between("sa.start_action_at", ":contact_start_created_at", ":contact_end_created_at")
-            )->setParameter("contact_start_created_at", $datePeriod->getStartDate())
-            ->setParameter("contact_end_created_at", $datePeriod->getEndDate());
+                ->between("sa.start_action_at", ":start_created_at", ":end_created_at")
+            )->setParameter("start_created_at", $params["period"]->getStartDate())
+            ->setParameter("end_created_at", $params["period"]->getEndDate());
 
         // Фильтрация по пользователям
-        if (count($targetUsers) > 0) {
+        if (count(($params["user_ids"] ?? [])) > 0) {
             $qb = $qb
-                ->andWhere($qb->expr()->in("sa.user", ":target_users"))
-                ->setParameter("target_users", $targetUsers);
+                ->andWhere($qb->expr()->in("sa.user", ":user_ids"))
+                ->setParameter("user_ids", $params["user_ids"]);
         }
 
         // Фильтрация по группам
-        if (count($targetGroups) > 0) {
+        if (count(($params["user_group_ids"] ?? [])) > 0) {
             $qb = $qb
-                ->andWhere($qb->expr()->in("sa.group", ":target_groups"))
-                ->setParameter("target_groups", $targetGroups);
+                ->andWhere($qb->expr()->in("sa.group", ":user_group_ids"))
+                ->setParameter("user_group_ids", $params["user_group_ids"]);
         }
 
         // Фильтрация по группам
-        if (count($types) > 0) {
+        if (count(($params["names"] ?? [])) > 0) {
             $qb = $qb
-                ->andWhere($qb->expr()->in("sa.type", ":types"))
-                ->setParameter("types", array_map(function ($t) {
+                ->andWhere($qb->expr()->in("sa.name", ":names"))
+                ->setParameter("names", array_map(function ($t) {
                     return StatsActivityType::convert($t);
-                }, $types));
+                }, $params["names"]));
         }
 
         // Фильтрация по проекту
-        if ($project_id != 0) {
+        if (($params["project_id"] ?? 0) > 0) {
             $qb = $qb
-                ->andWhere("sa.project=:project_id")
-                ->setParameter("project_id", $project_id);
+                ->andWhere("sa.project = :project_id")
+                ->setParameter("project_id", $params["project_id"]);
         }
 
-        $qb = $qb->addGroupBy("user.id");
-        $qb = $qb->addGroupBy("sa.type");
+        $qb = $qb->addGroupBy("sa_user.id");
+        $qb = $qb->addGroupBy("sa.name");
 
-        return $qb->getQuery()
-            ->setLifetime(86400) // Кэш часа
-            ->getArrayResult();
+        return $qb->getQuery()->getArrayResult();
     }
 
     /**

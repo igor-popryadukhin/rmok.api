@@ -270,239 +270,276 @@ class StatisticsController extends AbstractController
      * @throws Exception
      */
     public function statsActivity(
-        Request $request,
-        StatsActivityRepository $statsActivityRepository,
-        TranslatorInterface $translator
+        Request    $request,
+        CommandBus $commandBus
     ): JsonResponse
     {
+        $input = new Input();
 
-        // $propertyValidator->validate($request->query->all(), $this->constraints());
+        if ($this->isGranted("ROLE_ADMIN") || $this->isGranted("ROLE_RCC")) {
+            // Если администратор или руководитель КЦ
 
-        // Преобразование TIMESTAMP в DateTime
-        $dateStart = new DateTime();
-        $dateEnd = new DateTime();
-        switch ($dateString = $request->get("date", "today")) {
-            case "today":
-            {
-                // Сегодня
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "yesterday":
-            {
-                // Вчера
-                $dateStart->sub(new DateInterval("P1D"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->sub(new DateInterval("P1D"));
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "this_week":
-            {
-                // Эта неделя
-                $dateStart->sub(new DateInterval("P1W"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "last_week":
-            {
-                // На прошлой неделе
-                $dateStart->sub(new DateInterval("P2W"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->sub(new DateInterval("P1W"));
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            case "month":
-            {
-                // Месяц
-                $dateStart->sub(new DateInterval("P1M"));
-                $dateStart->setTime(0, 0);
-                $dateEnd->setTime(23, 59, 59);
-                break;
-            }
-            default:
-            {
-                [$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
-                $dateStart->setTimestamp($timestampStart);
-                $dateEnd->setTimestamp($timestampEnd);
-                $dateEnd->setTime(23, 59, 59);
-            }
-        }
+            $input->setParameters($request->query->all());
+        } else if ($this->isGranted("ROLE_TEAM_LEADER"))  {
+            // Если только руководитель группы
 
-        if (is_array($request->get("target_users", []))) {
-            $target_users = $request->get("target_users", []);
+            if (!$this->getUser()->getGroup() instanceof Entity\UserGroup) {
+                throw new Http\ForbiddenException("To access the list, you need to join the group.");
+            }
+
+            $input->setParameters($request->query->all());
+
+            // Переопределяю user_group_id = <id группы текущего пользователя>
+            $input->setParameter("user_group_id", $this->getUser()->getGroup()->getId());
         } else {
-            $target_users[] = $request->get("target_users");
-        }
+            // Если только оператор
 
-        if (is_array($request->get("target_groups", []))) {
-            $target_groups = $request->get("target_groups", []);
-        } else {
-            $target_groups[] = $request->get("target_groups");
-        }
-
-        if (is_array($request->get("target_actions", StatsActivityType::toArray()))) {
-            $target_actions = $request->get("target_actions", StatsActivityType::toArray());
-        } else {
-            $target_actions[] = $request->get("target_actions");
-        }
-
-        if ($request->get("project_id") != null) {
-            $project_id = $request->get("project_id");
-        } else {
-            $project_id = 0;
-        }
-
-        // Опциональный параметр для вывода времени простоя оператора
-        $notWorkTimeOptional = $request->query->getBoolean("not_work_time");
-
-        $contactHistoryResult = $statsActivityRepository->getByDatePeriod(
-            new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd),
-            $target_users,
-            $target_groups,
-            $target_actions,
-            $project_id
-        );
-
-        // Приведение типа
-        $collection = new ArrayCollection(array_map(function ($item) {
-            // Преобразование строкового значение в тип integer
-            $item["seconds"] = (integer)$item["seconds"];
-            return $item;
-        }, $contactHistoryResult));
-
-        // Итератор
-        $collectionIterator = $collection->getIterator();
-
-        // Группировка массива
-        $newCollection = []; // Новая коллекция
-        while (true) {
-            $current = $collectionIterator->current();
-
-            if (is_null($current)) {
-                break;
+            if (!$this->getUser()->getProject() instanceof Entity\Project) {
+                throw new Http\ForbiddenException("Требуется установить проект.");
             }
 
-            $found = false;
-            // Попытка найти пользователя в новой коллекции
-            foreach ($newCollection as $key => $item) {
-                if ($item["user_id"] === $current["user_id"]) {
-                    $newCollection[$key]["activity"][] = [
-                        "title" => $translator->trans($current["type"]),
-                        "type" => $current["type"],
-                        "seconds" => $current["seconds"],
-                        "count_call" => $current["count_call"]
-                    ];
-                    $found = true; // Пользователь найден и сгруппирован
-                }
-            }
+            $input->setParameters($request->query->all());
 
-            // Если на предыдущем не нашли, добавляем текущий элемент
-            if (!$found) {
-                $type = $current["type"];
-                $seconds = $current["seconds"];
-                $countCall = $current["count_call"];
-
-                // Удалить ненужные ключи
-                unset($current["type"]);
-                unset($current["seconds"]);
-                unset($current["count_call"]);
-
-                $newCollection[] = array_merge(["activity" => [
-                    [
-                        "title" => $translator->trans($type),
-                        "type" => $type,
-                        "seconds" => $seconds,
-                        "count_call" => $countCall
-                    ]
-                ]], $current);
-            }
-
-            $collectionIterator->next();
+            // Переопределяю owner_id = <id текущего пользователя>
+            $input->setParameter("owner_id",  $this->getUser()->getId());
         }
 
-        // Заполнение пустых значений
-        foreach ($newCollection as $keyOuter => $itemOuter) {
+        $data = $commandBus
+            ->get("StatisticActivity")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData();
 
-            // Здесь в цикле я перебираю все типы действий в массиве $newCollection
-            foreach (StatsActivityType::toArray() as $type) {
-                $found = false;
-                foreach ($newCollection[$keyOuter]["activity"] as $keyInner => $itemInner) {
-                    if ($newCollection[$keyOuter]["activity"][$keyInner]["type"] == $type) {
-                        $found = true;
-                    }
-                }
+        return $this->json($data);
 
-                if (!$found) {
-                    // Если найти не удалось, заполняю нулевым значением для симметрии
-                    // Но только в случае если это действительно требуется
-                    if (in_array($type, $target_actions))
-                        $newCollection[$keyOuter]["activity"][] = [
-                            "type" => $type, // Тип действия
-                            "seconds" => 0 // Что-бы график не ломался
-                        ];
-                }
-            }
-        }
+//        // $propertyValidator->validate($request->query->all(), $this->constraints());
+//
+//        // Преобразование TIMESTAMP в DateTime
+//        $dateStart = new DateTime();
+//        $dateEnd = new DateTime();
+//        switch ($dateString = $request->get("date", "today")) {
+//            case "today":
+//            {
+//                // Сегодня
+//                $dateStart->setTime(0, 0);
+//                $dateEnd->setTime(23, 59, 59);
+//                break;
+//            }
+//            case "yesterday":
+//            {
+//                // Вчера
+//                $dateStart->sub(new DateInterval("P1D"));
+//                $dateStart->setTime(0, 0);
+//                $dateEnd->sub(new DateInterval("P1D"));
+//                $dateEnd->setTime(23, 59, 59);
+//                break;
+//            }
+//            case "this_week":
+//            {
+//                // Эта неделя
+//                $dateStart->sub(new DateInterval("P1W"));
+//                $dateStart->setTime(0, 0);
+//                $dateEnd->setTime(23, 59, 59);
+//                break;
+//            }
+//            case "last_week":
+//            {
+//                // На прошлой неделе
+//                $dateStart->sub(new DateInterval("P2W"));
+//                $dateStart->setTime(0, 0);
+//                $dateEnd->sub(new DateInterval("P1W"));
+//                $dateEnd->setTime(23, 59, 59);
+//                break;
+//            }
+//            case "month":
+//            {
+//                // Месяц
+//                $dateStart->sub(new DateInterval("P1M"));
+//                $dateStart->setTime(0, 0);
+//                $dateEnd->setTime(23, 59, 59);
+//                break;
+//            }
+//            default:
+//            {
+//                [$timestampStart, $timestampEnd] = explode(",", $dateString, 2);
+//                $dateStart->setTimestamp($timestampStart);
+//                $dateEnd->setTimestamp($timestampEnd);
+//                $dateEnd->setTime(23, 59, 59);
+//            }
+//        }
+//
+//        if (is_array($request->get("target_users", []))) {
+//            $target_users = $request->get("target_users", []);
+//        } else {
+//            $target_users[] = $request->get("target_users");
+//        }
+//
+//        if (is_array($request->get("target_groups", []))) {
+//            $target_groups = $request->get("target_groups", []);
+//        } else {
+//            $target_groups[] = $request->get("target_groups");
+//        }
+//
+//        if (is_array($request->get("target_actions", StatsActivityType::toArray()))) {
+//            $target_actions = $request->get("target_actions", StatsActivityType::toArray());
+//        } else {
+//            $target_actions[] = $request->get("target_actions");
+//        }
+//
+//        if ($request->get("project_id") != null) {
+//            $project_id = $request->get("project_id");
+//        } else {
+//            $project_id = 0;
+//        }
+//
+//        // Опциональный параметр для вывода времени простоя оператора
+//        $notWorkTimeOptional = $request->query->getBoolean("not_work_time");
+//
+//        $contactHistoryResult = $statsActivityRepository->fetch(
+//            new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd),
+//            $target_users,
+//            $target_groups,
+//            $target_actions,
+//            $project_id
+//        );
+//
+//        // Приведение типа
+//        $collection = new ArrayCollection(array_map(function ($item) {
+//            // Преобразование строкового значение в тип integer
+//            $item["seconds"] = (integer)$item["seconds"];
+//            return $item;
+//        }, $contactHistoryResult));
+//
+//        // Итератор
+//        $collectionIterator = $collection->getIterator();
+//
+//        // Группировка массива
+//        $newCollection = []; // Новая коллекция
+//        while (true) {
+//            $current = $collectionIterator->current();
+//
+//            if (is_null($current)) {
+//                break;
+//            }
+//
+//            $found = false;
+//            // Попытка найти пользователя в новой коллекции
+//            foreach ($newCollection as $key => $item) {
+//                if ($item["user_id"] === $current["user_id"]) {
+//                    $newCollection[$key]["activity"][] = [
+//                        "title" => $translator->trans($current["name"]),
+//                        "name" => $current["name"],
+//                        "seconds" => $current["seconds"],
+//                        "count_call" => $current["count_call"]
+//                    ];
+//                    $found = true; // Пользователь найден и сгруппирован
+//                }
+//            }
+//
+//            // Если на предыдущем не нашли, добавляем текущий элемент
+//            if (!$found) {
+//                $name = $current["name"];
+//                $seconds = $current["seconds"];
+//                $countCall = $current["count_call"];
+//
+//                // Удалить ненужные ключи
+//                unset($current["name"]);
+//                unset($current["seconds"]);
+//                unset($current["count_call"]);
+//
+//                $newCollection[] = array_merge(["activity" => [
+//                    [
+//                        "title" => $translator->trans($name),
+//                        "name" => $name,
+//                        "seconds" => $seconds,
+//                        "count_call" => $countCall
+//                    ]
+//                ]], $current);
+//            }
+//
+//            $collectionIterator->next();
+//        }
+//
+//        // Заполнение пустых значений
+//        foreach ($newCollection as $keyOuter => $itemOuter) {
+//
+//            // Здесь в цикле я перебираю все типы действий в массиве $newCollection
+//            foreach (StatsActivityType::toArray() as $name) {
+//                $found = false;
+//                foreach ($newCollection[$keyOuter]["activity"] as $keyInner => $itemInner) {
+//                    if ($newCollection[$keyOuter]["activity"][$keyInner]["name"] == $name) {
+//                        $found = true;
+//                    }
+//                }
+//
+//                if (!$found) {
+//                    // Если найти не удалось, заполняю нулевым значением для симметрии
+//                    // Но только в случае если это действительно требуется
+//                    if (in_array($name, $target_actions))
+//                        $newCollection[$keyOuter]["activity"][] = [
+//                            "name" => $name, // Тип действия
+//                            "seconds" => 0 // Что-бы график не ломался
+//                        ];
+//                }
+//            }
+//        }
+//
+//        $StatsActivityType = StatsActivityType::toArray();
+//
+//        // Заполняем вычисляемое значение "Несанкционированные перерывы"
+//        if ($notWorkTimeOptional) {
+//            $sumCountCall = 0;
+//            $allSeconds = 0;
+//            foreach ($newCollection as $keyOuter => $itemOuter) {
+//                foreach ($newCollection[$keyOuter]["activity"] as $keyInner => $itemInner) {
+//                    if (array_key_exists("count_call", $itemInner)) {
+//                        // Сумма всех звонков
+//                        $sumCountCall += (integer)$itemInner["count_call"];
+//                        // Сумма всех секунд по типам
+//                        $allSeconds += (integer)$itemInner["seconds"];
+//                    }
+//                }
+//
+//                $newCollection[$keyOuter]["activity"][] = [
+//                    "title" => $translator->trans(StatsActivityType::UNAUTHORIZED_INTERRUPTIONS),
+//                    "name" => StatsActivityType::UNAUTHORIZED_INTERRUPTIONS, // Тип действия
+//                    "seconds" => (integer)round($allSeconds / $sumCountCall)
+//                ];
+//
+//                // Обнуляем счетчик
+//                $allSeconds = 0;
+//                $sumCountCall = 0;
+//
+////								// Убираем ключ count_call из других типов действий
+////								foreach ($newCollection[$keyOuter]["activity"] as $k => $val) {
+////										unset($newCollection[$keyOuter]["activity"][$k]["count_call"]);
+////								}
+//            }
+//            // Добавляем описание в meta
+//            array_push($StatsActivityType, "unauthorized_interruptions");
+//
+//        } else {
+//            foreach ($newCollection as $keyOuter => $itemOuter) {
+//                foreach ($newCollection[$keyOuter]["activity"] as $k => $val) {
+//                    unset($newCollection[$keyOuter]["activity"][$k]["count_call"]);
+//                }
+//            }
+//        }
 
-        $StatsActivityType = StatsActivityType::toArray();
-
-        // Заполняем вычисляемое значение "Несанкционированные перерывы"
-        if ($notWorkTimeOptional) {
-            $sumCountCall = 0;
-            $allSeconds = 0;
-            foreach ($newCollection as $keyOuter => $itemOuter) {
-                foreach ($newCollection[$keyOuter]["activity"] as $keyInner => $itemInner) {
-                    if (array_key_exists("count_call", $itemInner)) {
-                        // Сумма всех звонков
-                        $sumCountCall += (integer)$itemInner["count_call"];
-                        // Сумма всех секунд по типам
-                        $allSeconds += (integer)$itemInner["seconds"];
-                    }
-                }
-
-                $newCollection[$keyOuter]["activity"][] = [
-                    "title" => $translator->trans(StatsActivityType::UNAUTHORIZED_INTERRUPTIONS),
-                    "type" => StatsActivityType::UNAUTHORIZED_INTERRUPTIONS, // Тип действия
-                    "seconds" => (integer)round($allSeconds / $sumCountCall)
-                ];
-
-                // Обнуляем счетчик
-                $allSeconds = 0;
-                $sumCountCall = 0;
-
-//								// Убираем ключ count_call из других типов действий
-//								foreach ($newCollection[$keyOuter]["activity"] as $k => $val) {
-//										unset($newCollection[$keyOuter]["activity"][$k]["count_call"]);
-//								}
-            }
-            // Добавляем описание в meta
-            array_push($StatsActivityType, "unauthorized_interruptions");
-
-        } else {
-            foreach ($newCollection as $keyOuter => $itemOuter) {
-                foreach ($newCollection[$keyOuter]["activity"] as $k => $val) {
-                    unset($newCollection[$keyOuter]["activity"][$k]["count_call"]);
-                }
-            }
-        }
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                // Это все доступные типы действий
-                "types" => array_map(function ($e) use ($translator) {
-                    return [
-                        "title" => $translator->trans($e),
-                        "type" => $e
-                    ];
-                }, $StatsActivityType)
-            ],
-            "data" => $newCollection
-        ]);
+//        return $this->json([
+//            "meta" => [
+//                "name" => "array",
+//                // Это все доступные типы действий
+//                "types" => array_map(function ($e) use ($translator) {
+//                    return [
+//                        "title" => $translator->trans($e),
+//                        "name" => $e
+//                    ];
+//                }, $StatsActivityType)
+//            ],
+//            "data" => $newCollection
+//        ]);
     }
 
     /**
@@ -632,7 +669,7 @@ class StatisticsController extends AbstractController
 
         }
 
-        $contactHistoryResult = $statsActivityRepository->getByDatePeriod(
+        $contactHistoryResult = $statsActivityRepository->fetch(
             new DatePeriod($dateStart, new DateInterval('P1D'), $dateEnd),
             $target_users,
             $target_groups,
@@ -667,8 +704,8 @@ class StatisticsController extends AbstractController
             foreach ($newCollection as $key => $item) {
                 if ($item["user_id"] === $current["user_id"]) {
                     $newCollection[$key]["activity"][] = [
-                        "title" => $translator->trans($current["type"]),
-                        "type" => $current["type"],
+                        "title" => $translator->trans($current["name"]),
+                        "type" => $current["name"],
                         "seconds" => $current["seconds"],
                         "unauthorized_seconds" => $current["unauthorized_seconds"],
                         "count_call" => $current["count_call"]
@@ -680,21 +717,21 @@ class StatisticsController extends AbstractController
 
             // Если на предыдущем не нашли, добавляем текущий элемент
             if (!$found) {
-                $type = $current["type"];
+                $name = $current["name"];
                 $seconds = $current["seconds"];
                 $unauthorized_seconds = $current["unauthorized_seconds"];
                 $countCall = $current["count_call"];
 
                 // Удалить ненужные ключи
-                unset($current["type"]);
+                unset($current["name"]);
                 unset($current["seconds"]);
                 unset($current["unauthorized_seconds"]);
                 unset($current["count_call"]);
 
                 $newCollection[] = array_merge(["activity" => [
                     [
-                        "title" => $translator->trans($type),
-                        "type" => $type,
+                        "title" => $translator->trans($name),
+                        "type" => $name,
                         "seconds" => $seconds,
                         "unauthorized_seconds" => $unauthorized_seconds,
                         "count_call" => $countCall
@@ -711,10 +748,10 @@ class StatisticsController extends AbstractController
         foreach ($newCollection as $keyOuter => $itemOuter) {
 
             // Здесь в цикле я перебираю все типы действий в массиве $newCollection
-            foreach (StatsActivityType::toArray() as $type) {
+            foreach (StatsActivityType::toArray() as $name) {
                 $found = false;
                 foreach ($newCollection[$keyOuter]["activity"] as $keyInner => $itemInner) {
-                    if ($newCollection[$keyOuter]["activity"][$keyInner]["type"] == $type) {
+                    if ($newCollection[$keyOuter]["activity"][$keyInner]["name"] == $name) {
                         $found = true;
                     }
                 }
@@ -722,9 +759,9 @@ class StatisticsController extends AbstractController
                 if (!$found) {
                     // Если найти не удалось, заполняю нулевым значением для симметрии
                     // Но только в случае если это действительно требуется
-                    if (in_array($type, $target_actions))
+                    if (in_array($name, $target_actions))
                         $newCollection[$keyOuter]["activity"][] = [
-                            "type" => $type, // Тип действия
+                            "type" => $name, // Тип действия
                             "seconds" => 0, // Что-бы график не ломался
                             "unauthorized_seconds" => 0 // Что-бы график не ломался
                         ];

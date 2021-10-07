@@ -61,10 +61,7 @@ class EntityContactHistoryListener
 
         if ($contactHistory->getType() === ContactHistoryType::CALL) {
             try {
-                /*
-                 * Сохраняю статистику звонка.
-                 *
-                 */
+                // Сохраняю статистику звонка.
                 $this->speakingTime($contactHistory); // Время в разговоре
                 $this->hearsBeeps($contactHistory); // Время прослушивания гудков
             } catch (Exception $exception) {
@@ -162,7 +159,7 @@ class EntityContactHistoryListener
             $stats_activity->setUser($contactHistory->getOwner());
             $stats_activity->setGroup($contactHistory->getOwner()->getGroup());
             $stats_activity->setProject($contactHistory->getOwner()->getProject());
-            $stats_activity->setType(StatsActivityType::SPEAKING_TIME);
+            $stats_activity->setName(StatsActivityType::SPEAKING_TIME);
             $stats_activity->setStartActionAt($contactHistory->getCallStartTime());
             $stats_activity->setEndActionAt($contactHistory->getCallEndTime());
 
@@ -190,7 +187,7 @@ class EntityContactHistoryListener
         $stats_activity->setUser($contactHistory->getOwner());
         $stats_activity->setGroup($contactHistory->getOwner()->getGroup());
         $stats_activity->setProject($contactHistory->getOwner()->getProject());
-        $stats_activity->setType(StatsActivityType::HEARS_BEEPS);
+        $stats_activity->setName(StatsActivityType::HEARS_BEEPS);
         $stats_activity->setStartActionAt($contactHistory->getSessionStartTime());
         $stats_activity->setEndActionAt($endActionAt); // Обрати внимание, что сюда нужно писать время когда клиент снял трубку!
 

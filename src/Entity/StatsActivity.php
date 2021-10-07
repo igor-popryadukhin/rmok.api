@@ -13,7 +13,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * @ORM\Entity(repositoryClass=StatsActivityRepository::class)
  * @ORM\Table(name="stats_activities", indexes={
- *      @ORM\Index(name="search_index_type", columns={"type"}),
+ *      @ORM\Index(name="search_index_type", columns={"name"}),
  *      @ORM\Index(name="search_index_start_action_at", columns={"start_action_at"}),
  *      @ORM\Index(name="search_index_end_action_at", columns={"end_action_at"}),
  *      @ORM\Index(name="search_index_previous_diff", columns={"previous_diff"})
@@ -64,9 +64,9 @@ class StatsActivity
      * Тип действия
      *
      * @Assert\NotBlank()
-     * @ORM\Column(name="`type`", type="stats_activity_type")
+     * @ORM\Column(name="`name`", type="stats_activity_type")
      */
-    private ?string $type;
+    private ?string $name;
 
     /**
      * Дата и время завершения действия
@@ -161,19 +161,19 @@ class StatsActivity
     /**
      * @return string|null
      */
-    public function getType(): ?string
+    public function getName(): ?string
     {
-        return $this->type;
+        return $this->name;
     }
 
     /**
-     * @param string|null $type
+     * @param string|null $name
      *
      * @return StatsActivity
      */
-    public function setType(?string $type): self
+    public function setName(?string $name): self
     {
-        $this->type = $type;
+        $this->name = $name;
         return $this;
     }
 
