@@ -279,12 +279,12 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
 
         // Статусы
         if (count($message->getParameter("status_ids", [])) > 0) {
-            $whereCollection[] = "ch.status_id IN (:status_ids)";
+            $whereCollection[] = sprintf("ch.status_id IN (%s)", join(",", $message->getParameter("status_ids")));
         }
 
         // Теги
         if (count($message->getParameter("tag_ids", [])) > 0) {
-            $whereCollection[] = "ctt.tag_id IN (:tag_ids)";
+            $whereCollection[] = sprintf("ctt.tag_id IN (%s)", join(",", $message->getParameter("tag_ids")));
         }
 
         // Дата создания контакта
