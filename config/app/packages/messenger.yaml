@@ -28,33 +28,38 @@ framework:
 
     transports:
       # https://symfony.com/doc/current/messenger.html#transport-configuration
-      async:
+      async_high:
         dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
         options:
+          queue_name: high
           consumer: '%env(MESSENGER_CONSUMER_NAME)%'
           auto_setup: true
           delete_after_ack: true
-#        # default configuration
-#        retry_strategy:
-#          max_retries: 3
-#          delay: 5000
-#          multiplier: 2
-#          max_delay: 0
+
+      async_low:
+        dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+        options:
+          queue_name: low
+          consumer: '%env(MESSENGER_CONSUMER_NAME)%'
+          auto_setup: true
+          delete_after_ack: true
 
       failed: 'doctrine://default?queue_name=failed'
 
       # sync: 'sync://'
 
     routing:
-      'Src\Message\ComputeQueue': async
-      'Src\Message\DeleteContacts': async
-      'Src\Message\TransferContacts': async
-      'Src\Message\SSENotification': async
-      'Src\Message\SystemNotification': async
-      'Src\Message\AssignTagsForContacts': async
-      'Src\Message\CalculateTaskPendingCount': async
-      'Src\Message\ExportContact': async
-      'Src\Message\ImportContact': async
-      'Src\Message\SetTimeZoneContact': async
-      'Src\Message\MakeReportRecentCall': async
-      'Src\Message\MakeReportAllCall': async
+      # High
+      'Src\Message\DeleteContacts': async_high
+      'Src\Message\TransferContacts': async_high
+      'Src\Message\AssignTagsForContacts': async_high
+      'Src\Message\ExportContact': async_high
+      'Src\Message\ImportContact': async_high
+      'Src\Message\SetTimeZoneContact': async_high
+      # Low
+      'Src\Message\ComputeQueue': async_low
+      'Src\Message\SSENotification': async_low
+      'Src\Message\SystemNotification': async_low
+      'Src\Message\CalculateTaskPendingCount': async_low
+      'Src\Message\MakeReportRecentCall': async_low
+      'Src\Message\MakeReportAllCall': async_low
