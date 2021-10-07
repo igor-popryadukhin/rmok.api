@@ -155,3 +155,7 @@ services:
   Src\Classes\SipProcessor:
     tags:
       - { name: monolog.processor, handler: sip }
+
+  src.service.contacts_get_cache_compute:
+    class: Src\Service\ContactsGetCacheCompute
+    public: true

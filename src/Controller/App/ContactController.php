@@ -20,6 +20,7 @@ use Src\Exception\Http as Http;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\ContactTagRepository;
+use Src\Service\ContactsGetCacheCompute;
 use Src\Service\LibPhoneNumber;
 use Src\Validator\PropertyValidator\Constraints\ContactScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
@@ -31,7 +32,6 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\Cache\CacheInterface;
-use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -49,15 +49,17 @@ class ContactController extends AbstractController
      * @param Request                                 $request
      * @param CommandBus                              $commandBus
      * @param \Symfony\Contracts\Cache\CacheInterface $cache
+     * @param \Src\Service\ContactsGetCacheCompute    $contactsGetCacheCompute
      *
      * @return JsonResponse
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Src\Exception\Http\ForbiddenException
      */
     public function getContacts(
-        Request             $request,
-        CommandBus          $commandBus,
-        CacheInterface      $cache
+        Request                 $request,
+        CommandBus              $commandBus,
+        CacheInterface          $cache,
+        ContactsGetCacheCompute $contactsGetCacheCompute
     ): JsonResponse
     {
         $input = new Input();
@@ -122,15 +124,12 @@ class ContactController extends AbstractController
         }
 
         $cacheKey = sha1(sprintf("uri=%s&user_id=%d", $request->getUri(), $this->getUser()->getId()));
-        $contactGet = $commandBus->get("ContactGet")->setup($input)->validate();
-
-        $responseData = $cache->get($cacheKey, function (ItemInterface $item) use ($contactGet) {
-            $item->expiresAfter(120);
-            return $contactGet->handle()->getData();
-        });
+        $contactsGetCacheCompute->setInput($input);
+        $responseData = $cache->get($cacheKey, [$contactsGetCacheCompute, "compute"]);
 
         return $this->json($responseData);
     }
+
 
     /**
      * @Route(
