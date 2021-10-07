@@ -2,6 +2,7 @@
 
 namespace Src\Controller\App;
 
+use Doctrine\Common\Collections\Criteria;
 use SplFileInfo;
 use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
@@ -62,18 +63,15 @@ class ContactHistoryController extends AbstractController
             throw new NotFoundException("Contact not found");
         }
 
-        $collection = $contact->getHistory(!$request->get("all", false), [
-            "id" => "DESC"
-        ]);
+        $collection = $contact
+            ->getHistory()
+            ->matching(Criteria::create()
+                ->andWhere(Criteria::expr()->eq("project", $contact->getProject()))
+                ->orderBy(["id" => "DESC"])
+                ->setFirstResult($request->get("offset", 0))
+                ->setMaxResults($request->get("count", 50)));
 
-        $contactHistoriesNormalized = $normalizer->normalize(
-            $collection->slice(
-                $request->get("offset", 0),
-                $request->get("count", 50)
-            ),
-            null, [
-            "status", "transform", "contact"
-        ]);
+        $contactHistoriesNormalized = $normalizer->normalize($collection->toArray(), null, ["status", "transform", "contact"]);
 
         return $this->json([
             "meta" => [

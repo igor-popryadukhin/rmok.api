@@ -67,7 +67,7 @@ class ContactsComputeStrategyCommand extends Command
                 null,
                 InputOption::VALUE_OPTIONAL,
                 "Диапазон выборки контактов.",
-                "1 months"
+                "3 months"
             )
             ->setDescription("Вычислить вес контактов.")
             ->setHelp("Эта команда позволит вычислить вес всех контактов.");
@@ -150,10 +150,10 @@ class ContactsComputeStrategyCommand extends Command
         $qb = $this->entityManager->createQueryBuilder();
         $qb = $qb
             ->select("c")
-            ->from(Entity\Contact::class, "c")
-            ->andWhere($qb->expr()->between("c.created_at", ":created_at_start", ":created_at_end"))
-            ->setParameter("created_at_start", $period->getStartDate())
-            ->setParameter("created_at_end", $period->getEndDate());
+            ->from(Entity\Contact::class, "c");
+//            ->andWhere($qb->expr()->between("c.created_at", ":created_at_start", ":created_at_end"))
+//            ->setParameter("created_at_start", $period->getStartDate())
+//            ->setParameter("created_at_end", $period->getEndDate());
 
         if ($this->input->getOption("after")) {
             $qb = $qb->andWhere("c.queue_last_computed < :queue_last_computed or c.queue_last_computed is null")

@@ -456,39 +456,11 @@ class Contact implements
     }
 
     /**
-     * @param bool           $only_project Только в проекте этого контакта.
-     * @param array|string[] $orderings    Поля по которым следует сортировать.
-     * @param int|null       $offset       Смещение относительно первого найденного элемента для выборки подмножеств.
-     * @param int|null       $count        Количество возвращаемых элементов.
-     *
-     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\Common\Collections\Collection|\Doctrine\ORM\PersistentCollection
+     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
      */
-    public function getHistory(
-        bool  $only_project = true,
-        array $orderings = [],
-        int   $offset = null,
-        int   $count = null
-    )
+    public function getHistory()
     {
-        $criteria = Criteria::create();
-
-        if ($only_project) {
-            $criteria = $criteria->andWhere(Criteria::expr()->eq("project", $this->getProject()));
-        }
-
-        if (!empty($orderings)) {
-            $criteria = $criteria->orderBy($orderings);
-        }
-
-        if ($offset >= 0) {
-            $criteria = $criteria->setFirstResult($offset);
-        }
-
-        if ($count > 0) {
-            $criteria = $criteria->setMaxResults($count);
-        }
-
-        return $this->history->matching($criteria);
+        return $this->history;
     }
 
     /**

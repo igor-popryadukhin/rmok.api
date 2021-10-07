@@ -54,11 +54,9 @@ class StrategyI implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
-        $this->queue->setWeight($this->weight);
-        $this->queue->setColor($this->color);
-        $this->queue->setIcon(null);
-        $this->queue->setVisibleAfter(null);
+        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
+                ->setWeight($this->weight)
+                ->setColor($this->color);
 
         $contactHistory = $data->getHistory()->last();
 
@@ -66,12 +64,22 @@ class StrategyI implements StrategyInterface
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 if ($contactHistory->getStatus()->getName() == "Обещалка(недозвон )") {
 
-                    // Теперь контакт увидим только завтра.
-                    $visibleAfter = new DateTime("now", $contactHistory->getContact()->getOwner()->getTimezone());
-                    $visibleAfter->add(DateInterval::createFromDateString("1 day"));
-                    $visibleAfter->setTime(0, 0);
+                    $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
+                    $this->queue->setWeight($this->weight);
+                    $this->queue->setColor($this->color);
+                    $this->queue->setIcon("mdi-fire");
+                    // $this->queue->setVisibleAfter(null);
 
-                    $this->queue->setVisibleAfter($visibleAfter);
+                    // Теперь контакт увидим только завтра.
+                    if ($this->queue->getVisibleAfter() instanceof DateTime) {
+                        if ($this->queue->getVisibleAfter()->getTimestamp() > 1) {
+                            $visibleAfter = new DateTime("now");
+                            $visibleAfter->add(DateInterval::createFromDateString("1 day"));
+                            $visibleAfter->setTime(0, 0);
+
+                            $this->queue->setVisibleAfter($visibleAfter);
+                        }
+                    }
 
                     return true;
                 }

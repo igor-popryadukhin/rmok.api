@@ -102,10 +102,10 @@ class ComputeQueueHandler implements MessageHandlerInterface
         $qb = $this->entityManager->createQueryBuilder();
         $qb = $qb
             ->select("c")
-            ->from(Entity\Contact::class, "c")
-            ->andWhere($qb->expr()->between("c.created_at", ":created_at_from", ":created_at_to"))
-            ->setParameter("created_at_from", $dateTimeFrom)
-            ->setParameter("created_at_to", $dateTimeTo);
+            ->from(Entity\Contact::class, "c");
+//            ->andWhere($qb->expr()->between("c.created_at", ":created_at_from", ":created_at_to"))
+//            ->setParameter("created_at_from", $dateTimeFrom)
+//            ->setParameter("created_at_to", $dateTimeTo);
 
 
 //        $qb = $qb->andWhere("c.queue_last_computed < :queue_last_computed or c.queue_last_computed is null")

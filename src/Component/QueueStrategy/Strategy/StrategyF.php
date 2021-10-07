@@ -50,11 +50,9 @@ class StrategyF implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
-        $this->queue->setWeight($this->weight);
-        $this->queue->setColor($this->color);
-        $this->queue->setIcon(null);
-        $this->queue->setVisibleAfter(null);
+        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
+                ->setWeight($this->weight)
+                ->setColor($this->color);
 
         $contactHistory = $data->getHistory()->last();
 
@@ -66,6 +64,13 @@ class StrategyF implements StrategyInterface
                 ];
 
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
+
+                    $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
+                    $this->queue->setWeight($this->weight);
+                    $this->queue->setColor($this->color);
+                    $this->queue->setIcon(null);
+                    // $this->queue->setVisibleAfter(null);
+
                     return true;
                 }
             }

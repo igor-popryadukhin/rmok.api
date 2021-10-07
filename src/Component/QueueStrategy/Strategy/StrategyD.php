@@ -9,9 +9,11 @@ use Src\Entity as Entity;
 class StrategyD implements StrategyInterface
 {
     private int $counter = 0;
+    private int $limit;
     private $weight;
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
+
 
     /**
      * @param array $options
@@ -20,6 +22,7 @@ class StrategyD implements StrategyInterface
     {
         $this->weight = $options["weight"] ?? 0;
         $this->color = $options["color"] ?? null;
+        $this->limit = $options["limit"] ?? 0;
     }
 
     /**
@@ -53,15 +56,9 @@ class StrategyD implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-//        if ($this->counter > 3) {
-//            $this->weight = 0;
-//        }
-
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
-        $this->queue->setWeight($this->weight);
-        $this->queue->setColor($this->color);
-        $this->queue->setIcon(null);
-        $this->queue->setVisibleAfter(null);
+        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
+                ->setWeight($this->weight)
+                ->setColor($this->color);
 
         $contactHistory = $data->getHistory()->last();
 
@@ -72,6 +69,12 @@ class StrategyD implements StrategyInterface
                 ];
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
 
+                    $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
+                    $this->queue->setWeight($this->weight);
+                    $this->queue->setColor($this->color);
+                    $this->queue->setIcon(null);
+                    // $this->queue->setVisibleAfter(null);
+
                     $task = $this->getPendingTask($data);
                     if ($task instanceof Entity\Task) {
                         // Скрыть контакт до определённого времени.
@@ -79,7 +82,6 @@ class StrategyD implements StrategyInterface
                         $this->queue->setIcon("mdi-fire");
                     }
 
-                    $this->counter = $this->counter + 1;
                     return true;
                 }
             }

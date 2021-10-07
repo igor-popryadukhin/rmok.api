@@ -53,11 +53,9 @@ class StrategyK implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
-        $this->queue->setWeight($this->weight);
-        $this->queue->setColor($this->color);
-        $this->queue->setIcon(null);
-        $this->queue->setVisibleAfter(null);
+        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
+                ->setWeight($this->weight)
+                ->setColor($this->color);
 
         $contactHistory = $data->getHistory()->last();
 
@@ -65,8 +63,13 @@ class StrategyK implements StrategyInterface
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 if ($contactHistory->getStatus()->getName() == "Финальный недозвон") {
 
+                    $this->queue->setWeight($this->weight);
+                    $this->queue->setColor($this->color);
+                    $this->queue->setIcon(null);
+                    // // $this->queue->setVisibleAfter(null);
+
                     // Теперь контакт увидим только завтра.
-                    $visibleAfter = new DateTime("now", $contactHistory->getContact()->getOwner()->getTimezone());
+                    $visibleAfter = new DateTime("now");
                     $visibleAfter->add(DateInterval::createFromDateString("1 day"));
                     $visibleAfter->setTime(0, 0);
 
