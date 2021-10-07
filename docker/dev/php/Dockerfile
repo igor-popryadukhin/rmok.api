@@ -1,4 +1,4 @@
-FROM php:7.4-fpm
+FROM php:8-fpm
 
 ENV USER_NAME=user
 ENV WORKDIR=/www

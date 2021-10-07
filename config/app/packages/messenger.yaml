@@ -31,7 +31,6 @@ framework:
       async_high:
         dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
         options:
-          queue_name: high
           consumer: '%env(MESSENGER_CONSUMER_NAME)%'
           auto_setup: true
           delete_after_ack: true
@@ -39,7 +38,6 @@ framework:
       async_low:
         dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
         options:
-          queue_name: low
           consumer: '%env(MESSENGER_CONSUMER_NAME)%'
           auto_setup: true
           delete_after_ack: true
@@ -63,3 +61,4 @@ framework:
       'Src\Message\CalculateTaskPendingCount': async_low
       'Src\Message\MakeReportRecentCall': async_low
       'Src\Message\MakeReportAllCall': async_low
+      'Symfony\Component\Cache\Messenger\EarlyExpirationMessage': async_low
