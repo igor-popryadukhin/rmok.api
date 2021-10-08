@@ -15,11 +15,12 @@ class QueueStrategyCompute
     private QueueStrategy $queueStrategy;
     private array $strategies;
     private EntityManagerInterface $entityManager;
+    private array $storage = [];
 
     /**
      *
      */
-    public function __construct(EntityManagerInterface $entityManager)
+    public function __construct(EntityManagerInterface $entityManager, QueueStrategyStorage $queueStrategyStorage)
     {
         $this->entityManager = $entityManager;
         $this->queueStrategy = new QueueStrategy(new Strategy\StrategyA());
@@ -29,12 +30,20 @@ class QueueStrategyCompute
             new Strategy\StrategyA1(["weight" => 13, "color" => "#F56161"]),
             new Strategy\StrategyB(["weight" => 12, "color" => ""]),
             new Strategy\StrategyB1(["weight" => 11, "color" => "#FF8000"]),
-            new Strategy\StrategyC(["weight" => 10, "color" => "#FFDE20"]),
-            new Strategy\StrategyD(["weight" => 9, "color" => "#72CC12", "limit" => 4]),    // Обещает забрать
-            new Strategy\StrategyE(["weight" => 8, "color" => "#12CC88"]),                  // Текущий недозвон
+           // new Strategy\StrategyC(["weight" => 10, "color" => "#FFDE20"]),                 // Текущий недозвон
+            new Strategy\StrategyD([
+                "weight" => 9,
+                "color" => "#72CC12",
+                "storage" => $queueStrategyStorage
+                ]),    // Обещает забрать
+            new Strategy\StrategyE([
+                "weight" => 8,
+                "color" => "#12CC88",
+                "storage" => $queueStrategyStorage
+            ]),                  // Текущий недозвон
             //                                  7
             new Strategy\StrategyF(["weight" => 6, "color" => "#1272CC"]),
-            new Strategy\StrategyG(["weight" => 5, "color" => "#1272CC"]),
+            // new Strategy\StrategyG(["weight" => 5, "color" => "#1272CC"]),               // Текущий недозвон
             new Strategy\StrategyH(["weight" => 4, "color" => "#1272CC"]),
             new Strategy\StrategyI(["weight" => 3, "color" => "#1272CC"]),
             new Strategy\StrategyJ(["weight" => 2, "color" => "#1272CC"]),
@@ -56,14 +65,6 @@ class QueueStrategyCompute
         foreach ($this->strategies as $strategy)
         {
             $this->queueStrategy->setStrategy($strategy); // Устанавливаю стратегию оценки.
-
-            if ($contact->getFirstName() == "АНДРЕЙ") {
-                $que = $contact->getQueue();
-            }
-
-            if ($contact->getId() == 362842) {
-                $que = $contact->getQueue();
-            }
 
             // Проверю, поддерживает ли стратегия передаваемый объект.
             if ($strategy->support($contact)) {

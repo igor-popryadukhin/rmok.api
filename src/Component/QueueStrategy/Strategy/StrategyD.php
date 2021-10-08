@@ -8,8 +8,7 @@ use Src\Entity as Entity;
 
 class StrategyD implements StrategyInterface
 {
-    private int $counter = 0;
-    private int $limit;
+    private bool $semaphore = true;
     private $weight;
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
@@ -22,7 +21,6 @@ class StrategyD implements StrategyInterface
     {
         $this->weight = $options["weight"] ?? 0;
         $this->color = $options["color"] ?? null;
-        $this->limit = $options["limit"] ?? 0;
     }
 
     /**
@@ -80,6 +78,14 @@ class StrategyD implements StrategyInterface
                         // Скрыть контакт до определённого времени.
                         $this->queue->setVisibleAfter($task->getPlannedFor());
                         $this->queue->setIcon("mdi-fire");
+                    }
+
+                    if ($this->semaphore) {
+                        $this->semaphore = false;
+                        $this->queue->setWeight(9);
+                    } else {
+                        $this->semaphore = true;
+                        $this->queue->setWeight(7);
                     }
 
                     return true;

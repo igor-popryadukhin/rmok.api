@@ -2,7 +2,6 @@
 
 namespace Src\Component\QueueStrategy\Strategy;
 
-use DateTime;
 use Doctrine\Common\Collections\Criteria;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
@@ -61,21 +60,21 @@ class StrategyE implements StrategyInterface
                 ->setWeight($this->weight)
                 ->setColor($this->color);
 
-        $start = (new DateTime())->setTime(0,0);
-        $end = (new DateTime())->setTime(23,59, 59);
+//        $start = (new DateTime())->setTime(0,0);
+//        $end = (new DateTime())->setTime(23,59, 59);
+//
+//        /*
+//         * Последний звонок за сегодня
+//         */
+//        $criteria = Criteria::create();
+//        $criteria
+//            ->andWhere(Criteria::expr()
+//                ->gte("created_at", $start)
+//            )->andWhere(Criteria::expr()
+//                ->lte("created_at", $end)
+//            );
 
-        /*
-         * Последний звонок за сегодня
-         */
-        $criteria = Criteria::create();
-        $criteria
-            ->andWhere(Criteria::expr()
-                ->gte("created_at", $start)
-            )->andWhere(Criteria::expr()
-                ->lte("created_at", $end)
-            );
-
-        $contactHistory = $data->getHistory()->matching($criteria)->last();
+        $contactHistory = $data->getHistory()->last();
 
         unset($start, $end, $criteria);
 
@@ -88,26 +87,18 @@ class StrategyE implements StrategyInterface
 
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
 
-                    $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
-                    $this->queue->setWeight($this->weight);
-                    $this->queue->setColor($this->color);
-                    $this->queue->setIcon(null);
-                    // $this->queue->setVisibleAfter(null);
-
-                    $task = $this->getPendingTask($data);
-                    if ($task instanceof Entity\Task) {
-                        // Скрыть контакт до определённого времени.
-                        $this->queue->setVisibleAfter($task->getPlannedFor());
-                        $this->queue->setIcon("mdi-fire");
-                    }
-
-                    if ($this->limit > 0) {
-                        $this->counter = $this->counter + 1;
-
-                        if ($this->counter >= $this->limit) {
-                            $this->queue->setWeight(7);
-                        }
-                    }
+//                    $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
+//                    $this->queue->setWeight($this->weight);
+//                    $this->queue->setColor($this->color);
+//                    $this->queue->setIcon(null);
+//                    // $this->queue->setVisibleAfter(null);
+//
+//                    $task = $this->getPendingTask($data);
+//                    if ($task instanceof Entity\Task) {
+//                        // Скрыть контакт до определённого времени.
+//                        $this->queue->setVisibleAfter($task->getPlannedFor());
+//                        $this->queue->setIcon("mdi-fire");
+//                    }
 
                     return true;
                 }

@@ -5,6 +5,7 @@ namespace Src\MessageHandler;
 use DateInterval;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Src\Entity as Entity;
 use Src\Message\ComputeQueue;
 use Src\Service\QueueStrategyCompute;
@@ -19,6 +20,7 @@ class ComputeQueueHandler implements MessageHandlerInterface
     private EntityManagerInterface $entityManager;
     private QueueStrategyCompute $queueStrategyCompute;
     private SSENotification $SSENotification;
+    private $lastWriteTime = 0;
 
     /**
      * @param \Doctrine\ORM\EntityManagerInterface $entityManager
@@ -49,7 +51,12 @@ class ComputeQueueHandler implements MessageHandlerInterface
         $queueLastComputed = new DateTime(); // Время последнего вычисления.
         $batchSize = 100; // Количество итераций для фиксации.
         $i = 0;
-        $contactIterator = $this->getContacts($user->getId(), $user->getProject()->getId());
+
+        $paginator = $this->getContacts($user->getId(), $user->getProject()->getId());
+
+        $total = $paginator->count();
+        $position = 0;
+        $contactIterator = $paginator->getQuery()->toIterable();
 
         while ($contactIterator->valid()) {
             /** @var \Src\Entity\Contact $contact */
@@ -73,13 +80,26 @@ class ComputeQueueHandler implements MessageHandlerInterface
                 gc_collect_cycles();
             }
 
+            if ($user->isOnline()) {
+                // Отправить клиенту информацию о процессе если он онлайн.
+                $this->progress($position++, $total, $message->getUserId());
+            }
+
             $contactIterator->next();
         }
 
         $this->entityManager->flush(); // Фиксирую изменения.
         $this->entityManager->clear();
 
-        $this->SSENotification->emit("contacts-queue-computed", [], $message->getUserId());
+        if ($user->isOnline()) {
+            $this->SSENotification->emit("queue-compute-process", [
+                "message" => "$position / $total",
+                "status" => "success",
+                "total" => $total,
+                "position" => $position,
+                "percent" => 100,
+            ], $message->getUserId());
+        }
     }
 
     /**
@@ -89,9 +109,9 @@ class ComputeQueueHandler implements MessageHandlerInterface
      * @param int    $project_id Идентификатор проекта.
      * @param string $ago        Глубина выборки данных.
      *
-     * @return iterable
+     * @return \Doctrine\ORM\Tools\Pagination\Paginator
      */
-    private function getContacts(int $owner_id, int $project_id, string $ago = "1 month"): iterable
+    private function getContacts(int $owner_id, int $project_id, string $ago = "3 month"): Paginator
     {
         $dateTimeFrom = (new DateTime())
             ->sub(DateInterval::createFromDateString($ago))
@@ -102,10 +122,10 @@ class ComputeQueueHandler implements MessageHandlerInterface
         $qb = $this->entityManager->createQueryBuilder();
         $qb = $qb
             ->select("c")
-            ->from(Entity\Contact::class, "c");
-//            ->andWhere($qb->expr()->between("c.created_at", ":created_at_from", ":created_at_to"))
-//            ->setParameter("created_at_from", $dateTimeFrom)
-//            ->setParameter("created_at_to", $dateTimeTo);
+            ->from(Entity\Contact::class, "c")
+            ->andWhere($qb->expr()->between("c.created_at", ":created_at_from", ":created_at_to"))
+            ->setParameter("created_at_from", $dateTimeFrom)
+            ->setParameter("created_at_to", $dateTimeTo);
 
 
 //        $qb = $qb->andWhere("c.queue_last_computed < :queue_last_computed or c.queue_last_computed is null")
@@ -118,6 +138,45 @@ class ComputeQueueHandler implements MessageHandlerInterface
         $qb = $qb->andWhere("c.project = :project_id")
             ->setParameter("project_id", $project_id);
 
-        return $qb->getQuery()->toIterable();
+        return (new Paginator($qb->getQuery()))
+            ->setUseOutputWalkers(false);
+    }
+
+    /**
+     * @param int   $position
+     * @param int   $total
+     * @param int   $user_id
+     * @param float $minSecondsBetweenSend
+     */
+    private function progress(int $position, int $total, int $user_id, float $minSecondsBetweenSend = 1.0)
+    {
+        if ($position == $total){
+            $this->sendProgress($position, $total, 100, $user_id);
+            return;
+        }
+
+        $percent = round(($position * 100) / $total);
+        $timeInterval = round((microtime(true) - $this->lastWriteTime));
+        if ($timeInterval > $minSecondsBetweenSend) {
+            $this->lastWriteTime = microtime(true);
+            $this->sendProgress($position, $total, $percent, $user_id);
+        }
+    }
+
+    /**
+     * @param $position
+     * @param $total
+     * @param $percent
+     * @param $user_id
+     */
+    private function sendProgress($position, $total, $percent, $user_id)
+    {
+        $this->SSENotification->emit("queue-compute-process", [
+            "message" => "$position / $total",
+            "status" => "progress",
+            "total" => $total,
+            "position" => $position,
+            "percent" => $percent,
+        ], $user_id);
     }
 }
