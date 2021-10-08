@@ -6,10 +6,13 @@ use DateInterval;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Exception;
+use Psr\Log\LoggerInterface;
 use Src\Entity as Entity;
 use Src\Message\ComputeQueue;
 use Src\Service\QueueStrategyCompute;
 use Src\Service\SSENotification;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
 /**
@@ -21,21 +24,25 @@ class ComputeQueueHandler implements MessageHandlerInterface
     private QueueStrategyCompute $queueStrategyCompute;
     private SSENotification $SSENotification;
     private $lastWriteTime = 0;
+    private LoggerInterface $logger;
 
     /**
      * @param \Doctrine\ORM\EntityManagerInterface $entityManager
      * @param \Src\Service\QueueStrategyCompute    $queueStrategyCompute
      * @param \Src\Service\SSENotification         $SSENotification
+     * @param \Psr\Log\LoggerInterface             $logger
      */
     public function __construct(
         EntityManagerInterface $entityManager,
         QueueStrategyCompute   $queueStrategyCompute,
-        SSENotification        $SSENotification
+        SSENotification        $SSENotification,
+        LoggerInterface        $logger
     )
     {
         $this->entityManager = $entityManager;
         $this->queueStrategyCompute = $queueStrategyCompute;
         $this->SSENotification = $SSENotification;
+        $this->logger = $logger;
     }
 
     /**
@@ -45,60 +52,77 @@ class ComputeQueueHandler implements MessageHandlerInterface
      */
     public function __invoke(ComputeQueue $message)
     {
-        $user = $this->entityManager->getRepository(Entity\User::class)->find($message->getUserId());
-        date_default_timezone_set($user->getTimezone()->getName());
+        try {
+            $user = $this->entityManager->getRepository(Entity\User::class)->find($message->getUserId());
+            date_default_timezone_set($user->getTimezone()->getName());
 
-        $queueLastComputed = new DateTime(); // Время последнего вычисления.
-        $batchSize = 100; // Количество итераций для фиксации.
-        $i = 0;
+            $queueLastComputed = new DateTime(); // Время последнего вычисления.
+            $batchSize = 100; // Количество итераций для фиксации.
+            $i = 0;
 
-        $paginator = $this->getContacts($user->getId(), $user->getProject()->getId());
+            $paginator = $this->getContacts($user->getId(), $user->getProject()->getId());
 
-        $total = $paginator->count();
-        $position = 0;
-        $contactIterator = $paginator->getQuery()->toIterable();
+            $total = $paginator->count();
+            $position = 0;
+            $contactIterator = $paginator->getQuery()->toIterable();
 
-        while ($contactIterator->valid()) {
-            /** @var \Src\Entity\Contact $contact */
-            $contact = $contactIterator->current();
-            $contact->setQueueLastComputed($queueLastComputed);
+            while ($contactIterator->valid()) {
+                /** @var \Src\Entity\Contact $contact */
+                $contact = $contactIterator->current();
+                $contact->setQueueLastComputed($queueLastComputed);
 
-            $entities[] = $contact;
+                $entities[] = $contact;
 
-            // Вычисляю позицию в очереди...
-            $this->queueStrategyCompute->compute($contact);
+                // Вычисляю позицию в очереди...
+                $this->queueStrategyCompute->compute($contact);
 
-            if ((++$i % $batchSize) === 0) {
-                $this->entityManager->flush(); // Фиксирую изменения.
-                $this->entityManager->clear();
+                if ((++$i % $batchSize) === 0) {
+                    $this->entityManager->flush(); // Фиксирую изменения.
+                    $this->entityManager->clear();
 
-                // Уничтожаю обработанные объекты.
-                foreach ($entities as $key => $contact) {
-                    unset($entities[$key]);
+                    // Уничтожаю обработанные объекты.
+                    foreach ($entities as $key => $contact) {
+                        unset($entities[$key]);
+                    }
+
+                    gc_collect_cycles();
                 }
 
-                gc_collect_cycles();
+                if ($user->isOnline()) {
+                    // Отправить клиенту информацию о процессе если он онлайн.
+                    $this->progress($position++, $total, $message->getUserId());
+                }
+
+                $contactIterator->next();
             }
+
+            $this->entityManager->flush(); // Фиксирую изменения.
+            $this->entityManager->clear();
 
             if ($user->isOnline()) {
-                // Отправить клиенту информацию о процессе если он онлайн.
-                $this->progress($position++, $total, $message->getUserId());
+                $this->SSENotification->emit("queue-compute-process", [
+                    "message" => "$position / $total",
+                    "status" => "success",
+                    "total" => $total,
+                    "position" => $position,
+                    "percent" => 100,
+                ], $message->getUserId());
             }
+        } catch (Exception $exception) {
+            $this->logger->critical($exception->getMessage(), [
+                "code" => $exception->getCode(),
+                "file" => $exception->getFile(),
+                "line" => $exception->getLine()
+            ]);
 
-            $contactIterator->next();
-        }
+            $message_error = "Процесс вычисления очереди завершился неудачей";
 
-        $this->entityManager->flush(); // Фиксирую изменения.
-        $this->entityManager->clear();
-
-        if ($user->isOnline()) {
             $this->SSENotification->emit("queue-compute-process", [
-                "message" => "$position / $total",
-                "status" => "success",
-                "total" => $total,
-                "position" => $position,
-                "percent" => 100,
+                "message" => $message_error,
+                "status" => "failure"
             ], $message->getUserId());
+
+            throw new UnrecoverableMessageHandlingException($message_error);
         }
     }
 
@@ -126,11 +150,6 @@ class ComputeQueueHandler implements MessageHandlerInterface
             ->andWhere($qb->expr()->between("c.created_at", ":created_at_from", ":created_at_to"))
             ->setParameter("created_at_from", $dateTimeFrom)
             ->setParameter("created_at_to", $dateTimeTo);
-
-
-//        $qb = $qb->andWhere("c.queue_last_computed < :queue_last_computed or c.queue_last_computed is null")
-//            ->setParameter("queue_last_computed", (new DateTime())
-//                ->sub(DateInterval::createFromDateString("");
 
         $qb = $qb->andWhere("c.owner = :owner_id")
             ->setParameter("owner_id", $owner_id);
