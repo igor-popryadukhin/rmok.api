@@ -7,10 +7,15 @@ deploy_review:
  script:
    - rsync -rq --delete --exclude={'data','var'} . /var/www/app.rmok  # Синхронизирую файлы/каталоги.
    - cd /var/www/app.rmok                                             # Перехожу в рабочий каталог проекта.
-   - composer install --quiet --no-progress --no-scripts --no-interaction --ignore-platform-reqs
+   - >
+     php /usr/local/bin/composer install 
+     --no-cache 
+     --ignore-platform-reqs 
+     --no-scripts 
+     --no-progress
    - cat $SYMFONY_ENV_DEV | base64 -di > ./.env.local                 # Копирую параметры переменных сред.
    - composer dump-env prod                                           # Формирую PHP файл переменных сред.
-   - sudo chmod 775 -R var                                            # Очень плохо, но на то есть причины.
+   - sudo chmod 775 -R var                                            #
    - php bin/app cache:clear                                          # Очищаю кэш приложения.
    - php bin/open cache:clear                                         # Очищаю кэш приложения.
    - php bin/app doctrine:schema:update --dump-sql --force            # Обновляю схему.
@@ -38,11 +43,11 @@ deploy_production:
   script:
     - rsync -rq --delete --exclude={'data','var'} . /var/www/app.rmok  # Синхронизирую файлы/каталоги.
     - cd /var/www/app.rmok                                             # Перехожу в рабочий каталог проекта.
-    - |
-      php /usr/local/bin/composer install
-      --no-cache
-      --ignore-platform-reqs
-      --no-scripts
+    - >
+      php /usr/local/bin/composer install 
+      --no-cache 
+      --ignore-platform-reqs 
+      --no-scripts 
       --no-progress
     - cat $SYMFONY_ENV_PROD | base64 -di > ./.env.local                # Копирую параметры переменных сред.
     - composer dump-env prod                                           # Формирую PHP файл переменных сред.
