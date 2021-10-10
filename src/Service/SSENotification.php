@@ -56,9 +56,10 @@ class SSENotification
         } catch (Exception $exception) {
             $this->logger->error("Не удалось выполнить публикацию SSE", [
                 "message" => $exception->getMessage(),
+                "message_previous" => $exception->getPrevious()->getMessage(),
                 "file" => $exception->getFile(),
                 "line" => $exception->getLine(),
-                "stack_trace" => $exception->getTrace(),
+                "stack_trace" => $exception->getTrace()
             ]);
         }
     }
