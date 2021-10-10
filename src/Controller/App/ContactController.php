@@ -17,6 +17,7 @@ use Src\Entity\ContactTag;
 use Src\Entity\User;
 use Src\Entity\UserGroup;
 use Src\Exception\Http as Http;
+use Src\Message\CloseAllTasks;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\ContactTagRepository;
