@@ -47,7 +47,6 @@
         "web-token/jwt-framework": "^2.2"
     },
     "require-dev": {
-        "fzaninotto/faker": "*",
         "phpmetrics/phpmetrics": "^2.7",
         "symfony/browser-kit": "^5.3",
         "symfony/css-selector": "^5.3",
