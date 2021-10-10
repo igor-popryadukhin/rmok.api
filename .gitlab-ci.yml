@@ -1,7 +1,6 @@
 stages:
   - deploy-review
   - deploy-production
-  - production-db-schema-update
 
 deploy_review:
  stage: deploy-review
@@ -34,10 +33,17 @@ deploy_review:
 
 deploy_production:
   stage: deploy-production
+  before_script:
+    - sudo chmod 777 -R /var/www/app.rmok/var
   script:
     - rsync -rq --delete --exclude={'data','var'} . /var/www/app.rmok  # Синхронизирую файлы/каталоги.
     - cd /var/www/app.rmok                                             # Перехожу в рабочий каталог проекта.
-    - composer install --quiet --no-progress --no-scripts --no-interaction --ignore-platform-reqs
+    - |
+      php /usr/local/bin/composer install
+      --no-cache
+      --ignore-platform-reqs
+      --no-scripts
+      --no-progress
     - cat $SYMFONY_ENV_PROD | base64 -di > ./.env.local                # Копирую параметры переменных сред.
     - composer dump-env prod                                           # Формирую PHP файл переменных сред.
     - php bin/app cache:clear                                          # Очищаю кэш приложения.
@@ -46,18 +52,9 @@ deploy_production:
     - php bin/app doctrine:cache:clear-query
     - php bin/app doctrine:cache:clear-metadata
     - php bin/app messenger:setup-transports                           # Устанавливаю транспорты.
-  when: manual
-  only:
-    - develop
-  tags:
-    - symfomy_prod
-
-# Для обновления схемы
-production_db_schema_update:
-  stage: production-db-schema-update
-  script:
-    - cd /var/www/app.rmok
-    - php bin/app doctrine:schema:update --dump-sql --force    # Обновляю схему.
+  after_script:
+    - sudo systemctl restart php8.0-fpm.service                        # Перезапуск PHP-FPM.
+    - sudo supervisorctl restart messenger-consume:*                   # Перезапуск воркеров.
   when: manual
   only:
     - develop
