@@ -20,10 +20,14 @@ class QueueStrategyCompute
     /**
      *
      */
-    public function __construct(EntityManagerInterface $entityManager, QueueStrategyStorage $queueStrategyStorage)
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        QueueStrategyStorage $queueStrategyStorage
+    )
     {
         $this->entityManager = $entityManager;
         $this->queueStrategy = new QueueStrategy(new Strategy\StrategyA());
+
         $this->strategies = [
             new Strategy\High(["weight" => 15, "color" => "#D800FDEB"]),
             new Strategy\StrategyA(["weight" => 14, "color" => "#D90E0E"]),

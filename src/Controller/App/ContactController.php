@@ -20,7 +20,6 @@ use Src\Exception\Http as Http;
 use Src\Repository\ContactPhoneRepository;
 use Src\Repository\ContactRepository;
 use Src\Repository\ContactTagRepository;
-use Src\Service\ContactsGetCacheCompute;
 use Src\Service\LibPhoneNumber;
 use Src\Validator\PropertyValidator\Constraints\ContactScheme;
 use Src\Validator\PropertyValidator\PropertyValidator;
@@ -48,18 +47,16 @@ class ContactController extends AbstractController
      * )
      * @param Request                                 $request
      * @param CommandBus                              $commandBus
-     * @param \Symfony\Contracts\Cache\CacheInterface $cache
-     * @param \Src\Service\ContactsGetCacheCompute    $contactsGetCacheCompute
+     * @param \Symfony\Contracts\Cache\CacheInterface $asyncCache
      *
      * @return JsonResponse
-     * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Src\Exception\Http\ForbiddenException
      */
     public function getContacts(
         Request                 $request,
         CommandBus              $commandBus,
-        CacheInterface          $cache,
-        ContactsGetCacheCompute $contactsGetCacheCompute
+        CacheInterface          $asyncCache
+//        ContactsGetCacheCompute $contactsGetCacheCompute
     ): JsonResponse
     {
         $input = new Input();
@@ -123,9 +120,17 @@ class ContactController extends AbstractController
             return $this->json($data);
         }
 
-        $cacheKey = sha1(sprintf("uri=%s&user_id=%d", $request->getUri(), $this->getUser()->getId()));
-        $contactsGetCacheCompute->setInput($input);
-        $responseData = $cache->get($cacheKey, [$contactsGetCacheCompute, "compute"]);
+//        $cacheKey = sha1(sprintf("uri=%s&user_id=%d", $request->getUri(), $this->getUser()->getId()));
+//        $contactsGetCacheCompute->setInput($input);
+//        $responseData = $asyncCache
+//            ->get($cacheKey, [$contactsGetCacheCompute, "compute"], 1);
+
+        $responseData = $commandBus
+            ->get("ContactGet")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData();
 
         return $this->json($responseData);
     }

@@ -11,7 +11,9 @@ framework:
       doctrine.system_cache_pool:
         adapter: cache.adapter.redis
 
-      test.cache:
+      async.cache:
+        adapter: cache.adapter.redis
+        default_lifetime: 60
         early_expiration_message_bus: messenger.default_bus
 
 
