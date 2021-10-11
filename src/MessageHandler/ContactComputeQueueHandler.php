@@ -152,7 +152,7 @@ class ContactComputeQueueHandler implements MessageHandlerInterface
             ->select("c")
             ->from(Entity\Contact::class, "c")
             ->leftJoin("c.queue", "c_queue")
-            ->andWhere("(c.created_at BETWEEN :created_at_from AND :created_at_to OR c_queue.contact = c.id)")
+            ->andWhere($qb->expr()->between("c.created_at", ":created_at_from", ":created_at_to"))
             ->setParameter("created_at_from", $dateTimeFrom)
             ->setParameter("created_at_to", $dateTimeTo);
 
