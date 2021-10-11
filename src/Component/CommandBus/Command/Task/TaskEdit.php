@@ -11,9 +11,7 @@ use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
-use Src\Message\ContactComputeQueue;
 use Src\Validator\Constraints\Unixtime;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -25,19 +23,13 @@ class TaskEdit extends AbstractCommand implements
 {
 
     private HTMLPurifier $purifier;
-    private MessageBusInterface $messageBus;
 
     /**
-     * @param \HTMLPurifier                                    $purifier
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param \HTMLPurifier $purifier
      */
-    public function __construct(
-        HTMLPurifier        $purifier,
-        MessageBusInterface $messageBus
-    )
+    public function __construct(HTMLPurifier $purifier)
     {
         $this->purifier = $purifier;
-        $this->messageBus = $messageBus;
     }
 
     /**
@@ -61,13 +53,6 @@ class TaskEdit extends AbstractCommand implements
 
         $task->setDescription($this->purifier->purify($input->getParameter("description", "")));
         $task->setType($input->getParameter("type", "task"));
-
-        // Вычисляю позицию в очереди.
-        if ($task->getContact() instanceof Entity\Contact) {
-            $message = new ContactComputeQueue($task->getContact()->getOwner()->getId());
-            $message->setContactIds([$task->getContact()->getId()]);
-            $this->messageBus->dispatch($message);
-        }
 
         $this->getEntityManager()->flush();
     }

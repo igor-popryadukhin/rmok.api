@@ -11,9 +11,7 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
 
 /**
  *
- * Class EntityTaskListener
- *
- * @package Src\Listeners
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class EntityTaskListener
 {
@@ -38,12 +36,12 @@ class EntityTaskListener
         $authorId = $task->getAuthor()->getId();
 
         if ($task->getOwner()->isOnline()) {
-            $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $ownerId));
+            $this->sendSSE($authorId);
         }
 
         if ($ownerId !== $authorId) {
             if ($task->getAuthor()->isOnline()) {
-                $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $authorId));
+                $this->sendSSE($authorId);
             }
         }
 
@@ -60,17 +58,22 @@ class EntityTaskListener
         $authorId = $task->getAuthor()->getId();
 
         if ($task->getOwner()->isOnline()) {
-            $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $ownerId));
+            $this->sendSSE($authorId);
         }
 
         if ($ownerId !== $authorId) {
             if ($task->getAuthor()->isOnline()) {
-                $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $authorId));
+                $this->sendSSE($authorId);
             }
         }
+
+        // После изменения задачи, запустить механизм вычисления позиции в очереди.
+        $this->computeQueue($task);
     }
 
     /**
+     * Запускает механизм вычисления параметров очереди.
+     *
      * @param \Src\Entity\Task $task
      *
      * @return void
@@ -85,5 +88,19 @@ class EntityTaskListener
                 new DelayStamp(5000),
             ]);
         }
+    }
+
+    /**
+     * Ставит в очередь на отправку уведомлений.
+     *
+     * @param int $userId
+     *
+     * @return void
+     */
+    private function sendSSE(int $userId)
+    {
+        $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $userId), [
+            new DelayStamp(2000),
+        ]);
     }
 }
