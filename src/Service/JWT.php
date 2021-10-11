@@ -14,16 +14,20 @@ use Jose\Component\Signature\JWSVerifier;
 use Jose\Component\Signature\Serializer\CompactSerializer;
 use Jose\Component\Signature\Serializer\JWSSerializerManager;
 
+/**
+ *
+ */
 class JWT
 {
     private $nbf = null;
-    private $exp = null;
+    private ?int $exp = null;
     private string $alg = "HS512";
     private int $jwt_exp;
     private AlgorithmManager $algorithmManager;
     private string $jwt_key;
     private JWSVerifier $jwsVerifier;
     private JWSSerializerManager $serializerManager;
+    private $payload;
 
     /**
      * JWT constructor.
