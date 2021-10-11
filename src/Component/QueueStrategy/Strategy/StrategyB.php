@@ -2,11 +2,12 @@
 
 namespace Src\Component\QueueStrategy\Strategy;
 
+use Doctrine\Common\Collections\Criteria;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
 /**
- * Strategy B
+ * Новые лиды
  */
 class StrategyB implements StrategyInterface
 {
@@ -48,23 +49,22 @@ class StrategyB implements StrategyInterface
     /**
      * Контакты без статуса - новый лиды, сортировка такая же, как и у поздних лидов.
      *
-     * @param $data
+     * @param \Src\Entity\Contact $data
      *
-     * @return void
+     * @return bool
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
-                ->setWeight($this->weight)
-                ->setColor($this->color);
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
 
-        if ($data->getHistory()->count() == 0) {
+        // В текущем проекте
+        $criteria = Criteria::create()
+            ->where(Criteria::expr()->eq("project", $data->getProject()));
 
-            $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
+        if ($data->getHistory()->matching($criteria)->count() == 0) {
+
             $this->queue->setWeight($this->weight);
             $this->queue->setColor($this->color);
-            $this->queue->setIcon(null);
-            // $this->queue->setVisibleAfter(null);
 
             return true;
         }

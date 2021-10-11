@@ -51,9 +51,7 @@ class StrategyJ implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
-                ->setWeight($this->weight)
-                ->setColor($this->color);
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
 
         $contactHistory = $data->getHistory()->last();
 
@@ -61,11 +59,15 @@ class StrategyJ implements StrategyInterface
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 if ($contactHistory->getStatus()->getName() == "Недозвон") {
 
+                    $this->queue->setWeight($this->weight);
+                    $this->queue->setColor($this->color);
+                    $this->queue->setVisibleAfter(null);
+                    $this->queue->setIcon(null);
+
                     $task = $this->getPendingTask($data);
                     if ($task instanceof Entity\Task) {
-                        // Скрыть контакт до определённого времени.
                         $this->queue->setVisibleAfter($task->getPlannedFor());
-                        $this->queue->setIcon("mdi-fire");
+                        $this->queue->setIcon("mdi-clock-outline");
                     }
 
                     return true;
@@ -88,9 +90,13 @@ class StrategyJ implements StrategyInterface
             // Открытые задачи
             ->andWhere(Criteria::expr()->eq("state", "pending"))
             ->orderBy([
-                "planned_for" => "ASC"
+                "planned_for" => "ASC" // Самая ближайшая задача.
             ]);
 
-        return $contact->getTasks()->matching($criteria)->first();
+        try {
+            return $contact->getTasks()->matching($criteria)->first();
+        } finally {
+            unset($criteria);
+        }
     }
 }

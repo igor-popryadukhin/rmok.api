@@ -7,11 +7,9 @@ use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
 /**
- * Исключение из всех правил статус "Занят. Перезвонить",
- * дата и время указаны в задаче к контакту, в это время и дату звоним,
- * раздвигая любые другие задачи.
  *
- * @copyright Ильмир Билалов.
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ * @version 0.0.1
  */
 class StrategyA implements StrategyInterface
 {
@@ -60,9 +58,7 @@ class StrategyA implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
-                ->setWeight($this->weight)
-                ->setColor($this->color);
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
 
         $contactHistory = $data->getHistory()->last();
 
@@ -75,7 +71,6 @@ class StrategyA implements StrategyInterface
                 ];
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
 
-                    $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);
@@ -85,7 +80,7 @@ class StrategyA implements StrategyInterface
 
                         // Текущий контакт будет виден после
                         $this->queue->setVisibleAfter($task->getPlannedFor());
-                        $this->queue->setIcon("mdi-fire"); // Горящий
+                        $this->queue->setIcon("mdi-clock-outline"); // Горящий
                     }
 
                     return true;
@@ -108,9 +103,13 @@ class StrategyA implements StrategyInterface
             // Открытые задачи
             ->andWhere(Criteria::expr()->eq("state", "pending"))
             ->orderBy([
-                "planned_for" => "ASC"
+                "planned_for" => "ASC" // Самая ближайшая задача.
             ]);
 
-        return $contact->getTasks()->matching($criteria)->first();
+        try {
+            return $contact->getTasks()->matching($criteria)->first();
+        } finally {
+            unset($criteria);
+        }
     }
 }

@@ -51,9 +51,7 @@ class StrategyG implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
-                ->setWeight($this->weight)
-                ->setColor($this->color);
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
 
         if ($data->getHistory()->count() >= 2) {
             // В истории 2 и более записей.
@@ -68,7 +66,6 @@ class StrategyG implements StrategyInterface
 
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
 
-                    $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);

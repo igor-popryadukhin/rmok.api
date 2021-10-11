@@ -6,13 +6,15 @@ use Doctrine\Common\Collections\Criteria;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
+/**
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ */
 class StrategyE implements StrategyInterface
 {
     private $weight;
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
-    private int $counter = 0;
-    private int $limit;
 
     /**
      * @param array $options
@@ -56,23 +58,7 @@ class StrategyE implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
-                ->setWeight($this->weight)
-                ->setColor($this->color);
-
-//        $start = (new DateTime())->setTime(0,0);
-//        $end = (new DateTime())->setTime(23,59, 59);
-//
-//        /*
-//         * Последний звонок за сегодня
-//         */
-//        $criteria = Criteria::create();
-//        $criteria
-//            ->andWhere(Criteria::expr()
-//                ->gte("created_at", $start)
-//            )->andWhere(Criteria::expr()
-//                ->lte("created_at", $end)
-//            );
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
 
         $contactHistory = $data->getHistory()->last();
 
@@ -87,18 +73,9 @@ class StrategyE implements StrategyInterface
 
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
 
-//                    $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
-//                    $this->queue->setWeight($this->weight);
-//                    $this->queue->setColor($this->color);
-//                    $this->queue->setIcon(null);
-//                    // $this->queue->setVisibleAfter(null);
-//
-//                    $task = $this->getPendingTask($data);
-//                    if ($task instanceof Entity\Task) {
-//                        // Скрыть контакт до определённого времени.
-//                        $this->queue->setVisibleAfter($task->getPlannedFor());
-//                        $this->queue->setIcon("mdi-fire");
-//                    }
+                    $this->queue->setWeight($this->weight);
+                    $this->queue->setColor($this->color);
+                    $this->queue->setIcon(null);
 
                     return true;
                 }
@@ -120,9 +97,13 @@ class StrategyE implements StrategyInterface
             // Открытые задачи
             ->andWhere(Criteria::expr()->eq("state", "pending"))
             ->orderBy([
-                "planned_for" => "ASC"
+                "planned_for" => "ASC" // Самая ближайшая задача.
             ]);
 
-        return $contact->getTasks()->matching($criteria)->first();
+        try {
+            return $contact->getTasks()->matching($criteria)->first();
+        } finally {
+            unset($criteria);
+        }
     }
 }

@@ -51,9 +51,7 @@ class StrategyH implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
-                ->setWeight($this->weight)
-                ->setColor($this->color);
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
 
         $contactHistory = $data->getHistory()->last();
 
@@ -61,7 +59,6 @@ class StrategyH implements StrategyInterface
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 if ($contactHistory->getStatus()->getName() == "Обещалка(текущий недозвон )") {
 
-                    $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);

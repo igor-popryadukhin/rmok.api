@@ -6,6 +6,11 @@ use Doctrine\Common\Collections\Criteria;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
+/**
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ * @version 0.0.1
+ */
 class StrategyD implements StrategyInterface
 {
     private bool $semaphore = true;
@@ -54,9 +59,7 @@ class StrategyD implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
-                ->setWeight($this->weight)
-                ->setColor($this->color);
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
 
         $contactHistory = $data->getHistory()->last();
 
@@ -67,17 +70,16 @@ class StrategyD implements StrategyInterface
                 ];
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
 
-                    $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);
-                    // $this->queue->setVisibleAfter(null);
+                    $this->queue->setVisibleAfter(null);
 
                     $task = $this->getPendingTask($data);
                     if ($task instanceof Entity\Task) {
                         // Скрыть контакт до определённого времени.
                         $this->queue->setVisibleAfter($task->getPlannedFor());
-                        $this->queue->setIcon("mdi-fire");
+                        $this->queue->setIcon("mdi-clock-outline");
                     }
 
                     if ($this->semaphore) {
@@ -108,9 +110,13 @@ class StrategyD implements StrategyInterface
             // Открытые задачи
             ->andWhere(Criteria::expr()->eq("state", "pending"))
             ->orderBy([
-                "planned_for" => "ASC"
+                "planned_for" => "ASC" // Самая ближайшая задача.
             ]);
 
-        return $contact->getTasks()->matching($criteria)->first();
+        try {
+            return $contact->getTasks()->matching($criteria)->first();
+        } finally {
+            unset($criteria);
+        }
     }
 }

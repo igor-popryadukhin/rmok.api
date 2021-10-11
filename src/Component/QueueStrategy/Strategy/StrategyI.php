@@ -54,9 +54,7 @@ class StrategyI implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
-                ->setWeight($this->weight)
-                ->setColor($this->color);
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
 
         $contactHistory = $data->getHistory()->last();
 
@@ -64,21 +62,19 @@ class StrategyI implements StrategyInterface
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 if ($contactHistory->getStatus()->getName() == "Обещалка(недозвон )") {
 
-                    $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
-                    $this->queue->setIcon("mdi-fire");
-                    // $this->queue->setVisibleAfter(null);
 
                     // Теперь контакт увидим только завтра.
-                    if ($this->queue->getVisibleAfter() instanceof DateTime) {
-                        if ($this->queue->getVisibleAfter()->getTimestamp() > 1) {
-                            $visibleAfter = new DateTime("now");
-                            $visibleAfter->add(DateInterval::createFromDateString("1 day"));
-                            $visibleAfter->setTime(0, 0);
+                    if (!$this->queue->getVisibleAfter() instanceof DateTime) {
 
-                            $this->queue->setVisibleAfter($visibleAfter);
-                        }
+                        // Дата и время на завтра.
+                        $visibleAfter = new DateTime("now");
+                        $visibleAfter->add(DateInterval::createFromDateString("1 day"));
+                        $visibleAfter->setTime(0, 0);
+
+                        $this->queue->setVisibleAfter($visibleAfter);
+                        $this->queue->setIcon("mdi-clock-outline");
                     }
 
                     return true;

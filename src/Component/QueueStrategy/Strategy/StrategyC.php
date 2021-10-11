@@ -30,9 +30,9 @@ class StrategyC implements StrategyInterface
      */
     public function support($data): bool
     {
-//        if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
-//            return $data->getProject()->getName() == "Халва - активации";
-//        }
+        if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
+            return $data->getProject()->getName() == "Халва - активации";
+        }
 
         return false;
     }
@@ -46,8 +46,6 @@ class StrategyC implements StrategyInterface
     }
 
     /**
-     * Второй звонок по поздним лидам, теперь они уже находятся в статусе "Текущий недозвон",
-     * дата обновления статуса - сегодня, был "Поздний лид". Это критерии поиска контакта в базе
      *
      * @param $data
      *
@@ -55,21 +53,20 @@ class StrategyC implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
-                ->setWeight($this->weight)
-                ->setColor($this->color);
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
 
         $contactHistory = $data->getHistory()->last();
 
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
-                if ($contactHistory->getStatus()->getName() == "Текущий недозвон") {
+                $statuses = [
+                    "Поздний лид (текущий недозвон)"
+                ];
+                if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
 
-                    $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);
-                    // $this->queue->setVisibleAfter(null);
 
                     return true;
                 }

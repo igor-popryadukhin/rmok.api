@@ -8,7 +8,9 @@ use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
 /**
- * Strategy A1
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ * @version 0.0.1
  */
 class StrategyA1 implements StrategyInterface
 {
@@ -56,33 +58,35 @@ class StrategyA1 implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
-                ->setWeight($this->weight)
-                ->setColor($this->color);
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
 
         $contactHistory = $data->getHistory()->last();
 
         if ($contactHistory instanceof Entity\ContactHistory and $data->getHistory()->count() == 2) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
-                // Статусы
+                // Наименования статусов.
                 $statuses = [
                     "Поздний лид",
                     "Поздний лид (недозвон)"
                 ];
+
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
 
-                    $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data));
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);
-                    // $this->queue->setVisibleAfter(null);
 
-                    // Теперь контакт увидим только завтра.
-                    $visibleAfter = new DateTime("now");
-                    $visibleAfter->add(DateInterval::createFromDateString("1 day"));
-                    $visibleAfter->setTime(0, 0);
+                    if ($this->queue->getVisibleAfter() == null) {
+                        // Теперь контакт увидим только завтра.
+                        //
+                        $visibleAfter = new DateTime("now");
+                        $visibleAfter->add(DateInterval::createFromDateString("1 day"));
+                        $visibleAfter->setTime(0, 0);
 
-                    $this->queue->setVisibleAfter($visibleAfter);
+                        $this->queue->setVisibleAfter($visibleAfter);
+                    }
+
+
                     return true;
                 }
             }

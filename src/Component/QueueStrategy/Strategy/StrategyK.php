@@ -7,6 +7,13 @@ use DateTime;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
+/**
+ * Если ставим "Финальный недозвон", то лид должен уходить на завтра
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ * @version 0.0.1
+ * @copyright Ильмир Билалов
+ */
 class StrategyK implements StrategyInterface
 {
     private $weight;
@@ -53,10 +60,7 @@ class StrategyK implements StrategyInterface
      */
     public function doAlgorithm($data): bool
     {
-        $this->queue = $data->getQueue() ?? (new Entity\ContactsQueue($data))
-                ->setWeight($this->weight)
-                ->setColor($this->color);
-
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
         $contactHistory = $data->getHistory()->last();
 
         if ($contactHistory instanceof Entity\ContactHistory) {
@@ -66,14 +70,15 @@ class StrategyK implements StrategyInterface
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);
-                    // // $this->queue->setVisibleAfter(null);
 
-                    // Теперь контакт увидим только завтра.
-                    $visibleAfter = new DateTime("now");
-                    $visibleAfter->add(DateInterval::createFromDateString("1 day"));
-                    $visibleAfter->setTime(0, 0);
+                    if (!$this->queue->getVisibleAfter() instanceof DateTime) {
+                        // Теперь контакт увидим только завтра.
+                        $visibleAfter = new DateTime("now");
+                        $visibleAfter->add(DateInterval::createFromDateString("1 day"));
+                        $visibleAfter->setTime(0, 0);
 
-                    $this->queue->setVisibleAfter($visibleAfter);
+                        $this->queue->setVisibleAfter($visibleAfter);
+                    }
 
                     return true;
                 }
