@@ -6,7 +6,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Src\Entity as Entity;
 use Src\Message as Message;
-use Src\Message\ComputeQueue;
+use Src\Message\ContactComputeQueue;
 use Src\Service as Service;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
@@ -304,7 +304,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
     {
         $this->messageBus->dispatch(
             (new Envelope(
-                new ComputeQueue($user_id)
+                new ContactComputeQueue($user_id)
             ))->with(new DispatchAfterCurrentBusStamp())
         );
     }

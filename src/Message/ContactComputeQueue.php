@@ -5,9 +5,10 @@ namespace Src\Message;
 /**
  * Вычисляет параметры очереди.
  */
-final class ComputeQueue
+final class ContactComputeQueue
 {
     private int $user_id;
+    private array $contact_ids = [];
 
 
     /**
@@ -24,6 +25,22 @@ final class ComputeQueue
     public function getUserId(): int
     {
         return $this->user_id;
+    }
+
+    /**
+     * @return array
+     */
+    public function getContactIds(): array
+    {
+        return $this->contact_ids;
+    }
+
+    /**
+     * @param array $contact_ids
+     */
+    public function setContactIds(array $contact_ids): void
+    {
+        $this->contact_ids = $contact_ids;
     }
 
 }

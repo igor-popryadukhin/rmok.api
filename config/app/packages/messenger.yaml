@@ -55,7 +55,7 @@ framework:
       'Src\Message\ImportContact': async_high
       'Src\Message\SetTimeZoneContact': async_high
       # Low
-      'Src\Message\ComputeQueue': async_low
+      'Src\Message\ContactComputeQueue': async_low
       'Src\Message\SSENotification': async_low
       'Src\Message\SystemNotification': async_low
       'Src\Message\CalculateTaskPendingCount': async_low

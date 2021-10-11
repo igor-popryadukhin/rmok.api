@@ -66,7 +66,8 @@ class StrategyA1 implements StrategyInterface
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 // Статусы
                 $statuses = [
-                    "Поздний лид"
+                    "Поздний лид",
+                    "Поздний лид (недозвон)"
                 ];
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
 

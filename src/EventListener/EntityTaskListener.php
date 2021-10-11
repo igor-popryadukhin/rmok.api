@@ -4,7 +4,7 @@
 namespace Src\EventListener;
 
 use Src\Entity as Entity;
-use Src\Message\ComputeQueue;
+use Src\Message\ContactComputeQueue;
 use Src\Message\SSENotification;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
@@ -68,9 +68,6 @@ class EntityTaskListener
                 $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $authorId));
             }
         }
-
-        // После изменения параметров задачи, вычисляю параметры очереди.
-        $this->computeQueue($task);
     }
 
     /**
@@ -80,8 +77,11 @@ class EntityTaskListener
      */
     private function computeQueue(Entity\Task $task)
     {
-        if ($task->getOwner()->getProject() instanceof Entity\Project) {
-            $this->messageBus->dispatch(new ComputeQueue($task->getOwner()->getId()), [
+        if ($task->getOwner()->getProject() instanceof Entity\Project and $task->getContact() instanceof Entity\Contact) {
+            $message = new ContactComputeQueue($task->getOwner()->getId());
+            $message->setContactIds([$task->getContact()->getId()]);
+
+            $this->messageBus->dispatch($message, [
                 new DelayStamp(5000),
             ]);
         }

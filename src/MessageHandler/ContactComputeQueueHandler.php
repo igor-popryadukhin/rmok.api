@@ -9,7 +9,7 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 use Exception;
 use Psr\Log\LoggerInterface;
 use Src\Entity as Entity;
-use Src\Message\ComputeQueue;
+use Src\Message\ContactComputeQueue;
 use Src\Service\QueueStrategyCompute;
 use Src\Service\SSENotification;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
@@ -18,7 +18,7 @@ use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 /**
  *
  */
-class ComputeQueueHandler implements MessageHandlerInterface
+class ContactComputeQueueHandler implements MessageHandlerInterface
 {
     private EntityManagerInterface $entityManager;
     private QueueStrategyCompute $queueStrategyCompute;
@@ -46,11 +46,11 @@ class ComputeQueueHandler implements MessageHandlerInterface
     }
 
     /**
-     * @param \Src\Message\ComputeQueue $message
+     * @param \Src\Message\ContactComputeQueue $message
      *
      * @return void
      */
-    public function __invoke(ComputeQueue $message)
+    public function __invoke(ContactComputeQueue $message)
     {
         try {
             $user = $this->entityManager->getRepository(Entity\User::class)->find($message->getUserId());
@@ -60,7 +60,11 @@ class ComputeQueueHandler implements MessageHandlerInterface
             $batchSize = 100; // Количество итераций для фиксации.
             $i = 0;
 
-            $paginator = $this->getContacts($user->getId(), $user->getProject()->getId());
+            if (empty($message->getContactIds())) {
+                $paginator = $this->getContacts($user->getId(), $user->getProject()->getId());
+            } else {
+                $paginator = $this->getContactsByIds($message->getContactIds());
+            }
 
             $total = $paginator->count();
             $position = 0;
@@ -135,7 +139,7 @@ class ComputeQueueHandler implements MessageHandlerInterface
      *
      * @return \Doctrine\ORM\Tools\Pagination\Paginator
      */
-    private function getContacts(int $owner_id, int $project_id, string $ago = "3 month"): Paginator
+    private function getContacts(int $owner_id, int $project_id, string $ago = "1 month"): Paginator
     {
         $dateTimeFrom = (new DateTime())
             ->sub(DateInterval::createFromDateString($ago))
@@ -147,7 +151,8 @@ class ComputeQueueHandler implements MessageHandlerInterface
         $qb = $qb
             ->select("c")
             ->from(Entity\Contact::class, "c")
-            ->andWhere($qb->expr()->between("c.created_at", ":created_at_from", ":created_at_to"))
+            ->leftJoin("c.queue", "c_queue")
+            ->andWhere("(c.created_at BETWEEN :created_at_from AND :created_at_to OR c_queue.contact = c.id)")
             ->setParameter("created_at_from", $dateTimeFrom)
             ->setParameter("created_at_to", $dateTimeTo);
 
@@ -159,6 +164,25 @@ class ComputeQueueHandler implements MessageHandlerInterface
 
         return (new Paginator($qb->getQuery()))
             ->setUseOutputWalkers(false);
+    }
+
+    /**
+     * @param array $ids
+     *
+     * @return \Doctrine\ORM\Tools\Pagination\Paginator
+     */
+    private function getContactsByIds(array $ids): Paginator
+    {
+
+        $qb = $this->entityManager->createQueryBuilder();
+        $qb = $qb
+            ->select("c")
+            ->from(Entity\Contact::class, "c");
+
+        $qb = $qb->andWhere($qb->expr()->in("c.id", ":ids"))
+            ->setParameter("ids", $ids);
+
+        return (new Paginator($qb->getQuery()));
     }
 
     /**

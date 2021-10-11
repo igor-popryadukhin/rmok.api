@@ -29,7 +29,6 @@ class QueueStrategyCompute
         $this->queueStrategy = new QueueStrategy(new Strategy\StrategyA());
 
         $this->strategies = [
-            new Strategy\High(["weight" => 15, "color" => "#D800FDEB"]),
             new Strategy\StrategyA(["weight" => 14, "color" => "#D90E0E"]),
             new Strategy\StrategyA1(["weight" => 13, "color" => "#F56161"]),
             new Strategy\StrategyB(["weight" => 12, "color" => ""]),

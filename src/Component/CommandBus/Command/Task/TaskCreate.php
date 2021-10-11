@@ -12,8 +12,9 @@ use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
-use Src\Service\QueueStrategyCompute;
+use Src\Message\ContactComputeQueue;
 use Src\Validator\Constraints\Unixtime;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -26,16 +27,19 @@ class TaskCreate extends AbstractCommand implements
     use ComputePendingCountTrait;
 
     private HTMLPurifier $purifier;
-    private QueueStrategyCompute $queueStrategyCompute;
+    private MessageBusInterface $messageBus;
 
     /**
-     * @param \HTMLPurifier                     $purifier
-     * @param \Src\Service\QueueStrategyCompute $queueStrategyCompute
+     * @param \HTMLPurifier                                    $purifier
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
      */
-    public function __construct(HTMLPurifier $purifier, QueueStrategyCompute $queueStrategyCompute)
+    public function __construct(
+        HTMLPurifier        $purifier,
+        MessageBusInterface $messageBus
+    )
     {
         $this->purifier = $purifier;
-        $this->queueStrategyCompute = $queueStrategyCompute;
+        $this->messageBus = $messageBus;
     }
 
     /**
@@ -91,12 +95,15 @@ class TaskCreate extends AbstractCommand implements
 
         // Вычисляет количество открытых задач и записывает значение
         $this->compute($task);
-        if ($task->getContact() instanceof Entity\Contact) {
-            $this->queueStrategyCompute->compute($task->getContact());
-        }
 
         $this->getEntityManager()->flush();
+
         // Вычисляю позицию в очереди.
+        if ($task->getContact() instanceof Entity\Contact) {
+            $message = new ContactComputeQueue($task->getContact()->getOwner()->getId());
+            $message->setContactIds([$task->getContact()->getId()]);
+            $this->messageBus->dispatch($message);
+        }
 
         $output->write([
             "id" => $task->getId()

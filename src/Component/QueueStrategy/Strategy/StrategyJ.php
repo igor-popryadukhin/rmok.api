@@ -28,9 +28,9 @@ class StrategyJ implements StrategyInterface
      */
     public function support($data): bool
     {
-//        if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
-//            return $data->getProject()->getName() == "Халва - активации";
-//        }
+        if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
+            return $data->getProject()->getName() == "Халва - активации";
+        }
 
         return false;
     }

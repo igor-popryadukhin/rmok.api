@@ -7,7 +7,11 @@ use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
 /**
- * Strategy A
+ * Исключение из всех правил статус "Занят. Перезвонить",
+ * дата и время указаны в задаче к контакту, в это время и дату звоним,
+ * раздвигая любые другие задачи.
+ *
+ * @copyright Ильмир Билалов.
  */
 class StrategyA implements StrategyInterface
 {
@@ -66,7 +70,8 @@ class StrategyA implements StrategyInterface
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 // Статусы
                 $statuses = [
-                    "Код уточнения данных Кросс МТС",
+                    "Занят. Перезвонить",
+                    "Код уточнения данных Кросс МТС"
                 ];
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
 
@@ -74,10 +79,11 @@ class StrategyA implements StrategyInterface
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);
-                    // $this->queue->setVisibleAfter(null);
 
                     $task = $this->getPendingTask($contactHistory->getContact());
                     if ($task instanceof Entity\Task) {
+
+                        // Текущий контакт будет виден после
                         $this->queue->setVisibleAfter($task->getPlannedFor());
                         $this->queue->setIcon("mdi-fire"); // Горящий
                     }

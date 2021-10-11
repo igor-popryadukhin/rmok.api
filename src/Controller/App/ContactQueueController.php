@@ -3,7 +3,7 @@
 namespace Src\Controller\App;
 
 use Src\Classes\AbstractController;
-use Src\Message\ComputeQueue;
+use Src\Message\ContactComputeQueue;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
@@ -29,7 +29,7 @@ class ContactQueueController extends AbstractController
         MessageBusInterface $messageBus
     ): Response
     {
-        $messageBus->dispatch(new ComputeQueue($this->getUser()->getId()));
+        $messageBus->dispatch(new ContactComputeQueue($this->getUser()->getId()));
 
         return new Response("", 202);
     }

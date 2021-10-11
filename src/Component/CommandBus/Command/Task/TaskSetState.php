@@ -10,7 +10,9 @@ use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
+use Src\Message\ContactComputeQueue;
 use Src\Repository as Repository;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -21,7 +23,18 @@ class TaskSetState extends AbstractCommand
 {
     use ComputePendingCountTrait;
 
+    private MessageBusInterface $messageBus;
+
     /**
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     */
+    public function __construct(MessageBusInterface $messageBus)
+    {
+        $this->messageBus = $messageBus;
+    }
+
+
+        /**
      * @param \Src\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
@@ -61,6 +74,13 @@ class TaskSetState extends AbstractCommand
         $this->compute($task);
 
         $this->getEntityManager()->flush();
+
+        // Вычисляю позицию в очереди.
+        if ($task->getContact() instanceof Entity\Contact) {
+            $message = new ContactComputeQueue($task->getContact()->getOwner()->getId());
+            $message->setContactIds([$task->getContact()->getId()]);
+            $this->messageBus->dispatch($message);
+        }
     }
 
     /**

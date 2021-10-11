@@ -15,9 +15,9 @@ use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
 use Src\Message\ComputeQueue;
+use Src\Message\ContactComputeQueue;
 use Src\Service\QueueStrategyCompute;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -121,9 +121,11 @@ class ContactHistoryCreate extends AbstractCommand implements
         $this->getEntityManager()->flush();
 
         // Вычисляю позицию в очереди.
-        $this->messageBus->dispatch(new ComputeQueue($contactHistory->getContact()->getOwner()->getId()), [
-            new DelayStamp(5000),
-        ]);
+        if ($contactHistory->getContact()->getOwner()->getProject() instanceof Entity\Project) {
+            $message = new ContactComputeQueue($contactHistory->getContact()->getOwner()->getId());
+            $message->setContactIds([$contactHistory->getContact()->getId()]);
+            $this->messageBus->dispatch($message);
+        }
 
         $output->write([
             "id" => $contactHistory->getId()

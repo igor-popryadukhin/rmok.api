@@ -11,10 +11,10 @@ use Src\Component\CommandBus\Output\OutputInterface;
 use Src\Entity as Entity;
 use Src\Exception\Http\NotFoundException;
 use Src\Message\ComputeQueue;
+use Src\Message\ContactComputeQueue;
 use Src\Message\CreateNewTask;
 use Src\Service\QueueStrategyCompute;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\DelayStamp;
 
 /**
  * Редактирует историю контакта.
@@ -114,9 +114,9 @@ class ContactHistoryEdit extends AbstractCommand implements CommandBusHandleInte
 
         // Вычисляю позицию в очереди.
         if ($contactHistory->getContact()->getOwner()->getProject() instanceof Entity\Project) {
-            $this->messageBus->dispatch(new ComputeQueue($contactHistory->getContact()->getOwner()->getId()), [
-                new DelayStamp(5000),
-            ]);
+            $message = new ContactComputeQueue($contactHistory->getContact()->getOwner()->getId());
+            $message->setContactIds([$contactHistory->getContact()->getId()]);
+            $this->messageBus->dispatch($message);
         }
     }
 }
