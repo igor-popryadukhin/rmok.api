@@ -62,7 +62,7 @@ class StrategyH implements StrategyInterface
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);
-                    // $this->queue->setVisibleAfter(null);
+                    $this->queue->setVisibleAfter(null);
 
                      return true;
                 }

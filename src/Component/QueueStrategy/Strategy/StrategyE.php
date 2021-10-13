@@ -9,6 +9,7 @@ use Src\Entity as Entity;
 /**
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ * @version 0.0.1
  */
 class StrategyE implements StrategyInterface
 {
@@ -73,9 +74,26 @@ class StrategyE implements StrategyInterface
 
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
 
+                    // Посчитай сколько статусов Текущий недозвон
+                    $CurrentUncalledCount = $data->getHistory()
+                        ->matching(Criteria::create()
+                            ->where(Criteria::expr()->eq("status_result", "Текущий недозвон"))
+                            ->andWhere(Criteria::expr()->eq("project", $data->getProject())))
+                        ->count();
+
+                    if ($CurrentUncalledCount > 1) {
+                        $this->queue->setWeight(6);
+                        $this->queue->setColor($this->color);
+                        $this->queue->setIcon(null);
+                        $this->queue->setVisibleAfter(null);
+
+                        return true;
+                    }
+
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);
+                    $this->queue->setVisibleAfter(null);
 
                     return true;
                 }
