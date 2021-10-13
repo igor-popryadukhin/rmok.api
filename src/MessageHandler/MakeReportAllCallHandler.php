@@ -65,7 +65,8 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
 
         // Формирую заголовок
         $workSheet->fromArray([
-            "Дата/Время",
+            "Дата звонка",
+            "Время звонка",
             "Клиент",
             "Номера",
             "Направление",
@@ -78,7 +79,7 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
             "Продолжительность звонка",
             "Длительность сессии",
             "Менеджер",
-        ])->getStyle("A1:M1")
+        ])->getStyle("A1:N1")
             ->getFont()
             ->setBold(true);
 
@@ -90,7 +91,8 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
            $this->normalize($item);
 
             $workSheet->fromArray([
-                $item["created_at"],
+                $item["date"],
+                $item["time"],
                 $item["contact_full_name"],
                 $item["phones"],
                 $item["direction"],
@@ -115,7 +117,7 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
         }
 
         // Автоматическое вычисление ширины столбцов.
-        foreach (range("A", "M") as $column) {
+        foreach (range("A", "N") as $column) {
             $workSheet
                 ->getColumnDimension($column)
                 ->setAutoSize(true);
@@ -176,7 +178,9 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
 
         $created_at = DateTime::createFromFormat("Y-m-d H:i:s", $item["created_at"], $this->tzUTC);
         $created_at->setTimezone($this->userTimeZone);
-        $item["created_at"] = $created_at->format("Y.m.d H:i");
+        // $item["created_at"] = $created_at->format("Y.m.d H:i");
+        $item["date"] = $created_at->format("Y.m.d");
+        $item["time"] = $created_at->format("H:i");
         unset($created_at);
 
         $direction = "";
