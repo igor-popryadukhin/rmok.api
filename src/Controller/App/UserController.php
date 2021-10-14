@@ -38,15 +38,17 @@ class UserController extends AbstractController
      * @param Request                                                      $request
      * @param CommandBus                                                   $commandBus
      * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
+     * @param \Src\Repository\UserRepository                               $userRepository
      *
      * @return JsonResponse
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      * @throws \Src\Exception\Http\ForbiddenException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getUsers(
         Request             $request,
         CommandBus          $commandBus,
-        NormalizerInterface $normalizer
+        NormalizerInterface $normalizer,
+        UserRepository      $userRepository
     ): JsonResponse
     {
         $input = new Input($request->query->all());
@@ -70,7 +72,8 @@ class UserController extends AbstractController
         return $this->json([
             "meta" => [
                 "type" => "array",
-                "count" => $paginator->count()
+                "count" => $paginator->count(),
+                "users_online" => $userRepository->getOnlineCount()
             ],
             "data" => $normalizer->normalize($paginator->getQuery()->getResult())
         ]);
