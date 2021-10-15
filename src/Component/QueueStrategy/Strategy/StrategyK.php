@@ -2,17 +2,13 @@
 
 namespace Src\Component\QueueStrategy\Strategy;
 
-use DateInterval;
-use DateTime;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
 /**
- * Если ставим "Финальный недозвон", то лид должен уходить на завтра
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  * @version 0.0.1
- * @copyright Ильмир Билалов
  */
 class StrategyK implements StrategyInterface
 {
@@ -65,20 +61,12 @@ class StrategyK implements StrategyInterface
 
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
-                if ($contactHistory->getStatus()->getName() == "Финальный недозвон") {
+                if ($contactHistory->getStatus()->getName() == "Текущий недозвон") {
 
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);
-
-                    if (!$this->queue->getVisibleAfter() instanceof DateTime) {
-                        // Теперь контакт увидим только завтра.
-                        $visibleAfter = new DateTime("now");
-                        $visibleAfter->add(DateInterval::createFromDateString("1 day"));
-                        $visibleAfter->setTime(0, 0);
-
-                        $this->queue->setVisibleAfter($visibleAfter);
-                    }
+                    $this->queue->setVisibleAfter(null);
 
                     return true;
                 }

@@ -9,7 +9,7 @@ use Src\Entity as Entity;
 /**
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
- * @version 0.0.1
+ * @version 0.0.2
  */
 class StrategyE implements StrategyInterface
 {
@@ -50,12 +50,11 @@ class StrategyE implements StrategyInterface
     }
 
     /**
-     * Новые лиды теперь находятся в статусе "Текущий недозвон",
-     * если не перешли на другие статусы, критерии: Не было статуса сегодня,
-     * потом стал "Текущий недозвон", дата присвоения статуса - сегодня, был один звонок
      *
      * @param \Src\Entity\Contact $data
      *
+     * @return bool
+     * @throws \Exception
      */
     public function doAlgorithm($data): bool
     {
@@ -63,7 +62,26 @@ class StrategyE implements StrategyInterface
 
         $contactHistory = $data->getHistory()->last();
 
-        unset($start, $end, $criteria);
+        // Извлекаю два последних элемента истории
+        $elements = $data->getHistory()->matching(Criteria::create()
+            ->orderBy([
+            "id" => "DESC"
+            ])->setMaxResults(2)
+        );
+
+        if (count($elements) > 1) {
+            if ( $elements->first()->getStatus() instanceof Entity\Status && $elements->last()->getStatus() instanceof Entity\Status) {
+                // Если два последних элемента истории имеют статусы в заданном порядке.
+                // 1 - Текущий недозвон
+                // 2 - Недозвон
+                // То текущее состояние не является верным для стратегии и нам необходимо вернуть false
+                if ($elements->first()->getStatus()->getName() == "Текущий недозвон" && $elements->last()->getStatus()->getName() == "Недозвон") {
+                    return false;
+                }
+            }
+        }
+
+        unset($elements);
 
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
@@ -101,27 +119,5 @@ class StrategyE implements StrategyInterface
         }
 
         return false;
-    }
-
-    /**
-     * @param \Src\Entity\Contact $contact
-     *
-     * @return \Src\Entity\Task|null|bool
-     */
-    private function getPendingTask(Entity\Contact $contact)
-    {
-        $criteria = Criteria::create();
-        $criteria
-            // Открытые задачи
-            ->andWhere(Criteria::expr()->eq("state", "pending"))
-            ->orderBy([
-                "planned_for" => "ASC" // Самая ближайшая задача.
-            ]);
-
-        try {
-            return $contact->getTasks()->matching($criteria)->first();
-        } finally {
-            unset($criteria);
-        }
     }
 }

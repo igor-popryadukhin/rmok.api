@@ -49,8 +49,7 @@ class QueueStrategyCompute
                 "weight" => 11
             ]),
 
-            // Текущий недозвон
-            //  Поздний лид (текущий недозвон)
+            // Поздний лид (текущий недозвон)
             new Strategy\StrategyC([
                 "weight" => 10,
                 "color" => "#FF8000"
@@ -78,24 +77,30 @@ class QueueStrategyCompute
 
             // Обещалка(текущий недозвон )
             new Strategy\StrategyH([
-                "weight" => 4,
+                "weight" => 5,
                 "color" => "#1272CC"
             ]),
 
             // Обещалка(недозвон )
             new Strategy\StrategyI([
-                "weight" => 3,
+                "weight" => 4,
                 "color" => "#1272CC"
             ]),
 
             // Недозвон
             new Strategy\StrategyJ([
+                "weight" => 3,
+                "color" => "#1272CC"
+            ]),
+
+            // Текущий недозвон после недозвона
+            new Strategy\StrategyK([
                 "weight" => 2,
                 "color" => "#1272CC"
             ]),
 
             // Финальный недозвон
-            new Strategy\StrategyK([
+            new Strategy\StrategyL([
                 "weight" => 1,
                 "color" => "#1272CC"
             ]),
