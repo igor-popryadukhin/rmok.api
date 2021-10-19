@@ -29,12 +29,10 @@ services:
       - docker/dev/php/.env
     environment:
       TZ: "Europe/Moscow"
-      XDEBUG_CONFIG: "client_host=4.tcp.ngrok.io client_port=18814 mode=debug idekey=PHPSTORM"
-#    extra_hosts:
-#      - "xdebug:84.201.160.194"
+      XDEBUG_CONFIG: "client_host=0.tcp.ngrok.io client_port=17620 mode=debug idekey=PHPSTORM"
 
-  app-consume-1:
-    container_name: rmok.app-consume-1
+  app-consume-high:
+    container_name: rmok.app-consume-high
     image: rmok/app:latest
     restart: always
     entrypoint: ["bash", "docker/dev/php/message_async_high.sh"] ##
@@ -45,10 +43,11 @@ services:
     depends_on:
       - app
     environment:
-      MESSENGER_CONSUMER_NAME: 'app-consume-1'
+      MESSENGER_CONSUMER_NAME: 'app-consume-high'
+      XDEBUG_CONFIG: "client_host=8.tcp.ngrok.io client_port=16940 mode=debug idekey=PHPSTORM"
 
-  app-consume-2:
-    container_name: rmok.app-consume-2
+  app-consume-low:
+    container_name: rmok.app-consume-low
     image: rmok/app:latest
     restart: always
     entrypoint: [ "bash", "docker/dev/php/message_async_low.sh" ]
@@ -59,7 +58,20 @@ services:
     depends_on:
       - app
     environment:
-      MESSENGER_CONSUMER_NAME: 'app-consume-2'
+      MESSENGER_CONSUMER_NAME: 'app-consume-low'
+      XDEBUG_CONFIG: "client_host=8.tcp.ngrok.io client_port=16940 mode=debug idekey=PHPSTORM"
+
+#  app-auto-dialer:
+#    container_name: rmok.app-auto-dialer
+#    image: rmok/app:latest
+#    restart: always
+#    entrypoint: [ "bash", "docker/dev/php/auto-dialer.sh" ]
+#    volumes:
+#      - .:/www
+#    networks:
+#      - symfony
+#    depends_on:
+#      - app
 
   db:
     container_name: rmok.db

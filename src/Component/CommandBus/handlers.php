@@ -20,6 +20,8 @@ return [
     "RoleEdit" => Command\Role\RoleEdit::class,
     // Группы пользователей
     "UserGroupGet" => Command\UserGroup\UserGroupGet::class,
+    // Авто дозвон
+    "AutodialerGetList" => Command\Autodialer\AutodialerGetList::class,
     // Проекты
     "ProjectCreate" => Command\Project\ProjectCreate::class,
     "ProjectEdit" => Command\Project\ProjectEdit::class,

@@ -30,6 +30,8 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
       exif \
       gd \
       intl \
+      pcntl \
+      sysvsem \
       ldap \
       mysqli \
       opcache \
