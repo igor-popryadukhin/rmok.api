@@ -10,7 +10,7 @@ use Src\Entity as Entity;
 /**
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
- * @version 0.0.1
+ * @version 0.0.2
  */
 class StrategyA1 implements StrategyInterface
 {
@@ -62,7 +62,7 @@ class StrategyA1 implements StrategyInterface
 
         $contactHistory = $data->getHistory()->last();
 
-        if ($contactHistory instanceof Entity\ContactHistory and $data->getHistory()->count() == 2) {
+        if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 // Наименования статусов.
                 $statuses = [
