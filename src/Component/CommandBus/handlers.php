@@ -22,6 +22,7 @@ return [
     "UserGroupGet" => Command\UserGroup\UserGroupGet::class,
     // Авто дозвон
     "AutodialerGetList" => Command\Autodialer\AutodialerGetList::class,
+    "AutodialerGetById" => Command\Autodialer\AutodialerGetById::class,
     // Проекты
     "ProjectCreate" => Command\Project\ProjectCreate::class,
     "ProjectEdit" => Command\Project\ProjectEdit::class,

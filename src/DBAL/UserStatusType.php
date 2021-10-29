@@ -15,11 +15,12 @@ use Doctrine\DBAL\Types\Type;
 class UserStatusType extends Type
 {
 
-    const TYPE_NAME = 'user_status';
+    const TYPE_NAME = "user_status";
 
-    const AVAILABLE = 'available';      // Доступен
-    const DO_NOT_DISTURB = 'do_not_disturb'; // Не беспокоить
-    const COFFEE_BREAK = 'coffee_break';   // Перерыв на кофе
+    const AVAILABLE = "available";              // Доступен
+    const DO_NOT_DISTURB = "do_not_disturb";    // Не беспокоить
+    const COFFEE_BREAK = "coffee_break";        // Перерыв на кофе
+    const BUSY = "busy";                        // Занят
 
     /**
      * @return string[]
@@ -30,6 +31,7 @@ class UserStatusType extends Type
             self::AVAILABLE,
             self::DO_NOT_DISTURB,
             self::COFFEE_BREAK,
+            self::BUSY,
         ];
     }
 
@@ -48,23 +50,15 @@ class UserStatusType extends Type
      * @param mixed            $value
      * @param AbstractPlatform $platform
      *
-     * @return mixed
+     * @return string|null
      */
-    public function convertToPHPValue($value, AbstractPlatform $platform)
+    public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
         switch ($value) {
-            case 1:
-            {
-                return self::AVAILABLE;
-            }
-            case 2:
-            {
-                return self::DO_NOT_DISTURB;
-            }
-            case 3:
-            {
-                return self::COFFEE_BREAK;
-            }
+            case 1: return self::AVAILABLE;
+            case 2: return self::DO_NOT_DISTURB;
+            case 3: return self::COFFEE_BREAK;
+            case 4: return self::BUSY;
             default:
             {
                 return null;
@@ -83,24 +77,26 @@ class UserStatusType extends Type
         return self::convert($value);
     }
 
-    public static function convert($value)
+    /**
+     * @param $value
+     *
+     * @return int|null
+     */
+    public static function convert($value): ?int
     {
-        switch ($value) {
-            case self::AVAILABLE:
-                return 1;
-            case self::DO_NOT_DISTURB:
-                return 2;
-            case self::COFFEE_BREAK:
-                return 3;
-            default:
-                return null;
-        }
+        return match ($value) {
+            self::AVAILABLE => 1,
+            self::DO_NOT_DISTURB => 2,
+            self::COFFEE_BREAK => 3,
+            self::BUSY => 4,
+            default => null,
+        };
     }
 
     /**
      * @return string
      */
-    public function getName()
+    public function getName(): string
     {
         return self::TYPE_NAME;
     }
@@ -110,7 +106,7 @@ class UserStatusType extends Type
      *
      * @return bool
      */
-    public function requiresSQLCommentHint(AbstractPlatform $platform)
+    public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;
     }

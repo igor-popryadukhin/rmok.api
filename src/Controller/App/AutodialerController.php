@@ -36,5 +36,30 @@ class AutodialerController extends AbstractController
             ->getData());
     }
 
+    /**
+     * @Route(
+     *     path="/params/{id}",
+     *     methods={"GET"}
+     * )
+     * @param int                                  $id
+     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     */
+    public function getAutodialerById(
+        int        $id,
+        CommandBus $commandBus
+    ): Response
+    {
+        return $this->json($commandBus
+            ->get("AutodialerGetById")
+            ->setup(new Input([
+                "id" => $id
+            ]))
+            ->validate()
+            ->handle()
+            ->getData());
+    }
+
 
 }

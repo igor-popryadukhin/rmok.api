@@ -136,7 +136,6 @@ class AccountController extends AbstractController
         return new Response("");
     }
 
-
     /**
      * @param $token
      *

@@ -5,7 +5,7 @@ namespace Src\Component\Autodialer;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Exception;
-use Src\Component\Daemonizable\DaemonCommand;
+use SDC\DaemonCommand;
 
 /**
  *

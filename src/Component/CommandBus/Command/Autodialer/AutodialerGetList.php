@@ -81,6 +81,7 @@ class AutodialerGetList extends CommandBus\AbstractCommand
             "id" => $object->getId(),
             "name" => $object->getName(),
             "status" => $object->getStatus(),
+            "mode" => $object->getMode(),
         ];
 
         return $normalized;

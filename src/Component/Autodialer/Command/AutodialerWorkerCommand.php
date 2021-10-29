@@ -93,10 +93,10 @@ class AutodialerWorkerCommand extends AbstractCommand
      * @param \Symfony\Component\Console\Input\InputInterface   $input
      * @param \Symfony\Component\Console\Output\OutputInterface $output
      *
-     * @return void
-     * @throws \Src\Component\Daemonizable\Exception\DaemonCommandException
+     * @return int
+     * @throws \SDC\Exception\DaemonCommandException
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $params = $this->getParams($input->getArgument("id")); // Извлекаю параметры авто обзвона.
 
@@ -118,6 +118,8 @@ class AutodialerWorkerCommand extends AbstractCommand
         }
 
         unset($params); // Удалить неиспользуемые переменные.
+
+        return 0;
     }
 
     /**

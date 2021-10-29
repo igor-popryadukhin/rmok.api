@@ -6,8 +6,10 @@ use Doctrine\ORM\Mapping as ORM;
 use Src\Repository\AutodialerParamsRepository;
 
 /**
+ * Параметры автообзвона.
+ *
  * @ORM\Entity(repositoryClass=AutodialerParamsRepository::class)
- * @ORM\Table(name="auto_dialer_params")
+ * @ORM\Table(name="autodialer_params")
  */
 class AutodialerParams
 {
@@ -26,6 +28,8 @@ class AutodialerParams
     private ?string $name;
 
     /**
+     * Текущий статус, возможные варианты process, ready
+     *
      * @var string|null
      * @ORM\Column(type="autodialer_process_status_type")
      */
@@ -34,7 +38,6 @@ class AutodialerParams
     /**
      * @var Organization|null
      * @ORM\ManyToOne(targetEntity="Organization")
-     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?Organization $organization;
 
@@ -47,10 +50,13 @@ class AutodialerParams
     private ?Project $project;
 
     /**
+     * Режим работы.
+     * Возможные варианты predictive или progressive
+     *
      * @var string|null
      * @ORM\Column(type="autodialer_mode_type")
      */
-    private ?string $mode = "predictive";
+    private ?string $mode = "progressive";
 
     /**
      * @param \Src\Entity\Organization $organization

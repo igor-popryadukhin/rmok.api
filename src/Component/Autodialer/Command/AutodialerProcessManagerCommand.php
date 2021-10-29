@@ -123,7 +123,7 @@ class AutodialerProcessManagerCommand extends AbstractCommand
      *
      * @return void
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $paramsIterator = $this->getParamsIterator();
 
@@ -154,6 +154,8 @@ class AutodialerProcessManagerCommand extends AbstractCommand
         $output->writeln("Процессы: " . count($this->workers));
 
         unset($paramsIterator);
+
+        return 0;
     }
 
     /**
