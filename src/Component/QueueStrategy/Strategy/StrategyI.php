@@ -7,6 +7,10 @@ use DateTime;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
+/**
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ */
 class StrategyI implements StrategyInterface
 {
     private $weight;
@@ -64,6 +68,7 @@ class StrategyI implements StrategyInterface
 
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
+                    $this->queue->setInnerPriority($data->getCreatedAt()->getTimestamp());
 
                     // Теперь контакт увидим только завтра.
                     if (!$this->queue->getVisibleAfter() instanceof DateTime) {

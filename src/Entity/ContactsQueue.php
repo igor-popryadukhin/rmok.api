@@ -48,6 +48,13 @@ class ContactsQueue
     private ?DateTime $visible_after = null;
 
     /**
+     * Внутренний порядок
+     *
+     * @ORM\Column(type="integer", nullable=true)
+     */
+    private ?int $inner_priority = null;
+
+    /**
      * @param \Src\Entity\Contact $contact
      */
     public function __construct(Contact $contact)
@@ -149,5 +156,21 @@ class ContactsQueue
         $this->icon = $icon;
 
         return $this;
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getInnerPriority(): ?int
+    {
+        return $this->inner_priority;
+    }
+
+    /**
+     * @param int|null $inner_priority
+     */
+    public function setInnerPriority(?int $inner_priority): void
+    {
+        $this->inner_priority = $inner_priority;
     }
 }

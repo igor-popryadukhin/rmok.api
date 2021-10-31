@@ -9,7 +9,6 @@ use Src\Entity as Entity;
 /**
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
- * @version 0.0.1
  */
 class StrategyD implements StrategyInterface
 {
@@ -74,6 +73,7 @@ class StrategyD implements StrategyInterface
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);
                     $this->queue->setVisibleAfter(null);
+                    $this->queue->setInnerPriority($data->getCreatedAt()->getTimestamp());
 
                     $task = $this->getPendingTask($data);
                     if ($task instanceof Entity\Task) {

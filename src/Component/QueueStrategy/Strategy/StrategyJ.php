@@ -6,6 +6,10 @@ use Doctrine\Common\Collections\Criteria;
 use Src\Component\QueueStrategy\StrategyInterface;
 use Src\Entity as Entity;
 
+/**
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ */
 class StrategyJ implements StrategyInterface
 {
     private $weight;
@@ -63,6 +67,7 @@ class StrategyJ implements StrategyInterface
                     $this->queue->setColor($this->color);
                     $this->queue->setVisibleAfter(null);
                     $this->queue->setIcon(null);
+                    $this->queue->setInnerPriority($data->getCreatedAt()->getTimestamp());
 
                     $task = $this->getPendingTask($data);
                     if ($task instanceof Entity\Task) {
