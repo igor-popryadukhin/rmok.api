@@ -61,26 +61,26 @@ class StatsActivityRepository extends ServiceEntityRepository
             ->setParameter("end_created_at", $params["period"]->getEndDate());
 
         // Фильтрация по пользователям
-        if (count(($params["user_ids"] ?? [])) > 0) {
+        if (isset($params["owner_id"])) {
             $qb = $qb
-                ->andWhere($qb->expr()->in("sa.user", ":user_ids"))
-                ->setParameter("user_ids", $params["user_ids"]);
+                ->andWhere("sa.user = :user_id")
+                ->setParameter("user_id", $params["owner_id"]);
         }
 
         // Фильтрация по группам
-        if (count(($params["user_group_ids"] ?? [])) > 0) {
+        if (isset($params["user_group_id"])) {
             $qb = $qb
-                ->andWhere($qb->expr()->in("sa.group", ":user_group_ids"))
-                ->setParameter("user_group_ids", $params["user_group_ids"]);
+                ->andWhere("sa.group = :user_group_id")
+                ->setParameter("user_group_id", $params["user_group_id"]);
         }
 
-        // Фильтрация по группам
-        if (count(($params["names"] ?? [])) > 0) {
+        // Фильтрация по типам действий
+        if (count(($params["actions"] ?? [])) > 0) {
             $qb = $qb
                 ->andWhere($qb->expr()->in("sa.name", ":names"))
                 ->setParameter("names", array_map(function ($t) {
                     return StatsActivityType::convert($t);
-                }, $params["names"]));
+                }, $params["actions"]));
         }
 
         // Фильтрация по проекту
