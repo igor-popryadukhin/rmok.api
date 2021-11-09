@@ -2,21 +2,19 @@
 
 namespace Src\Component\CommandBus\Command\User;
 use DateTimeZone;
-use Doctrine\DBAL\Exception\DriverException;
-use Exception;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
+use Src\DTO\RTC\RTCConfiguration;
+use Src\DTO\RTC\RTCIceServer;
 use Src\Entity as Entity;
-use Src\Exception\Http\ConflictException;
 use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
 use Src\Message\SSENotification;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Редактирует информацию пользователя.
@@ -106,44 +104,59 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
         }
 
         // PBX Config
-        if ($input->hasParameter("pbx_config")) {
-            $config = $input->getParameter("pbx_config");
+        if ($input->hasParameter("pbx_configuration")) {
+            $pbxConfiguration = $input->getParameter("pbx_configuration");
+            $PBXConfig = $targetUser->getPbxConfig() ?? new Entity\UserPBXConfig($targetUser);
 
-            $PBXConfig = $targetUser->getPbxConfig() ?? new Entity\UserPBXConfig();
-            $PBXConfig->setDisplayName($config["display_name"]);
-            $PBXConfig->setLogin($config["login"]);
-            $PBXConfig->setPassword($config["password"]);
-            $PBXConfig->setServer($config["server"]);
-            $PBXConfig->setPort($config["port"]);
-            $PBXConfig->setUser($targetUser);
+            // Credentials
+            if (key_exists("credentials", $pbxConfiguration)) {
+                $PBXConfig->setDisplayName($pbxConfiguration["credentials"]["display_name"]);
+                $PBXConfig->setLogin($pbxConfiguration["credentials"]["login"]);
+                $PBXConfig->setPassword($pbxConfiguration["credentials"]["password"]);
+                $PBXConfig->setSchema($pbxConfiguration["credentials"]["schema"] ?? "wss");
+                $PBXConfig->setServer($pbxConfiguration["credentials"]["server"]);
+                $PBXConfig->setPort($pbxConfiguration["credentials"]["port"]);
+            }
+
+            // RTC Configuration
+            if (key_exists("rtc_configuration", $pbxConfiguration)) {
+                $rtcConfiguration = new RTCConfiguration();
+                $rtcConfiguration->bundle_policy = $pbxConfiguration["rtc_configuration"]["bundle_policy"] ?? "balanced";
+                $rtcConfiguration->ice_candidate_pool_size = $pbxConfiguration["rtc_configuration"]["ice_candidate_pool_size"] ?? 0;
+                $rtcConfiguration->ice_transport_policy = $pbxConfiguration["rtc_configuration"]["ice_transport_policy"] ?? "all";
+                $rtcConfiguration->rtcp_mux_policy = $pbxConfiguration["rtc_configuration"]["rtcp_mux_policy"] ?? "require";
+                $rtcConfiguration->certificates = [];
+
+                $rtcConfiguration->ice_servers = [];
+                foreach ($pbxConfiguration["rtc_configuration"]["ice_servers"] ?? [] as $ice_server) {
+                    $rtcConfiguration->ice_servers[] = new RTCIceServer(
+                        credential: $ice_server["credential"] ?? "",
+                        username: $ice_server["username"] ?? "",
+                        credentialType: $ice_server["credential_type"] ?? "password",
+                        urls: $ice_server["urls"]
+                    );
+                }
+
+                $PBXConfig->setRtcConfiguration($rtcConfiguration);
+            }
 
             $targetUser->setPbxConfig($PBXConfig);
         }
 
-        try {
-            $this->getEntityManager()->flush();
-
-            $this->messageBus->dispatch(new SSENotification("profile-changed", [], $targetUser->getId()));
-        } catch (Exception $exception) {
-            if ($exception instanceof DriverException) {
-                if ($exception->getErrorCode() == 1062) {
-                    throw new ConflictException("The user already exists.");
-                }
-            }
-
-            throw $exception;
-        }
+        $this->getEntityManager()->flush();
+        $this->messageBus->dispatch(new SSENotification("profile-changed", [], $targetUser->getId()));
     }
 
     /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
      *
      * @param InputInterface $input
-     * @return ConstraintViolationListInterface
+     *
+     * @return void
+     * @throws \Src\Exception\Http\BadRequestException
      */
-    public function validate(InputInterface $input): ConstraintViolationListInterface
+    public function validate(InputInterface $input)
     {
-        return $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -232,6 +245,36 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
                             ])
                         ])
                     ],
+
+                    "rtc_configuration" => [
+                        new Assert\Optional([
+                            new Assert\Collection([
+                                "bundle_policy" => [
+                                    new Assert\Optional([])
+                                ],
+
+                                "rtcp_mux_policy" => [
+                                    new Assert\Optional([])
+                                ],
+
+                                "ice_servers" => [
+                                    new Assert\Optional([])
+                                ],
+
+                                "ice_transport_policy" => [
+                                    new Assert\Optional([])
+                                ],
+
+                                "ice_candidate_pool_size" => [
+                                    new Assert\Optional([])
+                                ],
+
+                                "certificates" => [
+                                    new Assert\Optional([])
+                                ]
+                            ])
+                        ])
+                    ],
                     "tz" => [
                         new Assert\Optional([
                             new Assert\Choice([
@@ -242,5 +285,9 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
                     ],
                 ])
             );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 }

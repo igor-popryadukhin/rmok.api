@@ -14,7 +14,6 @@ use Src\Entity as Entity;
 use Src\Exception\Http\BadRequestException;
 use Src\Exception\Http\ForbiddenException;
 use Src\Exception\Http\NotFoundException;
-use Src\Message\ComputeQueue;
 use Src\Message\ContactComputeQueue;
 use Src\Service\QueueStrategyCompute;
 use Symfony\Component\Messenger\MessageBusInterface;

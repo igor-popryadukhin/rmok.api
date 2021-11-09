@@ -41,7 +41,7 @@ class ConfigurationsController extends AbstractController
         $pbxConfig = $user->getPbxConfig();
 
         if (!$pbxConfig instanceof UserPBXConfig) {
-            $pbxConfig = new UserPBXConfig();
+            $pbxConfig = new UserPBXConfig($user);
             $pbxConfig->setDisplayName("");
             $pbxConfig->setServer("");
             $pbxConfig->setPort(0);
@@ -82,7 +82,7 @@ class ConfigurationsController extends AbstractController
 
         $isNew = false;
         if (!$ateConfig instanceof UserPBXConfig) {
-            $ateConfig = new UserPBXConfig();
+            $ateConfig = new UserPBXConfig($currentUser);
             $ateConfig->setUser($currentUser);
             $isNew = true;
         }

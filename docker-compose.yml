@@ -29,7 +29,12 @@ services:
       - docker/dev/php/.env
     environment:
       TZ: "Europe/Moscow"
-      XDEBUG_CONFIG: "client_host=0.tcp.ngrok.io client_port=17620 mode=debug idekey=PHPSTORM"
+      XDEBUG_CONFIG: "client_host=2.tcp.ngrok.io client_port=11371 mode=debug idekey=PHPSTORM"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
   app-consume-high:
     container_name: rmok.app-consume-high
@@ -45,6 +50,11 @@ services:
     environment:
       MESSENGER_CONSUMER_NAME: 'app-consume-high'
       XDEBUG_CONFIG: "client_host=8.tcp.ngrok.io client_port=16940 mode=debug idekey=PHPSTORM"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
   app-consume-low:
     container_name: rmok.app-consume-low
@@ -60,6 +70,11 @@ services:
     environment:
       MESSENGER_CONSUMER_NAME: 'app-consume-low'
       XDEBUG_CONFIG: "client_host=8.tcp.ngrok.io client_port=16940 mode=debug idekey=PHPSTORM"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
 #  app-auto-dialer:
 #    container_name: rmok.app-auto-dialer
@@ -87,6 +102,11 @@ services:
       - docker/dev/db/.env
     environment:
       TZ: "Europe/Moscow"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
   nginx-app:
     container_name: rmok.nginx-app
@@ -105,6 +125,11 @@ services:
       - symfony
     environment:
       TZ: "Europe/Moscow"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
   nginx-open:
     container_name: rmok.nginx-open
@@ -121,6 +146,11 @@ services:
       - symfony
     environment:
       TZ: "Europe/Moscow"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
   redis:
     container_name: rmok.redis
@@ -130,6 +160,11 @@ services:
       - symfony
     ports:
       - "6380:6379"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
   sse:
     container_name: rmok.sse
@@ -146,7 +181,7 @@ services:
       MERCURE_EXTRA_DIRECTIVES: |
         anonymous 1
         subscriptions 1
-        cors_origins "http://84.201.160.194:3000"
+        cors_origins "https://dev.rmok.tech"
         ui 1
         demo 1
 
@@ -157,6 +192,11 @@ services:
     volumes:
       - sse_data:/data
       - sse_config:/config
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
   postman:
     container_name: rmok.postman
@@ -166,7 +206,16 @@ services:
       dockerfile: Dockerfile.dev
     restart: always
     volumes:
-      - ./services/postman:/usr/app
+      - ./services/postman:/www
+    ports:
+        - "4000:4000"
+        - "4040:4040"
+    command: npm run dev
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
   # https://ealebed.github.io/posts/2018/cron-%D0%B2-docker-%D0%BA%D0%BE%D0%BD%D1%82%D0%B5%D0%B9%D0%BD%D0%B5%D1%80%D0%B5/
 #  crond:

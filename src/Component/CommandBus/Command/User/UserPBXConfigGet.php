@@ -25,7 +25,7 @@ class UserPBXConfigGet extends AbstractCommand implements CommandBusHandleInterf
     {
         $targetUser = $this->getRepository(Entity\User::class)->find($input->getParameter("user_id"));
 
-        $pbxConfig = $targetUser->getPbxConfig() ?? new Entity\UserPBXConfig();
+        $pbxConfig = $targetUser->getPbxConfig() ?? new Entity\UserPBXConfig($targetUser);
 
         $output->write($pbxConfig);
     }

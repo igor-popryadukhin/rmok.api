@@ -267,11 +267,15 @@ class UserController extends AbstractController
             }
         }
 
-        $fields = array_map(function ($e) {
-            return trim($e);
-        }, explode(",", $request->get("fields", "project,group,country")));
-
-        $userNormalized = $normalizer->normalize($user, "",  $fields);
+        $userNormalized = $normalizer->normalize($user, "json", [
+            "project",
+            "organization",
+            "role",
+            "role.permissions",
+            "country",
+            "pbx_configuration.credentials",
+            "pbx_configuration.rtc_configuration"
+        ]);
 
         return $this->json($userNormalized);
     }

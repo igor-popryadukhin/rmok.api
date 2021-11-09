@@ -3,6 +3,7 @@
 namespace Src\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
+use Src\DTO\RTC\RTCConfiguration;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -27,11 +28,17 @@ class UserPBXConfig
     private ?User $user;
 
     /**
+     * @var string|null
+     * @ORM\Column(type="string", length=15, options={"default": "wss"})
+     */
+    private ?string $schema = "wss";
+
+    /**
      * @Assert\NotBlank
      * @var string|null
      * @ORM\Column(type="string")
      */
-    private ?string $server = '';
+    private ?string $server = "";
 
     /**
      * @var int
@@ -43,21 +50,35 @@ class UserPBXConfig
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $display_name = '';
+    private ?string $display_name = "";
 
     /**
      * @Assert\NotBlank()
      * @var string|null
      * @ORM\Column(type="string")
      */
-    private ?string $login = '';
+    private ?string $login = "";
 
     /**
      * @Assert\NotBlank
      * @var string|null
      * @ORM\Column(type="string")
      */
-    private ?string $password = '';
+    private ?string $password = "";
+
+    /**
+     * @var \Src\DTO\RTC\RTCConfiguration|null
+     * @ORM\Column(type="object", nullable=true)
+     */
+    private ?RTCConfiguration $rtc_configuration = null;
+
+    /**
+     * @param \Src\Entity\User $user
+     */
+    public function __construct(User $user)
+    {
+        $this->user = $user;
+    }
 
     /**
      * @return User|null
@@ -153,5 +174,37 @@ class UserPBXConfig
     public function setPort(int $port): void
     {
         $this->port = $port;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getSchema(): ?string
+    {
+        return $this->schema;
+    }
+
+    /**
+     * @param string|null $schema
+     */
+    public function setSchema(?string $schema): void
+    {
+        $this->schema = $schema;
+    }
+
+    /**
+     * @return \Src\DTO\RTC\RTCConfiguration|null
+     */
+    public function getRtcConfiguration(): ?RTCConfiguration
+    {
+        return $this->rtc_configuration ?? new RTCConfiguration();
+    }
+
+    /**
+     * @param \Src\DTO\RTC\RTCConfiguration|null $rtc_configuration
+     */
+    public function setRtcConfiguration(?RTCConfiguration $rtc_configuration): void
+    {
+        $this->rtc_configuration = $rtc_configuration;
     }
 }

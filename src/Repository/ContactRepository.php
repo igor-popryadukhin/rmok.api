@@ -12,7 +12,6 @@ use Doctrine\ORM\NativeQuery;
 use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\Query\ResultSetMapping;
 use Doctrine\ORM\QueryBuilder;
-use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Exception;
 use InvalidArgumentException;
@@ -425,63 +424,35 @@ class ContactRepository extends ServiceEntityRepository
     }
 
     /**
-     * Возвращает список контактов в соответствии с заданным критерием поиска.
      *
-     * @param string $phone
-     * @param int    $offset
-     * @param int    $count
+     * @param string   $phone
+     * @param int|null $owner_id
+     * @param int|null $project_id
      *
-     * @return Paginator
+     * @return \Src\Entity\Contact|null
+     * @throws \Doctrine\ORM\NonUniqueResultException
      */
-    public function findByPhoneNumber(string $phone, int $offset = 0, int $count = 100, array $order_by = []): Paginator
+    public function findByPhoneNumber(string $phone, ?int $owner_id = null, ?int $project_id = null): Contact|null
     {
         $qb = $this->createQueryBuilder("c")
-            ->leftJoin("c.phones", "c_phones")
-            ->leftJoin("c.owner", "owner")
-            ->leftJoin("c.project", "project")
-            ->leftJoin("c.last_status", "last_status")
-            ->leftJoin("last_status.group", "last_status_group")
+            ->leftJoin("c.phones", "c_phones");
 
-            ->select("NEW Src\DTO\ContactItemDTO(
-                c.id,
-                c.first_name,
-                c.last_name,
-                c.middle_name,
-                owner.id,
-                owner.first_name,
-                owner.last_name,
-                owner.middle_name,
-                project.id,
-                project.name,
-                last_status.id,
-                last_status.name,
-                last_status_group.color,
-                c.last_call_at,
-                c.timezone,
-                c.created_at
-            )")
-            // Дополнительные поля для сортировки
-            ->addSelect("CONCAT(c.first_name,  ' ', c.last_name, ' ', c.middle_name) as HIDDEN full_name")
-            ->addSelect("project.id as HIDDEN project_id")
+        $qb = $qb->andWhere("c_phones.raw = :phone")
+            ->setParameter("phone",  $phone);
 
-            ->andWhere("c_phones.raw like :phone")
-            ->setParameter("phone", "%$phone%")
-            ->setFirstResult($offset)
-            ->setMaxResults($count);
-
-        // Сортировка
-        if (count($order_by) > 0) {
-            foreach ($order_by as $sort => $order) {
-                $qb = $qb->addOrderBy($sort, strtoupper($order));
-            }
-        } else {
-            $qb = $qb->orderBy("c.id", "DESC");
+        if ($owner_id) {
+            $qb = $qb->andWhere("c.owner = :owner_id")
+                ->setParameter("owner_id",  $owner_id);
         }
 
-        $paginator = new Paginator($qb->getQuery());
-        $paginator->setUseOutputWalkers(false);
+        if ($project_id) {
+            $qb = $qb->andWhere("c.project = :project_id")
+                ->setParameter("phone",  $phone);
+        }
 
-        return $paginator;
+        return $qb->getQuery()
+            ->setMaxResults(1)
+            ->getOneOrNullResult();
     }
 
 

@@ -26,11 +26,12 @@ class UserPBXConfigSave extends AbstractCommand implements CommandBusHandleInter
     {
         $targetUser = $this->getRepository(Entity\User::class)->find($input->getParameter("user_id"));
 
-        $pbxConfig = $targetUser->getPbxConfig() ?? new Entity\UserPBXConfig();
+        $pbxConfig = $targetUser->getPbxConfig() ?? new Entity\UserPBXConfig($targetUser);
 
         $pbxConfig->setDisplayName($input->getParameter("display_name"));
         $pbxConfig->setLogin($input->getParameter("login"));
         $pbxConfig->setPassword($input->getParameter("password"));
+        $pbxConfig->setSchema($input->getParameter("schema", "wss"));
         $pbxConfig->setServer($input->getParameter("server"));
         $pbxConfig->setPort($input->getParameter("port"));
 

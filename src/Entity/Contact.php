@@ -59,43 +59,43 @@ class Contact implements
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $first_name;
+    private ?string $first_name = null;
 
     /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $last_name;
+    private ?string $last_name = null;
 
     /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $middle_name;
+    private ?string $middle_name = null;
 
     /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $city;
+    private ?string $city = null;
 
     /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $region;
+    private ?string $region = null;
 
     /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $address;
+    private ?string $address = null;
 
     /**
      * @var string|null
      * @ORM\Column(type="text", nullable=true)
      */
-    private ?string $notes;
+    private ?string $notes = null;
 
     /**
      * @var ArrayCollection|PersistentCollection
@@ -181,7 +181,7 @@ class Contact implements
      * @var Status|null
      * @ORM\ManyToOne(targetEntity="Status", fetch="EAGER")
      */
-    private ?Status $last_status;
+    private ?Status $last_status = null;
 
     /**
      * Коллекция установленных последних статусов.
@@ -208,7 +208,7 @@ class Contact implements
      *
      * @ORM\Column(type="timezone", nullable=true)
      */
-    private ?DateTimeZone $timezone;
+    private ?DateTimeZone $timezone = null;
 
     /**
      * Очередь.
@@ -234,10 +234,17 @@ class Contact implements
     private int $utc_offset = 0;
 
     /**
-     * Contact constructor.
+     * @param \Src\Entity\Organization $organization
+     * @param \Src\Entity\User         $owner
      */
-    public function __construct()
+    public function __construct(
+        Organization $organization,
+        User         $owner
+    )
     {
+        $this->organization = $organization;
+        $this->owner = $owner;
+
         $this->phones = new ArrayCollection();
         $this->emails = new ArrayCollection();
         $this->history = new ArrayCollection();
