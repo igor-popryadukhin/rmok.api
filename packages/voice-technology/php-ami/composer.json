@@ -1,0 +1,24 @@
+{
+  "name": "voice-technology/php-ami",
+  "type": "library",
+  "license": "MIT",
+  "minimum-stability": "dev",
+  "version": "dev-master",
+  "description": "",
+  "authors": [
+    {
+      "name": "IGOR",
+      "email": "igorpopryadukhin@gmail.com"
+    }
+  ],
+  "require": {
+    "php": ">=8.0",
+    "ext-sockets": "*",
+    "monolog/monolog": "2.3.5"
+  },
+  "autoload": {
+    "psr-4": {
+      "PHPAMI\\": "src/"
+    }
+  }
+}
