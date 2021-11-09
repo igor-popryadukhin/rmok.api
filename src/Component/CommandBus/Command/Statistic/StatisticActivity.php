@@ -5,6 +5,9 @@ namespace Src\Component\CommandBus\Command\Statistic;
 use DateInterval;
 use DatePeriod;
 use DateTime;
+use Doctrine\Common\Collections\ArrayCollection;
+use Exception;
+use JetBrains\PhpStorm\ArrayShape;
 use Src\Classes\Helper;
 use Src\Component\CommandBus\AbstractCommand;
 use Src\Component\CommandBus\CommandBusBeforeHandle;
@@ -12,9 +15,11 @@ use Src\Component\CommandBus\CommandBusHandleInterface;
 use Src\Component\CommandBus\CommandBusValidator;
 use Src\Component\CommandBus\Input\InputInterface;
 use Src\Component\CommandBus\Output\OutputInterface;
+use Src\DBAL\StatsActivityType;
 use Src\Entity as Entity;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Статистические данные активности пользователя.
@@ -27,13 +32,16 @@ class StatisticActivity
 {
 
     private CacheInterface $cache;
+    private $translator;
 
     /**
      * @param \Symfony\Contracts\Cache\CacheInterface $cache
+     * @param TranslatorInterface                     $translator
      */
-    public function __construct(CacheInterface $cache)
+    public function __construct(CacheInterface $cache, TranslatorInterface $translator)
     {
         $this->cache = $cache;
+        $this->translator = $translator;
     }
 
     /**
@@ -44,7 +52,7 @@ class StatisticActivity
      */
     public function validate(InputInterface $input)
     {
-        $violations =  $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
@@ -125,6 +133,11 @@ class StatisticActivity
                                 ])
                             ])
                         ],
+                        "actions" => [
+                            new Assert\Optional([
+                                new Assert\Type("array")
+                            ])
+                        ],
                     ]
                 ])
             );
@@ -138,7 +151,7 @@ class StatisticActivity
      * @param \Src\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
-     * @throws \Exception
+     * @throws Exception
      */
     public function beforeHandle(InputInterface $input)
     {
@@ -146,7 +159,7 @@ class StatisticActivity
             $input->setParameter("period", Helper::unixtimeToDatePeriod($input->getParameter("period")));
         } else {
             $dateTimeStart = (new DateTime())->setTime(0, 0);
-            $dateTimeEnd = (new DateTime())->setTime(23, 59,59);
+            $dateTimeEnd = (new DateTime())->setTime(23, 59, 59);
             $input->setParameter("period", new DatePeriod($dateTimeStart, new DateInterval("P1D"), $dateTimeEnd));
         }
 
@@ -164,6 +177,7 @@ class StatisticActivity
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
+
         $statistics = $this->getRepository(Entity\StatsActivity::class)
             ->fetch($input->getParameters());
 
@@ -174,6 +188,113 @@ class StatisticActivity
 //            return $paginator->count();
 //        });
 
-        $output->write($statistics);
+        $output->write($this->prepareDataActivity($statistics));
+    }
+
+    /**
+     * Преобразования данных к нужной структуре.
+     * На основе StatisticsController::unauthorizedBreaks
+     *
+     * @param $data
+     *
+     * @return array
+     * @throws Exception
+     */
+    protected function prepareDataActivity($data): array
+    {
+        // Приведение типа
+        $collection = new ArrayCollection(array_map(function ($item) {
+            // Преобразование строкового значение в тип integer
+            $item["seconds"] = (integer)$item["seconds"];
+            return $item;
+        }, $data));
+
+        // Итератор
+        $collectionIterator = $collection->getIterator();
+        // Группировка массива
+        $newCollection = []; // Новая коллекция
+        $translator = $this->translator;
+        while (true) {
+            $current = $collectionIterator->current();
+
+            if (is_null($current)) {
+                break;
+            }
+
+            $found = false;
+            // Попытка найти пользователя в новой коллекции
+            foreach ($newCollection as $key => $item) {
+                if ($item["user_id"] === $current["user_id"]) {
+                    $newCollection[$key]["activity"][] = [
+                        "name" => $translator->trans($current["name"]),
+                        "seconds" => $current["seconds"],
+                        "count_call" => $current["count_call"]
+                    ];
+                    $found = true; // Пользователь найден и сгруппирован
+                }
+            }
+
+            // Если на предыдущем не нашли, добавляем текущий элемент
+            if (!$found) {
+                $name = $translator->trans($current["name"]);
+                $seconds = $current["seconds"];
+                $countCall = $current["count_call"];
+
+                // Удалить ненужные ключи
+                unset($current["name"]);
+                unset($current["seconds"]);
+                unset($current["count_call"]);
+
+                $newCollection[] = array_merge(["activity" => [
+                    [
+                        "name" => $name,
+                        "seconds" => $seconds,
+                        "count_call" => $countCall
+                    ]
+                ]], $current);
+
+
+            }
+
+            $collectionIterator->next();
+        }
+        $StatsActivityType = StatsActivityType::toArray();
+
+        // Заполнение пустых значений
+        foreach ($newCollection as $keyOuter => $itemOuter) {
+
+            // Здесь в цикле я перебираю все типы действий в массиве $newCollection
+            foreach ($StatsActivityType as $name) {
+                $found = false;
+                foreach ($newCollection[$keyOuter]["activity"] as $keyInner => $itemInner) {
+                    if ($newCollection[$keyOuter]["activity"][$keyInner]["name"] == $name) {
+                        $found = true;
+                    }
+                }
+
+                if (!$found) {
+                    // Если найти не удалось, заполняю нулевым значением для симметрии
+                    // Но только в случае если это действительно требуется
+                    $newCollection[$keyOuter]["activity"][] = [
+                        "name" =>  $translator->trans($name), // Тип действия
+                        "seconds" => 0, // Что-бы график не ломался
+                    ];
+                }
+            }
+        }
+
+        return [
+            "meta" => [
+                "type" => "array",
+                // Это все доступные типы действий
+                "types" => array_map(function ($e) use ($translator) {
+                    return [
+                        "title" => $translator->trans($e),
+                        "type" => $e
+                    ];
+                }, $StatsActivityType)
+            ],
+            "data" => $newCollection
+        ];
     }
 }
