@@ -618,10 +618,19 @@
     "twig/twig": {
         "version": "v3.3.2"
     },
+    "voice-technology/php-ami": {
+        "version": "dev-master"
+    },
+    "voice-technology/symfony-daemonizable-command": {
+        "version": "dev-develop"
+    },
     "web-token/jwt-framework": {
         "version": "v2.2.1"
     },
     "webimpress/safe-writer": {
         "version": "2.1.0"
+    },
+    "workerman/workerman": {
+        "version": "v4.0.22"
     }
 }

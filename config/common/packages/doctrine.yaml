@@ -17,6 +17,8 @@ doctrine:
       timezone: Src\DBAL\DateTimeZoneType
       report_type: Src\DBAL\ReportType
       notification_priority_type: Src\DBAL\NotificationPriorityType
+      autodialer_process_status_type: Src\DBAL\AutodialerProcessStatusType
+      autodialer_mode_type: Src\DBAL\AutodialerModeType
       # Override default
       datetime: Src\DBAL\UTCDateTimeType
       datetimetz: Src\DBAL\UTCDateTimeType

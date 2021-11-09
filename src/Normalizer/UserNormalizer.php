@@ -7,6 +7,7 @@ namespace Src\Normalizer;
 use DateTime;
 use Doctrine\ORM\PersistentCollection;
 use Exception;
+use Src\DTO\RTC\RTCConfiguration;
 use Src\Entity\Country;
 use Src\Entity\Organization;
 use Src\Entity\Permission;
@@ -28,6 +29,7 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
 {
 
     private ObjectNormalizer $normalizer;
+    private ?RTCConfiguration $defaultRtcConfiguration = null;
 
     /**
      * RoleNormalizer constructor.
@@ -37,6 +39,9 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
     public function __construct(ObjectNormalizer $normalizer)
     {
         $this->normalizer = $normalizer;
+
+        // RTC Параметры по умолчанию.
+        $this->defaultRtcConfiguration = new RTCConfiguration();
     }
 
     /**
@@ -162,16 +167,25 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             ];
         }
 
-        if (in_array("pbx_config", $context)) {
-            $normalized["pbx_config"] = null;
+        if (in_array("pbx_configuration.credentials", $context)) {
             if ($object->getPbxConfig() instanceof UserPBXConfig) {
-                $normalized["pbx_config"] = [
+                $normalized["pbx_configuration"]["credentials"] = [
+                    "schema" => $object->getPbxConfig()->getSchema(),
                     "server" => $object->getPbxConfig()->getServer(),
                     "port" => $object->getPbxConfig()->getPort(),
                     "display_name" => $object->getPbxConfig()->getDisplayName(),
                     "login" => $object->getPbxConfig()->getLogin(),
                     "password" => $object->getPbxConfig()->getPassword()
                 ];
+            }
+        }
+
+        if (in_array("pbx_configuration.rtc_configuration", $context)) {
+            if ($object->getPbxConfig() instanceof UserPBXConfig and
+                $object->getPbxConfig()->getRtcConfiguration() instanceof RTCConfiguration) {
+                $normalized["pbx_configuration"]["rtc_configuration"] = $object->getPbxConfig()->getRtcConfiguration();
+            } else {
+                $normalized["pbx_configuration"]["rtc_configuration"] = $this->defaultRtcConfiguration;
             }
         }
 

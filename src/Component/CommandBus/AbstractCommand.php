@@ -5,6 +5,7 @@ namespace Src\Component\CommandBus;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectRepository;
+use LogicException;
 use Psr\Container\ContainerInterface;
 use Src\Entity\User;
 use Src\Exception\Http\BadRequestException;
@@ -20,6 +21,7 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -30,6 +32,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Throwable;
 use Twig\Environment;
 
 /**
@@ -65,6 +68,9 @@ class AbstractCommand
         return $this->container->get('parameter_bag')->get($name);
     }
 
+    /**
+     * @return string[]
+     */
     public static function getSubscribedServices()
     {
         return [
@@ -259,7 +265,8 @@ class AbstractCommand
     /**
      * Gets the repository for a class.
      *
-     * @param string $className
+     * @param string                $className
+     *
      * @psalm-param class-string<T> $className
      *
      * @return ObjectRepository
@@ -267,7 +274,7 @@ class AbstractCommand
      *
      * @template T
      */
-    protected function getRepository($className)
+    protected function getRepository(string $className): ObjectRepository
     {
         return $this->getEntityManager()->getRepository($className);
     }

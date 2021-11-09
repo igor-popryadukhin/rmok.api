@@ -29,7 +29,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -430,75 +429,67 @@ class ContactController extends AbstractController
 
     /**
      * @Route(
-     *     path="/{number}",
-     *     requirements={"number":
-     *     "^(8|\+\d{1,3})(\d{10}|\s([0-9]{1,3})\s(\d{3}-\d{2}-\d{2})|(|\s+)\((\d+)\)(|\s)([0-9]{7}|\s(\d{3})\s(\d{4})))"},
+     *     path="/by-number/{number}",
      *     methods={"GET"}
      * )
-     * @param string              $number
-     * @param ContactRepository   $contactRepository
-     * @param NormalizerInterface $normalizer
-     * @param LibPhoneNumber      $libPhoneNumber
+     * @param string                               $number
+     * @param ContactRepository                    $contactRepository
+     * @param NormalizerInterface                  $normalizer
+     * @param LibPhoneNumber                       $libPhoneNumber
+     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
      *
      * @return JsonResponse
+     * @throws \Doctrine\ORM\NonUniqueResultException
      * @throws \Src\Exception\Http\BadRequestException
-     * @throws \Src\Exception\Http\NotFoundException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getByPhoneNumber(
-        string $number,
-        ContactRepository $contactRepository,
-        NormalizerInterface $normalizer,
-        LibPhoneNumber $libPhoneNumber
+        string                 $number,
+        ContactRepository      $contactRepository,
+        NormalizerInterface    $normalizer,
+        LibPhoneNumber         $libPhoneNumber,
+        EntityManagerInterface $entityManager
     ): JsonResponse
     {
         if (!$libPhoneNumber->validate($number)) {
-            throw new Http\BadRequestException('The phone number is incorrect', 'invalid_phone_number');
+            throw new Http\BadRequestException("The phone number is incorrect");
         }
         $phoneNumber = $libPhoneNumber->parsePhoneNumber($number);
         $phoneUtils = $libPhoneNumber->getPhoneUtil();
 
-        $contact = $contactRepository->findByPhoneNumber(
-            $phoneUtils->format($phoneNumber, PhoneNumberFormat::E164)
-        );
+        $contact = $contactRepository
+            ->findByPhoneNumber($phoneUtils->format($phoneNumber, PhoneNumberFormat::E164));
 
         if (!$contact instanceof Contact) {
-            throw new Http\NotFoundException("Contact not found", "contact_not_found");
+            $contact = new Contact($this->getUser()->getOrganization(), $this->getUser());
+
+            $contactPhoneNumber = new ContactPhone($contact);
+            $contactPhoneNumber->setLabel("Персональный");
+            $contactPhoneNumber->setRaw($phoneUtils->format($phoneNumber, PhoneNumberFormat::E164));
+            $contactPhoneNumber->setInternational($phoneUtils->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL));
+            $contactPhoneNumber->setCountryCode("RU");
+            $contactPhoneNumber->setCountryCallingCode($phoneNumber->getCountryCode());
+
+            $contact->getPhones()->add($contactPhoneNumber);
+            $contact->setDefaultPhone($contactPhoneNumber);
+            $contact->setProject($this->getUser()->getProject());
+
+            $entityManager->persist($contact);
+            $entityManager->flush();
         }
 
-        $contactsNormalized = $normalizer->normalize($contact, "json", [
-            AbstractNormalizer::ATTRIBUTES => [
-                "id",
-                "firstName",
-                "lastName",
-                "middleName",
-                "city",
-                "region",
-                "notes",
-                "defaultPhone" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
-                "phones" => ["id", "raw", "international", "label", "countryCode", "countryCallingCode"],
-                "emails" => ["id", "value", "type"],
-                "user" => ["id", "firstName", "lastName", "middleName"]
-            ],
-
-            AbstractNormalizer::CALLBACKS => [
-                "value" => function ($inner, $outer) use ($libPhoneNumber) {
-
-                    if ($outer instanceof ContactPhone) {
-                        $phoneNumber = $libPhoneNumber->parsePhoneNumber($inner);
-                        return $libPhoneNumber->getPhoneUtil()->format($phoneNumber, PhoneNumberFormat::E164);
-                    }
-
-                    return $inner;
-                }
+        return $this->json($normalizer->normalize($contact, null, [
+            "phones",
+            "default_phone",
+            "emails",
+            "last_status",
+            "tags",
+            "owner",
+            "project" => [
+                "statuses",
+                "scenario"
             ]
-        ]);
-
-        $this->logInfo(LogActionType::CONTACT_GETBYPHONENUMBER, [
-            "number" => $number
-        ]);
-
-        return $this->json($contactsNormalized);
+        ]));
     }
 
 

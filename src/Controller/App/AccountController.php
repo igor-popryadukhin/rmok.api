@@ -17,6 +17,7 @@ use Src\Entity\User;
 use Src\Entity\UserGroup;
 use Src\Exception\Http\NotFoundException;
 use Src\Exception\Http\UnauthorizedException;
+use Src\Message\SSENotification;
 use Src\Repository\StatsActivityRepository;
 use Src\Repository\UserRepository;
 use Src\Security\Open\JWTTokenStorage;
@@ -24,6 +25,7 @@ use Src\Service\JWT;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -136,7 +138,6 @@ class AccountController extends AbstractController
         return new Response("");
     }
 
-
     /**
      * @param $token
      *
@@ -205,7 +206,13 @@ class AccountController extends AbstractController
         $user = $this->getUser();
 
         $userNormalized = $normalizer->normalize($user, "json", [
-            "project", "organization", "role", "role.permissions", "country", "pbx_config"
+            "project",
+            "organization",
+            "role",
+            "role.permissions",
+            "country",
+            "pbx_configuration.credentials",
+            "pbx_configuration.rtc_configuration"
         ]);
         return $this->json($userNormalized);
     }
@@ -244,21 +251,24 @@ class AccountController extends AbstractController
      *     requirements={"status": "^\w+"},
      *     methods={"GET"}
      * )
-     * @param string                 $status
-     * @param EntityManagerInterface $entityManager
+     * @param string                                  $status
+     * @param EntityManagerInterface                  $entityManager
+     * @param \Symfony\Component\Messenger\MessageBus $messageBus
      *
      * @return Response
      */
-    public function setStatus(string $status, EntityManagerInterface $entityManager): Response
+    public function setStatus(
+        string                 $status,
+        EntityManagerInterface $entityManager,
+        MessageBusInterface    $messageBus
+    ): Response
     {
         $currentUser = $this->getUser();
         $currentUser->setStatus($status);
 
         $entityManager->flush();
 
-        $this->logInfo(LogActionType::ACCOUNT_SETSTATUS, [
-            "status" => $status
-        ]);
+        $messageBus->dispatch(new SSENotification("profile-changed", [], $currentUser->getId()));
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }

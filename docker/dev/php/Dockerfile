@@ -30,6 +30,8 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
       exif \
       gd \
       intl \
+      pcntl \
+      sysvsem \
       ldap \
       mysqli \
       opcache \
@@ -63,7 +65,3 @@ RUN mkdir -p ./data \
 COPY ./docker/dev/php/xdebug.ini /usr/local/etc/php/conf.d
 COPY ./docker/dev/php/opcache.ini /usr/local/etc/php/conf.d
 COPY ./docker/dev/php/fpm.ini /usr/local/etc/php/conf.d
-
-COPY ["composer.json", "composer.lock", "./"]
-
-RUN composer install --no-scripts --no-autoloader --ignore-platform-reqs
