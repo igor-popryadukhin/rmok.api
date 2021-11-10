@@ -170,7 +170,7 @@ class ContactsController extends AbstractController
             );
         }
 
-        $contact = new Contact();
+        $contact = new Contact($this->getCurrentOrganization(), $user);
         $contact->setFirstName($request->get("first_name", null));
         $contact->setLastName($request->get("last_name", null));
         $contact->setMiddleName($request->get("middle_name", null));
