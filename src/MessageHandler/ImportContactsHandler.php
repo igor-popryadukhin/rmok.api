@@ -126,7 +126,7 @@ final class ImportContactsHandler implements MessageHandlerInterface
             $cellIterator = $row->getCellIterator();
             $forCleaning[] = $cellIterator;
 
-            $contact = new Entity\Contact();
+            $contact = new Entity\Contact($owner->getOrganization(), $owner);
             $forCleaning[] = $contact;
 
             $contact->setOrganization($owner->getOrganization());
