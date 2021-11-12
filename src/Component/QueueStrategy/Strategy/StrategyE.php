@@ -99,19 +99,25 @@ class StrategyE implements StrategyInterface
                             ->andWhere(Criteria::expr()->eq("project", $data->getProject())))
                         ->count();
 
+                    $task = $this->getPendingTask($data);
+                    if ($task instanceof Entity\Task) {
+                        $this->queue->setIcon("mdi-clock-outline");
+                        $this->queue->setVisibleAfter($task->getPlannedFor());
+                    }
+
                     if ($CurrentUncalledCount > 1) {
                         $this->queue->setWeight(6);
                         $this->queue->setColor($this->color);
-                        $this->queue->setIcon(null);
-                        $this->queue->setVisibleAfter(null);
+                        // $this->queue->setIcon(null);
+                        // $this->queue->setVisibleAfter(null);
 
                         return true;
                     }
 
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
-                    $this->queue->setIcon(null);
-                    $this->queue->setVisibleAfter(null);
+                    // $this->queue->setIcon(null);
+                    // $this->queue->setVisibleAfter(null);
 
                     return true;
                 }
@@ -119,5 +125,27 @@ class StrategyE implements StrategyInterface
         }
 
         return false;
+    }
+
+    /**
+     * @param \Src\Entity\Contact $contact
+     *
+     * @return \Src\Entity\Task|null|bool
+     */
+    private function getPendingTask(Entity\Contact $contact)
+    {
+        $criteria = Criteria::create();
+        $criteria
+            // Открытые задачи
+            ->andWhere(Criteria::expr()->eq("state", "pending"))
+            ->orderBy([
+                "planned_for" => "ASC" // Самая ближайшая задача.
+            ]);
+
+        try {
+            return $contact->getTasks()->matching($criteria)->first();
+        } finally {
+            unset($criteria);
+        }
     }
 }
