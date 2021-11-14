@@ -13,6 +13,7 @@ use Src\Entity as Entity;
 use Src\Exception\Http\InternalServerError;
 use Src\Exception\Http\NotFoundException;
 use Src\Message\SSENotification;
+use stdClass;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -40,8 +41,6 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
      * @param InputInterface                                   $input
      * @param \Src\Component\CommandBus\Output\OutputInterface $output
      *
-     * @throws \Doctrine\DBAL\Exception\DriverException
-     * @throws \Src\Exception\Http\ConflictException
      * @throws \Src\Exception\Http\InternalServerError
      * @throws \Src\Exception\Http\NotFoundException
      */
@@ -120,21 +119,27 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
 
             // RTC Configuration
             if (key_exists("rtc_configuration", $pbxConfiguration)) {
-                $rtcConfiguration = new RTCConfiguration();
+                $rtcConfiguration = new stdClass();
                 $rtcConfiguration->bundle_policy = $pbxConfiguration["rtc_configuration"]["bundle_policy"] ?? "balanced";
                 $rtcConfiguration->ice_candidate_pool_size = $pbxConfiguration["rtc_configuration"]["ice_candidate_pool_size"] ?? 0;
                 $rtcConfiguration->ice_transport_policy = $pbxConfiguration["rtc_configuration"]["ice_transport_policy"] ?? "all";
-                $rtcConfiguration->rtcp_mux_policy = $pbxConfiguration["rtc_configuration"]["rtcp_mux_policy"] ?? "require";
+                $rtcConfiguration->rtcp_mux_policy = $pbxConfiguration["rtc_configuration"]["rtcp_mux_policy"] ?? null;
                 $rtcConfiguration->certificates = [];
+                $rtcConfiguration->candidate_ready_timeout = $pbxConfiguration["rtc_configuration"]["candidate_ready_timeout"] ?? 0;
 
                 $rtcConfiguration->ice_servers = [];
                 foreach ($pbxConfiguration["rtc_configuration"]["ice_servers"] ?? [] as $ice_server) {
-                    $rtcConfiguration->ice_servers[] = new RTCIceServer(
-                        credential: $ice_server["credential"] ?? "",
-                        username: $ice_server["username"] ?? "",
-                        credentialType: $ice_server["credential_type"] ?? "password",
-                        urls: $ice_server["urls"]
-                    );
+                    $iceServer = new stdClass();
+
+                    if (isset($ice_server["credential"]) && isset($ice_server["username"])) {
+                        $iceServer->username = $ice_server["username"];
+                        $iceServer->credential = $ice_server["credential"];
+                        $iceServer->credential_type = $ice_server["credential_type"] ?? "password";
+                    }
+
+                    $iceServer->urls = $ice_server["urls"] ?? [];
+
+                    $rtcConfiguration->ice_servers[] = $iceServer;
                 }
 
                 $PBXConfig->setRtcConfiguration($rtcConfiguration);
@@ -214,64 +219,138 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
                             new Assert\Positive()
                         ])
                     ],
-                    "pbx_config" => [
+                    "pbx_configuration" => [
                         new Assert\Optional([
                             new Assert\Collection([
-                                "display_name" => [
+                                "rtc_configuration" => [
                                     new Assert\Optional([
-                                        new Assert\Length(["max" => 10])
+                                        new Assert\Collection([
+                                            "fields" => [
+                                                "bundle_policy" => [
+                                                    new Assert\Optional([
+                                                        new Assert\Choice([
+                                                            "multiple" => false,
+                                                            "choices" => [
+                                                                "balanced",
+                                                                "max-bundle",
+                                                                "max-compat"
+                                                            ]
+                                                        ])
+                                                    ])
+                                                ],
+                                                "rtcp_mux_policy" => [
+                                                    new Assert\Optional([
+                                                        new Assert\Choice([
+                                                            "multiple" => false,
+                                                            "choices" => [
+                                                                null,
+                                                                "require"
+                                                            ]
+                                                        ])
+                                                    ])
+                                                ],
+                                                "ice_servers" => [
+                                                    new Assert\Optional([
+                                                        new Assert\All([
+                                                            new Assert\Collection([
+                                                                "fields" => [
+                                                                    "username" => [
+                                                                        new Assert\Optional([])
+                                                                    ],
+                                                                    "credential" => [
+                                                                        new Assert\Optional([])
+                                                                    ],
+                                                                    "credential_type" => [
+                                                                        new Assert\Optional([
+                                                                            new Assert\Choice([
+                                                                                "multiple" => false,
+                                                                                "choices" => ["password"]
+                                                                            ])
+                                                                        ])
+                                                                    ],
+                                                                    "urls" => [
+                                                                        new Assert\All(
+                                                                            new Assert\Regex([
+                                                                                "pattern" => "/(stun|turn|turns)\:((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9][a-z0-9-]{0,61}[a-z0-9])(?::(\d+)){0,9}/i"
+                                                                            ])
+                                                                        )
+                                                                    ]
+                                                                ]
+                                                            ])
+                                                        ])
+                                                    ])
+                                                ],
+                                                "ice_transport_policy" => [
+                                                    new Assert\Choice([
+                                                        "multiple" => false,
+                                                        "choices" => [
+                                                            "all",
+                                                            "relay"
+                                                        ]
+                                                    ])
+                                                ],
+                                                "ice_candidate_pool_size" => [
+                                                    new Assert\Optional([
+                                                        new Assert\PositiveOrZero()
+                                                    ])
+                                                ],
+                                                "certificates" => [
+                                                    new Assert\Optional([])
+                                                ],
+                                                "candidate_ready_timeout" => [
+                                                    new Assert\Optional([
+                                                        new Assert\PositiveOrZero()
+                                                    ])
+                                                ],
+                                            ]
+                                        ])
                                     ])
                                 ],
 
-                                "login" => [
-                                    new Assert\Required(),
-                                    new Assert\Length(["max" => 255])
-                                ],
-
-                                "password" => [
+                                "credentials" => [
                                     new Assert\Optional([
-                                        new Assert\Length(["max" => 255])
+                                        new Assert\Collection([
+                                            "fields" => [
+                                                "display_name" => [
+                                                    new Assert\Optional([
+                                                        new Assert\Length(["max" => 10])
+                                                    ])
+                                                ],
+                                                "login" => [
+                                                    new Assert\Required(),
+                                                    new Assert\Length(["max" => 255])
+                                                ],
+                                                "password" => [
+                                                    new Assert\Required(),
+                                                    new Assert\Optional([
+                                                        new Assert\Length(["max" => 255])
+                                                    ])
+                                                ],
+                                                "schema" => [
+                                                    new Assert\Required(),
+                                                    new Assert\Choice([
+                                                        "multiple" => false,
+                                                        "choices" => [
+                                                            "ws",
+                                                            "wss",
+                                                            "http",
+                                                            "https",
+                                                        ]
+                                                    ])
+                                                ],
+                                                "server" => [
+                                                    new Assert\Required()
+                                                ],
+                                                "port" => [
+                                                    new Assert\Required(),
+                                                    new Assert\Positive()
+                                                ]
+                                            ]
+                                        ])
                                     ])
                                 ],
 
-                                "server" => [
-                                    new Assert\Required()
-                                ],
 
-                                "port" => [
-                                    new Assert\Required(),
-                                    new Assert\Positive()
-                                ]
-                            ])
-                        ])
-                    ],
-
-                    "rtc_configuration" => [
-                        new Assert\Optional([
-                            new Assert\Collection([
-                                "bundle_policy" => [
-                                    new Assert\Optional([])
-                                ],
-
-                                "rtcp_mux_policy" => [
-                                    new Assert\Optional([])
-                                ],
-
-                                "ice_servers" => [
-                                    new Assert\Optional([])
-                                ],
-
-                                "ice_transport_policy" => [
-                                    new Assert\Optional([])
-                                ],
-
-                                "ice_candidate_pool_size" => [
-                                    new Assert\Optional([])
-                                ],
-
-                                "certificates" => [
-                                    new Assert\Optional([])
-                                ]
                             ])
                         ])
                     ],

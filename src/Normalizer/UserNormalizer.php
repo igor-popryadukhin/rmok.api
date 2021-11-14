@@ -16,6 +16,7 @@ use Src\Entity\User;
 use Src\Entity\UserGroup;
 use Src\Entity\UserPBXConfig;
 use Src\Entity\UserRole;
+use stdClass;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
@@ -29,7 +30,7 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
 {
 
     private ObjectNormalizer $normalizer;
-    private ?RTCConfiguration $defaultRtcConfiguration = null;
+    private ?object $defaultRtcConfiguration;
 
     /**
      * RoleNormalizer constructor.
@@ -41,7 +42,14 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
         $this->normalizer = $normalizer;
 
         // RTC Параметры по умолчанию.
-        $this->defaultRtcConfiguration = new RTCConfiguration();
+        $this->defaultRtcConfiguration = new stdClass();
+        $this->defaultRtcConfiguration->bundle_policy = "balanced";
+        $this->defaultRtcConfiguration->certificates = [];
+        $this->defaultRtcConfiguration->ice_candidate_pool_size = 0;
+        $this->defaultRtcConfiguration->ice_servers = [];
+        $this->defaultRtcConfiguration->ice_transport_policy = "all";
+        $this->defaultRtcConfiguration->rtcp_mux_policy = "require";
+        $this->defaultRtcConfiguration->candidate_ready_timeout = 0;
     }
 
     /**
@@ -182,7 +190,8 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
 
         if (in_array("pbx_configuration.rtc_configuration", $context)) {
             if ($object->getPbxConfig() instanceof UserPBXConfig and
-                $object->getPbxConfig()->getRtcConfiguration() instanceof RTCConfiguration) {
+                $object->getPbxConfig()->getRtcConfiguration()
+            ) {
                 $normalized["pbx_configuration"]["rtc_configuration"] = $object->getPbxConfig()->getRtcConfiguration();
             } else {
                 $normalized["pbx_configuration"]["rtc_configuration"] = $this->defaultRtcConfiguration;

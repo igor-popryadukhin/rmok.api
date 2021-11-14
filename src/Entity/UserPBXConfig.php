@@ -29,7 +29,7 @@ class UserPBXConfig
 
     /**
      * @var string|null
-     * @ORM\Column(type="string", length=15, options={"default": "wss"})
+     * @ORM\Column(name="`schema`", type="string", length=15, options={"default": "wss"})
      */
     private ?string $schema = "wss";
 
@@ -67,10 +67,9 @@ class UserPBXConfig
     private ?string $password = "";
 
     /**
-     * @var \Src\DTO\RTC\RTCConfiguration|null
-     * @ORM\Column(type="object", nullable=true)
+     * @ORM\Column(type="json", nullable=true)
      */
-    private ?RTCConfiguration $rtc_configuration = null;
+    private $rtc_configuration = null;
 
     /**
      * @param \Src\Entity\User $user
@@ -193,17 +192,17 @@ class UserPBXConfig
     }
 
     /**
-     * @return \Src\DTO\RTC\RTCConfiguration|null
+     * @return object|null
      */
-    public function getRtcConfiguration(): ?RTCConfiguration
+    public function getRtcConfiguration()
     {
-        return $this->rtc_configuration ?? new RTCConfiguration();
+        return $this->rtc_configuration;
     }
 
     /**
-     * @param \Src\DTO\RTC\RTCConfiguration|null $rtc_configuration
+     * @param object|null $rtc_configuration
      */
-    public function setRtcConfiguration(?RTCConfiguration $rtc_configuration): void
+    public function setRtcConfiguration(?object $rtc_configuration): void
     {
         $this->rtc_configuration = $rtc_configuration;
     }

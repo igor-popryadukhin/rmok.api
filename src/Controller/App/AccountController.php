@@ -240,6 +240,7 @@ class AccountController extends AbstractController
         $commandBus
             ->get("UserEdit")
             ->setup($input)
+            ->validate()
             ->handle();
 
         return new Response();
