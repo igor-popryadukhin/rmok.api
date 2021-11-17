@@ -9,6 +9,7 @@ use Src\Component\CommandBus\Command as Command;
 return [
     // Пользователи
     "UserCreate" => Command\User\UserCreate::class,
+    "UserCreateValidation" => Command\User\UserCreateValidation::class,
     "UserEdit" => Command\User\UserEdit::class,
     "UserGet" => Command\User\UserGet::class,
     "UserPBXConfigSave" => Command\User\UserPBXConfigSave::class,

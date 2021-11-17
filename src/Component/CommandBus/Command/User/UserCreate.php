@@ -1,19 +1,22 @@
 <?php
 
 namespace Src\Component\CommandBus\Command\User;
+
 use Doctrine\DBAL\Exception\DriverException;
 use Exception;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
+use libphonenumber\{PhoneNumberFormat, PhoneNumberUtil};
+use Src\Assert as CustomAssert;
+use Src\Component\CommandBus\{AbstractCommand,
+    CommandBusHandleInterface,
+    CommandBusValidator,
+    Input\InputInterface,
+    Output\OutputInterface};
 use Src\DBAL\UserStatusType;
 use Src\Entity as Entity;
-use Src\Exception\Http\ConflictException;
-use Src\Exception\Http\InternalServerError;
-use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
+use Src\Exception\Http\{ConflictException, InternalServerError};
+use Symfony\Component\Validator\{Constraints as Assert,
+    ConstraintViolationListInterface,
+    Context\ExecutionContextInterface};
 
 /**
  * Создаёт нового пользователя.
@@ -39,23 +42,35 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
         $newUser->setLastName($input->getParameter("last_name"));
         $newUser->setMiddleName($input->getParameter("middle_name"));
         $newUser->setEmail($input->getParameter("email"));
-        $newUser->setPhone($input->getParameter("phone"));
-        $newUser->setStatus(UserStatusType::DO_NOT_DISTURB);
+        $newUser->setPhone($this->phoneNumberNormalize($input->getParameter("phone")));
+        $newUser->setStatus(UserStatusType::COFFEE_BREAK);
         $newUser->setOrganization($this->getUser()->getOrganization());
 
         // Расписание по умолчанию Пн-Пт с 10:00 по 19:00
         $newUser->setSchedule(json_decode('[{"day": 1, "time": "10:00"}, {"day": 1, "time": "11:00"}, {"day": 1, "time": "12:00"}, {"day": 1, "time": "13:00"}, {"day": 1, "time": "14:00"}, {"day": 1, "time": "15:00"}, {"day": 1, "time": "16:00"}, {"day": 1, "time": "17:00"}, {"day": 1, "time": "18:00"}, {"day": 1, "time": "19:00"}, {"day": 2, "time": "10:00"}, {"day": 2, "time": "11:00"}, {"day": 2, "time": "12:00"}, {"day": 2, "time": "13:00"}, {"day": 2, "time": "14:00"}, {"day": 2, "time": "15:00"}, {"day": 2, "time": "16:00"}, {"day": 2, "time": "17:00"}, {"day": 2, "time": "18:00"}, {"day": 2, "time": "19:00"}, {"day": 3, "time": "10:00"}, {"day": 3, "time": "11:00"}, {"day": 3, "time": "12:00"}, {"day": 3, "time": "13:00"}, {"day": 3, "time": "14:00"}, {"day": 3, "time": "15:00"}, {"day": 3, "time": "16:00"}, {"day": 3, "time": "17:00"}, {"day": 3, "time": "18:00"}, {"day": 3, "time": "19:00"}, {"day": 4, "time": "10:00"}, {"day": 4, "time": "11:00"}, {"day": 4, "time": "12:00"}, {"day": 4, "time": "13:00"}, {"day": 4, "time": "14:00"}, {"day": 4, "time": "15:00"}, {"day": 4, "time": "16:00"}, {"day": 4, "time": "17:00"}, {"day": 4, "time": "18:00"}, {"day": 4, "time": "19:00"}, {"day": 5, "time": "10:00"}, {"day": 5, "time": "11:00"}, {"day": 5, "time": "12:00"}, {"day": 5, "time": "13:00"}, {"day": 5, "time": "14:00"}, {"day": 5, "time": "15:00"}, {"day": 5, "time": "16:00"}, {"day": 5, "time": "17:00"}, {"day": 5, "time": "18:00"}, {"day": 5, "time": "19:00"}]'));
         
         // Группа
-        if ($input->hasParameter("user_group_id")) {
+        if ($input->hasParameter("group_id")) {
             $userGroup = $this->getRepository(Entity\UserGroup::class)
-                ->find($input->getParameter("user_group_id"));
+                ->find($input->getParameter("group_id"));
 
             if (!$userGroup instanceof Entity\UserGroup) {
                 throw new InternalServerError("The selected group is not available");
             }
 
             $newUser->setGroup($userGroup);
+        }
+
+        // Страна
+        if ($input->hasParameter("country_id")) {
+            $country = $this->getRepository(Entity\Country::class)
+                ->find($input->getParameter("country_id"));
+
+            if (!$country instanceof Entity\Country) {
+                throw new InternalServerError("The selected country is not available");
+            }
+
+            $newUser->setCountry($country);
         }
 
         // Роль
@@ -100,14 +115,14 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
                 new Assert\Collection([
                     "first_name" => [
                         new Assert\Optional([
-                            new Assert\NotBlank(),
-                            new Assert\Length(["min" => 1, "max" => 255])
+                            new Assert\NotBlank(["message" => "Please enter your name"]),
+                            new Assert\Length(["max" => 255])
                         ])
                     ],
                     "last_name" => [
                         new Assert\Optional([
-                            new Assert\NotBlank(),
-                            new Assert\Length(["min" => 1, "max" => 255])
+                            new Assert\NotBlank(["message" => "Please enter your last name"]),
+                            new Assert\Length(["max" => 255])
                         ])
                     ],
                     "middle_name" => [
@@ -116,11 +131,20 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
                         ])
                     ],
                     "login" => [
-                        new Assert\Required(),
-                        new Assert\Length(["max" => 255])
+                        new Assert\Optional([
+                            new Assert\NotBlank(["message" => "Come up with a username"]),
+                            new Assert\Length(["max" => 255]),
+                            new Assert\Regex("/^[A-z0-9-_.@]+$/"),
+                            new Assert\Callback([
+                                "callback" => [$this, "uniqueLogin"]
+                            ])
+                        ])
                     ],
                     "password" => [
-                        new Assert\Required()
+                        new Assert\Optional([
+                            new Assert\NotBlank(),
+                            new Assert\NotCompromisedPassword()
+                        ])
                     ],
                     "role_id" => [
                         new Assert\NotBlank(),
@@ -131,7 +155,7 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
                             new Assert\Type("array")
                         ])
                     ],
-                    "user_group_id" => [
+                    "group_id" => [
                         new Assert\Optional([
                             new Assert\Positive()
                         ])
@@ -142,14 +166,102 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
                         ])
                     ],
                     "phone" => [
-                        new Assert\Optional([])
+                        new Assert\Optional([
+                            new CustomAssert\PhoneNumber(),
+                            new Assert\Callback([
+                                "callback" => [$this, "uniquePhone"]
+                            ])
+                        ])
                     ],
                     "email" => [
                         new Assert\Optional([
-                            new Assert\Email()
+                            new Assert\Email(),
+                            new Assert\Callback([
+                                "callback" => [$this, "uniqueEmail"]
+                            ])
                         ])
-                    ]
+                    ],
                 ])
             );
+    }
+
+    /**
+     * @param                                                                $value
+     * @param \Symfony\Component\Validator\Context\ExecutionContextInterface $context
+     */
+    public function uniqueLogin($value, ExecutionContextInterface $context)
+    {
+
+        $found = $this->getEntityManager()
+                ->getRepository(Entity\User::class)
+                ->count([
+                    "login" => $value
+                ]) > 0;
+
+        if ($found) {
+            $context
+                ->buildViolation("Sorry, but this login is already taken")
+                ->addViolation();
+        }
+    }
+
+    /**
+     * @param                                                                $value
+     * @param \Symfony\Component\Validator\Context\ExecutionContextInterface $context
+     *
+     * @return void
+     */
+    public function uniqueEmail($value, ExecutionContextInterface $context)
+    {
+        $found = $this->getEntityManager()
+                ->getRepository(Entity\User::class)
+                ->count([
+                    "email" => $value
+                ]) > 0;
+
+        if ($found) {
+            $context
+                ->buildViolation("Sorry, but this email is already taken")
+                ->addViolation();
+        }
+    }
+
+    /**
+     * @param                                                                $value
+     * @param \Symfony\Component\Validator\Context\ExecutionContextInterface $context
+     *
+     * @return void
+     */
+    public function uniquePhone($value, ExecutionContextInterface $context)
+    {
+
+        $found = $this->getEntityManager()
+                ->getRepository(Entity\User::class)
+                ->count([
+                    "phone" => $value
+                ]) > 0;
+
+        if ($found) {
+            $context
+                ->buildViolation("Sorry, but this phone number is already taken")
+                ->addViolation();
+        }
+    }
+
+    /**
+     * @param string|null $number
+     *
+     * @return string|null
+     * @throws \libphonenumber\NumberParseException
+     */
+    private function phoneNumberNormalize(string|null $number): string|null
+    {
+        if (is_null($number)) {
+            return null;
+        }
+
+        $phoneNumberUtil = PhoneNumberUtil::getInstance();
+        $phoneNumber = $phoneNumberUtil->parse($number);
+        return $phoneNumberUtil->format($phoneNumber, PhoneNumberFormat::E164);
     }
 }

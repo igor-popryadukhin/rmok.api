@@ -227,7 +227,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * Страна пользователя.
      *
-     * @ORM\ManyToOne (targetEntity="Country")
+     * @ORM\ManyToOne (targetEntity="Country", cascade={"persist"})
      */
     private ?Country $country = null;
 

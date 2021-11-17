@@ -104,10 +104,36 @@ class UserController extends AbstractController
         $data = $commandBus
             ->get("UserCreate")
             ->setup($input)
+            ->validate()
             ->handle()
             ->getData();
 
         return $this->json($data, 201);
+    }
+
+    /**
+     * @Route(
+     *     path="/create-validations",
+     *     methods={"POST"}
+     *     )
+     * @param Request    $request
+     * @param CommandBus $commandBus
+     *
+     * @return Response
+     */
+    public function createValidations(
+        Request    $request,
+        CommandBus $commandBus
+    ): Response
+    {
+        $input = new Input($request->request->all());
+        $data = $commandBus
+            ->get("UserCreateValidation")
+            ->setup($input)
+            ->handle()
+            ->getData();
+
+        return $this->json($data);
     }
 
 

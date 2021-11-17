@@ -230,3 +230,15 @@ userschedule_getschedule: Получение графика работы
 userschedule_setschedule: Установка графика работы
 To get access to a contact, you need to become the owner.: Чтобы получить доступ к контакту, вам нужно стать его владельцем.
 If the error persists, contact your service representative.: Если ошибка повторяется, обратитесь к представителю сервисной службы.
+The value is filled in correctly: Значение заполнено верно
+Sorry, login is busy: Извините, логин занят
+Username available: Логин свободен
+Please enter your name: Пожалуйста укажите имя
+Please enter your last name: Пожалуйста укажите фамилию
+Come up with a username: Придумайте имя пользователя
+Invalid phone number format: Недопустимый формат номера
+Choose a role: Выберите роль
+Sorry, but this username is already taken: К сожалению, логин занят
+Sorry, but this phone number is already taken: К сожалению, номер телефона занят
+Sorry, but this email is already taken: К сожалению, адрес электронной почты занят
+

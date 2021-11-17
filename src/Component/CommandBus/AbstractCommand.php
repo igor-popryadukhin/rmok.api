@@ -82,7 +82,6 @@ class AbstractCommand
             'security.authorization_checker' => '?' . AuthorizationCheckerInterface::class,
             'twig' => '?' . Environment::class,
             'doctrine' => '?' . ManagerRegistry::class,
-            'form.factory' => '?' . FormFactoryInterface::class,
             'security.token_storage' => '?' . TokenStorageInterface::class,
             'security.csrf.token_manager' => '?' . CsrfTokenManagerInterface::class,
             'parameter_bag' => '?' . ContainerBagInterface::class,
