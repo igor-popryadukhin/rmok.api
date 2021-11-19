@@ -14,18 +14,13 @@ use Src\Repository\AutodialerParamsRepository;
 class AutodialerParams
 {
     /**
-     * @var int|null
+     * Проект
+     *
+     * @var Project|null
      * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="integer")
+     * @ORM\ManyToOne(targetEntity="Project")
      */
-    private ?int $id;
-
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
-    private ?string $name;
+    private ?Project $project;
 
     /**
      * Текущий статус, возможные варианты process, ready
@@ -40,14 +35,6 @@ class AutodialerParams
      * @ORM\ManyToOne(targetEntity="Organization")
      */
     private ?Organization $organization;
-
-    /**
-     * Проект
-     *
-     * @var Project|null
-     * @ORM\ManyToOne(targetEntity="Project")
-     */
-    private ?Project $project;
 
     /**
      * Режим работы.
@@ -66,14 +53,6 @@ class AutodialerParams
     {
         $this->organization = $organization;
         $this->project = $project;
-    }
-
-    /**
-     * @return int|null
-     */
-    public function getId(): ?int
-    {
-        return $this->id;
     }
 
     /**
@@ -106,22 +85,6 @@ class AutodialerParams
     public function setStatus(?string $status): void
     {
         $this->status = $status;
-    }
-
-    /**
-     * @return string|null
-     */
-    public function getName(): ?string
-    {
-        return $this->name;
-    }
-
-    /**
-     * @param string|null $name
-     */
-    public function setName(?string $name): void
-    {
-        $this->name = $name;
     }
 
     /**

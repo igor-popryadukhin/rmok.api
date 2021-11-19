@@ -24,6 +24,9 @@ return [
     // Авто дозвон
     "AutodialerGetList" => Command\Autodialer\AutodialerGetList::class,
     "AutodialerGetById" => Command\Autodialer\AutodialerGetById::class,
+    "AutodialerExecStart" => Command\Autodialer\Exec\Start::class,
+    "AutodialerExecStop" => Command\Autodialer\Exec\Stop::class,
+    "AutodialerExecMode" => Command\Autodialer\Exec\Mode::class,
     // Проекты
     "ProjectCreate" => Command\Project\ProjectCreate::class,
     "ProjectEdit" => Command\Project\ProjectEdit::class,

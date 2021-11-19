@@ -75,6 +75,7 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "phone" => $object->getPhone(),
             "is_super_admin" => $object->isSuperAdmin(),
             "status" => $object->getStatus(),
+            "mode" => $object->getMode(),
             "contacts_count" => $object->getContactsCount(),
             "is_locked" => $object->getLockedAt() instanceof DateTime,
             "tz" => $object->getTimezone(),

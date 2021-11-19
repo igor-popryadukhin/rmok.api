@@ -11,6 +11,7 @@ doctrine:
       task_type: Src\DBAL\TaskType
       task_state_type: Src\DBAL\TaskStateType
       user_status:  Src\DBAL\UserStatusType
+      user_mode:  Src\DBAL\UserModeType
       role_use:  Src\DBAL\RoleUseType
       stats_activity_type:  Src\DBAL\StatsActivityType
       log_action_type: Src\DBAL\LogActionType

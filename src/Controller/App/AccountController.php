@@ -11,6 +11,9 @@ use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
 use Src\DBAL\LogActionType;
+use Src\DBAL\UserModeType;
+use Src\Entity\AutodialerJournal;
+use Src\Entity\AutodialerParams;
 use Src\Entity\Project;
 use Src\Entity\StatsActivity;
 use Src\Entity\User;
@@ -270,6 +273,56 @@ class AccountController extends AbstractController
         $entityManager->flush();
 
         $messageBus->dispatch(new SSENotification("profile-changed", [], $currentUser->getId()));
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * @Route(
+     *     path="/mode/{mode}",
+     *     requirements={"mode": "incoming_autodialer|normal"},
+     *     methods={"GET"}
+     * )
+     * @param string                 $mode
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     */
+    public function mode(
+        string                 $mode,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $currentUser = $this->getUser();
+        $currentUser->setMode($mode);
+
+        if (!$currentUser->getProject() instanceof Project) {
+            throw new NotFoundException("Error");
+        }
+
+        $autoDialerParams =  $entityManager->getRepository(AutodialerParams::class)->find($currentUser->getProject()->getId());
+
+        if (!$autoDialerParams instanceof AutodialerParams) {
+            throw new NotFoundException("Error");
+        }
+
+        switch ($mode) {
+            case UserModeType::NORMAL: {
+                $journal = new AutodialerJournal($autoDialerParams, $currentUser, "Ушёл");
+                break;
+            }
+            case UserModeType::INCOMING_AUTODIALER: {
+                $journal = new AutodialerJournal($autoDialerParams, $currentUser, "На линии");
+                break;
+            }
+        }
+
+        if ($journal instanceof AutodialerJournal) {
+            $entityManager->persist($journal);
+        }
+
+
+        $entityManager->flush();
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }

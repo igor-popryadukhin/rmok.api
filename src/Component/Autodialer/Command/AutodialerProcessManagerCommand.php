@@ -167,6 +167,8 @@ class AutodialerProcessManagerCommand extends AbstractCommand
     }
 
     /**
+     * Останавливает процесс автодозвона.
+     *
      * @param int $pid
      *
      * @return void
@@ -183,6 +185,8 @@ class AutodialerProcessManagerCommand extends AbstractCommand
     }
 
     /**
+     * Создаёт новый процесс механизма автообзвона
+     *
      * @param int $id
      *
      * @return \Symfony\Component\Process\Process|null

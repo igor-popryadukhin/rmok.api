@@ -5,6 +5,7 @@ namespace Src\Controller\App;
 use Src\Classes\AbstractController;
 use Src\Component\CommandBus\CommandBus;
 use Src\Component\CommandBus\Input\Input;
+use Src\Exception\Http as HttpException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
@@ -61,5 +62,54 @@ class AutodialerController extends AbstractController
             ->getData());
     }
 
+    /**
+     * @Route(
+     *     path="/params/{id}/exec",
+     *     methods={"POST"}
+     * )
+     * @param int                                       $id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \Src\Component\CommandBus\CommandBus      $commandBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \Src\Exception\Http\ForbiddenException
+     */
+    public function exec(
+        int        $id,
+        Request    $request,
+        CommandBus $commandBus
+    ): Response
+    {
+        if ($request->getContentType() != "json") {
+            throw new HttpException\BadRequestException("Invalid content type");
+        }
 
+        if (!$request->request->has("command")) {
+            throw new HttpException\BadRequestException("Отсутствует обязательный параметр [command]");
+        }
+
+        $commandName = $request->request->get("command");
+        $serviceName = "AutodialerExec$commandName";
+
+        if (!$commandBus->has($serviceName)) {
+            throw new HttpException\ForbiddenException("Команда [$commandName] не найдена");
+        }
+
+        $commandBusHandler = $commandBus->get($serviceName);
+
+        $request->request->remove("command");
+
+        $input = new Input([
+            "id" => $id,
+            "params" => $request->request->all()
+        ]);
+
+        $commandBusHandler
+            ->setup($input)
+            ->validate();
+
+        $commandBusHandler->handle();
+        return new Response("", 204);
+    }
 }

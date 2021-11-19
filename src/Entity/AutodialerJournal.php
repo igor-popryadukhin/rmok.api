@@ -10,11 +10,11 @@ use Src\Repository\AutodialerLogsRepository;
  * Журнал автообзвона.
  *
  * @ORM\Entity(repositoryClass=AutodialerLogsRepository::class)
- * @ORM\Table(name="autodialer_logs")
+ * @ORM\Table(name="autodialer_journal")
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class AutodialerLogs
+class AutodialerJournal
 {
     /**
      *
@@ -34,14 +34,6 @@ class AutodialerLogs
     private ?Organization $organization;
 
     /**
-     * Проект
-     *
-     * @var Project|null
-     * @ORM\ManyToOne(targetEntity="Project")
-     */
-    private ?Project $project;
-
-    /**
      * Владелец (пользователь системы)
      *
      * @var User|null
@@ -54,6 +46,7 @@ class AutodialerLogs
      *
      * @var \Src\Entity\AutodialerParams|null
      * @ORM\ManyToOne(targetEntity="AutodialerParams")
+     * @ORM\JoinColumn(name="params_id", referencedColumnName="project_id")
      */
     private ?AutodialerParams $params;
 
@@ -82,7 +75,6 @@ class AutodialerLogs
     {
         $this->params = $params;
         $this->organization = $owner->getOrganization();
-        $this->project = $owner->getProject();
         $this->owner = $owner;
         $this->text = $text;
         $this->created_at = new DateTime();
@@ -102,14 +94,6 @@ class AutodialerLogs
     public function getOrganization(): ?Organization
     {
         return $this->organization;
-    }
-
-    /**
-     * @return \Src\Entity\Project|null
-     */
-    public function getProject(): ?Project
-    {
-        return $this->project;
     }
 
     /**

@@ -78,8 +78,8 @@ class AutodialerGetList extends CommandBus\AbstractCommand
     private function normalize(AutodialerParams $object): array
     {
         $normalized = [
-            "id" => $object->getId(),
-            "name" => $object->getName(),
+            "id" => $object->getProject()->getId(),
+            "name" => $object->getProject()->getName(),
             "status" => $object->getStatus(),
             "mode" => $object->getMode(),
         ];

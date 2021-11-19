@@ -33,9 +33,10 @@ class AutodialerNormalizer implements ContextAwareNormalizerInterface
     public function normalize($object, string $format = null, array $context = [])
     {
         $normalized = [
-            "id" => $object->getId(),
-            "name" => $object->getName(),
+            "id" => $object->getProject()->getId(),
+            "name" => $object->getProject()->getName(),
             "status" => $object->getStatus(),
+            "mode" => $object->getMode(),
         ];
 
         return $normalized;

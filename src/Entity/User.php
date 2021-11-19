@@ -7,6 +7,7 @@ use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
+use Src\DBAL\UserModeType;
 use Src\DBAL\UserStatusType;
 use Src\Repository\UserRepository;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -150,6 +151,11 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @ORM\Column(type="user_status")
      */
     private ?string $status = UserStatusType::COFFEE_BREAK;
+
+    /**
+     * @ORM\Column(type="user_mode", options={"default": "0"})
+     */
+    private ?string $mode = UserModeType::NORMAL;
 
     /**
      * @var ArrayCollection|PersistentCollection
@@ -825,5 +831,21 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     public function setLastActivityAt(Datetime $last_activity_at): void
     {
         $this->last_activity_at = $last_activity_at;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getMode(): ?string
+    {
+        return $this->mode;
+    }
+
+    /**
+     * @param string|null $mode
+     */
+    public function setMode(?string $mode): void
+    {
+        $this->mode = $mode;
     }
 }

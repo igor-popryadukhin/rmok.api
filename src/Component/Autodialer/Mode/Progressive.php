@@ -3,6 +3,8 @@
 namespace Src\Component\Autodialer\Mode;
 
 use Exception;
+use PHPAMI\Action as Action;
+use PHPAMI\Client\PHPAMIClient;
 use Src\Component\Autodialer\AutodialerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -12,6 +14,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 class Progressive implements AutodialerInterface
 {
+    private ?PHPAMIClient $amiClient;
 
 
     /**
@@ -26,15 +29,22 @@ class Progressive implements AutodialerInterface
         if (!$container->has("doctrine")) {
             throw new Exception("Required doctrine! composer require symfony/orm-pack");
         }
+
+        if (!$container->has("amiClient")) {
+            throw new Exception("Required AMI Client!");
+        }
+
+        $this->amiClient = $container->get("amiClient");
     }
 
     /**
      * @param mixed $data
      *
      * @return void
+     * @throws \PHPAMI\Client\PHPAMIClientException
      */
     public function execute(mixed $data): void
     {
-        // TODO: Algorithm
+        $this->amiClient->send(new Action\PingAction());
     }
 }
