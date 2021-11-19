@@ -56,6 +56,22 @@ class AutodialerParams
     }
 
     /**
+     * @return int|null
+     */
+    public function getId(): ?int
+    {
+        return $this->project->getId();
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getName(): ?string
+    {
+        return $this->project->getName();
+    }
+
+    /**
      * @return \Src\Entity\Project|null
      */
     public function getProject(): ?Project
