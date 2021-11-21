@@ -121,7 +121,7 @@ class AutodialerProcessManagerCommand extends AbstractCommand
      * @param \Symfony\Component\Console\Input\InputInterface   $input
      * @param \Symfony\Component\Console\Output\OutputInterface $output
      *
-     * @return void
+     * @return int
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
@@ -133,25 +133,27 @@ class AutodialerProcessManagerCommand extends AbstractCommand
 
             if (key_exists($autodialer->getId(), $this->workers)) {
                 $process = $this->workers[$autodialer->getId()];
-                if ($autodialer->getStatus() == "ready") {
-                    $output->writeln("Остановка процесса: PID - " . $process->getPid());
-                    $this->stopProcess($process->getPid());
+
+                if ($process->isTerminated() && $autodialer->getStatus() == "process") {
+                    // Если по каким-то причинам процесс был завершён, запускаем снова.
+                    $output->writeln("Запуск процесса для [" . $autodialer->getName() . "]");
+                    $process = $this->makeProcess($autodialer->getId());
+                } else if ($process->isTerminated()) {
+                    $output->writeln("Процесс для [" . $autodialer->getName() . "] остановлен");
+                    unset($this->workers[$autodialer->getId()]);
                 }
+
                 unset($process);
             } else if ($autodialer->getStatus() == "process") {
                 // Создаём новый процесс обзвона.
-                $process = $this->makeProcess($autodialer->getId());
-                $this->workers[$autodialer->getId()] = $process;
-
-                $output->writeln("Процесс запущен: PID - " . $process->getPid());
+                $output->writeln("Запуск процесса для [" . $autodialer->getName() . "]");
+                $this->makeProcess($autodialer->getId());
             }
 
             $paramsIterator->next();
         }
 
         $this->entityManager->clear();
-
-        $output->writeln("Процессы: " . count($this->workers));
 
         unset($paramsIterator);
 
@@ -200,6 +202,7 @@ class AutodialerProcessManagerCommand extends AbstractCommand
             $id,
         ], $this->projectDir, null, null, 0);
         $process->start();
+        $this->workers[$id] = $process;
         return $process;
     }
 

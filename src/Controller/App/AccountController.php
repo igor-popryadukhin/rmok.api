@@ -6,32 +6,22 @@ namespace Src\Controller\App;
 
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
-use Jose\Component\Core\AlgorithmManager;
 use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\DBAL\LogActionType;
-use Src\DBAL\UserModeType;
-use Src\Entity\AutodialerJournal;
-use Src\Entity\AutodialerParams;
-use Src\Entity\Project;
-use Src\Entity\StatsActivity;
-use Src\Entity\User;
-use Src\Entity\UserGroup;
-use Src\Exception\Http\NotFoundException;
-use Src\Exception\Http\UnauthorizedException;
-use Src\Message\SSENotification;
-use Src\Repository\StatsActivityRepository;
-use Src\Repository\UserRepository;
+use Src\Component\{CommandBus\CommandBus, CommandBus\Input\Input};
+use Src\DBAL\{LogActionType, UserModeType};
+use Src\Entity as Entity;
+use Src\Exception\Http as Http;
+use Src\Repository\{StatsActivityRepository, UserRepository};
 use Src\Security\Open\JWTTokenStorage;
 use Src\Service\JWT;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Src\Service\SSENotification;
+use Symfony\Component\{HttpFoundation\JsonResponse,
+    HttpFoundation\Request,
+    HttpFoundation\Response,
+    Messenger\MessageBusInterface,
+    Routing\Annotation\Route,
+    Serializer\Exception\ExceptionInterface,
+    Serializer\Normalizer\NormalizerInterface};
 
 /**
  * Class AccountController
@@ -42,10 +32,6 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 class AccountController extends AbstractController
 {
     private EntityManagerInterface $em;
-    /**
-     * @var AlgorithmManager
-     */
-    private AlgorithmManager $algorithmManager;
 
     /**
      * AuthorizationController constructor.
@@ -70,14 +56,14 @@ class AccountController extends AbstractController
      * @param UserRepository $userRepository
      *
      * @return JsonResponse
-     * @throws UnauthorizedException
+     * @throws \Src\Exception\Http\UnauthorizedException
      */
     public function authorization(Request $request, JWT $JWT, UserRepository $userRepository): JsonResponse
     {
         $user = $userRepository->findOneBy(["login" => $request->get("login")]);
 
-        if (!$user instanceof User) {
-            throw new UnauthorizedException("User is not found", "user_not_found");
+        if (!$user instanceof Entity\User) {
+            throw new Http\UnauthorizedException("User is not found", "user_not_found");
         }
 
         $password_hash = $user->getPassword();
@@ -119,7 +105,7 @@ class AccountController extends AbstractController
                 "refresh_token" => $refresh_token
             ]);
         } else {
-            throw new UnauthorizedException("Incorrect login or password", "invalid_client");
+            throw new Http\UnauthorizedException("Incorrect login or password", "invalid_client");
         }
 
     }
@@ -161,14 +147,14 @@ class AccountController extends AbstractController
      * @param UserRepository $userRepository
      *
      * @return JsonResponse
-     * @throws UnauthorizedException
+     * @throws Http\UnauthorizedException
      */
     public function refreshToken(Request $request, JWT $JWT, UserRepository $userRepository): JsonResponse
     {
         $user = $userRepository->findOneBy(["refresh_token" => $request->get("refresh_token")]);
 
-        if (!$user instanceof User) {
-            throw new UnauthorizedException("User is not found", "user_not_found");
+        if (!$user instanceof Entity\User) {
+            throw new Http\UnauthorizedException("User is not found", "user_not_found");
         }
 
         $access_token = $JWT->makeAccessToken([
@@ -205,7 +191,7 @@ class AccountController extends AbstractController
      */
     public function getProfile(NormalizerInterface $normalizer): JsonResponse
     {
-        /** @var User $user */
+        /** @var Entity\User $user */
         $user = $this->getUser();
 
         $userNormalized = $normalizer->normalize($user, "json", [
@@ -278,6 +264,8 @@ class AccountController extends AbstractController
     }
 
     /**
+     * Устанавливает режим работы аккаунта.
+     *
      * @Route(
      *     path="/mode/{mode}",
      *     requirements={"mode": "incoming_autodialer|normal"},
@@ -287,42 +275,52 @@ class AccountController extends AbstractController
      * @param EntityManagerInterface $entityManager
      *
      * @return Response
+     * @throws \Src\Exception\Http\NotFoundException
      */
     public function mode(
         string                 $mode,
-        EntityManagerInterface $entityManager
+        EntityManagerInterface $entityManager,
+        SSENotification        $SSENotification
     ): Response
     {
         $currentUser = $this->getUser();
         $currentUser->setMode($mode);
 
-        if (!$currentUser->getProject() instanceof Project) {
-            throw new NotFoundException("Error");
+        if (!$currentUser->getProject() instanceof Entity\Project) {
+            throw new Http\NotFoundException("Error");
         }
 
-        $autoDialerParams =  $entityManager->getRepository(AutodialerParams::class)->find($currentUser->getProject()->getId());
+        $autoDialerParams = $entityManager
+            ->getRepository(Entity\AutodialerParams::class)
+            ->findOneBy([
+                "project" => $currentUser->getProject()->getId()
+            ]);
 
-        if (!$autoDialerParams instanceof AutodialerParams) {
-            throw new NotFoundException("Error");
+        if (!$autoDialerParams instanceof Entity\AutodialerParams) {
+            throw new Http\NotFoundException("Error");
         }
 
         switch ($mode) {
-            case UserModeType::NORMAL: {
-                $journal = new AutodialerJournal($autoDialerParams, $currentUser, "Ушёл");
+            case UserModeType::NORMAL:
+            {
+                $journal = new Entity\AutodialerJournal($autoDialerParams, $currentUser, "Покидает линию");
                 break;
             }
-            case UserModeType::INCOMING_AUTODIALER: {
-                $journal = new AutodialerJournal($autoDialerParams, $currentUser, "На линии");
+            case UserModeType::INCOMING_AUTODIALER:
+            {
+                $journal = new Entity\AutodialerJournal($autoDialerParams, $currentUser, "Выходит на линию");
                 break;
             }
         }
 
-        if ($journal instanceof AutodialerJournal) {
+        if ($journal instanceof Entity\AutodialerJournal) {
             $entityManager->persist($journal);
         }
 
 
         $entityManager->flush();
+
+        $SSENotification->emitAdministration("account-mode-change", []);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
@@ -344,15 +342,15 @@ class AccountController extends AbstractController
         EntityManagerInterface   $entityManager
     ): Response
     {
-        $stateActivity = new StatsActivity();
+        $stateActivity = new Entity\StatsActivity();
         $stateActivity->setUser($this->getUser());
         $stateActivity->setOrganization($this->getUser()->getOrganization());
 
-        if ($this->getUser()->getProject() instanceof Project) {
+        if ($this->getUser()->getProject() instanceof Entity\Project) {
             $stateActivity->setProject($this->getUser()->getProject());
         }
 
-        if ($this->getUser()->getGroup() instanceof UserGroup) {
+        if ($this->getUser()->getGroup() instanceof Entity\UserGroup) {
             $stateActivity->setGroup($this->getUser()->getGroup());
         }
 
@@ -390,8 +388,8 @@ class AccountController extends AbstractController
     {
         $stateActivity = $statsActivityRepository->find($id);
 
-        if (!$stateActivity instanceof StatsActivity) {
-            throw new NotFoundException("Action not found");
+        if (!$stateActivity instanceof Entity\StatsActivity) {
+            throw new Http\NotFoundException("Action not found");
         }
 
         $stateActivity->setEndActionAt(new DateTime());

@@ -22,8 +22,11 @@ return [
     // Группы пользователей
     "UserGroupGet" => Command\UserGroup\UserGroupGet::class,
     // Авто дозвон
+    "AutodialerCreate" => Command\Autodialer\AutodialerCreate::class,
     "AutodialerGetList" => Command\Autodialer\AutodialerGetList::class,
     "AutodialerGetById" => Command\Autodialer\AutodialerGetById::class,
+    "AutodialerStart" => Command\Autodialer\AutodialerStart::class,
+    "AutodialerStop" => Command\Autodialer\AutodialerStop::class,
     "AutodialerExecStart" => Command\Autodialer\Exec\Start::class,
     "AutodialerExecStop" => Command\Autodialer\Exec\Stop::class,
     "AutodialerExecMode" => Command\Autodialer\Exec\Mode::class,

@@ -7,7 +7,6 @@ namespace Src\Normalizer;
 use DateTime;
 use Doctrine\ORM\PersistentCollection;
 use Exception;
-use Src\DTO\RTC\RTCConfiguration;
 use Src\Entity\Country;
 use Src\Entity\Organization;
 use Src\Entity\Permission;
@@ -69,6 +68,7 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "middle_name" => $object->getMiddleName(),
             "full_name" => $object->getFullName(),
             "userpic" => $object->getUserpic(),
+            "gender" => $object->getGender(),
             "abbreviation" => $object->getAbbreviation(),
             "login" => $object->getLogin(),
             "email" => $object->getEmail(),

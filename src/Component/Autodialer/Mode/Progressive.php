@@ -3,7 +3,6 @@
 namespace Src\Component\Autodialer\Mode;
 
 use Exception;
-use PHPAMI\Action as Action;
 use PHPAMI\Client\PHPAMIClient;
 use Src\Component\Autodialer\AutodialerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -15,6 +14,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class Progressive implements AutodialerInterface
 {
     private ?PHPAMIClient $amiClient;
+    private $SSENotification;
 
 
     /**
@@ -34,6 +34,7 @@ class Progressive implements AutodialerInterface
             throw new Exception("Required AMI Client!");
         }
 
+        $this->SSENotification = $container->get("SSENotification");
         $this->amiClient = $container->get("amiClient");
     }
 
@@ -45,6 +46,6 @@ class Progressive implements AutodialerInterface
      */
     public function execute(mixed $data): void
     {
-        $this->amiClient->send(new Action\PingAction());
+
     }
 }

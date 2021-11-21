@@ -29,7 +29,7 @@ services:
       - docker/dev/php/.env
     environment:
       TZ: "Europe/Moscow"
-      XDEBUG_CONFIG: "client_host=0.tcp.ngrok.io client_port=16869 mode=debug idekey=PHPSTORM"
+      XDEBUG_CONFIG: "client_host=4.tcp.ngrok.io client_port=18481 mode=debug idekey=PHPSTORM"
     logging:
       driver: "json-file"
       options:
@@ -87,6 +87,11 @@ services:
       - symfony
     depends_on:
       - app
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
   db:
     container_name: rmok.db

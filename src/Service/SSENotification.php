@@ -63,4 +63,38 @@ class SSENotification
             ]);
         }
     }
+
+    /**
+     * Выполняет публикацию sse для административной панели.
+     *
+     * @param string $name
+     * @param array  $payload
+     *
+     * @return void
+     */
+    public function emitAdministration(string $name, array $payload = [])
+    {
+        $subscriberDomain = $this->subscriberDomain;
+
+        $topics = [
+            "$subscriberDomain/administration"
+        ];
+
+        $update = new Update($topics, json_encode([
+            "name" => $name,
+            "payload" => $payload
+        ]), false, null, "event");
+
+        try {
+            $this->sseHub->publish($update);
+        } catch (Exception $exception) {
+            $this->logger->error("Не удалось выполнить публикацию SSE", [
+                "message" => $exception->getMessage(),
+                "message_previous" => $exception->getPrevious()->getMessage(),
+                "file" => $exception->getFile(),
+                "line" => $exception->getLine(),
+                "stack_trace" => $exception->getTrace()
+            ]);
+        }
+    }
 }

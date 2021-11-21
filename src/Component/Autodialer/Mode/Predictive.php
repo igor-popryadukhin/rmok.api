@@ -3,7 +3,6 @@
 namespace Src\Component\Autodialer\Mode;
 
 use Exception;
-use PHPAMI\Action as Action;
 use PHPAMI\Client\PHPAMIClient;
 use Src\Component\Autodialer\AutodialerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -15,6 +14,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class Predictive implements AutodialerInterface
 {
     private PHPAMIClient $amiClient;
+    private $SSENotification;
 
     /**
      * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
@@ -34,6 +34,7 @@ class Predictive implements AutodialerInterface
         }
 
         $this->amiClient = $container->get("amiClient");
+        $this->SSENotification = $container->get("SSENotification");
     }
 
     /**
@@ -44,17 +45,15 @@ class Predictive implements AutodialerInterface
      */
     public function execute(mixed $data): void
     {
-        $this->amiClient->send(new Action\ActionMessage(
-            Action: "Originate",
-            Channel: "Local/6501@to-mts/n",
-            Context: "to-operator",
-            Exten: 6501,
-            Priority: 1,
-            Async: true
-        ));
-
-        $this->amiClient->process();
-
-        sleep(30);
+//        $this->amiClient->send(new Action\ActionMessage(
+//            Action: "Originate",
+//            Channel: "Local/6501@to-mts/n",
+//            Context: "to-operator",
+//            Exten: 6501,
+//            Priority: 1,
+//            Async: true
+//        ));
+//
+//        $this->amiClient->process();
     }
 }

@@ -26,6 +26,14 @@ class AutodialerJournal
     private ?int $id;
 
     /**
+     * Параметр автообзвона
+     *
+     * @var \Src\Entity\AutodialerParams|null
+     * @ORM\ManyToOne(targetEntity="AutodialerParams")
+     */
+    private ?AutodialerParams $params;
+
+    /**
      * Организация
      *
      * @var Organization|null
@@ -40,15 +48,6 @@ class AutodialerJournal
      * @ORM\ManyToOne(targetEntity="User", inversedBy="contacts")
      */
     private ?User $owner;
-
-    /**
-     * Параметр автообзвона
-     *
-     * @var \Src\Entity\AutodialerParams|null
-     * @ORM\ManyToOne(targetEntity="AutodialerParams")
-     * @ORM\JoinColumn(name="params_id", referencedColumnName="project_id")
-     */
-    private ?AutodialerParams $params;
 
     /**
      * Некий текст

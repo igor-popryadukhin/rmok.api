@@ -13,11 +13,19 @@ use Src\Repository\AutodialerParamsRepository;
  */
 class AutodialerParams
 {
+
+    /**
+     * @var int|null
+     * @ORM\Id
+     * @ORM\GeneratedValue
+     * @ORM\Column(type="integer")
+     */
+    private ?int $id;
+
     /**
      * Проект
      *
      * @var Project|null
-     * @ORM\Id
      * @ORM\ManyToOne(targetEntity="Project")
      */
     private ?Project $project;
@@ -46,12 +54,11 @@ class AutodialerParams
     private ?string $mode = "progressive";
 
     /**
-     * @param \Src\Entity\Organization $organization
-     * @param \Src\Entity\Project      $project
+     * @param \Src\Entity\Project $project
      */
-    public function __construct(Organization $organization, Project $project)
+    public function __construct(Project $project)
     {
-        $this->organization = $organization;
+        $this->organization = $project->getOrganization();
         $this->project = $project;
     }
 
@@ -60,7 +67,7 @@ class AutodialerParams
      */
     public function getId(): ?int
     {
-        return $this->project->getId();
+        return $this->id;
     }
 
     /**
@@ -77,14 +84,6 @@ class AutodialerParams
     public function getProject(): ?Project
     {
         return $this->project;
-    }
-
-    /**
-     * @param \Src\Entity\Project|null $project
-     */
-    public function setProject(?Project $project): void
-    {
-        $this->project = $project;
     }
 
     /**

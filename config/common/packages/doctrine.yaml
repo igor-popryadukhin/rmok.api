@@ -20,6 +20,7 @@ doctrine:
       notification_priority_type: Src\DBAL\NotificationPriorityType
       autodialer_process_status_type: Src\DBAL\AutodialerProcessStatusType
       autodialer_mode_type: Src\DBAL\AutodialerModeType
+      gender: Src\DBAL\GenderType
       # Override default
       datetime: Src\DBAL\UTCDateTimeType
       datetimetz: Src\DBAL\UTCDateTimeType

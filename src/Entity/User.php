@@ -7,6 +7,7 @@ use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
+use Src\DBAL\GenderType;
 use Src\DBAL\UserModeType;
 use Src\DBAL\UserStatusType;
 use Src\Repository\UserRepository;
@@ -85,6 +86,12 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @ORM\Column(type="string", nullable=true)
      */
     private ?string $middle_name = null;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="gender", nullable=true, options={"default": "0"})
+     */
+    private ?string $gender = GenderType::INDETERMINATE;
 
     /**
      * @var string|null
@@ -847,5 +854,21 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     public function setMode(?string $mode): void
     {
         $this->mode = $mode;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getGender(): ?string
+    {
+        return $this->gender;
+    }
+
+    /**
+     * @param string|null $gender
+     */
+    public function setGender(?string $gender): void
+    {
+        $this->gender = $gender;
     }
 }
