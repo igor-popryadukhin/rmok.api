@@ -5,6 +5,7 @@ namespace Src\Repository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
+use Src\DBAL\AutodialerProcessStatusType;
 use Src\Entity\AutodialerParams;
 
 /**
@@ -31,14 +32,21 @@ class AutodialerParamsRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param ...$params
+     *
      * @return iterable
      * @throws \Doctrine\ORM\Query\QueryException
      */
-    public function toIterable(): iterable
+    public function toIterable(...$params): iterable
     {
-        return $this
-            ->createQueryBuilder("ad")
-            ->getQuery()
+        $qb = $this->createQueryBuilder("ad");
+
+        if (isset($params["status"])) {
+            $qb = $qb->andWhere("ad.status = :status")
+                ->setParameter("status", AutodialerProcessStatusType::convertToDBValue($params["status"]));
+        }
+
+        return $qb->getQuery()
             ->disableResultCache()
             ->toIterable();
     }

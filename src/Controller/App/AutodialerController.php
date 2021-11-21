@@ -63,6 +63,62 @@ class AutodialerController extends AbstractController
 
     /**
      * @Route(
+     *     path="/params/{id}/journal",
+     *     methods={"GET"}
+     * )
+     * @param int                                       $id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \Src\Component\CommandBus\CommandBus      $commandBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     */
+    public function getJournal(
+        int        $id,
+        Request    $request,
+        CommandBus $commandBus
+    ): Response
+    {
+        return $this->json($commandBus
+            ->get("AutodialerGetJournal")
+            ->setup(new Input([
+                "id" => $id,
+                ...$request->query->all()
+            ]))
+            ->validate()
+            ->handle()
+            ->getData());
+    }
+
+    /**
+     * @Route(
+     *     path="/params/{id}/stats/online",
+     *     methods={"GET"}
+     * )
+     * @param int                                       $id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \Src\Component\CommandBus\CommandBus      $commandBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     */
+    public function getStatsOnline(
+        int        $id,
+        Request    $request,
+        CommandBus $commandBus
+    ): Response
+    {
+        return $this->json($commandBus
+            ->get("AutodialerGetStatisticOnline")
+            ->setup(new Input([
+                "id" => $id,
+                ...$request->query->all()
+            ]))
+            ->validate()
+            ->handle()
+            ->getData());
+    }
+
+    /**
+     * @Route(
      *     path="/params/{id}/{state}",
      *     requirements={
      *     "id": "\d+",

@@ -3,7 +3,8 @@
 namespace Src\Component\CommandBus\Command\Autodialer;
 
 use Src\Component\CommandBus as CommandBus;
-use Src\Entity\AutodialerParams;
+use Src\DBAL\UserModeType;
+use Src\Entity as Entity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -50,26 +51,21 @@ class AutodialerGetById extends CommandBus\AbstractCommand
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        $params = $this->getRepository(AutodialerParams::class)
+        $params = $this->getRepository(Entity\AutodialerParams::class)
             ->find($input->getParameter("id"));
 
-        $output->write($this->normalize($params));
-    }
+        $numberOnLine = $this->getRepository(Entity\User::class)
+            ->count([
+                "project" => $params->getProject(),
+                "mode" => UserModeType::INCOMING_AUTODIALER
+            ]);
 
-    /**
-     * @param \Src\Entity\AutodialerParams $object
-     *
-     * @return array
-     */
-    private function normalize(AutodialerParams $object): array
-    {
-        $normalized = [
-            "id" => $object->getId(),
-            "name" => $object->getName(),
-            "status" => $object->getStatus(),
-            "mode" => $object->getMode(),
-        ];
-
-        return $normalized;
+        $output->write([
+            "id" => $params->getId(),
+            "name" => $params->getName(),
+            "status" => $params->getStatus(),
+            "mode" => $params->getMode(),
+            "usersOnline" => $numberOnLine,
+        ]);
     }
 }

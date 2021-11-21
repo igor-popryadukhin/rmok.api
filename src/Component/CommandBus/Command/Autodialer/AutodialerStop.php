@@ -3,7 +3,8 @@
 namespace Src\Component\CommandBus\Command\Autodialer;
 
 use Src\Component\CommandBus as CommandBus;
-use Src\Entity\AutodialerParams;
+use Src\Entity as Entity;
+use Src\Service\SSENotification;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -16,6 +17,12 @@ class AutodialerStop extends CommandBus\AbstractCommand
     CommandBus\CommandBusHandleInterface,
     CommandBus\CommandBusValidator
 {
+    public function __construct(
+        private SSENotification $SSENotification
+    )
+    {
+    }
+
     /**
      * @param \Src\Component\CommandBus\Input\InputInterface $input
      *
@@ -50,10 +57,17 @@ class AutodialerStop extends CommandBus\AbstractCommand
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        $autodialer = $this->getRepository(AutodialerParams::class)
+        $autodialer = $this->getRepository(Entity\AutodialerParams::class)
             ->find($input->getParameter("id"));
 
         $autodialer->setStatus("ready");
+
+        $this->getEntityManager()
+            ->persist(
+                new Entity\AutodialerJournal($autodialer, $this->getUser(), "Остановил процесс автообзвона")
+            );
+
+        $this->SSENotification->emitAdministration("autodialer-journal-change", []);
 
         $this->getEntityManager()->flush();
     }

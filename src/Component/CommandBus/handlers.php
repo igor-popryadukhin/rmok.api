@@ -25,6 +25,8 @@ return [
     "AutodialerCreate" => Command\Autodialer\AutodialerCreate::class,
     "AutodialerGetList" => Command\Autodialer\AutodialerGetList::class,
     "AutodialerGetById" => Command\Autodialer\AutodialerGetById::class,
+    "AutodialerGetJournal" => Command\Autodialer\AutodialerGetJournal::class,
+    "AutodialerGetStatisticOnline" => Command\Autodialer\AutodialerGetStatisticOnline::class,
     "AutodialerStart" => Command\Autodialer\AutodialerStart::class,
     "AutodialerStop" => Command\Autodialer\AutodialerStop::class,
     "AutodialerExecStart" => Command\Autodialer\Exec\Start::class,

@@ -73,6 +73,20 @@ class AutodialerProcessStatusType extends Type
     }
 
     /**
+     * @param $value
+     *
+     * @return int
+     */
+    public static function convertToDBValue($value): int
+    {
+        return match ($value) {
+            self::READY => 0,
+            self::PROCESS => 1,
+            default => 0
+        };
+    }
+
+    /**
      * @return string
      */
     public function getName(): string

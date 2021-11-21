@@ -321,6 +321,7 @@ class AccountController extends AbstractController
         $entityManager->flush();
 
         $SSENotification->emitAdministration("account-mode-change", []);
+        $SSENotification->emitAdministration("autodialer-journal-change", []);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
