@@ -2,6 +2,7 @@
 
 namespace App\Component\QueueStrategy\Strategy;
 
+use Doctrine\Common\Collections\Criteria;
 use App\Component\QueueStrategy\StrategyInterface;
 use App\Entity as Entity;
 
@@ -64,11 +65,40 @@ class StrategyH implements StrategyInterface
                     $this->queue->setIcon(null);
                     $this->queue->setVisibleAfter(null);
 
+                    $task = $this->getPendingTask($data);
+                    if ($task instanceof Entity\Task) {
+                        // Скрыть контакт до определённого времени.
+                        $this->queue->setVisibleAfter($task->getPlannedFor());
+                        $this->queue->setIcon("mdi-clock-outline");
+                    }
+
                      return true;
                 }
             }
         }
 
         return false;
+    }
+
+    /**
+     * @param \Src\Entity\Contact $contact
+     *
+     * @return \Src\Entity\Task|null|bool
+     */
+    private function getPendingTask(Entity\Contact $contact)
+    {
+        $criteria = Criteria::create();
+        $criteria
+            // Открытые задачи
+            ->andWhere(Criteria::expr()->eq("state", "pending"))
+            ->orderBy([
+                "planned_for" => "ASC" // Самая ближайшая задача.
+            ]);
+
+        try {
+            return $contact->getTasks()->matching($criteria)->first();
+        } finally {
+            unset($criteria);
+        }
     }
 }
