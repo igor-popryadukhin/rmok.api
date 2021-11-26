@@ -187,6 +187,38 @@ class AutodialerController extends AbstractController
             ->handle()
             ->getData(), 201);
     }
+
+    /**
+     * Редактирует параметры автодозвонов.
+     *
+     * @Route(
+     *     path="/params/{id}",
+     *     methods={"PATCH"}
+     * )
+     * @param int                                       $id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \Src\Component\CommandBus\CommandBus      $commandBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     */
+    public function edit(
+        int        $id,
+        Request    $request,
+        CommandBus $commandBus
+    ): Response
+    {
+        $input = new Input();
+        $input->setParameters($request->request->all());
+        $input->setParameter("id", $id);
+
+        $commandBus
+            ->get("AutodialerEdit")
+            ->setup($input)
+            ->validate()
+            ->handle();
+
+        return new Response("");
+    }
 //
 //    /**
 //     * Выполняет команду

@@ -54,6 +54,22 @@ class AutodialerParams
     private ?string $mode = "progressive";
 
     /**
+     * Количество линий из расчета на одного оператора.
+     *
+     * @var int|null
+     * @ORM\Column(type="integer")
+     */
+    private ?int $count_of_call_lines = 1;
+
+    /**
+     * Количество минут, через которое следует перезвонить лиду, если его звонок был сброшен
+     *
+     * @var int|null
+     * @ORM\Column(type="integer")
+     */
+    private ?int $call_back_in_minutes = 10;
+
+    /**
      * @param \Src\Entity\Project $project
      */
     public function __construct(Project $project)
@@ -124,5 +140,37 @@ class AutodialerParams
     public function getOrganization(): ?Organization
     {
         return $this->organization;
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getCountOfCallLines(): ?int
+    {
+        return $this->count_of_call_lines;
+    }
+
+    /**
+     * @param int|null $count_of_call_lines
+     */
+    public function setCountOfCallLines(?int $count_of_call_lines): void
+    {
+        $this->count_of_call_lines = $count_of_call_lines;
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getCallBackInMinutes(): ?int
+    {
+        return $this->call_back_in_minutes;
+    }
+
+    /**
+     * @param int|null $call_back_in_minutes
+     */
+    public function setCallBackInMinutes(?int $call_back_in_minutes): void
+    {
+        $this->call_back_in_minutes = $call_back_in_minutes;
     }
 }

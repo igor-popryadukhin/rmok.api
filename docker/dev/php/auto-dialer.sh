@@ -1,3 +1,3 @@
-#!/usr/bin/env bash
+#!/usr/bin/env sh
 
-php /www/bin/app autodialer:process-manager
+php /www/bin/app autodialer:process-manager -vvv

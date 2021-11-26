@@ -5,6 +5,7 @@ namespace Src\Component\Autodialer;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Exception;
+use Psr\Log\LoggerInterface;
 use SDC\DaemonCommand;
 
 /**
@@ -17,6 +18,7 @@ abstract class AbstractCommand extends DaemonCommand
      * @var \Doctrine\Persistence\ManagerRegistry
      */
     public ManagerRegistry $managerRegistry;
+    private ?LoggerInterface $logger = null;
 
     /**
      * @param string|null $name
@@ -46,13 +48,16 @@ abstract class AbstractCommand extends DaemonCommand
         $connection = $entityManager->getConnection();
 
         try {
+            $this->getLogger()->debug("Ping connection...");
             $connection->executeQuery($connection->getDatabasePlatform()->getDummySelectSQL());
         } catch (Exception $e) {
+            $this->getLogger()->error($e->getMessage());
             $connection->close();
             $connection->connect();
         }
 
         if (!$entityManager->isOpen()) {
+            $this->getLogger()->debug("Reset entity manager");
             $this->managerRegistry->resetManager("default");
         }
     }
@@ -64,5 +69,22 @@ abstract class AbstractCommand extends DaemonCommand
     public function setManagerRegistry(ManagerRegistry $managerRegistry): void
     {
         $this->managerRegistry = $managerRegistry;
+    }
+
+    /**
+     * @return \Psr\Log\LoggerInterface|null
+     */
+    public function getLogger(): ?LoggerInterface
+    {
+        return $this->logger;
+    }
+
+    /**
+     * @param \Psr\Log\LoggerInterface $logger
+     * @required
+     */
+    public function setLogger(LoggerInterface $logger): void
+    {
+        $this->logger = $logger;
     }
 }

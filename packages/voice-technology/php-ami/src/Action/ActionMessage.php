@@ -28,7 +28,7 @@ class ActionMessage extends OutgoingMessage
             }
         }
 
-        $this->setKey("ActionID", microtime(true));
+        $this->setKey("ActionID", uniqid("aid-", true));
     }
 
     /**
@@ -39,12 +39,12 @@ class ActionMessage extends OutgoingMessage
      *
      * Поэтому мы вызовем исключение, если ActionID будет слишком длинным.
      *
-     * @param $actionID Идентификатор Действия, по которому это действие будет известно
+     * @param string $actionID ID Действия, по которому это действие будет известно
      *
      * @return void
      * @throws PHPAMIException Если ActionID превышает 69 символов
      */
-    public function setActionID($actionID)
+    public function setActionID(string $actionID)
     {
         if (0 == strlen($actionID)) {
             throw new PHPAMIException("ActionID cannot be empty.");

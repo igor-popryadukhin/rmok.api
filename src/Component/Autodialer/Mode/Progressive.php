@@ -2,49 +2,33 @@
 
 namespace Src\Component\Autodialer\Mode;
 
-use Exception;
-use PHPAMI\Client\PHPAMIClient;
+use Src\Component\Autodialer\AbstractMode;
 use Src\Component\Autodialer\AutodialerInterface;
+use Src\Entity\AutodialerParams;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class Progressive implements AutodialerInterface
+class Progressive extends AbstractMode implements AutodialerInterface
 {
-    private ?PHPAMIClient $amiClient;
-    private $SSENotification;
-
-
     /**
      * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
      *
      * @throws \Exception
      */
-    public function __construct(
-        private ContainerInterface $container
-    )
+    public function __construct(private ContainerInterface $container)
     {
-        if (!$container->has("doctrine")) {
-            throw new Exception("Required doctrine! composer require symfony/orm-pack");
-        }
-
-        if (!$container->has("amiClient")) {
-            throw new Exception("Required AMI Client!");
-        }
-
-        $this->SSENotification = $container->get("SSENotification");
-        $this->amiClient = $container->get("amiClient");
+        parent::__construct($container);
     }
 
     /**
-     * @param mixed $data
+     * @param \Src\Entity\AutodialerParams $params
      *
      * @return void
-     * @throws \PHPAMI\Client\PHPAMIClientException
      */
-    public function execute(mixed $data): void
+    public function execute(AutodialerParams $params): void
     {
 
     }

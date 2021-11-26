@@ -48,10 +48,13 @@ class CommandBus implements ServiceSubscriberInterface
      */
     public static function getSubscribedServices(): array
     {
-        $path = dirname(__FILE__) . '/handlers.php';
-        if (is_file($path) and empty(self::$services)) {
-            return self::$services = include_once $path;
+        foreach (get_declared_classes() as $className) {
+            if (in_array(CommandBusHandleInterface::class, class_implements($className))) {
+                $names = explode("\\", $className);
+                self::$services[$names[array_key_last($names)]] = $className;
+            }
         }
+
         return self::$services;
     }
 }

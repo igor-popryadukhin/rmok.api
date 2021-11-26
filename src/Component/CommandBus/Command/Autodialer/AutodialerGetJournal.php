@@ -73,7 +73,7 @@ class AutodialerGetJournal extends CommandBus\AbstractCommand
      */
     private function normalize(Entity\AutodialerJournal $object): array
     {
-        $normalized = [
+        return [
             "id" => $object->getId(),
             "owner" => [
                 "id" => $object->getOwner()->getId(),
@@ -82,7 +82,5 @@ class AutodialerGetJournal extends CommandBus\AbstractCommand
             "text" => sprintf("%s %s", $object->getOwner()->getFullName(), mb_strtolower($object->getText())),
             "created_at" => $object->getCreatedAt()->getTimestamp(),
         ];
-
-        return $normalized;
     }
 }

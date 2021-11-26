@@ -2,39 +2,30 @@
 
 namespace Src\Component\Autodialer\Mode;
 
-use Exception;
-use PHPAMI\Client\PHPAMIClient;
+
+use DateTime;
+use PHPAMI\Action as Action;
+use Src\Component\Autodialer\AbstractMode;
 use Src\Component\Autodialer\AutodialerInterface;
+use Src\Entity\AutodialerCall;
+use Src\Entity\AutodialerParams;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class Predictive implements AutodialerInterface
+class Predictive extends AbstractMode implements AutodialerInterface
 {
-    private PHPAMIClient $amiClient;
-    private $SSENotification;
 
     /**
      * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
      *
      * @throws \Exception
      */
-    public function __construct(
-        private ContainerInterface $container
-    )
+    public function __construct(private ContainerInterface $container)
     {
-        if (!$container->has("doctrine")) {
-            throw new Exception("Required doctrine! composer require symfony/orm-pack");
-        }
-
-        if (!$container->has("amiClient")) {
-            throw new Exception("Required AMI Client!");
-        }
-
-        $this->amiClient = $container->get("amiClient");
-        $this->SSENotification = $container->get("SSENotification");
+        parent::__construct($container);
     }
 
     /**
@@ -43,17 +34,63 @@ class Predictive implements AutodialerInterface
      * @return void
      * @throws \PHPAMI\Client\PHPAMIClientException
      */
-    public function execute(mixed $data): void
+    public function execute(AutodialerParams $params): void
     {
-//        $this->amiClient->send(new Action\ActionMessage(
-//            Action: "Originate",
-//            Channel: "Local/6501@to-mts/n",
-//            Context: "to-operator",
-//            Exten: 6501,
-//            Priority: 1,
-//            Async: true
-//        ));
-//
-//        $this->amiClient->process();
+        $call = $this->getNext($params);
+
+        if (!$call instanceof AutodialerCall) {
+            return;
+        }
+
+        /*
+                                        ВАЖН!
+        =================================================================================
+            ПРЕЖДЕ ЧЕМ СОВЕРШАТЬ ВЫЗОВ, УБЕДИСЬ ЧТО ОП ДОСТУПЕН И ЕМУ ОЖНО ЗВОНИТЬ!!!!
+        */
+
+        if ($this->isDeviceAvailable($call->getContact()->getOwner()->getPbxConfig()->getLogin()) && $call->getContact()->getOwner()->getMode() == "incoming_autodialer") {
+
+            // Формирую параметры ля совершения очередного вызова.
+            $channel = sprintf("Local/%s@to-mts/n", $call->getNumber());
+            $exten = sprintf("%s", $call->getContact()->getOwner()->getPbxConfig()->getLogin());
+            $callerId = $exten;
+
+            $originate = new Action\ActionMessage(
+                Action: "Originate",
+                Channel: $channel,
+                Context: "to-operator",
+                Exten: $exten,
+                CallerID: $callerId,
+                Priority: 1,
+                Async: true
+            );
+            $originate->setActionID($call->getId());
+
+            $response = $this->getAmiClient()->send($originate);
+
+            $call->setCalledAt(new DateTime());
+
+            $this->getDoctrine()->getManager()->flush();
+
+            unset($originate);
+            unset($response);
+        }
+
+        $this->getAmiClient()->process();
+    }
+
+    /**
+     * Вернёт следующий объект для совершения вызова.
+     *
+     * @param \Src\Entity\AutodialerParams $params
+     * @return \Src\Entity\AutodialerCall|null
+     */
+    private function getNext(AutodialerParams $params): ?AutodialerCall
+    {
+        return $this->getDoctrine()->getRepository(AutodialerCall::class)
+            ->findOneBy([
+                "params" => $params->getId(),
+                "called_at" => null
+            ]);
     }
 }

@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Component\Autodialer\Command;
+namespace Src\Component\Autodialer\Worker;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
@@ -8,13 +8,13 @@ use Src\Component\Autodialer\AbstractCommand;
 use Src\DBAL\UserModeType;
 use Src\Entity as Entity;
 use Src\Service\SSENotification;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Input\InputOption;
-use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\HttpKernel\KernelInterface;
-use Symfony\Component\Lock\LockFactory;
-use Symfony\Component\Lock\LockInterface;
-use Symfony\Component\Lock\Store\SemaphoreStore;
+use Symfony\Component\{Console\Input\InputInterface,
+    Console\Input\InputOption,
+    Console\Output\OutputInterface,
+    HttpKernel\KernelInterface,
+    Lock\LockFactory,
+    Lock\LockInterface,
+    Lock\Store\SemaphoreStore};
 
 /**
  *
@@ -48,7 +48,7 @@ class AutodialerComputeOnline extends AbstractCommand
         $this->SSENotification = $SSENotification;
         $this->projectDir = $kernel->getProjectDir();
 
-        $this->lock = $this->createLock("autodialer-compute-online");
+        $this->lock = $this->createLock("745d66ad-74a8-4242-bfd5-e2a7e5b6f148");
     }
 
 
@@ -59,8 +59,13 @@ class AutodialerComputeOnline extends AbstractCommand
     {
         $this->setName("autodialer:compute-online")
             ->setDescription("Запускает службу учёта онлайн")
-            ->addOption("interval", "i",InputOption::VALUE_OPTIONAL, "Идентификатор параметра авто обзвона.", 5)
-            ->setHidden(false);
+            ->addOption(
+                "interval",
+                "i",
+                InputOption::VALUE_OPTIONAL,
+                "Интервал времени между измерениями показателя онлайн (мин)",
+                10
+            )->setHidden(false);
     }
 
     /**
@@ -77,6 +82,7 @@ class AutodialerComputeOnline extends AbstractCommand
             exit;
         }
 
+        // Каждые [interval] минут
         $this->setTimeout($input->getOption("interval") * 60);
 
         parent::starting($input, $output);

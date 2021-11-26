@@ -11,6 +11,12 @@ framework:
       doctrine.system_cache_pool:
         adapter: cache.adapter.redis
 
+      autodialer_cache_pool:
+        default_lifetime: 1
+        adapters:
+          - cache.adapter.redis
+          - cache.adapter.filesystem
+
       async.cache:
         adapter: cache.adapter.redis
         default_lifetime: 60

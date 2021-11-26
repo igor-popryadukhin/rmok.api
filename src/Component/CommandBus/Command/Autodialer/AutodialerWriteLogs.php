@@ -3,7 +3,8 @@
 namespace Src\Component\CommandBus\Command\Autodialer;
 
 use Src\Component\CommandBus as CommandBus;
-use Src\Entity\AutodialerParams;
+use Src\Entity as Entity;
+use Src\Service\SSENotification;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -15,6 +16,12 @@ class AutodialerWriteLogs extends CommandBus\AbstractCommand
     CommandBus\CommandBusHandleInterface,
     CommandBus\CommandBusValidator
 {
+    public function __construct(
+        private SSENotification $SSENotification
+    )
+    {
+    }
+
     /**
      * @param \Src\Component\CommandBus\Input\InputInterface $input
      *
@@ -36,7 +43,6 @@ class AutodialerWriteLogs extends CommandBus\AbstractCommand
                 ])
             );
 
-
         if (count($violations) > 0) {
             $this->throwBadRequest($violations);
         }
@@ -50,26 +56,35 @@ class AutodialerWriteLogs extends CommandBus\AbstractCommand
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        $params = $this->getRepository(AutodialerParams::class)
+        $autodialer = $this->getRepository(Entity\AutodialerParams::class)
             ->find($input->getParameter("id"));
 
-        $output->write($this->normalize($params));
+        $autodialer->setStatus("process");
+
+        $this->getEntityManager()
+            ->persist(
+                new Entity\AutodialerJournal($autodialer, $this->getUser(), "Запустил процесс автообзвона")
+            );
+
+        $this->SSENotification->emitAdministration("autodialer-journal-change", []);
+
+        $this->getEntityManager()->flush();
     }
 
-    /**
-     * @param \Src\Entity\AutodialerParams $object
-     *
-     * @return array
-     */
-    private function normalize(AutodialerParams $object): array
-    {
-        $normalized = [
-            "id" => $object->getId(),
-            "name" => $object->getName(),
-            "status" => $object->getStatus(),
-            "mode" => $object->getMode(),
-        ];
-
-        return $normalized;
-    }
+//    /**
+//     * @param \Src\Entity\AutodialerParams $object
+//     *
+//     * @return array
+//     */
+//    private function normalize(AutodialerParams $object): array
+//    {
+//        $normalized = [
+//            "id" => $object->getId(),
+//            "name" => $object->getName(),
+//            "status" => $object->getStatus(),
+//            "mode" => $object->getMode(),
+//        ];
+//
+//        return $normalized;
+//    }
 }

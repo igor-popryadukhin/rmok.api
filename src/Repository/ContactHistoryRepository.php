@@ -3,6 +3,7 @@
 namespace Src\Repository;
 
 use DatePeriod;
+use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
@@ -36,6 +37,34 @@ class ContactHistoryRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, ContactHistory::class);
     }
+
+    /**
+     * Дата и время последнего вызова указанного пользователя.
+     *
+     * @param int $owner_id
+     *
+     * @return \DateTime|null
+     */
+    public function lastCallAt (int $owner_id): ?DateTime
+    {
+        $qb = $this->createQueryBuilder("ch")
+            // Вернуть дату и время последнего вызова.
+            ->select("IF (ch.call_start_time IS NOT NULL, ch.call_start_time, ch.created_at)");
+
+        $qb = $qb->andWhere("ch.owner = :owner_id")
+            ->setParameter("owner_id", $owner_id);
+
+        $qb = $qb->orderBy("ch.id", "DESC");
+        $qb = $qb->setMaxResults(1);
+
+
+        try {
+            return $qb->getQuery()->getSingleScalarResult();
+        } catch (NoResultException|NonUniqueResultException $ignore) {
+            return null;
+        }
+    }
+
 
     /**
      * @param int    $contact_id

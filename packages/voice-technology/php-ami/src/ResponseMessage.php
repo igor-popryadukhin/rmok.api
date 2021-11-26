@@ -75,6 +75,7 @@ class ResponseMessage extends IncomingMessage
         $this->events[] = $event;
         if (stristr($event->getEventList(), "complete") !== false
             || stristr($event->getName(), "complete") !== false
+            || stristr($event->getName(), "complete") !== false
             || stristr($event->getName(), "DBGetResponse") !== false
         ) {
             $this->completed = true;

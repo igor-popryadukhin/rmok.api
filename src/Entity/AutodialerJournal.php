@@ -34,14 +34,6 @@ class AutodialerJournal
     private ?AutodialerParams $params;
 
     /**
-     * Организация
-     *
-     * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization")
-     */
-    private ?Organization $organization;
-
-    /**
      * Владелец (пользователь системы)
      *
      * @var User|null
@@ -73,7 +65,6 @@ class AutodialerJournal
     public function __construct(AutodialerParams $params, User $owner, string $text)
     {
         $this->params = $params;
-        $this->organization = $owner->getOrganization();
         $this->owner = $owner;
         $this->text = $text;
         $this->created_at = new DateTime();
@@ -85,14 +76,6 @@ class AutodialerJournal
     public function getId(): ?int
     {
         return $this->id;
-    }
-
-    /**
-     * @return \Src\Entity\Organization|null
-     */
-    public function getOrganization(): ?Organization
-    {
-        return $this->organization;
     }
 
     /**

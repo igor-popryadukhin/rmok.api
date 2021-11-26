@@ -3,11 +3,11 @@
 namespace Src\Component\CommandBus\Command\Autodialer;
 
 use Src\Component\CommandBus as CommandBus;
-use Src\DBAL\UserModeType;
 use Src\Entity as Entity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
+ * Извлекает расширенную информацию о параметре автообзвона.
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
@@ -54,18 +54,13 @@ class AutodialerGetById extends CommandBus\AbstractCommand
         $params = $this->getRepository(Entity\AutodialerParams::class)
             ->find($input->getParameter("id"));
 
-        $numberOnLine = $this->getRepository(Entity\User::class)
-            ->count([
-                "project" => $params->getProject(),
-                "mode" => UserModeType::INCOMING_AUTODIALER
-            ]);
-
         $output->write([
             "id" => $params->getId(),
             "name" => $params->getName(),
             "status" => $params->getStatus(),
             "mode" => $params->getMode(),
-            "usersOnline" => $numberOnLine,
+            "call_back_in_minutes" => $params->getCallBackInMinutes(),
+            "count_of_call_lines" => $params->getCountOfCallLines()
         ]);
     }
 }

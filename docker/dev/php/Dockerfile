@@ -1,28 +1,25 @@
-FROM php:8-fpm
+FROM php:8-fpm-alpine
 
 ENV USER_NAME=user
 ENV WORKDIR=/www
 ENV GUID=2000
 ENV UID=2000
 
-RUN groupadd --gid ${GUID} ${USER_NAME} \
-  && useradd --uid ${UID} --gid ${GUID} --create-home -s /bin/bash ${USER_NAME}
+#RUN groupadd --gid ${GUID} ${USER_NAME} \
+#  && useradd --uid ${UID} --gid ${GUID} --create-home -s /bin/bash ${USER_NAME}
 
 # Download script to install PHP extensions and dependencies
 ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 
 RUN chmod uga+x /usr/local/bin/install-php-extensions && sync
 
-RUN pecl install -o -f redis \
-  &&  rm -rf /tmp/pear \
-  &&  docker-php-ext-enable redis
-
-RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
-    && DEBIAN_FRONTEND=noninteractive apt-get install -qq -y \
-      curl \
-      git \
-      zip unzip \
+RUN apk add --update --no-cache mysql-client nano mc curl wget zip
+RUN apk add --update --no-cache --virtual build-essentials \
+    $PHPIZE_DEPS \
+    && pecl install -o -f redis apcu \
     && install-php-extensions \
+      redis \
+      apcu \
       xdebug \
       bcmath \
       bz2 \
@@ -40,30 +37,19 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
       xsl \
       zip \
       sockets \
-    && docker-php-ext-enable sockets
-# already installed:
-#      iconv \
-#      mbstring \
-
-RUN docker-php-ext-configure pcntl --enable-pcntl
-
-RUN DEBIAN_FRONTEND=noninteractive apt-get update -q \
-    && DEBIAN_FRONTEND=noninteractive apt-get install -qq -y \
-      nano \
-      mc
+    && apk del build-essentials  \
+    && rm -rf /var/cache/apk/* \
+    && docker-php-ext-enable sockets  \
+    && docker-php-ext-configure pcntl --enable-pcntl
 
 # Install Composer.
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+RUN wget https://getcomposer.org/composer-stable.phar -O /usr/local/bin/composer && chmod +x /usr/local/bin/composer
 
 RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
 
 WORKDIR ${WORKDIR}
 
-RUN mkdir -p ./data \
-    && mkdir -p ./public/contacts_export \
-    && chmod 777 -R ./data \
-    && chmod 777 -R ./public/contacts_export
-
 COPY ./docker/dev/php/xdebug.ini /usr/local/etc/php/conf.d
 COPY ./docker/dev/php/opcache.ini /usr/local/etc/php/conf.d
 COPY ./docker/dev/php/fpm.ini /usr/local/etc/php/conf.d
+COPY ./docker/dev/php/apcu.ini /usr/local/etc/php/conf.d
