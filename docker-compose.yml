@@ -203,24 +203,24 @@ services:
         max-size: "1m"
         max-file: "1"
 
-  postman:
-    container_name: rmok.postman
-    image: rmok/postman:latest
-    build:
-      context: ./services/postman
-      dockerfile: Dockerfile.dev
-    restart: always
-    volumes:
-      - ./services/postman:/www
-    ports:
-        - "4041:4041"
-        - "4040:4040"
-    command: npm run dev
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "1m"
-        max-file: "1"
+#  postman:
+#    container_name: rmok.postman
+#    image: rmok/postman:latest
+#    build:
+#      context: ./services/postman
+#      dockerfile: Dockerfile.dev
+#    restart: always
+#    volumes:
+#      - ./services/postman:/www
+#    ports:
+#        - "4041:4041"
+#        - "4040:4040"
+#    command: npm run dev
+#    logging:
+#      driver: "json-file"
+#      options:
+#        max-size: "1m"
+#        max-file: "1"
 
   # https://ealebed.github.io/posts/2018/cron-%D0%B2-docker-%D0%BA%D0%BE%D0%BD%D1%82%D0%B5%D0%B9%D0%BD%D0%B5%D1%80%D0%B5/
 #  crond:
