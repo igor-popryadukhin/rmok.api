@@ -51,7 +51,7 @@ class AutodialerCall
     /**
      * Приоритет
      *
-     * @ORM\Column(type="integer", options={"default": "0"})
+     * @ORM\Column(type="integer", options={"default": "1"})
      */
     private ?int $priority = 0;
 
@@ -69,6 +69,65 @@ class AutodialerCall
      * @ORM\Column(type="datetime")
      */
     private ?DateTime $created_at;
+
+    /**
+     * Название канала для вызова
+     * Например: @to-mts, @to-beeline и т.п. Можно вычислять на основе
+     * номера тел.
+     *
+     * @ORM\Column(type="string")
+     */
+    private ?string $channel;
+
+    /**
+     * Расширение для использования (требуется Context и Priority)
+     *
+     * @ORM\Column(type="string")
+     */
+    private ?string $exten;
+
+    /**
+     * Контекст для использования (требуется Exten и Priority)
+     *
+     * @ORM\Column(type="string", options={"default": "to-operator"})
+     */
+    private ?string $context;
+
+    /**
+     * Позволяет запускать произвольное приложение, даже если оно не задано жестко в диалплане
+     * Список приложений: https://gist.github.com/mmarqueti/3660258
+     *
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $application;
+
+    /**
+     * Данные для использования (требуется Application)
+     *
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $data;
+
+    /**
+     * Caller ID позволяет получить номер вызывающего абонента
+     *
+     * @ORM\Column(type="integer", nullable=true)
+     */
+    private ?int $callerID;
+
+    /**
+     * Переменные в плане набора Asterisk
+     *
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $variable;
+
+    /**
+     * Код счета, применяется в CDR Asterisk
+     *
+     * @ORM\Column(type="integer", nullable=true)
+     */
+    private ?int $account;
 
     /**
      * @param \Src\Entity\AutodialerParams $params
@@ -183,4 +242,131 @@ class AutodialerCall
         return $this->params;
     }
 
+    /**
+     * @return string|null
+     */
+    public function getChannel(): ?string
+    {
+        return $this->channel;
+    }
+
+    /**
+     * @param string|null $channel
+     */
+    public function setChannel(?string $channel): void
+    {
+        $this->channel = $channel;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getExten(): ?string
+    {
+        return $this->exten;
+    }
+
+    /**
+     * @param string|null $exten
+     */
+    public function setExten(?string $exten): void
+    {
+        $this->exten = $exten;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getContext(): ?string
+    {
+        return $this->context;
+    }
+
+    /**
+     * @param string|null $context
+     */
+    public function setContext(?string $context): void
+    {
+        $this->context = $context;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getApplication(): ?string
+    {
+        return $this->application;
+    }
+
+    /**
+     * @param string|null $application
+     */
+    public function setApplication(?string $application): void
+    {
+        $this->application = $application;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getData(): ?string
+    {
+        return $this->data;
+    }
+
+    /**
+     * @param string|null $data
+     */
+    public function setData(?string $data): void
+    {
+        $this->data = $data;
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getCallerID(): ?int
+    {
+        return $this->callerID;
+    }
+
+    /**
+     * @param int|null $callerID
+     */
+    public function setCallerID(?int $callerID): void
+    {
+        $this->callerID = $callerID;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getVariable(): ?string
+    {
+        return $this->variable;
+    }
+
+    /**
+     * @param string|null $variable
+     */
+    public function setVariable(?string $variable): void
+    {
+        $this->variable = $variable;
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getAccount(): ?int
+    {
+        return $this->account;
+    }
+
+    /**
+     * @param int|null $account
+     */
+    public function setAccount(?int $account): void
+    {
+        $this->account = $account;
+    }
 }
