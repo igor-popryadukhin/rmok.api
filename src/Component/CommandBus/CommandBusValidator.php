@@ -11,7 +11,6 @@ interface CommandBusValidator
 {
     /**
      * @param InputInterface $input
-     * @return mixed
      */
     public function validate(InputInterface $input);
 }

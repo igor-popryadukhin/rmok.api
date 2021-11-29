@@ -25,19 +25,33 @@ class StatusRepository extends ServiceEntityRepository
     }
 
     /**
-     * Найти все статусы использую идентификатор проекта.
+     * Поиск статусов.
      *
-     * @param int $project_id Идентификатор проекта.
+     * @param string $name Наименование статуса
+     * @param int    $project_id Идентификатор проекта
      *
      * @return Status[] Returns an array of Status objects
      */
-    public function search(int $project_id): array
+    public function search(
+        string $name = "",
+        int $project_id = 0
+    ): array
     {
-        return $this->createQueryBuilder("s")
-            ->leftJoin("s.group", "group")
-            ->andWhere("s.project = :project_id")
-            ->setParameter("project_id", $project_id)
-            ->getQuery()
+        $qb = $this->createQueryBuilder("s");
+
+        if (!empty($name)) {
+            $qb = $qb
+                ->andWhere($qb->expr()->like("s.name", ":name"))
+                ->setParameter("name", "%$name%");
+        }
+
+        if ($project_id > 0) {
+            $qb = $qb
+                ->andWhere("s.project = :project_id")
+                ->setParameter("project_id", $project_id);
+        }
+
+        return $qb->getQuery()
             ->setLifetime(30 * 86400) // 30 * 86400 = 30 суток
             ->getResult();
     }
