@@ -4,6 +4,7 @@ namespace Src\Component\CommandBus\Command\Autodialer;
 
 use Src\Component\CommandBus as CommandBus;
 use Src\DBAL\GenderType;
+use Src\DBAL\AutodialerModeType;
 use Src\Entity as Entity;
 use Src\Exception\Http as Http;
 use Src\Service\SSENotification;
@@ -11,7 +12,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Изменяет параметры "автодозвона"
- * 
+ *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class AutodialerEdit extends CommandBus\AbstractCommand
@@ -47,6 +48,13 @@ class AutodialerEdit extends CommandBus\AbstractCommand
                         "count_of_call_lines" => [
                             new Assert\Positive()
                         ],
+                        "mode" => [
+                            new Assert\Required(
+                                new Assert\Choice([
+                                "choices" => [AutodialerModeType::PREDICTIVE, AutodialerModeType::PROGRESSIVE],
+                                "multiple" => false
+                            ]))
+                        ],
                     ]
                 ])
             );
@@ -81,6 +89,10 @@ class AutodialerEdit extends CommandBus\AbstractCommand
 
         if ($input->hasParameter("count_of_call_lines")) {
             $autodialer->setCountOfCallLines($input->getParameter("count_of_call_lines"));
+        }
+
+        if ($input->hasParameter("mode")) {
+            $autodialer->setMode($input->getParameter("mode"));
         }
 
         $message = "Внёс изменения в параметры";
