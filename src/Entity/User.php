@@ -245,6 +245,14 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     private ?Country $country = null;
 
     /**
+     * Список активных сессий пользователя.
+     *
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany (targetEntity="UserSession", mappedBy="user", cascade={"persist"}, fetch="EXTRA_LAZY")
+     */
+    private $sessions;
+
+    /**
      * User constructor.
      */
     public function __construct()
@@ -252,6 +260,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         $this->created_at = new DateTime();
         $this->contacts = new ArrayCollection();
         $this->tasks = new ArrayCollection();
+        $this->sessions = new ArrayCollection();
     }
 
     /**
@@ -870,5 +879,13 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     public function setGender(?string $gender): void
     {
         $this->gender = $gender;
+    }
+
+    /**
+     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
+     */
+    public function getSessions(): ArrayCollection|PersistentCollection
+    {
+        return $this->sessions;
     }
 }

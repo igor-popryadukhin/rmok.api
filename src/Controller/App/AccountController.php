@@ -47,67 +47,28 @@ class AccountController extends AbstractController
     }
 
     /**
+     * Создаёт новый токен доступа.
+     *
      * @Route(
      *     path="/authorization",
      *     methods={"POST"}
      * )
-     * @param Request        $request
-     * @param JWT            $JWT
-     * @param UserRepository $userRepository
+     * @param Request                              $request
+     * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\UnauthorizedException
      */
-    public function authorization(Request $request, JWT $JWT, UserRepository $userRepository): JsonResponse
+    public function authorization(
+        Request    $request,
+        CommandBus $commandBus
+    ): JsonResponse
     {
-        $user = $userRepository->findOneBy(["login" => $request->get("login")]);
-
-        if (!$user instanceof Entity\User) {
-            throw new Http\UnauthorizedException("User is not found", "user_not_found");
-        }
-
-        $password_hash = $user->getPassword();
-        $password = $request->get("password");
-
-        if (password_verify($password, $password_hash)) {
-
-            $access_token = $JWT->makeAccessToken([
-                "user_id" => $user->getId(),
-                "organization_id" => $user->getOrganization()->getId(),
-                "login" => $user->getLogin(),
-                "mercure" => [
-                    "subscribe" => [
-                        "*"
-                    ]
-                ]
-            ]);
-
-            // make refresh token
-            $refresh_token = $this->makeRefreshToken($access_token);
-            $user->setRefreshToken($refresh_token);
-
-            // Пишем дату входа
-            $user->setLastLogin(new DateTime());
-
-            // Если всего один проект, устанавливаем его по умолчанию.
-            if ($user->getProjects()->count() === 1) {
-                $user->setProject($user->getProjects()->first());
-            }
-
-            $this->em->flush();
-
-            $this->logInfo(LogActionType::ACCOUNT_AUTHORIZATION);
-
-            return $this->json([
-                "access_token" => $access_token,
-                "expires_in" => $JWT->getJwtExp(),
-                "token_type" => "Bearer",
-                "refresh_token" => $refresh_token
-            ]);
-        } else {
-            throw new Http\UnauthorizedException("Incorrect login or password", "invalid_client");
-        }
-
+        return $this->json($commandBus->get("AccountAuthorization")
+            ->setup(new Input($request->request->all()))
+            ->validate()
+            ->handle()
+            ->getData()
+        );
     }
 
     /**
@@ -128,55 +89,28 @@ class AccountController extends AbstractController
     }
 
     /**
-     * @param $token
+     * Обновляет пару access token и refresh token.
      *
-     * @return string
-     */
-    private function makeRefreshToken(string $token)
-    {
-        return sha1(uniqid("", true) . $token);
-    }
-
-    /**
      * @Route(
      *     path="/authorization/refresh-token",
      *     methods={"POST"}
      * )
-     * @param Request        $request
-     * @param JWT            $JWT
-     * @param UserRepository $userRepository
+     * @param Request                              $request
+     * @param \Src\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws Http\UnauthorizedException
      */
-    public function refreshToken(Request $request, JWT $JWT, UserRepository $userRepository): JsonResponse
+    public function refreshToken(
+        Request    $request,
+        CommandBus $commandBus
+    ): JsonResponse
     {
-        $user = $userRepository->findOneBy(["refresh_token" => $request->get("refresh_token")]);
-
-        if (!$user instanceof Entity\User) {
-            throw new Http\UnauthorizedException("User is not found", "user_not_found");
-        }
-
-        $access_token = $JWT->makeAccessToken([
-            "user_id" => $user->getId(),
-            "organization_id" => $user->getOrganization()->getId(),
-            "login" => $user->getLogin()
-        ]);
-
-        // make refresh token
-        $refresh_token = $this->makeRefreshToken($access_token);
-        $user->setRefreshToken($refresh_token);
-
-        $this->em->flush();
-
-        $this->logInfo(LogActionType::ACCOUNT_REFRESHTOKEN);
-
-        return $this->json([
-            "access_token" => $access_token,
-            "expires_in" => $JWT->getJwtExp(),
-            "token_type" => "Bearer",
-            "refresh_token" => $refresh_token
-        ]);
+        return $this->json($commandBus->get("AccountRefreshToken")
+            ->setup(new Input($request->request->all()))
+            ->validate()
+            ->handle()
+            ->getData()
+        );
     }
 
     /**

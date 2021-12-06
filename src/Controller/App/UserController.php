@@ -443,4 +443,45 @@ class UserController extends AbstractController
             "data" => $normalizer->normalize($data)
         ]);
     }
+
+    /**
+     * Возвращает список последних активных сессий.
+     *
+     * @Route(
+     *     path="/{user_id}/sessions",
+     *     methods={"GET"}
+     * )
+     * @param int                 $user_id
+     * @param Request             $request
+     * @param CommandBus          $commandBus
+     * @param NormalizerInterface $normalizer
+     *
+     * @return JsonResponse
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     */
+    public function getSessions(
+        int                 $user_id,
+        Request             $request,
+        CommandBus          $commandBus,
+        NormalizerInterface $normalizer
+    ): JsonResponse
+    {
+        $input = new Input($request->query->all());
+        $input->setParameter("user_id", $user_id);
+
+        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
+        $paginator = $commandBus
+            ->get("UserGetSessions")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData();
+
+        return $this->json([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
+    }
 }
