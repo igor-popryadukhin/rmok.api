@@ -4,6 +4,8 @@ namespace App\Component\CommandBus\Command\Autodialer;
 
 use App\Component\CommandBus as CommandBus;
 use App\Entity\Autodialer;
+use App\Entity\AutodialerCall;
+use App\Component\Autodialer\DBAL\CallStateProgressType;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -83,8 +85,30 @@ class AutodialerGetList extends CommandBus\AbstractCommand
             "name" => $object->getName(),
             "status" => $object->getStatus(),
             "mode" => $object->getMode(),
+            "contacts_count" => $object->getContactsCount(),
+            "percentage_completed_calls" => $this->getCompletedCalls($object->getId(), $object->getContactsCount())
         ];
 
         return $normalized;
+    }
+
+    /**
+     * Расчет процента завершённых звонков от кол-во контактов
+     *
+     * @param int $id
+     * @param int $count
+     *
+     * @return float|int
+     */
+    private function getCompletedCalls(int $id, int $count = 0): float|int
+    {
+        if (!$id || !$count) return 0;
+
+        $repository = $this->getRepository(AutodialerCall::class)->findBy([
+            "autodialer" => $id,
+            "progress" => CallStateProgressType::COMPLETE
+        ]);
+
+        return round((count($repository) / $count) * 100, 2);
     }
 }
