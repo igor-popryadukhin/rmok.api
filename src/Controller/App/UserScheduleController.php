@@ -1,13 +1,13 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Classes\AbstractController;
-use Src\DBAL\LogActionType;
-use Src\Entity\User;
-use Src\Exception\Http\NotFoundException;
-use Src\Repository\UserRepository;
+use App\Classes\AbstractController;
+use App\DBAL\LogActionType;
+use App\Entity\User;
+use App\Exception\Http\NotFoundException;
+use App\Repository\UserRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

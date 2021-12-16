@@ -1,11 +1,11 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\User;
+namespace App\Component\CommandBus\Command\User;
 
 use DateTimeZone;
-use Src\Assert as CustomAssert;
-use Src\Component\CommandBus\{AbstractCommand, CommandBusHandleInterface, Input\InputInterface, Output\OutputInterface};
-use Src\Entity as Entity;
+use App\Assert as CustomAssert;
+use App\Component\CommandBus\{AbstractCommand, CommandBusHandleInterface, Input\InputInterface, Output\OutputInterface};
+use App\Entity as Entity;
 use Symfony\{Component\Validator\Constraints as Assert,
     Component\Validator\ConstraintViolation,
     Component\Validator\Context\ExecutionContextInterface,
@@ -31,11 +31,11 @@ class UserCreateValidation extends AbstractCommand implements CommandBusHandleIn
 
     /**
      * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @throws \Doctrine\DBAL\Exception\DriverException
-     * @throws \Src\Exception\Http\ConflictException
-     * @throws \Src\Exception\Http\InternalServerError
+     * @throws \App\Exception\Http\ConflictException
+     * @throws \App\Exception\Http\InternalServerError
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {

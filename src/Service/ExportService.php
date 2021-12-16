@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Service;
+namespace App\Service;
 
 
 use Doctrine\Common\Collections\ArrayCollection;
@@ -11,9 +11,9 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Csv;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use Src\Entity\CommunicationQuality;
-use Src\Entity\Contact;
-use Src\Entity\ContactPhone;
+use App\Entity\CommunicationQuality;
+use App\Entity\Contact;
+use App\Entity\ContactPhone;
 use Symfony\Component\Cache\Adapter\RedisAdapter;
 use Symfony\Component\Cache\Psr16Cache;
 
@@ -24,7 +24,7 @@ use Symfony\Component\Cache\Psr16Cache;
  *
  * Class ExportService
  *
- * @package Src\Service
+ * @package App\Service
  */
 class ExportService
 {

@@ -1,21 +1,21 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\DBAL\LogActionType;
-use Src\Entity as Entity;
-use Src\Exception\Http as Http;
-use Src\Repository\ContactRepository;
-use Src\Repository\ProjectRepository;
-use Src\Repository\UserRepository;
-use Src\Security\Voter\UserManagementVoter;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\DBAL\LogActionType;
+use App\Entity as Entity;
+use App\Exception\Http as Http;
+use App\Repository\ContactRepository;
+use App\Repository\ProjectRepository;
+use App\Repository\UserRepository;
+use App\Security\Voter\UserManagementVoter;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,7 +28,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Class UserController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/users")
  */
 class UserController extends AbstractController
@@ -38,10 +38,10 @@ class UserController extends AbstractController
      * @param Request                                                      $request
      * @param CommandBus                                                   $commandBus
      * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
-     * @param \Src\Repository\UserRepository                               $userRepository
+     * @param \App\Repository\UserRepository                               $userRepository
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\ForbiddenException
+     * @throws \App\Exception\Http\ForbiddenException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getUsers(
@@ -375,7 +375,7 @@ class UserController extends AbstractController
      * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
      *
      * @return Response
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\NotFoundException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function pbxConfig(

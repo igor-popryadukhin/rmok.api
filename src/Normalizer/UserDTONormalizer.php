@@ -1,9 +1,9 @@
 <?php
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 use DateTime;
-use Src\DTO\UserDTO;
+use App\DTO\UserDTO;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**
@@ -30,6 +30,7 @@ class UserDTONormalizer implements ContextAwareNormalizerInterface
           "middle_name" =>  $object->getMiddleName(),
           "full_name" =>  $this->computedFullName($object),
           "abbreviation" =>  $this->computedAbbreviation($object),
+          "dialer_state" =>  $object->getDialerState(),
           "project" => [
               "id" =>  $object->getProjectId(),
               "name" =>  $object->getProjectName()

@@ -1,12 +1,12 @@
 <?php
 
 
-namespace Src\Validator\PropertyValidator;
+namespace App\Validator\PropertyValidator;
 
 /**
  * Interface ConstraintInterface
  *
- * @package Src\Validator\PropertyValidator
+ * @package App\Validator\PropertyValidator
  */
 interface ConstraintInterface
 {

@@ -1,20 +1,20 @@
 <?php
 
 
-namespace Src\Controller\Open;
+namespace App\Controller\Open;
 
 
 use Doctrine\ORM\NonUniqueResultException;
 use Exception;
 use libphonenumber\PhoneNumberUtil;
-use Src\Classes\AbstractController;
-use Src\Entity\Contact;
-use Src\Entity\User;
-use Src\Entity\UserPBXConfig;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\UnprocessableEntity;
-use Src\Repository\ContactHistoryRepository;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\Entity\Contact;
+use App\Entity\User;
+use App\Entity\UserPBXConfig;
+use App\Exception\Http\BadRequestException;
+use App\Exception\Http\UnprocessableEntity;
+use App\Repository\ContactHistoryRepository;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -24,7 +24,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 /**
  * Class OperatorQueue
  *
- * @package Src\Controller\Open
+ * @package App\Controller\Open
  */
 class OperatorQueue extends AbstractController
 {

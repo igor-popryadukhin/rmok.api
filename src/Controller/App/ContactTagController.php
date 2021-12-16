@@ -1,19 +1,19 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Classes\AbstractController;
-use Src\Classes\Functions;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\DBAL\LogActionType;
-use Src\Entity\ContactTag;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\UnprocessableEntity;
-use Src\Repository\ContactTagRepository;
-use Src\Validator\PropertyValidator\Constraints\ContactTagScheme;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\Classes\Functions;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\DBAL\LogActionType;
+use App\Entity\ContactTag;
+use App\Exception\Http\BadRequestException;
+use App\Exception\Http\UnprocessableEntity;
+use App\Repository\ContactTagRepository;
+use App\Validator\PropertyValidator\Constraints\ContactTagScheme;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,7 +25,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 /**
  * Class ContactController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/contacts")
  */
 class ContactTagController extends AbstractController
@@ -144,7 +144,7 @@ class ContactTagController extends AbstractController
      *     path="/tags/set",
      *     methods={"POST"}
      * )
-     * @param \Src\Component\CommandBus\CommandBus      $commandBus
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
      * @param \Symfony\Component\HttpFoundation\Request $request
      *
      * @return Response

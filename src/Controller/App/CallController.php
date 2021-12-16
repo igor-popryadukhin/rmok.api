@@ -1,25 +1,25 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
+use App\Classes\AbstractController;
+use App\DBAL\LogActionType;
+use App\Entity\CommunicationQuality;
+use App\Entity\Contact;
+use App\Entity\Country;
+use App\Entity\User;
+use App\Exception\Http\BadRequestException;
+use App\Exception\Http\InternalServerError;
+use App\Repository\CommunicationQualityRepository;
+use App\Repository\ContactHistoryRepository;
+use App\Repository\ContactRepository;
+use App\Service\ExportService;
+use App\Service\LibPhoneNumber;
+use App\Validator\PropertyValidator\PropertyValidator;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use PhpOffice\PhpSpreadsheet\Exception;
-use Src\Classes\AbstractController;
-use Src\DBAL\LogActionType;
-use Src\Entity\CommunicationQuality;
-use Src\Entity\Contact;
-use Src\Entity\Country;
-use Src\Entity\User;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\InternalServerError;
-use Src\Repository\CommunicationQualityRepository;
-use Src\Repository\ContactHistoryRepository;
-use Src\Repository\ContactRepository;
-use Src\Service\ExportService;
-use Src\Service\LibPhoneNumber;
-use Src\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,7 +33,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Class CallController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/calls")
  */
 class CallController extends AbstractController

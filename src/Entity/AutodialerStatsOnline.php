@@ -1,15 +1,15 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
+use App\Repository\AutodialerStatsOnlineRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\AutodialerStatsOnlineRepository;
 
 /**
  *
  * @ORM\Entity(repositoryClass=AutodialerStatsOnlineRepository::class)
- * @ORM\Table(name="autodialer_stats_online")
+ * @ORM\Table(name="autodialers_stats_online")
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
@@ -27,10 +27,10 @@ class AutodialerStatsOnline
     /**
      * Параметр автообзвона
      *
-     * @var \Src\Entity\AutodialerParams|null
-     * @ORM\ManyToOne(targetEntity="AutodialerParams")
+     * @var \App\Entity\Autodialer|null
+     * @ORM\ManyToOne(targetEntity="Autodialer")
      */
-    private ?AutodialerParams $autodialer;
+    private ?Autodialer $autodialer;
 
     /**
      *
@@ -47,10 +47,10 @@ class AutodialerStatsOnline
     private DateTime $created_at;
 
     /**
-     * @param \Src\Entity\AutodialerParams $autodialer
-     * @param int                          $count
+     * @param \App\Entity\Autodialer $autodialer
+     * @param int                    $count
      */
-    public function __construct(AutodialerParams $autodialer, int $count)
+    public function __construct(Autodialer $autodialer, int $count)
     {
         $this->autodialer = $autodialer;
         $this->created_at = new DateTime();
@@ -66,9 +66,9 @@ class AutodialerStatsOnline
     }
 
     /**
-     * @return \Src\Entity\AutodialerParams|null
+     * @return \App\Entity\Autodialer|null
      */
-    public function getAutodialer(): ?AutodialerParams
+    public function getAutodialer(): ?Autodialer
     {
         return $this->autodialer;
     }

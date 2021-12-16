@@ -1,50 +1,74 @@
 <?php
 
-namespace Src\Component\Autodialer\Worker;
+namespace App\Component\Autodialer\Worker;
 
+use App\Component\Autodialer\{AbstractDaemonCommand,
+    DBAL\CallStateProgressType,
+    DBAL\DialStatusType,
+    Message\AMIOriginateEvent};
+use App\DBAL\DialerStateType;
+use App\Entity as Entity;
+use App\Service as Service;
+use DateTime;
+use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
-use Exception;
+use libphonenumber\NumberParseException;
+use libphonenumber\PhoneNumberUtil;
 use PHPAMI\Action as Action;
-use PHPAMI\Client\PHPAMIClient;
+use PHPAMI\Client\PHPAMIClientException;
 use PHPAMI\Event\EventMessage;
-use Redis;
-use Src\Component\Autodialer\{AbstractCommand, Autodialer, AutodialerInterface, Mode as Mode};
-use Src\Entity\AutodialerCall;
-use Src\Entity\AutodialerParams;
-use Src\Service\SSENotification;
+use Predis as Predis;
 use Symfony\Component\{Console\Input\InputInterface,
     Console\Input\InputOption,
     Console\Output\OutputInterface,
-    DependencyInjection\ContainerInterface};
+    HttpKernel\KernelInterface,
+    Messenger\MessageBusInterface,
+    Process\Process};
 
 /**
- * Независимый процесс обзвона.
+ * Рабочий для совершения автообзвона по списку.
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class AutodialerWorker extends AbstractCommand
+class AutodialerWorker extends AbstractDaemonCommand
 {
-    private Autodialer $autodialer;
     protected static $defaultName = "autodialer:worker";
-
-    private AutodialerInterface $progressive;
-    private AutodialerInterface $predictive;
-    private PHPAMIClient $amiClient;
-    private Redis $redisClient;
-    /** @var int идентификатор параметра авто обзвона */
-    private int $paramId;
+    /**
+     * Список состояний устройств
+     *
+     * @var array|mixed
+     */
+    private array $deviceStateList = [];
+    private Process $autodialerCalculationCallsRatio;
+    /** @var float Когда последний раз пытались позвонить. */
+    private float $lastTimeOriginateCall = 0;
+    /** @var int Максимальное количество неуспешных попыток позвонить. */
+    private int $callErrorCountMax = 10;
+    /** @var int Количество неуспешных попыток позвонить. */
+    private int $callErrorCount = 0;
+    /** @var array Не обработанные сообщения AMI */
+    private array $eventStack = [];
 
     /**
-     * @param \Doctrine\ORM\EntityManagerInterface                      $entityManager
-     * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
-     * @param \Src\Service\SSENotification                              $SSENotification
+     * Число активных линий.
      *
-     * @throws \Exception
+     * @var int
+     */
+    private int $activeLines = 0;
+
+    /**
+     * @param \Doctrine\ORM\EntityManagerInterface             $entityManager
+     * @param \App\Service\PHPAMIClientService                 $PHPAMIClient
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param \Symfony\Component\HttpKernel\KernelInterface    $kernel
+     * @param \Predis\Client                                   $redisClient
      */
     public function __construct(
-        private EntityManagerInterface $entityManager,
-        private ContainerInterface     $container,
-        private SSENotification        $SSENotification
+        private EntityManagerInterface      $entityManager,
+        private Service\PHPAMIClientService $PHPAMIClient,
+        private MessageBusInterface         $messageBus,
+        private KernelInterface             $kernel,
+        private Predis\Client               $redisClient
     )
     {
         parent::__construct();
@@ -52,55 +76,61 @@ class AutodialerWorker extends AbstractCommand
 
     /**
      * @return void
+     * @ignore
      */
     protected function configure()
     {
-        $this->setName('autodialer:worker')
-            ->setDescription('Запускает процесс авто дозвона.')
+        $this->setName("autodialer:worker")
+            ->setDescription("Запускает процесс авто дозвона.")
             ->addArgument("id", InputOption::VALUE_REQUIRED, "Идентификатор параметра авто обзвона.")
             ->setHidden(true);
     }
 
     /**
-     * @throws \PHPAMI\Client\PHPAMIClientException
+     * @ignore
      */
     protected function starting(InputInterface $input, OutputInterface $output): void
     {
-        $this->paramId = (int)$input->getArgument("id");
-
-        $this->redisClient = new Redis();
-        $this->amiClient = new PHPAMIClient(
-            host: $_ENV["PHPAMI_HOST"],
-            port: $_ENV["PHPAMI_PORT"],
-            username: $_ENV["PHPAMI_USERNAME"],
-            password: $_ENV["PHPAMI_PASSWORD"],
-            scheme: $_ENV["PHPAMI_SCHEME"]
-        );
-
-        $this->container->set("amiClient", $this->amiClient);
-        $this->container->set("SSENotification", $this->SSENotification);
-        $this->container->set("redisClient", $this->redisClient);
-
-        // Два режима работы.
-        $this->progressive = new Mode\Progressive($this->container);
-        $this->predictive = new Mode\Predictive($this->container);
-
-        // По умолчанию прогрессивный режим.
-        $this->autodialer = new Autodialer($this->progressive);
-
         // Открываю новое соединение AMI
-        $this->getLogger()->info("Connection to AMI");
-        $this->amiClient->open();
-        $this->amiClient->send(new Action\EventsAction("on"));
-        $this->amiClient->send(new Action\FilterAction("Event: OriginateResponse"));
-        $this->amiClient->send(new Action\FilterAction("!Event: TestEvent"));
-        $this->amiClient->registerEventListener([$this, "onAMIClientEvent"]);
-        $this->amiClient->registerEventListener([
+
+        try {
+            $this->getLogger()->info("Connection to AMI");
+            $this->PHPAMIClient->setLogger(null);
+            $this->PHPAMIClient->open();
+        } catch (PHPAMIClientException $e) {
+            $output->writeln([
+                "<error>",
+                "                         ",
+                "  Failed connect to AMI  ",
+                "                         ",
+                "</error>",
+            ]);
+            exit();
+        }
+
+        // Белый список
+        $this->PHPAMIClient->send(new Action\EventsAction("on"));
+        $this->PHPAMIClient->send(new Action\FilterAction("AMDSTATUS-MACHINE|CALL_ID|DialStart|DialEnd|OriginateResponse|Hangup"));
+
+        // Чёрный список
+        $this->PHPAMIClient->send(new Action\FilterAction("!Event: TestEvent"));
+
+        // Регистрация обработчиков
+        $this->PHPAMIClient->registerEventListener([
             $this,
-            "onAMIClientOriginateResponseEvent"
-        ], fn(EventMessage $event) => trim($event->getName()) == "OriginateResponse");
+            "onAMIClientEvent"
+        ]);
 
         $this->setTimeout(1);
+
+        $this->getLogger()->info("Запуск службы учёта статистики соотношения успешных и неуспешных вызовов.");
+        $this->autodialerCalculationCallsRatio = new Process([
+            "php",
+            "bin/console",
+            "autodialer:calculation-calls-ratio",
+            $input->getArgument("id")
+        ], $this->kernel->getProjectDir(), null, null, 0);
+        $this->autodialerCalculationCallsRatio->start();
 
         parent::starting($input, $output); // TODO: Change the autogenerated stub
     }
@@ -110,28 +140,7 @@ class AutodialerWorker extends AbstractCommand
      * @param \Symfony\Component\Console\Output\OutputInterface $output
      *
      * @return void
-     * @throws \Exception
-     */
-    protected function startIteration(InputInterface $input, OutputInterface $output): void
-    {
-        // Проверить соединение с базой данных.
-        $this->pingConnection($this->entityManager);
-
-        if (!$this->redisClient->isConnected()) {
-
-            if (!$this->redisClient->connect($_ENV["REDIS_HOST"], $_ENV["REDIS_PORT"])) {
-                throw new Exception("Connect to redis failed!");
-            }
-        }
-
-        parent::startIteration($input, $output);
-    }
-
-    /**
-     * @param \Symfony\Component\Console\Input\InputInterface   $input
-     * @param \Symfony\Component\Console\Output\OutputInterface $output
-     *
-     * @return void
+     * @ignore
      */
     protected function finishIteration(InputInterface $input, OutputInterface $output): void
     {
@@ -146,6 +155,7 @@ class AutodialerWorker extends AbstractCommand
      * @param \Symfony\Component\Console\Output\OutputInterface $output
      *
      * @return void
+     * @ignore
      */
     protected function finalize(InputInterface $input, OutputInterface $output): void
     {
@@ -153,10 +163,11 @@ class AutodialerWorker extends AbstractCommand
         $this->entityManager->close();
 
         $this->getLogger()->info("Disconnect from AMI");
-        $this->amiClient->close();
+        $this->PHPAMIClient->close();
 
-        $this->getLogger()->info("Disconnect from Redis");
-        $this->redisClient->close();
+        if ($this->autodialerCalculationCallsRatio->isRunning()) {
+            $this->autodialerCalculationCallsRatio->stop();
+        }
 
         parent::finalize($input, $output); // TODO: Change the autogenerated stub
     }
@@ -168,33 +179,31 @@ class AutodialerWorker extends AbstractCommand
      * @param \Symfony\Component\Console\Output\OutputInterface $output
      *
      * @return int
-     * @throws \SDC\Exception\DaemonCommandException
+     * @throws \PHPAMI\Client\PHPAMIClientException
+     * @throws \PHPAMI\Exception\PHPAMIException
+     * @ignore
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $this->amiClient->process();
+        $this->PHPAMIClient->process();
+
+        // Каждые 10 секунд запускается обзвон согласно параметрам очереди.
+        if (!(time() > $this->lastTimeOriginateCall + 10)) {
+            return 0;
+        }
+        $this->lastTimeOriginateCall = time();
+
+        // Проверить соединение с базой данных.
+        $this->pingConnection($this->entityManager);
 
         // Извлекаю параметры авто обзвона.
         $params = $this->getParams($input->getArgument("id"));
 
-        if ($params instanceof AutodialerParams) {
-            // Если предиктивный режим
-            if ($params->getMode() == "predictive") {
-                $this->autodialer->setMode($this->predictive);
-
-                // Если прогрессивный режим
-            } else if ($params->getMode() == "progressive") {
-                $this->autodialer->setMode($this->progressive);
+        if ($params instanceof Entity\Autodialer) {
+            if (($params ->getCountOfCallLines() - $this->activeLines) > 0) {
+                // Выполнение процедуры авто обзвона.
+                $this->originateCalls($params);
             }
-
-            // Выполнение процедуры авто обзвона.
-            try {
-                $this->autodialer->execute($params);
-            } catch (Exception $exception) {
-                // TODO: Exception handler
-                $this->shutdown();
-            }
-
         } else {
             $this->shutdown();
         }
@@ -205,59 +214,287 @@ class AutodialerWorker extends AbstractCommand
     }
 
     /**
+     * Совершает серию вызовов.
+     *
+     * @param \App\Entity\Autodialer $params
+     *
+     * @return void
+     * @throws \PHPAMI\Client\PHPAMIClientException
+     * @throws \PHPAMI\Exception\PHPAMIException
+     */
+    private function originateCalls(Entity\Autodialer $params)
+    {
+        if ($params->getCountOfCallLines() - $this->activeLines < 1) {
+            return;
+        }
+
+        // Вернёт необходимое количество элементов для совершения вызова.
+        $callIterator = $this->getCallIterator($params);
+
+        while ($callIterator->valid()) {
+            /** @var Entity\AutodialerCall $call */
+            $call = $callIterator->current();
+
+            if ($exten = $this->getFreeExten()) {
+
+                $successful = $this->originateCall($call, $exten);
+                if ($successful) {
+                    $this->activeLines = $this->activeLines + 1;
+                    $call->setProgress(CallStateProgressType::PROCESS);
+                    $call->setIsCalling(true);
+                    $call->spendAttempt(); // Потратил попытку.
+                    $call->setLastCallAt(new DateTime());
+                    $call->setNextCallInAt(null);
+                } else {
+                    $this->callErrorCount++;
+                }
+            }
+
+            $callIterator->next();
+        }
+
+        unset($callIterator);
+
+        if ($this->callErrorCount > $this->callErrorCountMax) {
+            $this->setReturnCode(1); // Возвращаем код ошибки
+            $this->shutdown(); // Завешаем работу.
+        }
+    }
+
+    /**
      * Извлекает параметр для текущего воркера.
      *
      * @param int $id
      *
-     * @return \Src\Entity\AutodialerParams|null
+     * @return \App\Entity\Autodialer|null
      */
-    private function getParams(int $id): ?AutodialerParams
+    private function getParams(int $id): ?Entity\Autodialer
     {
-        return $this->entityManager->getRepository(AutodialerParams::class)->find($id);
+        return $this->entityManager->getRepository(Entity\Autodialer::class)->find($id);
     }
 
     /**
+     * @param \App\Entity\AutodialerCall $call
+     *
+     * @return bool
+     */
+    private function checkExtenAvailable(string $exten): bool
+    {
+        return $this->isDeviceAvailable($exten);
+    }
+
+    /**
+     * Проверяет доступность устройства.
+     *
+     * @param string $device
+     *
+     * @return bool
+     */
+    private function isDeviceAvailable(string $device): bool
+    {
+        $this->refreshDeviceStateList();
+
+        foreach ($this->deviceStateList as $item) {
+            if (strpos($item["device"], $device) > -1 && strtolower($item["state"]) == "not_inuse") {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Обновляет список состояний устройств.
+     *
+     * @return void
+     * @ignore
+     */
+    private function refreshDeviceStateList()
+    {
+        if ($this->redisClient->exists(AutodialerDeviceStateList::KEY)) {
+            $data = json_decode($this->redisClient->get(AutodialerDeviceStateList::KEY) ?? "[]", true);
+            if (is_array($data)) {
+                $this->deviceStateList = $data;
+            }
+        }
+    }
+
+    /**
+     * Возвращает итератор сущностей "AutodialerCall"
+     *
+     * @param \App\Entity\Autodialer $params
+     *
+     * @return iterable<Entity\AutodialerCall>
+     * @throws \Exception
+     * @ignore
+     */
+    private function getCallIterator(Entity\Autodialer $params): iterable
+    {
+        $limit = $params->getCountOfCallLines() - $this->activeLines;
+
+        return $this->entityManager
+            ->getRepository(Entity\AutodialerCall::class)
+            ->contactIterator(
+                limit: $limit,
+                next_call_in_at: new DateTime("now", new DateTimeZone("Europe/Moscow"))
+            );
+    }
+
+    /**
+     * Асинхронная обработка результата вызова.
+     * Обработка команды ```new Action\ActionMessage(...$originateArgs)```
+     *
      * @param \PHPAMI\Event\EventMessage $event
      *
      * @return void
+     * @ignore
      */
     public function onAMIClientEvent(EventMessage $event)
     {
-        $this->getLogger()->debug($event->getRawContent());
+        // Ловлю сообщение маркер начала сбора данных вызова.
+        if ($event->getKey("Variable") === "CALL_ID" && is_int($event->getKey("Value"))) {
+            $this->eventStack[$event->getKey("UniqueID")] = [
+                "call_id" => $event->getKey("Value"),
+                "external" => DialStatusType::NO_CALL, // Вызов не был совершён (начальное состояние)
+                "internal" => DialStatusType::NO_CALL  // Вызов не был совершён (начальное состояние)
+            ];
+        }
+
+        $linkedid = $event->getKey("linkedid"); // Идентификатор для группировки сообщений.
+
+        // Если обрабатываемое сообщение относится к списку не обработанных сообщений.
+        if (key_exists($linkedid, $this->eventStack)) {
+
+            // Если набор номера завершён.
+            if ($event->getName() === "DialEnd" && $event->hasKey("Exten")) {
+                // Определяю тип номера.
+                if ($this->validateNumber($event->getKey("Exten"))) {
+                    // Внешний абонент
+                    $this->eventStack[$linkedid]["external"] = mb_strtolower($event->getKey("DialStatus"));
+                } else {
+                    // Внутренний абонент
+                    $this->eventStack[$linkedid]["internal"] = mb_strtolower($event->getKey("DialStatus"));
+                }
+            }
+
+            // Проверяю наличие признака автоответчика
+            if ($event->getName() === "Newexten" && $event->hasKey("AppData") && $event->getKey("AppData") === "AMDSTATUS-MACHINE") {
+                $this->eventStack[$linkedid]["external"] = "answer_machine";
+            }
+
+            // Любой Hangup признак завершения сбора данных и отправка в очередь для обработки.
+            if ($event->getName() === "Hangup") {
+
+                if ($this->eventStack[$linkedid]["external"] === DialStatusType::NO_CALL) {
+                    // Если внешний абонент не поднял трубку, будем считать что не отвечает на вызов.
+                    $this->eventStack[$linkedid]["external"] = DialStatusType::NOANSWER;
+                }
+
+                $this->getLogger()->debug("Package complete.", $this->eventStack[$linkedid]);
+                $this->messageBus->dispatch(new AMIOriginateEvent($this->eventStack[$linkedid]));
+
+                $this->activeLines = $this->activeLines - 1;
+                // Удаляю
+                unset($this->eventStack[$linkedid]);
+            }
+
+        }
     }
 
     /**
-     * @param \PHPAMI\Event\EventMessage $event
+     * Совершает вызов посредством AMI.
+     *
+     * @param \App\Entity\AutodialerCall $call Параметры для совершения вызова.
+     *
+     * @return bool Вернёт true при успешном завершении.
+     * @throws \PHPAMI\Client\PHPAMIClientException
+     * @throws \PHPAMI\Exception\PHPAMIException
+     */
+    private function originateCall(Entity\AutodialerCall $call, string $exten): bool
+    {
+        // Формирую параметры для совершения очередного вызова.
+        $originateArgs = [
+            "Action" => "Originate",
+            // TODO: Реализовать ротацию при наличии двух и более номеров.
+            "Channel" => sprintf("Local/%s@to-mts/n", $call->getContact()->getPhones()->first()->getRaw()),
+            "Exten" => $exten,
+            "Context" => "to-operator",
+            "CallerID" => $exten,
+            "Priority" => $call->getPriority(),
+            "Async" => "true",
+            "Timeout" => "30000",
+            "Variable" => "CALL_ID=" . $call->getId(),
+        ];
+
+        $originate = new Action\ActionMessage(...$originateArgs);
+        $originate->setActionID($call->getId());
+        $this->getLogger()->debug("Calling...", $originateArgs);
+        $response = $this->PHPAMIClient->send($originate);
+        $this->getLogger()->debug("Response", $response->getKeys());
+
+        // $this->setDialerState($exten, DialerStateType::INUSE);
+
+        try {
+            return trim(mb_strtolower($response->getKey("Response"))) == "success";
+        } finally {
+            unset(
+                $originate,
+                $response,
+                $originateArgs
+            );
+        }
+    }
+
+    /**
+     * Возвращает свободный внутренний номер оператора КЦ.
+     *
+     * @return string|bool
+     */
+    private function getFreeExten(): string|bool
+    {
+        try {
+            $user = $this->entityManager->getRepository(Entity\User::class)
+                ->getOneFree();
+
+            if ($user instanceof Entity\User && $user->getPbxConfig() instanceof Entity\UserPBXConfig) {
+                return $user->getPbxConfig()->getLogin();
+            }
+
+        } finally {
+            unset($user);
+        }
+        return false;
+    }
+
+    /**
+     * @param string $exten
+     * @param string $state
      *
      * @return void
+     * @throws \Doctrine\DBAL\Exception
      */
-    public function onAMIClientOriginateResponseEvent(EventMessage $event)
+    private function setDialerState(string $exten, string $state)
     {
-        if (preg_match("/\d+/s", $event->getActionID())) {
-            $call = $this->findCall((int)$event->getActionID());
-            if ($call instanceof AutodialerCall) {
-                // TODO: Сделать что-то с AutodialerCall
-            }
-
-            // 0 = Номер или екстеншен не найден.
-            // 1 = Нет ответа (no answer)
-            // 4 = Успешное выполнение (answered)
-            // 8 = Перегрузка или абонент не доступен (congested or not available)
-
-            if ($event->getKey("Reason") == "4") {
-
-            }
-        }
-        $this->getLogger()->debug($event->getRawContent());
+        $query = "UPDATE users u SET u.dialer_state = :state WHERE u.id IN (SELECT pbx.user_id FROM users_pbx_configurations pbx WHERE pbx.login = :login)";
+        $this
+            ->entityManager
+            ->getConnection()
+            ->executeQuery($query, [
+                "login" => $exten,
+                "state" => DialerStateType::convertToDBValue($state),
+            ]);
     }
 
     /**
-     * @param int $id
+     * @param string $number
      *
-     * @return mixed
+     * @return bool
      */
-    private function findCall(int $id): mixed
+    private function validateNumber(string $number): bool
     {
-        return $this->entityManager->getRepository(AutodialerCall::class)->find($id);
+        try {
+            return PhoneNumberUtil::getInstance()->isValidNumber(PhoneNumberUtil::getInstance()->parse($number, "RU"));
+        } catch (NumberParseException $ignore) {
+            return false;
+        }
     }
 }

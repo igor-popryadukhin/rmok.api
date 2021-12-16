@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\ReportRepository;
+use App\Repository\ReportRepository;
 
 /**
  * @ORM\Entity(repositoryClass=ReportRepository::class)
@@ -77,7 +77,7 @@ class Report
     }
 
     /**
-     * @return \Src\Entity\User|null
+     * @return \App\Entity\User|null
      */
     public function getOwner(): ?User
     {
@@ -85,7 +85,7 @@ class Report
     }
 
     /**
-     * @param \Src\Entity\User|null $owner
+     * @param \App\Entity\User|null $owner
      */
     public function setOwner(?User $owner): void
     {

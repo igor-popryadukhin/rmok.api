@@ -1,13 +1,13 @@
 <?php
 
 
-namespace Src\Controller\Open;
+namespace App\Controller\Open;
 
 
-use Src\Classes\AbstractController;
-use Src\Exception\Http\BadRequestException;
-use Src\Validator\PropertyValidator\Constraints\PBXConfigScheme;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\Exception\Http\BadRequestException;
+use App\Validator\PropertyValidator\Constraints\PBXConfigScheme;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -15,7 +15,7 @@ use Symfony\Component\Routing\Annotation\Route;
 /**
  * Class ExampleController
  *
- * @package Src\Controller\Open
+ * @package App\Controller\Open
  */
 class ExampleController extends AbstractController
 {

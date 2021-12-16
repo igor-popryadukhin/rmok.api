@@ -1,9 +1,9 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\StatusRepository;
+use App\Repository\StatusRepository;
 
 /**
  * @ORM\Entity(repositoryClass=StatusRepository::class)

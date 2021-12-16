@@ -1,14 +1,14 @@
 <?php
 
-namespace Src\Validator\PropertyValidator\Constraints;
+namespace App\Validator\PropertyValidator\Constraints;
 
-use Src\Validator\PropertyValidator\ConstraintBuilder;
-use Src\Validator\PropertyValidator\ConstraintInterface;
+use App\Validator\PropertyValidator\ConstraintBuilder;
+use App\Validator\PropertyValidator\ConstraintInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Class PBXConfigScheme
  *
- * @package Src\Validator\ConstrainsScheme
+ * @package App\Validator\ConstrainsScheme
  */
 class OpenApiCheckProjectsScheme implements ConstraintInterface
 {

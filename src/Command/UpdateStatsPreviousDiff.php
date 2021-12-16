@@ -1,10 +1,10 @@
 <?php
-namespace Src\Command;
+namespace App\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Src\DBAL\StatsActivityType;
-use Src\Entity\StatsActivity;
-use Src\Repository\StatsActivityRepository;
+use App\DBAL\StatsActivityType;
+use App\Entity\StatsActivity;
+use App\Repository\StatsActivityRepository;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;

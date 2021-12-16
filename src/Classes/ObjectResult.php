@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Classes;
+namespace App\Classes;
 
 /**
  * @deprecated

@@ -1,18 +1,18 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 
 use DateTime;
 use Exception;
-use Src\DTO\ContactItemDTO;
+use App\DTO\ContactItemDTO;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**
  * Class ContactItemDTONormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class ContactItemDTONormalizer implements ContextAwareNormalizerInterface
 {

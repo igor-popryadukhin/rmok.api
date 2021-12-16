@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\DBAL;
+namespace App\DBAL;
 
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
@@ -10,7 +10,7 @@ use Doctrine\DBAL\Types\Type;
 /**
  * Class NotificationPriorityType
  *
- * @package Src\DBAL
+ * @package App\DBAL
  */
 class NotificationPriorityType extends Type
 {

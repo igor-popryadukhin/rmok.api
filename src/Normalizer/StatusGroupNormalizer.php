@@ -1,12 +1,12 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 
 use Doctrine\ORM\PersistentCollection;
-use Src\Entity\Status;
-use Src\Entity\StatusGroup;
+use App\Entity\Status;
+use App\Entity\StatusGroup;
 use Symfony\Component\Security\Core\Security;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
@@ -14,7 +14,7 @@ use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 /**
  * Class StatusGroupNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class StatusGroupNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
 {

@@ -1,17 +1,17 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 use DateTime;
 use Exception;
-use Src\Entity as Entity;
+use App\Entity as Entity;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**
  * Class GroupNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class ContactHistoryNormalizer implements ContextAwareNormalizerInterface
 {

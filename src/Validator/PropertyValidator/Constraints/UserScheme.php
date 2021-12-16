@@ -1,12 +1,12 @@
 <?php
 
-namespace Src\Validator\PropertyValidator\Constraints;
+namespace App\Validator\PropertyValidator\Constraints;
 
 use Exception;
 use libphonenumber\PhoneNumberUtil;
-use Src\DBAL\UserStatusType;
-use Src\Validator\PropertyValidator\ConstraintBuilder;
-use Src\Validator\PropertyValidator\ConstraintInterface;
+use App\DBAL\UserStatusType;
+use App\Validator\PropertyValidator\ConstraintBuilder;
+use App\Validator\PropertyValidator\ConstraintInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 

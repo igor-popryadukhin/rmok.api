@@ -1,16 +1,16 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 
-use Src\Entity as Entity;
+use App\Entity as Entity;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**
  * Class UserPBXConfigNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class ReportNormalizer implements ContextAwareNormalizerInterface
 {

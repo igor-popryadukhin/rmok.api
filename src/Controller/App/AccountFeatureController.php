@@ -1,11 +1,11 @@
 <?php
 
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 
-use Src\Classes\AbstractController;
-use Src\Entity\User;
+use App\Classes\AbstractController;
+use App\Entity\User;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;

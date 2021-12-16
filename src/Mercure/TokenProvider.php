@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Mercure;
+namespace App\Mercure;
 
 use Symfony\Component\Mercure\Jwt\TokenProviderInterface;
 

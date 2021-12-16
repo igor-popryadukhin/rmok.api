@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Message;
+namespace App\Message;
 
 /**
  * Закрыть все задачи контакта.

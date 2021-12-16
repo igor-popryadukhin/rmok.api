@@ -1,12 +1,12 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 
-use Src\Entity\Permission;
-use Src\Entity\UserRole;
-use Src\Security\Voter\VoterInterface;
+use App\Entity\Permission;
+use App\Entity\UserRole;
+use App\Security\Voter\VoterInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
@@ -15,7 +15,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Class RoleNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class RoleNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
 {

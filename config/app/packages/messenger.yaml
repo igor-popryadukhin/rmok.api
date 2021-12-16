@@ -48,17 +48,18 @@ framework:
 
     routing:
       # High
-      'Src\Message\DeleteContacts': async_high
-      'Src\Message\TransferContacts': async_high
-      'Src\Message\AssignTagsForContacts': async_high
-      'Src\Message\ExportContact': async_high
-      'Src\Message\ImportContact': async_high
-      'Src\Message\SetTimeZoneContact': async_high
+      'App\Message\DeleteContacts': async_high
+      'App\Message\TransferContacts': async_high
+      'App\Message\AssignTagsForContacts': async_high
+      'App\Message\ExportContact': async_high
+      'App\Message\ImportContact': async_high
+      'App\Message\SetTimeZoneContact': async_high
       # Low
-      'Src\Message\ContactComputeQueue': async_low
-      'Src\Message\SSENotification': async_low
-      'Src\Message\SystemNotification': async_low
-      'Src\Message\CalculateTaskPendingCount': async_low
-      'Src\Message\MakeReportRecentCall': async_low
-      'Src\Message\MakeReportAllCall': async_low
+      'App\Component\Autodialer\Message\AMIOriginateEvent': async_low
+      'App\Message\ContactComputeQueue': async_low
+      'App\Message\SSEPublisher': async_low
+      'App\Message\SystemNotification': async_low
+      'App\Message\CalculateTaskPendingCount': async_low
+      'App\Message\MakeReportRecentCall': async_low
+      'App\Message\MakeReportAllCall': async_low
       'Symfony\Component\Cache\Messenger\EarlyExpirationMessage': async_low

@@ -1,13 +1,13 @@
 <?php
 
 
-namespace Src\Command;
+namespace App\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Src\DBAL\RoleType;
-use Src\Entity\User;
-use Src\Entity\UserRole;
+use App\DBAL\RoleType;
+use App\Entity\User;
+use App\Entity\UserRole;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;

@@ -1,12 +1,12 @@
 <?php
 
 
-namespace Src\Command;
+namespace App\Command;
 
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Src\Entity\PhoneNumbersPlan;
+use App\Entity\PhoneNumbersPlan;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;

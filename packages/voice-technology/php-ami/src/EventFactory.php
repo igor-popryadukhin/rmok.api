@@ -16,8 +16,9 @@ class EventFactory
      * @param string $message Literall message as received from ami.
      *
      * @return mixed|\PHPAMI\Event\UnknownEvent
+     * @throws \PHPAMI\Exception\PHPAMIException
      */
-    public static function createFromRaw($message)
+    public static function createFromRaw(string $message): mixed
     {
         $eventStart = strpos($message, "Event: ") + 7;
         $eventEnd = strpos($message, Message::EOL, $eventStart);

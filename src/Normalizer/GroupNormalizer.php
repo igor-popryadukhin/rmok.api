@@ -1,13 +1,13 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 
 use Exception;
-use Src\Entity\Organization;
-use Src\Entity\User;
-use Src\Entity\UserGroup;
+use App\Entity\Organization;
+use App\Entity\User;
+use App\Entity\UserGroup;
 use Symfony\Component\Security\Core\Security;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
@@ -15,7 +15,7 @@ use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 /**
  * Class GroupNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class GroupNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
 {

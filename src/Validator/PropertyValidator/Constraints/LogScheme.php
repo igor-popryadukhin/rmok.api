@@ -1,16 +1,16 @@
 <?php
 
-namespace Src\Validator\PropertyValidator\Constraints;
+namespace App\Validator\PropertyValidator\Constraints;
 
-use Src\Validator\PropertyValidator\ConstraintBuilder;
-use Src\Validator\PropertyValidator\ConstraintInterface;
+use App\Validator\PropertyValidator\ConstraintBuilder;
+use App\Validator\PropertyValidator\ConstraintInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * Class LogScheme
  *
- * @package Src\Validator\PropertyValidator\Constraints
+ * @package App\Validator\PropertyValidator\Constraints
  */
 class LogScheme implements ConstraintInterface
 {

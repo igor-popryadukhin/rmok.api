@@ -1,24 +1,24 @@
 <?php
 
 
-namespace Src\MessageHandler;
+namespace App\MessageHandler;
 
 
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\NumberParseException;
-use Src\Classes\Helper;
-use Src\Entity\Contact;
-use Src\Entity\ContactPhone;
-use Src\Exception\Http\BadRequestException;
-use Src\Message\SetTimeZoneContact;
-use Src\Service\TimeZoneByPhone;
+use App\Classes\Helper;
+use App\Entity\Contact;
+use App\Entity\ContactPhone;
+use App\Exception\Http\BadRequestException;
+use App\Message\SetTimeZoneContact;
+use App\Service\TimeZoneByPhone;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Class SetTimeZoneContactHandler
  *
- * @package Src\MessageHandler
+ * @package App\MessageHandler
  */
 class SetTimeZoneContactHandler implements MessageHandlerInterface
 {

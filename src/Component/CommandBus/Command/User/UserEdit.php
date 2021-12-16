@@ -1,20 +1,17 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\User;
+namespace App\Component\CommandBus\Command\User;
 use DateTimeZone;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\DTO\RTC\RTCConfiguration;
-use Src\DTO\RTC\RTCIceServer;
-use Src\Entity as Entity;
-use Src\Exception\Http\InternalServerError;
-use Src\Exception\Http\NotFoundException;
-use Src\Message\SSENotification;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\CommandBusValidator;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity as Entity;
+use App\Exception\Http\InternalServerError;
+use App\Exception\Http\NotFoundException;
+use App\Service\SSEPublisherService;
 use stdClass;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -25,24 +22,20 @@ use Symfony\Component\Validator\Constraints as Assert;
 class UserEdit extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
     /**
-     * @var \Symfony\Component\Messenger\MessageBusInterface
+     * @param \App\Service\SSEPublisherService $SSEPublisher
      */
-    private MessageBusInterface $messageBus;
-
-    /**
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
-     */
-    public function __construct(MessageBusInterface $messageBus)
+    public function __construct(
+        private SSEPublisherService $SSEPublisher
+    )
     {
-        $this->messageBus = $messageBus;
     }
 
     /**
      * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
-     * @throws \Src\Exception\Http\InternalServerError
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\InternalServerError
+     * @throws \App\Exception\Http\NotFoundException
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -149,7 +142,7 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
         }
 
         $this->getEntityManager()->flush();
-        $this->messageBus->dispatch(new SSENotification("profile-changed", [], $targetUser->getId()));
+        $this->SSEPublisher->emit("profile-changed", [], $targetUser->getId());
     }
 
     /**
@@ -157,7 +150,7 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
      * @param InputInterface $input
      *
      * @return void
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {

@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\UserSessionRepository;
+use App\Repository\UserSessionRepository;
 
 /**
  * @ORM\Entity(repositoryClass=UserSessionRepository::class)
@@ -151,7 +151,7 @@ class UserSession
     }
 
     /**
-     * @return \Src\Entity\User|null
+     * @return \App\Entity\User|null
      */
     public function getUser(): ?User
     {

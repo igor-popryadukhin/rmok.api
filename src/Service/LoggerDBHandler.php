@@ -1,15 +1,15 @@
 <?php
 
 
-namespace Src\Service;
+namespace App\Service;
 
 
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Monolog\Handler\AbstractProcessingHandler;
-use Src\Entity\Log;
-use Src\Entity\User;
+use App\Entity\Log;
+use App\Entity\User;
 use Symfony\Component\Security\Core\Security;
 
 class LoggerDBHandler extends AbstractProcessingHandler
@@ -55,7 +55,7 @@ class LoggerDBHandler extends AbstractProcessingHandler
         $data->setController($record["extra"]["requests"][0]["controller"]);
 
         // Простым способом отсекаем передачу пароля
-        if ($record["extra"]["requests"][0]["controller"] === "Src\Controller\App\AccountController::authorization") {
+        if ($record["extra"]["requests"][0]["controller"] === "App\Controller\App\AccountController::authorization") {
             unset($record["extra"]["request"]["password"]);
             $data->setRequest($record["extra"]["request"]);
         } else {

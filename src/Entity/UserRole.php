@@ -1,11 +1,11 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
-use Src\Repository\UserRoleRepository;
+use App\Repository\UserRoleRepository;
 
 /**
  * @ORM\Entity(repositoryClass=UserRoleRepository::class)

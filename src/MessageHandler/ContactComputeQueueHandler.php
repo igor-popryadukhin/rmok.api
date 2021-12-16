@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\MessageHandler;
+namespace App\MessageHandler;
 
 use DateInterval;
 use DateTime;
@@ -8,10 +8,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Exception;
 use Psr\Log\LoggerInterface;
-use Src\Entity as Entity;
-use Src\Message\ContactComputeQueue;
-use Src\Service\QueueStrategyCompute;
-use Src\Service\SSENotification;
+use App\Entity as Entity;
+use App\Message\ContactComputeQueue;
+use App\Service\QueueStrategyCompute;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
@@ -20,33 +20,24 @@ use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
  */
 class ContactComputeQueueHandler implements MessageHandlerInterface
 {
-    private EntityManagerInterface $entityManager;
-    private QueueStrategyCompute $queueStrategyCompute;
-    private SSENotification $SSENotification;
     private $lastWriteTime = 0;
-    private LoggerInterface $logger;
 
     /**
      * @param \Doctrine\ORM\EntityManagerInterface $entityManager
-     * @param \Src\Service\QueueStrategyCompute    $queueStrategyCompute
-     * @param \Src\Service\SSENotification         $SSENotification
+     * @param \App\Service\QueueStrategyCompute    $queueStrategyCompute
+     * @param \App\Service\SSEPublisherService     $SSEPublisher
      * @param \Psr\Log\LoggerInterface             $logger
      */
     public function __construct(
-        EntityManagerInterface $entityManager,
-        QueueStrategyCompute   $queueStrategyCompute,
-        SSENotification        $SSENotification,
-        LoggerInterface        $logger
+        private EntityManagerInterface $entityManager,
+        private QueueStrategyCompute   $queueStrategyCompute,
+        private SSEPublisherService    $SSEPublisher,
+        private LoggerInterface        $logger
     )
-    {
-        $this->entityManager = $entityManager;
-        $this->queueStrategyCompute = $queueStrategyCompute;
-        $this->SSENotification = $SSENotification;
-        $this->logger = $logger;
-    }
+    {}
 
     /**
-     * @param \Src\Message\ContactComputeQueue $message
+     * @param \App\Message\ContactComputeQueue $message
      *
      * @return void
      */
@@ -71,7 +62,7 @@ class ContactComputeQueueHandler implements MessageHandlerInterface
             $contactIterator = $paginator->getQuery()->toIterable();
 
             while ($contactIterator->valid()) {
-                /** @var \Src\Entity\Contact $contact */
+                /** @var \App\Entity\Contact $contact */
                 $contact = $contactIterator->current();
                 $contact->setQueueLastComputed($queueLastComputed);
 
@@ -104,7 +95,7 @@ class ContactComputeQueueHandler implements MessageHandlerInterface
             $this->entityManager->clear();
 
             if ($user->isOnline()) {
-                $this->SSENotification->emit("queue-compute-process", [
+                $this->SSEPublisher->emit("queue-compute-process", [
                     "message" => "$position / $total",
                     "status" => "success",
                     "total" => $total,
@@ -121,7 +112,7 @@ class ContactComputeQueueHandler implements MessageHandlerInterface
 
             $message_error = "Процесс вычисления очереди завершился неудачей";
 
-            $this->SSENotification->emit("queue-compute-process", [
+            $this->SSEPublisher->emit("queue-compute-process", [
                 "message" => $message_error,
                 "status" => "failure"
             ], $message->getUserId());
@@ -214,7 +205,7 @@ class ContactComputeQueueHandler implements MessageHandlerInterface
      */
     private function sendProgress($position, $total, $percent, $user_id)
     {
-        $this->SSENotification->emit("queue-compute-process", [
+        $this->SSEPublisher->emit("queue-compute-process", [
             "message" => "$position / $total",
             "status" => "progress",
             "total" => $total,

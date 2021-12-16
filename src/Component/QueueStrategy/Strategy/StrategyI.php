@@ -1,11 +1,11 @@
 <?php
 
-namespace Src\Component\QueueStrategy\Strategy;
+namespace App\Component\QueueStrategy\Strategy;
 
 use DateInterval;
 use DateTime;
-use Src\Component\QueueStrategy\StrategyInterface;
-use Src\Entity as Entity;
+use App\Component\QueueStrategy\StrategyInterface;
+use App\Entity as Entity;
 
 /**
  *
@@ -51,7 +51,7 @@ class StrategyI implements StrategyInterface
     /**
      * После назначение статуса "Обещалка(недозвон)" лид должен уходить на завтра
      *
-     * @param \Src\Entity\Contact $data
+     * @param \App\Entity\Contact $data
      *
      * @return bool
      * @throws \Exception

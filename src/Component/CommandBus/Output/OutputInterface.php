@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Component\CommandBus\Output;
+namespace App\Component\CommandBus\Output;
 
 /**
  * OutputInterface

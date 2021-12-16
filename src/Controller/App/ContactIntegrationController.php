@@ -1,15 +1,15 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\Entity\ContactIntegration;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\NotFoundException;
-use Src\Repository\ContactIntegrationRepository;
+use App\Classes\AbstractController;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\Entity\ContactIntegration;
+use App\Exception\Http\BadRequestException;
+use App\Exception\Http\NotFoundException;
+use App\Repository\ContactIntegrationRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

@@ -1,19 +1,19 @@
 <?php
 
-namespace Src\Controller\Open;
+namespace App\Controller\Open;
 
 
 use DateTime;
 use Monolog\Handler\RotatingFileHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
-use Src\Classes\AbstractController;
-use Src\Exception\Http\BadRequestException;
-use Src\Repository\ProjectIntegrationSettingsRepository;
-use Src\Repository\ProjectRepository;
-use Src\Validator\PropertyValidator\Constraints\OpenApiGetProjectsScheme;
-use Src\Validator\PropertyValidator\Constraints\OpenApiCheckProjectsScheme;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\Exception\Http\BadRequestException;
+use App\Repository\ProjectIntegrationSettingsRepository;
+use App\Repository\ProjectRepository;
+use App\Validator\PropertyValidator\Constraints\OpenApiGetProjectsScheme;
+use App\Validator\PropertyValidator\Constraints\OpenApiCheckProjectsScheme;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -26,7 +26,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Class ProjectsController
  *
- * @package Src\Controller\Open
+ * @package App\Controller\Open
  * @Route("/projects")
  */
 class ProjectsController extends AbstractController

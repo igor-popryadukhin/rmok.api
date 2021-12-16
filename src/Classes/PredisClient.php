@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Classes;
+namespace App\Classes;
 
 use Predis\Client;
 

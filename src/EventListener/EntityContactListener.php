@@ -1,16 +1,16 @@
 <?php
 
 
-namespace Src\EventListener;
+namespace App\EventListener;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Entity as Entity;
+use App\Entity as Entity;
 
 /**
  *
  * Class EntityContactListener
  *
- * @package Src\Listeners
+ * @package App\Listeners
  */
 class EntityContactListener
 {

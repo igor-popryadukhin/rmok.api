@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Classes;
+namespace App\Classes;
 
 use nomelodic\NCL\lib\NCL;
 use nomelodic\NCL\NCLNameCaseRu;
@@ -13,7 +13,7 @@ use nomelodic\NCL\NCLNameCaseRu;
  *
  * Class FIOAnalyzer
  *
- * @package Src\Classes
+ * @package App\Classes
  */
 class FIOAnalyzerHelper
 {

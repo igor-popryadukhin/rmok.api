@@ -1,17 +1,17 @@
 <?php
 
-namespace Src\MessageHandler;
+namespace App\MessageHandler;
 
+use App\Classes\Helper;
+use App\DBAL\TaskStateType;
+use App\Entity as Entity;
+use App\Message\CalculateTaskPendingCount;
+use App\Message\SSEPublisher;
 use DatePeriod;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
-use Src\Classes\Helper;
-use Src\DBAL\TaskStateType;
-use Src\Entity as Entity;
-use Src\Message\CalculateTaskPendingCount;
-use Src\Message\SSENotification;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -70,7 +70,7 @@ final class CalculateTaskPendingCountHandler implements MessageHandlerInterface
         if ($message->getUserId()) {
             $this->messageBus
                 ->dispatch(
-                    new SSENotification(
+                    new SSEPublisher(
                         "result-count-open-tasks",
                         $responseArray->toArray(),
                         $message->getUserId()

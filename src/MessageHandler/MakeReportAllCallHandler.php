@@ -1,16 +1,16 @@
 <?php
 
-namespace Src\MessageHandler;
+namespace App\MessageHandler;
 
 use DatePeriod;
 use DateTime;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use PhpOffice as PhpOffice;
-use Src\DBAL\ReportType;
-use Src\Entity as Entity;
-use Src\Message\MakeReportAllCall;
-use Src\Service\SSENotification;
+use App\DBAL\ReportType;
+use App\Entity as Entity;
+use App\Message\MakeReportAllCall;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
@@ -22,7 +22,7 @@ use Traversable;
 final class MakeReportAllCallHandler implements MessageHandlerInterface
 {
     private EntityManagerInterface $entityManager;
-    private SSENotification $SSENotification;
+    private SSEPublisherService $SSEPublisher;
     private string $projectDir;
     private DateTimeZone $userTimeZone;
     private DateTimeZone $tzUTC;
@@ -30,23 +30,23 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
 
     /**
      * @param \Doctrine\ORM\EntityManagerInterface          $entityManager
-     * @param \Src\Service\SSENotification                  $SSENotification
+     * @param \App\Service\SSEPublisherService              $SSEPublisher
      * @param \Symfony\Component\HttpKernel\KernelInterface $kernel
      */
     public function __construct(
         EntityManagerInterface $entityManager,
-        SSENotification        $SSENotification,
+        SSEPublisherService    $SSEPublisher,
         KernelInterface        $kernel
     )
     {
         $this->tzUTC = new DateTimeZone("UTC");
         $this->entityManager = $entityManager;
-        $this->SSENotification = $SSENotification;
+        $this->SSEPublisher = $SSEPublisher;
         $this->projectDir = $kernel->getProjectDir();
     }
 
     /**
-     * @param \Src\Message\MakeReportAllCall $message
+     * @param \App\Message\MakeReportAllCall $message
      *
      * @throws \Doctrine\DBAL\Exception
      * @throws \PhpOffice\PhpSpreadsheet\Exception
@@ -149,7 +149,7 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
 
         // Сообщить клиенту о завершении операции формирования отчёта.
         if ($owner->isOnline()) {
-            $this->SSENotification->emit("report-created", [], $owner->getId());
+            $this->SSEPublisher->emit("report-created", [], $owner->getId());
         }
 
         // Очистка книги из памяти
@@ -219,8 +219,8 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
     /**
      * Вернёт итератор.
      *
-     * @param \Src\Message\MakeReportAllCall $message
-     * @param \Src\Entity\User               $user
+     * @param \App\Message\MakeReportAllCall $message
+     * @param \App\Entity\User               $user
      *
      * @return \Traversable
      * @throws \Doctrine\DBAL\Exception

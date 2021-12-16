@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Component\QueueStrategy\Strategy;
+namespace App\Component\QueueStrategy\Strategy;
 
 use Doctrine\Common\Collections\Criteria;
-use Src\Component\QueueStrategy\StrategyInterface;
-use Src\Entity as Entity;
+use App\Component\QueueStrategy\StrategyInterface;
+use App\Entity as Entity;
 
 /**
  * Новые лиды
@@ -49,7 +49,7 @@ class StrategyB implements StrategyInterface
     /**
      * Контакты без статуса - новый лиды, сортировка такая же, как и у поздних лидов.
      *
-     * @param \Src\Entity\Contact $data
+     * @param \App\Entity\Contact $data
      *
      * @return bool
      */

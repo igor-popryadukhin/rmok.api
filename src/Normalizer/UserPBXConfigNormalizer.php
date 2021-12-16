@@ -1,10 +1,10 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 
-use Src\Entity\UserPBXConfig;
+use App\Entity\UserPBXConfig;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
@@ -12,7 +12,7 @@ use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 /**
  * Class UserPBXConfigNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class UserPBXConfigNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
 {

@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\ContactHistoryRepository;
+use App\Repository\ContactHistoryRepository;
 
 /**
  * @ORM\Entity(repositoryClass=ContactHistoryRepository::class)
@@ -67,7 +67,7 @@ class ContactHistory implements OrganizationFilterableInterface
 
     /**
      * Направление звонка
-     * Подробнее в классе Src\DBAL\ContactCallDirectionType
+     * Подробнее в классе App\DBAL\ContactCallDirectionType
      *
      * @var string|null
      * @ORM\Column(type="contact_call_direction_type", nullable=true)
@@ -75,7 +75,7 @@ class ContactHistory implements OrganizationFilterableInterface
     private ?string $direction;
 
     /**
-     * Подробнее в классе Src\DBAL\ContactCallOriginatorType
+     * Подробнее в классе App\DBAL\ContactCallOriginatorType
      *
      * @var string|null
      * @ORM\Column(type="contact_call_originator_type", nullable=true)
@@ -85,7 +85,7 @@ class ContactHistory implements OrganizationFilterableInterface
     /**
      * Причина
      *
-     * Подробнее в классе Src\DBAL\ContactCallCauseType
+     * Подробнее в классе App\DBAL\ContactCallCauseType
      *
      * @var string|null
      * @ORM\Column(type="contact_call_cause_type", nullable=true, options={"default": 0})
@@ -171,7 +171,7 @@ class ContactHistory implements OrganizationFilterableInterface
 
     /**
      * Тип исторической записи
-     * Подробнее в классе Src\DBAL\ContactHistoryType
+     * Подробнее в классе App\DBAL\ContactHistoryType
      *
      * @ORM\Column(name="`type`", type="contact_history_type", nullable=true)
      */

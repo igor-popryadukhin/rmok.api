@@ -1,11 +1,11 @@
 <?php
 
-namespace Src\Component\QueueStrategy\Strategy;
+namespace App\Component\QueueStrategy\Strategy;
 
 use DateInterval;
 use DateTime;
-use Src\Component\QueueStrategy\StrategyInterface;
-use Src\Entity as Entity;
+use App\Component\QueueStrategy\StrategyInterface;
+use App\Entity as Entity;
 
 /**
  * Если ставим "Финальный недозвон", то лид должен уходить на завтра
@@ -54,7 +54,7 @@ class StrategyL implements StrategyInterface
     /**
      * Финальный недозвон на завтра
      *
-     * @param \Src\Entity\Contact $data
+     * @param \App\Entity\Contact $data
      *
      * @throws \Exception
      */

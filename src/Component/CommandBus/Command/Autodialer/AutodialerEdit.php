@@ -1,17 +1,17 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Autodialer;
+namespace App\Component\CommandBus\Command\Autodialer;
 
-use Src\Component\CommandBus as CommandBus;
-use Src\DBAL\GenderType;
-use Src\DBAL\AutodialerModeType;
-use Src\Entity as Entity;
-use Src\Exception\Http as Http;
-use Src\Service\SSENotification;
+use App\Component\CommandBus as CommandBus;
+use App\DBAL\AutodialerModeType;
+use App\DBAL\GenderType;
+use App\Entity as Entity;
+use App\Exception\Http as Http;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Изменяет параметры "автодозвона"
+ * Изменяет параметры "автодозвона".
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
@@ -21,16 +21,16 @@ class AutodialerEdit extends CommandBus\AbstractCommand
     CommandBus\CommandBusValidator
 {
     public function __construct(
-        private SSENotification $SSENotification
+        private SSEPublisherService $SSEPublisher
     )
     {
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(CommandBus\Input\InputInterface $input)
     {
@@ -43,17 +43,31 @@ class AutodialerEdit extends CommandBus\AbstractCommand
                             new Assert\Positive()
                         ],
                         "call_back_in_minutes" => [
-                            new Assert\Positive()
+                            new Assert\Optional([
+                                new Assert\Positive()
+                            ])
                         ],
                         "count_of_call_lines" => [
-                            new Assert\Positive()
+                            new Assert\Optional([
+                                new Assert\Positive()
+                            ])
                         ],
                         "mode" => [
-                            new Assert\Required(
-                                new Assert\Choice([
-                                "choices" => [AutodialerModeType::PREDICTIVE, AutodialerModeType::PROGRESSIVE],
-                                "multiple" => false
-                            ]))
+                            new Assert\Optional([
+                                new Assert\Required(
+                                    new Assert\Choice([
+                                        "choices" => AutodialerModeType::toArray(),
+                                        "multiple" => false
+                                    ]))
+                            ])
+                        ],
+                        "maximum_attempts" => [
+                            new Assert\Optional([
+                                new Assert\Positive()
+                            ])
+                        ],
+                        "repeat_calls_settings" => [
+                            new Assert\Optional()
                         ],
                     ]
                 ])
@@ -66,20 +80,20 @@ class AutodialerEdit extends CommandBus\AbstractCommand
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Input\InputInterface   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
-     * @throws \Src\Exception\Http\ConflictException
-     * @throws \Src\Exception\Http\InternalServerError
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\ConflictException
+     * @throws \App\Exception\Http\InternalServerError
+     * @throws \App\Exception\Http\NotFoundException
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        $autodialer = $this->getRepository(Entity\AutodialerParams::class)
+        $autodialer = $this->getRepository(Entity\Autodialer::class)
             ->find($input->getParameter("id"));
 
-        if (!$autodialer instanceof Entity\AutodialerParams) {
+        if (!$autodialer instanceof Entity\Autodialer) {
             throw new Http\NotFoundException("Params not found");
         }
 
@@ -91,8 +105,31 @@ class AutodialerEdit extends CommandBus\AbstractCommand
             $autodialer->setCountOfCallLines($input->getParameter("count_of_call_lines"));
         }
 
+        if ($input->hasParameter("maximum_attempts")) {
+            $autodialer->setMaximumAttempts($input->getParameter("maximum_attempts"));
+        }
+
         if ($input->hasParameter("mode")) {
             $autodialer->setMode($input->getParameter("mode"));
+        }
+
+        if ($input->hasParameter("repeat_calls_settings")) {
+            // Нахожу все связанные элементы...
+            $callSettingsElements = $this->getEntityManager()->getRepository(Entity\AutodialerRepeatCallSettings::class)
+                ->findBy([
+                    "id" => array_map(fn($e) => $e["id"], $input->getParameter("repeat_calls_settings"))
+                ]);
+
+            foreach ($callSettingsElements as $element) {
+                foreach ($input->getParameter("repeat_calls_settings") as $item) {
+                    if ($element->getId() === (int)$item["id"]) {
+                        $element->setAction($item["action"]);
+                        $element->setAttempts($item["attempts"]);
+                        $element->setInterval($item["interval"]);
+                        break;
+                    }
+                }
+            }
         }
 
         $message = "Внёс изменения в параметры";
@@ -110,7 +147,7 @@ class AutodialerEdit extends CommandBus\AbstractCommand
         $this->getEntityManager()
             ->persist(new Entity\AutodialerJournal($autodialer, $this->getUser(), $message));
 
-        $this->SSENotification->emitAdministration("autodialer-journal-change", []);
+        $this->SSEPublisher->emitAdministration("autodialer-journal-change", []);
 
         $this->getEntityManager()->flush();
     }
@@ -123,9 +160,9 @@ class AutodialerEdit extends CommandBus\AbstractCommand
     public function exists(int $id): bool
     {
         return $this->getEntityManager()
-            ->getRepository(Entity\AutodialerParams::class)
+            ->getRepository(Entity\Autodialer::class)
             ->findOneBy([
                 "project" => $id
-            ]) instanceof Entity\AutodialerParams;
+            ]) instanceof Entity\Autodialer;
     }
 }

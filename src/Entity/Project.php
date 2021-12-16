@@ -1,12 +1,12 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
-use Src\Repository\ProjectRepository;
+use App\Repository\ProjectRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

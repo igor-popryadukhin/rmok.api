@@ -1,11 +1,11 @@
 <?php
 
-namespace Src\Tests\Component\CommandBus\Command\User;
+namespace App\Tests\Component\CommandBus\Command\User;
 
 use PHPUnit\Framework\TestCase;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\Tests\AppBase;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\Tests\AppBase;
 
 /**
  *
@@ -20,7 +20,7 @@ class UserCreateValidationTest extends AppBase
 
 //        $commandBus = new CommandBus($container);
         /** @var CommandBus $commandBus */
-        $commandBus = $container->get("Src\Component\CommandBus\CommandBus");
+        $commandBus = $container->get("App\Component\CommandBus\CommandBus");
 
         $userCreateValidation = $commandBus->get("UserCreateValidation");
         $data = $userCreateValidation

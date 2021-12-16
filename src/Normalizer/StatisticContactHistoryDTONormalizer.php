@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 use DateTime;
 use DateTimeZone;
-use Src\DTO\StatisticContactHistoryDTO;
+use App\DTO\StatisticContactHistoryDTO;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**

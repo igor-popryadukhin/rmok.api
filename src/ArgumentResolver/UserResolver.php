@@ -1,10 +1,10 @@
 <?php
 
 
-namespace Src\ArgumentResolver;
+namespace App\ArgumentResolver;
 
 
-use Src\Entity\User;
+use App\Entity\User;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Controller\ArgumentValueResolverInterface;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
@@ -13,7 +13,7 @@ use Symfony\Component\Security\Core\Security;
 /**
  * Class UserResolver
  *
- * @package Src\ArgumentResolver
+ * @package App\ArgumentResolver
  */
 class UserResolver implements ArgumentValueResolverInterface
 {

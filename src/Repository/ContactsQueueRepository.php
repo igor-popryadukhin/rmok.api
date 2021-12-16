@@ -1,12 +1,12 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
 use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\Entity\ContactsQueue;
+use App\Entity\ContactsQueue;
 
 /**
  * @method ContactsQueue|null find($id, $lockMode = null, $lockVersion = null)
@@ -38,7 +38,7 @@ class ContactsQueueRepository extends ServiceEntityRepository
     {
         $qb = $this
             ->createQueryBuilder("cq")
-            ->select("NEW Src\DTO\ContactItemQueueDTO(
+            ->select("NEW App\DTO\ContactItemQueueDTO(
                 contact.id,
                 TRIM(CONCAT_WS(' ', contact.last_name, contact.first_name, contact.middle_name)),
                 last_status.id,

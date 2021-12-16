@@ -1,13 +1,13 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Notification;
+namespace App\Component\CommandBus\Command\Notification;
 
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Repository\NotificationRepository;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity as Entity;
+use App\Repository\NotificationRepository;
 
 /**
  * Возвращает список оповещений текущего пользователя.
@@ -18,7 +18,7 @@ class NotificationGet extends AbstractCommand implements CommandBusHandleInterfa
 
     /**
      * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface

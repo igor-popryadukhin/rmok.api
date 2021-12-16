@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\MessageHandler;
+namespace App\MessageHandler;
 
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
@@ -9,11 +9,11 @@ use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
 use PhpOffice as PhpOffice;
 use Psr\Log\LoggerInterface;
-use Src\Classes\FIOAnalyzerHelper;
-use Src\Entity as Entity;
-use Src\Exception\Http\MimeTypeException;
-use Src\Message\ImportContact;
-use Src\Service\SSENotification;
+use App\Classes\FIOAnalyzerHelper;
+use App\Entity as Entity;
+use App\Exception\Http\MimeTypeException;
+use App\Message\ImportContact;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -39,20 +39,20 @@ final class ImportContactsHandler implements MessageHandlerInterface
         "address" => "H",
         "notes" => "I",
     ];
-    private SSENotification $SSENotification;
+    private SSEPublisherService $SSEPublisher;
     private int $usleep = 0;
     private $lastWriteTime = 0;
 
     public function __construct(
         EntityManagerInterface $entityManager,
         MessageBusInterface    $messageBus,
-        SSENotification        $SSENotification,
+        SSEPublisherService    $SSEPublisher,
         LoggerInterface        $logger
     )
     {
         $this->entityManager = $entityManager;
         $this->messageBus = $messageBus;
-        $this->SSENotification = $SSENotification;
+        $this->SSEPublisher = $SSEPublisher;
         $this->logger = $logger;
         $this->fioAnalyzer = new FIOAnalyzerHelper();
         $this->phoneNumberUtil = PhoneNumberUtil::getInstance();
@@ -76,7 +76,7 @@ final class ImportContactsHandler implements MessageHandlerInterface
 
             $message_error = "Процесс импорта завершился неудачей!";
 
-            $this->SSENotification->emit("contacts-import-process", [
+            $this->SSEPublisher->emit("contacts-import-process", [
                 "message" => $message_error,
                 "status" => "failure"
             ], $message->getUserId());
@@ -224,7 +224,7 @@ final class ImportContactsHandler implements MessageHandlerInterface
                 try {
                     $this->entityManager->flush();
                 } catch (Exception $exception) {
-                    $this->SSENotification->emit("contacts-import-process", [
+                    $this->SSEPublisher->emit("contacts-import-process", [
                         "message" => $exception->getMessage(),
                         "status" => "failure",
                         "total" => $total,
@@ -257,7 +257,7 @@ final class ImportContactsHandler implements MessageHandlerInterface
             $this->entityManager->flush();
             $this->entityManager->clear();
 
-            $this->SSENotification->emit("contacts-import-process", [
+            $this->SSEPublisher->emit("contacts-import-process", [
                 "message" => "$position / $total",
                 "status" => "success",
                 "total" => $total,
@@ -265,7 +265,7 @@ final class ImportContactsHandler implements MessageHandlerInterface
                 "percent" => 100,
             ], $message->getUserId());
         } catch (Exception $exception) {
-            $this->SSENotification->emit("contacts-import-process", [
+            $this->SSEPublisher->emit("contacts-import-process", [
                 "message" => $exception->getMessage(),
                 "status" => "failure",
                 "total" => $total,
@@ -285,7 +285,7 @@ final class ImportContactsHandler implements MessageHandlerInterface
     /**
      * @param string $name
      *
-     * @return \Src\Entity\ContactTag
+     * @return \App\Entity\ContactTag
      */
     private function getTag(string $name): Entity\ContactTag
     {
@@ -334,7 +334,7 @@ final class ImportContactsHandler implements MessageHandlerInterface
      */
     private function sendProgress($position, $total, $percent, $user_id)
     {
-        $this->SSENotification->emit("contacts-import-process", [
+        $this->SSEPublisher->emit("contacts-import-process", [
             "message" => "$position / $total",
             "status" => "progress",
             "total" => $total,
@@ -344,13 +344,13 @@ final class ImportContactsHandler implements MessageHandlerInterface
     }
 
     /**
-     * @param \Src\Entity\Contact $contact
+     * @param \App\Entity\Contact $contact
      *
      * @return void
      */
     private function setTimeZone(Entity\Contact $contact)
     {
-        /** @var \Src\Entity\ContactPhone $phoneNumber */
+        /** @var \App\Entity\ContactPhone $phoneNumber */
         $phoneNumber = $contact->getPhones()->first();
 
         if ($phoneNumber instanceof Entity\ContactPhone) {

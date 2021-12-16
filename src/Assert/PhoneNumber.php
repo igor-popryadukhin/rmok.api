@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Assert;
+namespace App\Assert;
 
 
 use Symfony\Component\Validator\Constraint;

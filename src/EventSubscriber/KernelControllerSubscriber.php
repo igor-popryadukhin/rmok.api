@@ -1,12 +1,12 @@
 <?php
 
 
-namespace Src\EventSubscriber;
+namespace App\EventSubscriber;
 
 
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Entity as Entity;
+use App\Entity as Entity;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\Security\Core\Security;
@@ -14,7 +14,7 @@ use Symfony\Component\Security\Core\Security;
 /**
  * Class KernelControllerSubscriber
  *
- * @package Src\EventSubscriber
+ * @package App\EventSubscriber
  */
 class KernelControllerSubscriber implements EventSubscriberInterface
 {

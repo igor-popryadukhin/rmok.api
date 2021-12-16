@@ -1,11 +1,11 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use DateTime;
 use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\PhoneNumbersPlanRepository;
+use App\Repository\PhoneNumbersPlanRepository;
 
 /**
  * @ORM\Entity(repositoryClass=PhoneNumbersPlanRepository::class)

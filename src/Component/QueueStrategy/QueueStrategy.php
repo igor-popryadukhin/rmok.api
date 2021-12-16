@@ -1,16 +1,16 @@
 <?php
 
-namespace Src\Component\QueueStrategy;
+namespace App\Component\QueueStrategy;
 
 class QueueStrategy
 {
     /**
-     * @var \Src\Component\QueueStrategy\StrategyInterface
+     * @var \App\Component\QueueStrategy\StrategyInterface
      */
     private StrategyInterface $strategy;
 
     /**
-     * @param \Src\Component\QueueStrategy\StrategyInterface $strategy
+     * @param \App\Component\QueueStrategy\StrategyInterface $strategy
      */
     public function __construct(StrategyInterface $strategy)
     {
@@ -18,7 +18,7 @@ class QueueStrategy
     }
 
     /**
-     * @param \Src\Component\QueueStrategy\StrategyInterface $strategy
+     * @param \App\Component\QueueStrategy\StrategyInterface $strategy
      *
      * @return void
      */

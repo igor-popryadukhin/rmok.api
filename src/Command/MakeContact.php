@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Command;
+namespace App\Command;
 
 use DateInterval;
 use DateTime;
@@ -12,9 +12,9 @@ use Exception;
 use Faker as Faker;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
-use Src\Entity as Entity;
-use Src\Service\QueueStrategyCompute;
-use Src\Service\SSEPublisher;
+use App\Entity as Entity;
+use App\Service\QueueStrategyCompute;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -27,19 +27,19 @@ use Symfony\Component\Console\Output\OutputInterface;
 class MakeContact extends Command
 {
     private EntityManagerInterface $entityManager;
-    private SSEPublisher $SSEPublisher;
+    private SSEPublisherService $SSEPublisher;
     private QueueStrategyCompute $queueStrategyCompute;
 
     /**
      * MakeContact constructor.
      *
      * @param EntityManagerInterface            $entityManager
-     * @param \Src\Service\SSEPublisher         $SSEPublisher
-     * @param \Src\Service\QueueStrategyCompute $queueStrategyCompute
+     * @param \App\Service\SSEPublisherService  $SSEPublisher
+     * @param \App\Service\QueueStrategyCompute $queueStrategyCompute
      */
     public function __construct(
         EntityManagerInterface $entityManager,
-        SSEPublisher           $SSEPublisher,
+        SSEPublisherService    $SSEPublisher,
         QueueStrategyCompute   $queueStrategyCompute
     )
     {

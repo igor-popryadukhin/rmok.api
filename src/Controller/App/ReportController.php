@@ -1,16 +1,16 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
 use SplFileInfo;
-use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\Entity as Entity;
-use Src\Exception\Http as Http;
-use Src\Repository\ReportRepository;
-use Src\Service\StringUtils;
+use App\Classes\AbstractController;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\Entity as Entity;
+use App\Exception\Http as Http;
+use App\Repository\ReportRepository;
+use App\Service\StringUtils;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -23,7 +23,7 @@ use Symfony\Component\Routing\Annotation\Route;
 /**
  * Class ReportController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/reports")
  */
 class ReportController extends AbstractController
@@ -65,10 +65,10 @@ class ReportController extends AbstractController
      * @param string                   $type
      * @param CommandBus               $commandBus
      * @param Request                  $request
-     * @param \Src\Service\StringUtils $stringUtils
+     * @param \App\Service\StringUtils $stringUtils
      *
      * @return \Symfony\Component\HttpFoundation\Response
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\NotFoundException
      */
     public function makeReports(
         string      $type,
@@ -108,11 +108,11 @@ class ReportController extends AbstractController
      *     methods={"DELETE"}
      * )
      * @param string                               $id
-     * @param \Src\Repository\ReportRepository     $reportRepository
+     * @param \App\Repository\ReportRepository     $reportRepository
      * @param \Doctrine\ORM\EntityManagerInterface $entityManager
      *
      * @return \Symfony\Component\HttpFoundation\Response
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\NotFoundException
      */
     public function deleteReports(
         string                 $id,
@@ -139,11 +139,11 @@ class ReportController extends AbstractController
      * )
      * @param int                                           $report_id
      * @param \Doctrine\ORM\EntityManagerInterface          $entityManager
-     * @param \Src\Repository\ReportRepository              $reportRepository
+     * @param \App\Repository\ReportRepository              $reportRepository
      * @param \Symfony\Component\HttpKernel\KernelInterface $kernel
      *
      * @return \Symfony\Component\HttpFoundation\BinaryFileResponse
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\NotFoundException
      */
     public
     function downloadFile(

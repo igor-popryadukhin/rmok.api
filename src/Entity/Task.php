@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\TaskRepository;
+use App\Repository\TaskRepository;
 
 /**
  * @ORM\Entity(repositoryClass=TaskRepository::class)
@@ -96,8 +96,8 @@ class Task implements OrganizationFilterableInterface, OwnerInterface
     private ?Project $project = null;
 
     /**
-     * @param \Src\Entity\User $owner
-     * @param \Src\Entity\User $author
+     * @param \App\Entity\User $owner
+     * @param \App\Entity\User $author
      */
     public function __construct(
         User $owner,

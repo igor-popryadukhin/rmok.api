@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\DBAL;
+namespace App\DBAL;
 
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
@@ -26,7 +26,9 @@ class GenderType extends Type
     public static function toArray(): array
     {
         return [
-            self::MALE
+            self::MALE,
+            self::FEMALE,
+            self::INDETERMINATE,
         ];
     }
 
@@ -65,15 +67,15 @@ class GenderType extends Type
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform)
     {
-        return self::convert($value);
+        return self::convertToDBValue($value);
     }
 
     /**
-     * @param $value
+     * @param string $value
      *
      * @return int|null
      */
-    public static function convert($value): ?int
+    public static function convertToDBValue(string $value): ?int
     {
         switch ($value) {
             case self::INDETERMINATE: return 0;

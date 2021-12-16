@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Exception\Http;
+namespace App\Exception\Http;
 
 use Exception;
 
@@ -11,7 +11,7 @@ use Exception;
  *
  * Class MimeTypeException
  *
- * @package Src\Exception\Http
+ * @package App\Exception\Http
  */
 class MimeTypeException extends Exception implements IHTTPStatus
 {

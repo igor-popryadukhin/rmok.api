@@ -1,26 +1,26 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Classes\AbstractController;
-use Src\DBAL\LogActionType;
-use Src\DBAL\RoleType;
-use Src\Entity\Organization;
-use Src\Entity\OrganizationTag;
-use Src\Entity\User;
-use Src\Entity\UserRole;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ConflictException;
-use Src\Exception\Http\ForbiddenException;
-use Src\Exception\Http\NotFoundException;
-use Src\Repository\OrganizationRepository;
-use Src\Repository\OrganizationTagRepository;
-use Src\Repository\UserRepository;
-use Src\Service\JWT;
-use Src\Validator\PropertyValidator\Constraints\OrganizationScheme;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\DBAL\LogActionType;
+use App\DBAL\RoleType;
+use App\Entity\Organization;
+use App\Entity\OrganizationTag;
+use App\Entity\User;
+use App\Entity\UserRole;
+use App\Exception\Http\BadRequestException;
+use App\Exception\Http\ConflictException;
+use App\Exception\Http\ForbiddenException;
+use App\Exception\Http\NotFoundException;
+use App\Repository\OrganizationRepository;
+use App\Repository\OrganizationTagRepository;
+use App\Repository\UserRepository;
+use App\Service\JWT;
+use App\Validator\PropertyValidator\Constraints\OrganizationScheme;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,7 +34,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Class OrganizationController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/organizations")
  */
 class OrganizationController extends AbstractController

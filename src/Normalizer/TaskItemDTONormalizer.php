@@ -1,9 +1,9 @@
 <?php
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 use DateTime;
-use Src\DTO\TaskItemDTO;
+use App\DTO\TaskItemDTO;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**

@@ -1,13 +1,13 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Project;
+namespace App\Component\CommandBus\Command\Project;
 
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity\Project;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\CommandBusValidator;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity\Project;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -19,7 +19,7 @@ class ProjectEdit extends AbstractCommand implements CommandBusHandleInterface, 
 {
     /**
      * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -36,7 +36,7 @@ class ProjectEdit extends AbstractCommand implements CommandBusHandleInterface, 
     /**
      * @param InputInterface $input
      *
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {

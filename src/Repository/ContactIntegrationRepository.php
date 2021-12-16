@@ -1,9 +1,9 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
 use Doctrine\ORM\Tools\Pagination\Paginator;
-use Src\Entity\ContactIntegration;
+use App\Entity\ContactIntegration;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 

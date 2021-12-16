@@ -1,14 +1,14 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Role;
+namespace App\Component\CommandBus\Command\Role;
 
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Repository\UserRoleRepository;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\CommandBusValidator;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity as Entity;
+use App\Repository\UserRoleRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -19,7 +19,7 @@ class RoleGet extends AbstractCommand implements CommandBusHandleInterface, Comm
 
     /**
      * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
      */
@@ -39,7 +39,7 @@ class RoleGet extends AbstractCommand implements CommandBusHandleInterface, Comm
     /**
      * @param InputInterface $input
      *
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {

@@ -1,16 +1,16 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 
-use Src\Entity\Notification;
+use App\Entity\Notification;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**
  * Class NotificationNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class NotificationNormalizer implements ContextAwareNormalizerInterface
 {

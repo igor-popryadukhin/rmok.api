@@ -1,10 +1,10 @@
 <?php
 
 
-namespace Src\Service;
+namespace App\Service;
 
 
-use Src\Exception\Http\BadRequestException;
+use App\Exception\Http\BadRequestException;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -15,7 +15,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Class RequestValidator
  *
- * @package Src\Service
+ * @package App\Service
  */
 class RequestValidator
 {

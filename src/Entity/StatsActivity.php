@@ -1,11 +1,11 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use DateTime;
 use DateTimeInterface;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\StatsActivityRepository;
+use App\Repository\StatsActivityRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

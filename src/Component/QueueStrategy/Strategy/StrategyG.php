@@ -1,9 +1,9 @@
 <?php
 
-namespace Src\Component\QueueStrategy\Strategy;
+namespace App\Component\QueueStrategy\Strategy;
 
-use Src\Component\QueueStrategy\StrategyInterface;
-use Src\Entity as Entity;
+use App\Component\QueueStrategy\StrategyInterface;
+use App\Entity as Entity;
 
 class StrategyG implements StrategyInterface
 {
@@ -46,7 +46,7 @@ class StrategyG implements StrategyInterface
      * Третий раз звоним новым лидам, критерии те же, что и в шаге 5, отличие в том,
      * что в истории уже два звонка было
      *
-     * @param \Src\Entity\Contact $data
+     * @param \App\Entity\Contact $data
      *
      */
     public function doAlgorithm($data): bool

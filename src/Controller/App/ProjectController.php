@@ -1,25 +1,25 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\DBAL\LogActionType;
-use Src\Entity\Project;
-use Src\Entity\Status;
-use Src\Entity\StatusGroup;
-use Src\Exception\Http\ForbiddenException;
-use Src\Exception\Http\InternalServerError;
-use Src\Exception\Http\NotFoundException;
-use Src\Exception\Http\UnprocessableEntity;
-use Src\Message\SystemNotification;
-use Src\Repository\ProjectRepository;
-use Src\Repository\StatusGroupRepository;
-use Src\Repository\StatusRepository;
+use App\Classes\AbstractController;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\DBAL\LogActionType;
+use App\Entity\Project;
+use App\Entity\Status;
+use App\Entity\StatusGroup;
+use App\Exception\Http\ForbiddenException;
+use App\Exception\Http\InternalServerError;
+use App\Exception\Http\NotFoundException;
+use App\Exception\Http\UnprocessableEntity;
+use App\Message\SystemNotification;
+use App\Repository\ProjectRepository;
+use App\Repository\StatusGroupRepository;
+use App\Repository\StatusRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,7 +32,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Class ProjectController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/projects")
  */
 class ProjectController extends AbstractController
@@ -40,11 +40,11 @@ class ProjectController extends AbstractController
     /**
      * @Route(methods={"GET"})
      * @param Request                                                      $request
-     * @param \Src\Component\CommandBus\CommandBus                         $commandBus
+     * @param \App\Component\CommandBus\CommandBus                         $commandBus
      * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function findProjects(
@@ -117,7 +117,7 @@ class ProjectController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function edit(
         int        $id,
@@ -154,7 +154,7 @@ class ProjectController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return \Symfony\Component\HttpFoundation\Response
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function delete(int $project_id, CommandBus $commandBus): Response
     {
@@ -337,7 +337,7 @@ class ProjectController extends AbstractController
      * @param int                                              $member_id
      * @param CommandBus                                       $commandBus
      * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
-     * @param \Src\Repository\ProjectRepository                $projectRepository
+     * @param \App\Repository\ProjectRepository                $projectRepository
      *
      * @return Response
      */

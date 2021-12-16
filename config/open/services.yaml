@@ -16,7 +16,7 @@ services:
 
   # makes classes in src/ available to be used as services
   # this creates a service per class whose id is the fully-qualified class name
-  Src\:
+  App\:
     resource: '%kernel.project_dir%/src/'
     exclude:
       - '%kernel.project_dir%/src/DependencyInjection/'
@@ -27,7 +27,7 @@ services:
 
   # controllers are imported separately to make sure services can be injected
   # as action arguments even if you don't extend any base controller class
-  Src\Controller\Open\:
+  App\Controller\Open\:
     resource: '%kernel.project_dir%/src/Controller/Open'
     tags: [ 'controller.service_arguments' ]
 
@@ -35,23 +35,23 @@ services:
   # please note that last definitions always *replace* previous ones
 
   app.service.lib_phone_number:
-    class: Src\Service\LibPhoneNumber
+    class: App\Service\LibPhoneNumber
 
-  Src\Service\JWT:
+  App\Service\JWT:
     arguments:
       $jwt_key: '%env(JWT_KEY)%'
       $jwt_exp: '%env(JWT_EXP)%'
 
-  Src\Security\Open\JWTTokenStorage:
+  App\Security\Open\JWTTokenStorage:
     public: false
 
   src.security.open.jwttoken_storage:
-    alias: Src\Security\Open\JWTTokenStorage
+    alias: App\Security\Open\JWTTokenStorage
     public: true
 
   src.service.request_validator:
-    class: Src\Service\RequestValidator
+    class: App\Service\RequestValidator
 
   src.validator.property_validator.property_validator:
-    class: Src\Validator\PropertyValidator\PropertyValidator
+    class: App\Validator\PropertyValidator\PropertyValidator
     autowire: true

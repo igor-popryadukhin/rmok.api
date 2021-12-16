@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Controller\Open;
+namespace App\Controller\Open;
 
 
 use Doctrine\ORM\EntityManagerInterface;
@@ -9,24 +9,24 @@ use libphonenumber\PhoneNumberFormat;
 use Monolog\Handler\RotatingFileHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
-use Src\Classes\AbstractController;
-use Src\Entity\Contact;
-use Src\Entity\ContactEmail;
-use Src\Entity\ContactPhone;
-use Src\Entity\ContactTag;
-use Src\Entity\Project;
-use Src\Entity\User;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ConflictException;
-use Src\Repository\ContactTagRepository;
-use Src\Repository\ProjectIntegrationSettingsRepository;
-use Src\Repository\ProjectRepository;
-use Src\Repository\UserRepository;
-use Src\Service\ContactsIntegrationService;
-use Src\Service\LibPhoneNumber;
-use Src\Service\QueueStrategyCompute;
-use Src\Validator\PropertyValidator\Constraints\OpenApiPostContactScheme;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\Entity\Contact;
+use App\Entity\ContactEmail;
+use App\Entity\ContactPhone;
+use App\Entity\ContactTag;
+use App\Entity\Project;
+use App\Entity\User;
+use App\Exception\Http\BadRequestException;
+use App\Exception\Http\ConflictException;
+use App\Repository\ContactTagRepository;
+use App\Repository\ProjectIntegrationSettingsRepository;
+use App\Repository\ProjectRepository;
+use App\Repository\UserRepository;
+use App\Service\ContactsIntegrationService;
+use App\Service\LibPhoneNumber;
+use App\Service\QueueStrategyCompute;
+use App\Validator\PropertyValidator\Constraints\OpenApiPostContactScheme;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
@@ -35,7 +35,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Class ContactsController
  *
- * @package Src\Controller\Open
+ * @package App\Controller\Open
  * @Route("/contacts")
  */
 class ContactsController extends AbstractController

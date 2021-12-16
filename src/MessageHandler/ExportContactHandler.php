@@ -1,16 +1,16 @@
 <?php
 
 
-namespace Src\MessageHandler;
+namespace App\MessageHandler;
 
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use PhpOffice as PhpOffice;
-use Src\DTO\ContactItemDTO;
-use Src\Entity as Entity;
-use Src\Message\ExportContact;
-use Src\Service\SSENotification;
+use App\DTO\ContactItemDTO;
+use App\Entity as Entity;
+use App\Message\ExportContact;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
@@ -20,30 +20,30 @@ use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
  * Class ExportContactHandler
  * Экспорт контактов
  *
- * @package Src\MessageHandler
+ * @package App\MessageHandler
  */
 final class ExportContactHandler implements MessageHandlerInterface
 {
 
     private EntityManagerInterface $entityManager;
-    private SSENotification $SSENotification;
+    private SSEPublisherService $SSEPublisher;
     private string $projectDir;
     private $lastWriteTime;
     private array $colorCollection = [];
 
     /**
      * @param \Doctrine\ORM\EntityManagerInterface          $entityManager
-     * @param \Src\Service\SSENotification                  $SSENotification
+     * @param \App\Service\SSEPublisherService              $SSEPublisher
      * @param \Symfony\Component\HttpKernel\KernelInterface $kernel
      */
     public function __construct(
         EntityManagerInterface $entityManager,
-        SSENotification        $SSENotification,
+        SSEPublisherService    $SSEPublisher,
         KernelInterface        $kernel
     )
     {
         $this->entityManager = $entityManager;
-        $this->SSENotification = $SSENotification;
+        $this->SSEPublisher = $SSEPublisher;
         $this->projectDir = $kernel->getProjectDir();
 
         $this->lastWriteTime = microtime(true);
@@ -69,7 +69,7 @@ final class ExportContactHandler implements MessageHandlerInterface
         try {
             $this->export($message, $user);
         } catch (Exception $exception) {
-            $this->SSENotification->emit("contacts-export-process", [
+            $this->SSEPublisher->emit("contacts-export-process", [
                 "message" => "В процессе экспорта произошла ошибка.",
                 "status" => "failure"
             ], $user->getId());
@@ -82,8 +82,8 @@ final class ExportContactHandler implements MessageHandlerInterface
     }
 
     /**
-     * @param \Src\Message\ExportContact $message
-     * @param \Src\Entity\User           $user
+     * @param \App\Message\ExportContact $message
+     * @param \App\Entity\User           $user
      *
      * @return void
      * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
@@ -144,14 +144,14 @@ final class ExportContactHandler implements MessageHandlerInterface
         $workSheet->getColumnDimension("K")->setAutoSize(true);
         $workSheet->getColumnDimension("L")->setAutoSize(true);
 
-        $this->SSENotification->emit("contacts-export-process", [
+        $this->SSEPublisher->emit("contacts-export-process", [
             "message" => "Подготовка файла...",
             "status" => "writing",
         ], $user->getId());
 
         $fileName = $this->writeToFile($spreadsheet, $user->getId(), $message->getFormat());
         // Сообщить клиенту о завершении операции формирования отчёта.
-        $this->SSENotification->emit("contacts-export-process", [
+        $this->SSEPublisher->emit("contacts-export-process", [
             "message" => "Процесс завершён успешно.",
             "status" => "success",
             "url" => "/contacts/export/download/$fileName"
@@ -164,7 +164,7 @@ final class ExportContactHandler implements MessageHandlerInterface
     }
 
     /**
-     * @param \Src\DTO\ContactItemDTO                       $item
+     * @param \App\DTO\ContactItemDTO                       $item
      * @param \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $workSheet
      * @param int                                           $rowIndex
      *
@@ -240,7 +240,7 @@ final class ExportContactHandler implements MessageHandlerInterface
     /**
      * Нормализует данные.
      *
-     * @param \Src\DTO\ContactItemDTO $item
+     * @param \App\DTO\ContactItemDTO $item
      *
      * @return array
      */
@@ -307,7 +307,7 @@ final class ExportContactHandler implements MessageHandlerInterface
      */
     private function sendProgress($position, $total, $percent, $user_id)
     {
-        $this->SSENotification->emit("contacts-export-process", [
+        $this->SSEPublisher->emit("contacts-export-process", [
             "message" => "$position / $total",
             "status" => "progress",
             "total" => $total,

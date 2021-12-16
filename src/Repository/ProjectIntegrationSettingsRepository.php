@@ -1,11 +1,11 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\Entity\ProjectIntegrationSettings;
+use App\Entity\ProjectIntegrationSettings;
 
 /**
  * @method ProjectIntegrationSettings|null find($id, $lockMode = null, $lockVersion = null)

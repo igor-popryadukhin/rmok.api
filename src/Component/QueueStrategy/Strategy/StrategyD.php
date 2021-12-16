@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Component\QueueStrategy\Strategy;
+namespace App\Component\QueueStrategy\Strategy;
 
 use Doctrine\Common\Collections\Criteria;
-use Src\Component\QueueStrategy\StrategyInterface;
-use Src\Entity as Entity;
+use App\Component\QueueStrategy\StrategyInterface;
+use App\Entity as Entity;
 
 /**
  *
@@ -53,7 +53,7 @@ class StrategyD implements StrategyInterface
      * Звоним статус "Обещает забрать", эту группу контактов нужно поделить на две равные части.,
      * если недозвонились, то будет статус Общалка (Текущий недозвон)
      *
-     * @param \Src\Entity\Contact $data
+     * @param \App\Entity\Contact $data
      *
      */
     public function doAlgorithm($data): bool
@@ -99,9 +99,9 @@ class StrategyD implements StrategyInterface
     }
 
     /**
-     * @param \Src\Entity\Contact $contact
+     * @param \App\Entity\Contact $contact
      *
-     * @return \Src\Entity\Task|null|bool
+     * @return \App\Entity\Task|null|bool
      */
     private function getPendingTask(Entity\Contact $contact)
     {

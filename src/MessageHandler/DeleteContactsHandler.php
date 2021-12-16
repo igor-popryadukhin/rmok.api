@@ -1,13 +1,13 @@
 <?php
 
 
-namespace Src\MessageHandler;
+namespace App\MessageHandler;
 
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Entity as Entity;
-use Src\Message\DeleteContacts;
-use Src\Service\SSENotification;
+use App\Entity as Entity;
+use App\Message\DeleteContacts;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -15,37 +15,37 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * Class DeleteContactsHandler
  * Удаление контактов.
  *
- * @package Src\MessageHandler
+ * @package App\MessageHandler
  */
 final class DeleteContactsHandler implements MessageHandlerInterface
 {
 
     private EntityManagerInterface $entityManager;
-    private SSENotification $SSENotification;
+    private SSEPublisherService $SSEPublisher;
     private DateTime $deletedAT;
     private MessageBusInterface $messageBus;
     private $lastWriteTime;
 
     /**
      * @param \Doctrine\ORM\EntityManagerInterface             $entityManager
-     * @param \Src\Service\SSENotification                     $SSENotification
+     * @param \App\Service\SSEPublisherService                 $SSEPublisher
      * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
      */
     public function __construct(
         EntityManagerInterface $entityManager,
-        SSENotification        $SSENotification,
+        SSEPublisherService    $SSEPublisher,
         MessageBusInterface    $messageBus
     )
     {
         $this->deletedAT = new DateTime();
         $this->entityManager = $entityManager;
-        $this->SSENotification = $SSENotification;
+        $this->SSEPublisher = $SSEPublisher;
         $this->messageBus = $messageBus;
         $this->lastWriteTime = microtime(true);
     }
 
     /**
-     * @param \Src\Message\DeleteContacts $message
+     * @param \App\Message\DeleteContacts $message
      */
     public function __invoke(DeleteContacts $message)
     {
@@ -63,7 +63,7 @@ final class DeleteContactsHandler implements MessageHandlerInterface
         $position = 0;
         $contactIds = [];
         while ($iterator->valid()) {
-            /** @var \Src\DTO\ContactItemDTO $item */
+            /** @var \App\DTO\ContactItemDTO $item */
             $item = $iterator->current();
 
             $contactIds[] = $item->getId();
@@ -83,7 +83,7 @@ final class DeleteContactsHandler implements MessageHandlerInterface
             $this->contactDeleteByIds($contactIds);
         }
 
-        $this->SSENotification->emit("contacts-delete-process", [
+        $this->SSEPublisher->emit("contacts-delete-process", [
             "message" => "Все контакты удалены.",
             "status" => "success",
         ], $owner->getId());
@@ -122,7 +122,7 @@ final class DeleteContactsHandler implements MessageHandlerInterface
      */
     private function sendProgress($position, $total, $percent, $user_id)
     {
-        $this->SSENotification->emit("contacts-delete-process", [
+        $this->SSEPublisher->emit("contacts-delete-process", [
             "message" => "$position / $total",
             "status" => "progress",
             "total" => $total,

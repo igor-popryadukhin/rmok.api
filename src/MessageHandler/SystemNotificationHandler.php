@@ -1,13 +1,13 @@
 <?php
 
-namespace Src\MessageHandler;
+namespace App\MessageHandler;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Src\Entity\Notification;
-use Src\Entity\User;
-use Src\Message\SystemNotification;
-use Src\Service\SSENotification;
+use App\Entity\Notification;
+use App\Entity\User;
+use App\Message\SystemNotification;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
 /**
@@ -16,19 +16,19 @@ use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 class SystemNotificationHandler  implements MessageHandlerInterface
 {
     private EntityManagerInterface $entityManager;
-    private SSENotification $SSENotification;
+    private SSEPublisherService $SSEPublisher;
 
     /**
      * @param \Doctrine\ORM\EntityManagerInterface $entityManager
-     * @param \Src\Service\SSENotification         $SSENotification
+     * @param \App\Service\SSEPublisherService     $SSEPublisher
      */
     public function __construct(
         EntityManagerInterface $entityManager,
-        SSENotification $SSENotification
+        SSEPublisherService $SSEPublisher
     )
     {
         $this->entityManager = $entityManager;
-        $this->SSENotification = $SSENotification;
+        $this->SSEPublisher = $SSEPublisher;
     }
 
     /**
@@ -50,8 +50,8 @@ class SystemNotificationHandler  implements MessageHandlerInterface
     }
 
     /**
-     * @param \Src\Entity\User                $user
-     * @param \Src\Message\SystemNotification $message
+     * @param \App\Entity\User                $user
+     * @param \App\Message\SystemNotification $message
      */
     private function sendNotification(User $user, SystemNotification $message)
     {
@@ -64,14 +64,14 @@ class SystemNotificationHandler  implements MessageHandlerInterface
         $this->entityManager->flush();
 
         if ($user->isOnline()) {
-            $this->SSENotification->emit("system-notification", [], $user->getId());
+            $this->SSEPublisher->emit("system-notification", [], $user->getId());
         }
     }
 
     /**
      * Отсылает уведомление всем пользователям.
      *
-     * @param \Src\Message\SystemNotification $message
+     * @param \App\Message\SystemNotification $message
      */
     private function sendNotificationsToEveryone(SystemNotification $message)
     {
@@ -97,7 +97,7 @@ class SystemNotificationHandler  implements MessageHandlerInterface
 
             if ($user->isOnline()) {
                 // Информируем браузер.
-                $this->SSENotification->emit("system-notification", [], $user->getId());
+                $this->SSEPublisher->emit("system-notification", [], $user->getId());
             }
 
             if ((++$i % $batchSize) === 0) {

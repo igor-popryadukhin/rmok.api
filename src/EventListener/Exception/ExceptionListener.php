@@ -1,9 +1,9 @@
 <?php
 
 
-namespace Src\EventListener\Exception;
+namespace App\EventListener\Exception;
 
-use Src\Exception\HTTP\IHTTPStatus;
+use App\Exception\HTTP\IHTTPStatus;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,7 +20,7 @@ use Throwable;
 /**
  * Class ExceptionListener
  *
- * @package Src\Listeners\Exception
+ * @package App\Listeners\Exception
  */
 class ExceptionListener implements EventSubscriberInterface
 {

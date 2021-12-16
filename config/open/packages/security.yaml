@@ -2,7 +2,7 @@ security:
   # https://symfony.com/doc/current/security.html#where-do-users-come-from-user-providers
   providers:
     app_security_provider:
-      id: Src\Security\UserProvider
+      id: App\Security\UserProvider
 
   firewalls:
     dev:
@@ -22,7 +22,7 @@ security:
       stateless: true
       guard:
         authenticators:
-          - Src\Security\Open\Authenticator
+          - App\Security\Open\Authenticator
 
       # activate different ways to authenticate
       # https://symfony.com/doc/current/security.html#firewalls-authentication

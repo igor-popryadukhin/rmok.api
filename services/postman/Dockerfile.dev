@@ -1,0 +1,11 @@
+FROM node:14.18.1-alpine
+
+WORKDIR /www
+
+RUN npm install --global nodemon cross-env
+
+COPY package*.json ./
+
+RUN npm install --quiet
+
+COPY . ./

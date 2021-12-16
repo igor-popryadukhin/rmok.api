@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\DQL;
+namespace App\DQL;
 
 
 use Doctrine\ORM\Query\AST\Functions\FunctionNode;
@@ -13,7 +13,7 @@ use Doctrine\ORM\Query\SqlWalker;
 /**
  * Class Date
  *
- * @package Src\DQL
+ * @package App\DQL
  */
 class Date extends FunctionNode
 {

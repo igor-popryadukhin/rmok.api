@@ -1,16 +1,16 @@
 <?php
 
 
-namespace Src\Command;
+namespace App\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Exception;
-use Src\Classes\Helper;
-use Src\Entity\Contact;
-use Src\Entity\ContactPhone;
-use Src\Entity\PhoneNumbersPlan;
-use Src\Service\TimeZoneByPhone;
+use App\Classes\Helper;
+use App\Entity\Contact;
+use App\Entity\ContactPhone;
+use App\Entity\PhoneNumbersPlan;
+use App\Service\TimeZoneByPhone;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;

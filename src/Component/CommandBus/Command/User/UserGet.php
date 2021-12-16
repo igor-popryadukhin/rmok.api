@@ -1,16 +1,16 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\User;
-use Src\Classes\Functions;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusBeforeHandle;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\DTO\ParamsGetUsers;
-use Src\Entity as Entity;
-use Src\Repository\UserRepository;
+namespace App\Component\CommandBus\Command\User;
+use App\Classes\Functions;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusBeforeHandle;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\CommandBusValidator;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\DTO\ParamsGetUsers;
+use App\Entity as Entity;
+use App\Repository\UserRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -33,8 +33,8 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Input\InputInterface   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
      */
@@ -65,7 +65,7 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
     /**
      * @param InputInterface $input
      *
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {

@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\Entity\ContactEmail;
+use App\Entity\ContactEmail;
 
 /**
  * @method ContactEmail|null find($id, $lockMode = null, $lockVersion = null)

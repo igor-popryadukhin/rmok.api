@@ -1,12 +1,12 @@
 <?php
 
 
-namespace Src\Classes;
+namespace App\Classes;
 
 
-use Src\Entity\Organization;
-use Src\Entity\User;
-use Src\Security\Open\JWTTokenStorage;
+use App\Entity\Organization;
+use App\Entity\User;
+use App\Security\Open\JWTTokenStorage;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -14,7 +14,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
  *
  * Class AbstractController
  *
- * @package Src\Classes
+ * @package App\Classes
  */
 abstract class AbstractController extends \Symfony\Bundle\FrameworkBundle\Controller\AbstractController
 {

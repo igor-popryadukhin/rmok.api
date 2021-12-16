@@ -1,16 +1,16 @@
 <?php
 
 
-namespace Src\SQLFilter;
+namespace App\SQLFilter;
 
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
-use Src\Entity\OwnerInterface;
+use App\Entity\OwnerInterface;
 
 /**
  * Class OwnerFilter
  *
- * @package Src\SQLFilter
+ * @package App\SQLFilter
  */
 class OwnerFilter extends SQLFilter
 {

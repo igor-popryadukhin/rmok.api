@@ -1,22 +1,22 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\DBAL\LogActionType;
-use Src\Entity\Organization;
-use Src\Entity\User;
-use Src\Entity\UserGroup;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\NotFoundException;
-use Src\Exception\Http\UnprocessableEntity;
-use Src\Repository\OrganizationRepository;
-use Src\Repository\UserGroupRepository;
-use Src\Repository\UserRepository;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\DBAL\LogActionType;
+use App\Entity\Organization;
+use App\Entity\User;
+use App\Entity\UserGroup;
+use App\Exception\Http\BadRequestException;
+use App\Exception\Http\NotFoundException;
+use App\Exception\Http\UnprocessableEntity;
+use App\Repository\OrganizationRepository;
+use App\Repository\UserGroupRepository;
+use App\Repository\UserRepository;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,7 +27,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 /**
  * Class UserGroupController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/groups")
  */
 class UserGroupController extends AbstractController

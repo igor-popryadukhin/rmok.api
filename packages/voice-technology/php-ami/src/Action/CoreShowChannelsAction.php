@@ -9,12 +9,11 @@ namespace PHPAMI\Action;
 class CoreShowChannelsAction extends ActionMessage
 {
     /**
-     * @param string      $channel
-     * @param string      $exten
-     * @param string|null $context
+     * @throws \PHPAMI\Exception\PHPAMIException
      */
     public function __construct()
     {
-        parent::__construct("CoreShowChannel");
+        parent::__construct(Action: "CoreShowChannels");
+        $this->setResponseHandler("CoreShowChannels");
     }
 }

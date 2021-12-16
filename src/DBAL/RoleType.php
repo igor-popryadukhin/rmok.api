@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\DBAL;
+namespace App\DBAL;
 
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
@@ -11,7 +11,7 @@ use InvalidArgumentException;
 /**
  * Class RoleType
  *
- * @package Src\DBAL
+ * @package App\DBAL
  *
  * TODO: этот класс-тип с большой вероятностью устарел (deprecated)
  *       с переходом от статических ролей на реализацию динамических ролей

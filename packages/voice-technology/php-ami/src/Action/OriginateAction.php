@@ -9,23 +9,10 @@ namespace PHPAMI\Action;
 class OriginateAction extends ActionMessage
 {
     /**
-     * @param string      $channel
-     * @param string      $exten
-     * @param string|null $context
+     * @param mixed ...$params
      */
-    public function __construct(
-        string $channel,
-        string $exten,
-        ?string $context = null
-    )
+    public function __construct(...$params)
     {
-        parent::__construct("Originate");
-
-        $this->setKey("Channel", $channel);
-        $this->setKey("Exten", $exten);
-        if ($context) {
-            $this->setKey("Context", $context);
-        }
-
+        parent::__construct($params);
     }
 }

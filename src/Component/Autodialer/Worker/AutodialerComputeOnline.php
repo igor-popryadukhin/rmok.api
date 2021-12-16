@@ -1,17 +1,15 @@
 <?php
 
-namespace Src\Component\Autodialer\Worker;
+namespace App\Component\Autodialer\Worker;
 
+use App\Component\Autodialer\AbstractDaemonCommand;
+use App\DBAL\UserModeType;
+use App\Entity as Entity;
+use App\Service\SSEPublisherService;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\Persistence\ManagerRegistry;
-use Src\Component\Autodialer\AbstractCommand;
-use Src\DBAL\UserModeType;
-use Src\Entity as Entity;
-use Src\Service\SSENotification;
 use Symfony\Component\{Console\Input\InputInterface,
     Console\Input\InputOption,
     Console\Output\OutputInterface,
-    HttpKernel\KernelInterface,
     Lock\LockFactory,
     Lock\LockInterface,
     Lock\Store\SemaphoreStore};
@@ -21,32 +19,22 @@ use Symfony\Component\{Console\Input\InputInterface,
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class AutodialerComputeOnline extends AbstractCommand
+class AutodialerComputeOnline extends AbstractDaemonCommand
 {
-    private EntityManagerInterface $entityManager;
-    private SSENotification $SSENotification;
+
     private LockInterface $lock;
-    private string $projectDir;
+    private float $lastTimeExecute;
 
     /**
-     * @param \Doctrine\Persistence\ManagerRegistry         $managerRegistry
-     * @param \Doctrine\ORM\EntityManagerInterface          $entityManager
-     * @param \Src\Service\SSENotification                  $SSENotification
-     * @param \Symfony\Component\HttpKernel\KernelInterface $kernel
+     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
+     * @param \App\Service\SSEPublisherService     $SSEPublisher
      */
     public function __construct(
-        ManagerRegistry        $managerRegistry,
-        EntityManagerInterface $entityManager,
-        SSENotification        $SSENotification,
-        KernelInterface        $kernel
+        private EntityManagerInterface $entityManager,
+        private SSEPublisherService    $SSEPublisher
     )
     {
         parent::__construct();
-
-        $this->managerRegistry = $managerRegistry;
-        $this->entityManager = $entityManager;
-        $this->SSENotification = $SSENotification;
-        $this->projectDir = $kernel->getProjectDir();
 
         $this->lock = $this->createLock("745d66ad-74a8-4242-bfd5-e2a7e5b6f148");
     }
@@ -82,8 +70,7 @@ class AutodialerComputeOnline extends AbstractCommand
             exit;
         }
 
-        // Каждые [interval] минут
-        $this->setTimeout($input->getOption("interval") * 60);
+        $this->setTimeout(1);
 
         parent::starting($input, $output);
     }
@@ -109,26 +96,12 @@ class AutodialerComputeOnline extends AbstractCommand
      *
      * @return void
      */
-    protected function startIteration(InputInterface $input, OutputInterface $output): void
-    {
-        // Проверяю соединение с базой данных.
-        $this->pingConnection($this->entityManager);
-
-        parent::startIteration($input, $output);
-    }
-
-    /**
-     * @param \Symfony\Component\Console\Input\InputInterface   $input
-     * @param \Symfony\Component\Console\Output\OutputInterface $output
-     *
-     * @return void
-     */
     protected function finishIteration(InputInterface $input, OutputInterface $output): void
     {
         $this->entityManager->flush();
         $this->entityManager->clear();
 
-        $this->SSENotification->emitAdministration("autodialer-stats-change");
+        $this->SSEPublisher->emitAdministration("autodialer-stats-change");
 
         parent::finishIteration($input, $output);
     }
@@ -143,10 +116,17 @@ class AutodialerComputeOnline extends AbstractCommand
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (!(time() > $this->lastTimeExecute + $input->getOption("interval") * 60)) {
+            return 0;
+        }
+        $this->lastTimeExecute = time();
+
+        $this->pingConnection($this->entityManager);
+
         $paramsIterator = $this->getParamsIterator();
 
         while ($paramsIterator->valid()) {
-            /** @var Entity\AutodialerParams $autodialer */
+            /** @var Entity\Autodialer $autodialer */
             $autodialer = $paramsIterator->current();
 
             // Вычисляет статистику онлайн
@@ -165,7 +145,7 @@ class AutodialerComputeOnline extends AbstractCommand
      */
     private function getParamsIterator(): iterable
     {
-        return $this->entityManager->getRepository(Entity\AutodialerParams::class)
+        return $this->entityManager->getRepository(Entity\Autodialer::class)
             ->toIterable(status: "process");
     }
 
@@ -183,22 +163,22 @@ class AutodialerComputeOnline extends AbstractCommand
     }
 
     /**
-     * @param \Src\Entity\AutodialerParams $autodialer
+     * @param \App\Entity\Autodialer $autodialer
      *
      * @return void
      */
-    private function computeOnline(Entity\AutodialerParams $autodialer): void
+    private function computeOnline(Entity\Autodialer $autodialer): void
     {
         $statsOnline = new Entity\AutodialerStatsOnline($autodialer, $this->getCountOnline($autodialer));
         $this->entityManager->persist($statsOnline);
     }
 
     /**
-     * @param \Src\Entity\AutodialerParams $autodialer
+     * @param \App\Entity\Autodialer $autodialer
      *
      * @return int
      */
-    private function getCountOnline(Entity\AutodialerParams $autodialer): int
+    private function getCountOnline(Entity\Autodialer $autodialer): int
     {
         return $this->entityManager->getRepository(Entity\User::class)
             ->count([

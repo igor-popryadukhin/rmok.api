@@ -1,18 +1,18 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Statistic;
+namespace App\Component\CommandBus\Command\Statistic;
 
 use DatePeriod;
 use DateTimeZone;
 use Doctrine\ORM\Query\ResultSetMapping;
-use Src\Classes\Helper;
-use Src\Classes\NativePaginator;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusBeforeHandle;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\DTO\StatisticContactHistoryDTO;
+use App\Classes\Helper;
+use App\Classes\NativePaginator;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusBeforeHandle;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\DTO\StatisticContactHistoryDTO;
 
 /**
  * Статистические данные по последним звонкам.
@@ -23,7 +23,7 @@ use Src\DTO\StatisticContactHistoryDTO;
 class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHandleInterface, CommandBusBeforeHandle
 {
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return mixed|void
      * @throws \Exception
@@ -41,8 +41,8 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
 
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Input\InputInterface   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
      * @throws \Doctrine\DBAL\Exception

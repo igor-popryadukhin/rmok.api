@@ -1,16 +1,16 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
+use App\Repository\AutodialerLogsRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\AutodialerLogsRepository;
 
 /**
  * Журнал автообзвона.
  *
  * @ORM\Entity(repositoryClass=AutodialerLogsRepository::class)
- * @ORM\Table(name="autodialer_journal")
+ * @ORM\Table(name="autodialers_journal")
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
@@ -28,10 +28,10 @@ class AutodialerJournal
     /**
      * Параметр автообзвона
      *
-     * @var \Src\Entity\AutodialerParams|null
-     * @ORM\ManyToOne(targetEntity="AutodialerParams")
+     * @var \App\Entity\Autodialer|null
+     * @ORM\ManyToOne(targetEntity="Autodialer")
      */
-    private ?AutodialerParams $params;
+    private ?Autodialer $autodialer;
 
     /**
      * Владелец (пользователь системы)
@@ -58,13 +58,13 @@ class AutodialerJournal
     private DateTime $created_at;
 
     /**
-     * @param \Src\Entity\AutodialerParams $params Параметр автообзвона
-     * @param \Src\Entity\User             $owner
-     * @param string                       $text Текст
+     * @param \App\Entity\Autodialer $params Параметр автообзвона
+     * @param \App\Entity\User       $owner
+     * @param string                 $text   Текст
      */
-    public function __construct(AutodialerParams $params, User $owner, string $text)
+    public function __construct(Autodialer $params, User $owner, string $text)
     {
-        $this->params = $params;
+        $this->autodialer = $params;
         $this->owner = $owner;
         $this->text = $text;
         $this->created_at = new DateTime();
@@ -79,7 +79,7 @@ class AutodialerJournal
     }
 
     /**
-     * @return \Src\Entity\User|null
+     * @return \App\Entity\User|null
      */
     public function getOwner(): ?User
     {
@@ -87,11 +87,11 @@ class AutodialerJournal
     }
 
     /**
-     * @return \Src\Entity\AutodialerParams|null
+     * @return \App\Entity\Autodialer|null
      */
-    public function getParams(): ?AutodialerParams
+    public function getAutodialer(): ?Autodialer
     {
-        return $this->params;
+        return $this->autodialer;
     }
 
     /**

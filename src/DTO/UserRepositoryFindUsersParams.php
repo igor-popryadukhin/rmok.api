@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\DTO;
+namespace App\DTO;
 
 use DatePeriod;
 use Doctrine\ORM\AbstractQuery;
@@ -9,7 +9,7 @@ use Doctrine\ORM\AbstractQuery;
 /**
  * Class UserRepositoryFindUsersParams
  *
- * @package Src\DTO
+ * @package App\DTO
  */
 class UserRepositoryFindUsersParams
 {

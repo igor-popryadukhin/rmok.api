@@ -1,18 +1,18 @@
 <?php
 
 
-namespace Src\EventListener;
+namespace App\EventListener;
 
 
 use Doctrine\ORM\EntityManagerInterface;
-use Src\DBAL\StatsActivityType;
-use Src\Entity\StatsActivity;
-use Src\Entity\User;
+use App\DBAL\StatsActivityType;
+use App\Entity\StatsActivity;
+use App\Entity\User;
 
 /**
  * Class UserListener
  *
- * @package Src\Listeners
+ * @package App\Listeners
  */
 class UserStatsActivityListener
 {

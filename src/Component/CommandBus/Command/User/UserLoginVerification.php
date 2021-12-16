@@ -1,22 +1,22 @@
 <?php
 
 
-namespace Src\Component\CommandBus\Command\User;
+namespace App\Component\CommandBus\Command\User;
 
 
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\CommandBusValidator;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity as Entity;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Class UserLoginVerification
  *
- * @package Src\Component\CommandBus\Command\User
+ * @package App\Component\CommandBus\Command\User
  */
 class UserLoginVerification extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {

@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Validator\RequestResolver;
+namespace App\Validator\RequestResolver;
 
 
 use Symfony\Component\HttpFoundation\Request;

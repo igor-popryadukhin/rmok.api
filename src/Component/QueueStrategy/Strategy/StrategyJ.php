@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Component\QueueStrategy\Strategy;
+namespace App\Component\QueueStrategy\Strategy;
 
 use Doctrine\Common\Collections\Criteria;
-use Src\Component\QueueStrategy\StrategyInterface;
-use Src\Entity as Entity;
+use App\Component\QueueStrategy\StrategyInterface;
+use App\Entity as Entity;
 
 /**
  *
@@ -50,7 +50,7 @@ class StrategyJ implements StrategyInterface
     /**
      * Недозвон, от вчерашних к старым
      *
-     * @param \Src\Entity\Contact $data
+     * @param \App\Entity\Contact $data
      *
      */
     public function doAlgorithm($data): bool
@@ -84,9 +84,9 @@ class StrategyJ implements StrategyInterface
     }
 
     /**
-     * @param \Src\Entity\Contact $contact
+     * @param \App\Entity\Contact $contact
      *
-     * @return \Src\Entity\Task|null|bool
+     * @return \App\Entity\Task|null|bool
      */
     private function getPendingTask(Entity\Contact $contact)
     {

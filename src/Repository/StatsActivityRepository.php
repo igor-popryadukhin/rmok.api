@@ -1,13 +1,13 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
 use DatePeriod;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
-use Src\DBAL\StatsActivityType;
-use Src\Entity\StatsActivity;
+use App\DBAL\StatsActivityType;
+use App\Entity\StatsActivity;
 
 /**
  * @method StatsActivity|null find($id, $lockMode = null, $lockVersion = null)

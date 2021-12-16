@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use DateInterval;
 use DatePeriod;
@@ -8,17 +8,17 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Src\Classes\AbstractController;
-use Src\Classes\Functions;
-use Src\Classes\Helper;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\DBAL\StatsActivityType;
-use Src\Entity as Entity;
-use Src\Exception\Http as Http;
-use Src\Repository\StatsActivityRepository;
-use Src\Security\Open\JWTTokenStorage;
-use Src\Service\Statistic;
+use App\Classes\AbstractController;
+use App\Classes\Functions;
+use App\Classes\Helper;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\DBAL\StatsActivityType;
+use App\Entity as Entity;
+use App\Exception\Http as Http;
+use App\Repository\StatsActivityRepository;
+use App\Security\Open\JWTTokenStorage;
+use App\Service\Statistic;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -27,7 +27,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Class StatisticsController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/statistics")
  */
 class StatisticsController extends AbstractController
@@ -65,11 +65,11 @@ class StatisticsController extends AbstractController
      *     )
      * @param string                               $type
      * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\ForbiddenException
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\ForbiddenException
+     * @throws \App\Exception\Http\NotFoundException
      */
     public function recentCalls(
         string $type,
@@ -134,10 +134,10 @@ class StatisticsController extends AbstractController
      *     methods={"GET"}
      *     )
      * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\ForbiddenException
+     * @throws \App\Exception\Http\ForbiddenException
      */
     public function allCalls(
         Request $request,
@@ -624,10 +624,10 @@ class StatisticsController extends AbstractController
      *     methods={"GET"}
      *   )
      * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function clientCalls(
         Request $request,

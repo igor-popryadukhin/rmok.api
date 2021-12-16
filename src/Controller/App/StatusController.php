@@ -1,14 +1,14 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
-use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\Entity\Project;
-use Src\Entity\Status;
-use Src\Exception\Http\NotFoundException;
-use Src\Repository\StatusRepository;
+use App\Classes\AbstractController;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\Entity\Project;
+use App\Entity\Status;
+use App\Exception\Http\NotFoundException;
+use App\Repository\StatusRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -18,7 +18,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 /**
  * Class StatusController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/statuses")
  */
 class StatusController extends AbstractController

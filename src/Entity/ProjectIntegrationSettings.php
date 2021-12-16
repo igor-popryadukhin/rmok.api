@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\ContactHistoryRepository;
+use App\Repository\ContactHistoryRepository;
 
 /**
  * @ORM\Entity(repositoryClass=ProjectIntegrationSettingsRepository::class)

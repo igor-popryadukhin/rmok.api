@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\ContactTagRepository;
+use App\Repository\ContactTagRepository;
 
 /**
  * @ORM\Entity(repositoryClass=ContactTagRepository::class)

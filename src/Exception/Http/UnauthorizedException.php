@@ -1,14 +1,14 @@
 <?php
 
 
-namespace Src\Exception\Http;
+namespace App\Exception\Http;
 
 use Exception;
 
 /**
  * Class UnauthorizedException
  *
- * @package Src\Exception\Http
+ * @package App\Exception\Http
  */
 class UnauthorizedException extends Exception implements IHTTPStatus
 {

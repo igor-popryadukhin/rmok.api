@@ -1,19 +1,19 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\PersistentCollection;
 use Exception;
 use Psr\Log\LoggerInterface;
-use Src\Entity\ProjectIntegrationSettings;
-use Src\Entity\Organization;
-use Src\Entity\Project;
-use Src\Entity\Status;
-use Src\Entity\StatusGroup;
-use Src\Entity\User;
+use App\Entity\ProjectIntegrationSettings;
+use App\Entity\Organization;
+use App\Entity\Project;
+use App\Entity\Status;
+use App\Entity\StatusGroup;
+use App\Entity\User;
 use Symfony\Component\Security\Core\Security;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
@@ -23,7 +23,7 @@ use function Aws\map;
 /**
  * Class ContactNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class ProjectIntegrationSettingsNormalizer implements ContextAwareNormalizerInterface
 {

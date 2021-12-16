@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\DBAL;
+namespace App\DBAL;
 
 
 use DateTime;
@@ -17,7 +17,7 @@ use Doctrine\DBAL\Types\DateTimeType;
  * Этот тип базы данных гарантирует, что каждый экземпляр DateTime всегда сохраняется в формате UTC
  * Относительно текущего часового пояса, который имеет переданный экземпляр DateTime.
  *
- * @package Src\DQL
+ * @package App\DQL
  * @see     https://www.doctrine-project.org/projects/doctrine-orm/en/latest/cookbook/working-with-datetime.html
  */
 class UTCDateTimeType extends DateTimeType

@@ -1,13 +1,13 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\User;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Exception\Http\NotFoundException;
+namespace App\Component\CommandBus\Command\User;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\CommandBusValidator;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity as Entity;
+use App\Exception\Http\NotFoundException;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
@@ -20,9 +20,9 @@ class UserPBXConfigDelete extends AbstractCommand implements CommandBusHandleInt
 {
     /**
      * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\NotFoundException
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {

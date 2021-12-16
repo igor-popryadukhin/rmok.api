@@ -1,16 +1,19 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
+use App\DBAL\DialerStateType;
+use App\DBAL\UserModeType;
 use DateInterval;
 use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\DTO\ParamsGetUsers;
-use Src\Entity as Entity;
+use App\DTO\ParamsGetUsers;
+use App\Entity as Entity;
 
 /**
  * @method Entity\User|null find($id, $lockMode = null, $lockVersion = null)
@@ -39,7 +42,7 @@ class UserRepository extends ServiceEntityRepository
     public function getUsers (ParamsGetUsers $params): Paginator
     {
         // Сразу на DTO
-        $dto = "NEW Src\DTO\UserDTO(
+        $dto = "NEW App\DTO\UserDTO(
                     u.id, 
                     u.first_name, 
                     u.last_name, 
@@ -48,7 +51,8 @@ class UserRepository extends ServiceEntityRepository
                     project.id, 
                     project.name,
                     user_group.id,
-                    user_group.name
+                    user_group.name,
+                    u.dialer_state
                 )";
 
         $qb = $this->createQueryBuilder("u")
@@ -235,4 +239,47 @@ class UserRepository extends ServiceEntityRepository
         return new Paginator($qb->getQuery());
     }
 
+    /**
+     * @param \Doctrine\Common\Collections\Criteria $criteria
+     *
+     * @return iterable<\App\Entity\User>
+     * @throws \Doctrine\ORM\Query\QueryException
+     */
+    public function toIterable(Criteria $criteria): iterable
+    {
+        return $this
+            ->createQueryBuilder("u")
+            ->addCriteria($criteria)
+            ->getQuery()
+            ->disableResultCache()
+            ->toIterable();
+    }
+
+    /**
+     * Вернёт свободного оператора или NULL еси таковой не найдётся.
+     *
+     * @param string $notEarlier
+     *
+     * @return \App\Entity\User|null
+     * @throws \Doctrine\ORM\NonUniqueResultException
+     */
+    public function getOneFree(string $notEarlier = "10 seconds"): ?Entity\User
+    {
+        $qb = $this->createQueryBuilder("u");
+
+        $qb = $qb->andWhere("u.mode = :mode");
+        $qb = $qb->andWhere("u.dialer_state = :dialer_state");
+//        $qb = $qb->andWhere("u.last_call_at < :last_call_at");
+
+        $qb = $qb->setParameters([
+           "mode" => UserModeType::convertToDBValue(UserModeType::INCOMING_AUTODIALER),
+           "dialer_state" => DialerStateType::convertToDBValue(DialerStateType::NOT_INUSE),
+//           "last_call_at" => (new DateTime())->sub(\DateInterval::createFromDateString($notEarlier)),
+        ]);
+
+        $qb = $qb->orderBy("u.last_call_at", "ASC");
+        $qb = $qb->setMaxResults(1);
+
+        return $qb->getQuery()->getOneOrNullResult();
+    }
 }

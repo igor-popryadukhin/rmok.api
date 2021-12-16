@@ -1,12 +1,12 @@
 <?php
 
-namespace Src\MessageHandler;
+namespace App\MessageHandler;
 
+use App\Entity as Entity;
+use App\Message\AssignTagsForContacts;
+use App\Message\SystemNotification;
+use App\Service\SSEPublisherService;
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Entity as Entity;
-use Src\Message\AssignTagsForContacts;
-use Src\Message\SystemNotification;
-use Src\Service\SSENotification;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -21,23 +21,23 @@ final class AssignTagsForContactsHandler implements MessageHandlerInterface
 
     private EntityManagerInterface $entityManager;
     private MessageBusInterface $messageBus;
-    private SSENotification $SSENotification;
+    private SSEPublisherService $SSEPublisher;
     private $lastWriteTime = 0;
 
     /**
      * @param EntityManagerInterface                           $entityManager
      * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
-     * @param \Src\Service\SSENotification                     $SSENotification
+     * @param \App\Service\SSEPublisherService                 $SSEPublisher
      */
     public function __construct(
         EntityManagerInterface $entityManager,
         MessageBusInterface    $messageBus,
-        SSENotification        $SSENotification
+        SSEPublisherService $SSEPublisher
     )
     {
         $this->entityManager = $entityManager;
         $this->messageBus = $messageBus;
-        $this->SSENotification = $SSENotification;
+        $this->SSEPublisher = $SSEPublisher;
     }
 
     /**
@@ -69,7 +69,7 @@ final class AssignTagsForContactsHandler implements MessageHandlerInterface
         $contactIds = [];
 
         while ($iterator->valid()) {
-            /** @var \Src\DTO\ContactItemDTO $item */
+            /** @var \App\DTO\ContactItemDTO $item */
             $item = $iterator->current();
 
             $contactIds[] = $item->getId();
@@ -89,7 +89,7 @@ final class AssignTagsForContactsHandler implements MessageHandlerInterface
             $this->assignTags($contactIds, $tags);
         }
 
-        $this->SSENotification->emit("contacts-assign-tags-process", [
+        $this->SSEPublisher->emit("contacts-assign-tags-process", [
             "message" => "Все теги присвоены.",
             "status" => "success",
         ], $owner->getId());
@@ -164,7 +164,7 @@ final class AssignTagsForContactsHandler implements MessageHandlerInterface
      */
     private function sendProgress($position, $total, $percent, $user_id)
     {
-        $this->SSENotification->emit("contacts-assign-tags-process", [
+        $this->SSEPublisher->emit("contacts-assign-tags-process", [
             "message" => "$position / $total",
             "status" => "progress",
             "total" => $total,

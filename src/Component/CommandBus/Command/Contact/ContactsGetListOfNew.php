@@ -1,17 +1,17 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Contact;
+namespace App\Component\CommandBus\Command\Contact;
 
 use Doctrine\ORM\Tools\Pagination\Paginator;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusBeforeHandle;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Exception\Http\ForbiddenException;
-use Src\Repository\ContactRepository;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusBeforeHandle;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\CommandBusValidator;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity as Entity;
+use App\Exception\Http\ForbiddenException;
+use App\Repository\ContactRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -42,7 +42,7 @@ class ContactsGetListOfNew extends AbstractCommand implements
 
     /**
      * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -90,7 +90,7 @@ class ContactsGetListOfNew extends AbstractCommand implements
      * @param InputInterface $input
      *
      * @return void
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {

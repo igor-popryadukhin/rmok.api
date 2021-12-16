@@ -1,16 +1,16 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\DBAL\LogActionType;
-use Src\Entity as Entity;
-use Src\Exception\Http as Http;
-use Src\Message\CalculateTaskPendingCount;
-use Src\Repository\TaskRepository;
+use App\Classes\AbstractController;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\DBAL\LogActionType;
+use App\Entity as Entity;
+use App\Exception\Http as Http;
+use App\Message\CalculateTaskPendingCount;
+use App\Repository\TaskRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,7 +22,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 /**
  * Class TaskController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/tasks")
  */
 class TaskController extends AbstractController
@@ -37,7 +37,7 @@ class TaskController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\ForbiddenException
+     * @throws \App\Exception\Http\ForbiddenException
      */
     public function getTasks(
         Request             $request,
@@ -87,7 +87,7 @@ class TaskController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\ForbiddenException
+     * @throws \App\Exception\Http\ForbiddenException
      */
     public function taskPendingCount(
         CommandBus $commandBus
@@ -127,7 +127,7 @@ class TaskController extends AbstractController
      * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
      *
      * @return \Symfony\Component\HttpFoundation\Response
-     * @throws \Src\Exception\Http\ForbiddenException
+     * @throws \App\Exception\Http\ForbiddenException
      */
     public function taskCalculateCount(
         Request             $request,
@@ -229,7 +229,7 @@ class TaskController extends AbstractController
      *
      * @param int                                  $tasks_id
      * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
      */
@@ -258,7 +258,7 @@ class TaskController extends AbstractController
      *     methods={"POST"}
      * )
      * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
      */

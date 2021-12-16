@@ -1,12 +1,12 @@
 <?php
 
 
-namespace Src\Entity;
+namespace App\Entity;
 
 /**
  * Interface UserIsDeletedFilterableInterface
  *
- * @package Src\Entity
+ * @package App\Entity
  */
 interface UserIsDeletedFilterableInterface
 {

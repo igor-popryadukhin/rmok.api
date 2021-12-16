@@ -1,17 +1,17 @@
 <?php
 
-namespace Src\Validator\PropertyValidator\Constraints;
+namespace App\Validator\PropertyValidator\Constraints;
 
 use Exception;
 use libphonenumber\PhoneNumberUtil;
-use Src\Validator\PropertyValidator\ConstraintBuilder;
-use Src\Validator\PropertyValidator\ConstraintInterface;
+use App\Validator\PropertyValidator\ConstraintBuilder;
+use App\Validator\PropertyValidator\ConstraintInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Class ContactTransferScheme
  *
- * @package Src\Validator\PropertyValidator\Constraints
+ * @package App\Validator\PropertyValidator\Constraints
  */
 class ContactTransferScheme implements ConstraintInterface
 {

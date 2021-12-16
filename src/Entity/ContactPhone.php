@@ -1,9 +1,9 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\ContactPhoneRepository;
+use App\Repository\ContactPhoneRepository;
 
 /**
  * @ORM\Entity(repositoryClass=ContactPhoneRepository::class)

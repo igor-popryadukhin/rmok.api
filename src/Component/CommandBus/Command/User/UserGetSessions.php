@@ -1,14 +1,14 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\User;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Exception\Http as Http;
-use Src\Repository\UserRepository;
+namespace App\Component\CommandBus\Command\User;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\CommandBusValidator;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity as Entity;
+use App\Exception\Http as Http;
+use App\Repository\UserRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -22,17 +22,17 @@ class UserGetSessions
 {
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Input\InputInterface   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\NotFoundException
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
         /** @var UserRepository $userRepository */
         $userRepository = $this->getRepository(Entity\User::class);
-        /** @var \Src\Repository\UserSessionRepository $userSessionsRepository */
+        /** @var \App\Repository\UserSessionRepository $userSessionsRepository */
         $userSessionsRepository = $this->getRepository(Entity\UserSession::class);
 
         $user = $userRepository->find($input->getParameter("user_id"));
@@ -54,7 +54,7 @@ class UserGetSessions
     /**
      * @param InputInterface $input
      *
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {

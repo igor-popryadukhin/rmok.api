@@ -1,17 +1,17 @@
 <?php
 
 
-namespace Src\Tests;
+namespace App\Tests;
 
 
-use Src\AppKernel;
+use App\AppKernel;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Class AppBaseController
  *
- * @package Src\Tests
+ * @package App\Tests
  */
 class AppBase extends KernelTestCase
 {

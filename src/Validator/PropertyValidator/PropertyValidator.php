@@ -1,11 +1,11 @@
 <?php
 
 
-namespace Src\Validator\PropertyValidator;
+namespace App\Validator\PropertyValidator;
 
 
 use InvalidArgumentException;
-use Src\Exception\Http\BadRequestException;
+use App\Exception\Http\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -16,7 +16,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Class PropertyValidator
  *
- * @package Src\Validator\PropertyValidator
+ * @package App\Validator\PropertyValidator
  */
 class PropertyValidator
 {

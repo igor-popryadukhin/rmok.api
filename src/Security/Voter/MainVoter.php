@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Security\Voter;
+namespace App\Security\Voter;
 
 
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -9,7 +9,7 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 /**
  * Class StatisticVoter
  *
- * @package Src\Security\Voter
+ * @package App\Security\Voter
  */
 class MainVoter extends AbstractVoter implements VoterInterface
 {

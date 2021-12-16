@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
-use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
+use App\Classes\AbstractController;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
@@ -21,7 +21,7 @@ class AutodialerController extends AbstractController
      *     path="/params",
      *     methods={"GET"}
      * )
-     * @param \Src\Component\CommandBus\CommandBus      $commandBus
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
      * @param \Symfony\Component\HttpFoundation\Request $request
      *
      * @return \Symfony\Component\HttpFoundation\Response
@@ -42,7 +42,7 @@ class AutodialerController extends AbstractController
      *     methods={"GET"}
      * )
      * @param int                                  $id
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return \Symfony\Component\HttpFoundation\Response
      */
@@ -63,12 +63,70 @@ class AutodialerController extends AbstractController
 
     /**
      * @Route(
+     *     path="/params/{id}/calls",
+     *     methods={"GET"}
+     * )
+     * @param int                                       $id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     */
+    public function getCalls(
+        int        $id,
+        Request    $request,
+        CommandBus $commandBus
+    ): Response
+    {
+        return $this->json($commandBus
+            ->get("AutodialerGetCalls")
+            ->setup(new Input([
+                "id" => $id,
+                ...$request->query->all()
+            ]))
+            ->validate()
+            ->handle()
+            ->getData());
+    }
+
+    /**
+     * @Route(
+     *     path="/params/{id}/calls/{call_id}",
+     *     methods={"GET"}
+     * )
+     * @param int                                       $id
+     * @param int                                       $call_id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     */
+    public function getCallById(
+        int        $id,
+        int        $call_id,
+        Request    $request,
+        CommandBus $commandBus
+    ): Response
+    {
+        return $this->json($commandBus
+            ->get("AutodialerGetCallById")
+            ->setup(new Input([
+                "id" => $call_id
+            ]))
+            ->validate()
+            ->handle()
+            ->getData());
+    }
+
+
+    /**
+     * @Route(
      *     path="/params/{id}/journal",
      *     methods={"GET"}
      * )
      * @param int                                       $id
      * @param \Symfony\Component\HttpFoundation\Request $request
-     * @param \Src\Component\CommandBus\CommandBus      $commandBus
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
      *
      * @return \Symfony\Component\HttpFoundation\Response
      */
@@ -96,7 +154,7 @@ class AutodialerController extends AbstractController
      * )
      * @param int                                       $id
      * @param \Symfony\Component\HttpFoundation\Request $request
-     * @param \Src\Component\CommandBus\CommandBus      $commandBus
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
      *
      * @return \Symfony\Component\HttpFoundation\Response
      */
@@ -128,7 +186,7 @@ class AutodialerController extends AbstractController
      * )
      * @param int                                  $id
      * @param string                               $state
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return \Symfony\Component\HttpFoundation\Response
      */
@@ -171,7 +229,7 @@ class AutodialerController extends AbstractController
      *     methods={"POST"}
      * )
      * @param \Symfony\Component\HttpFoundation\Request $request
-     * @param \Src\Component\CommandBus\CommandBus      $commandBus
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
      *
      * @return \Symfony\Component\HttpFoundation\Response
      */
@@ -197,7 +255,7 @@ class AutodialerController extends AbstractController
      * )
      * @param int                                       $id
      * @param \Symfony\Component\HttpFoundation\Request $request
-     * @param \Src\Component\CommandBus\CommandBus      $commandBus
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
      *
      * @return \Symfony\Component\HttpFoundation\Response
      */
@@ -219,56 +277,58 @@ class AutodialerController extends AbstractController
 
         return new Response("");
     }
-//
-//    /**
-//     * Выполняет команду
-//     * @Route(
-//     *     path="/params/{id}/exec",
-//     *     methods={"POST"}
-//     * )
-//     * @param int                                       $id
-//     * @param \Symfony\Component\HttpFoundation\Request $request
-//     * @param \Src\Component\CommandBus\CommandBus      $commandBus
-//     *
-//     * @return \Symfony\Component\HttpFoundation\Response
-//     * @throws \Src\Exception\Http\BadRequestException
-//     * @throws \Src\Exception\Http\ForbiddenException
-//     */
-//    public function exec(
-//        int        $id,
-//        Request    $request,
-//        CommandBus $commandBus
-//    ): Response
-//    {
-//        if ($request->getContentType() != "json") {
-//            throw new HttpException\BadRequestException("Invalid content type");
-//        }
-//
-//        if (!$request->request->has("command")) {
-//            throw new HttpException\BadRequestException("Отсутствует обязательный параметр [command]");
-//        }
-//
-//        $commandName = $request->request->get("command");
-//        $serviceName = "AutodialerExec$commandName";
-//
-//        if (!$commandBus->has($serviceName)) {
-//            throw new HttpException\ForbiddenException("Команда [$commandName] не найдена");
-//        }
-//
-//        $commandBusHandler = $commandBus->get($serviceName);
-//
-//        $request->request->remove("command");
-//
-//        $input = new Input([
-//            "id" => $id,
-//            "params" => $request->request->all()
-//        ]);
-//
-//        $commandBusHandler
-//            ->setup($input)
-//            ->validate();
-//
-//        $commandBusHandler->handle();
-//        return new Response("", 204);
-//    }
+
+
+    /**
+     * Возвращает системные статусы автодозвона.
+     *
+     * @Route(
+     *     path="/system-statuses",
+     *     methods={"GET"}
+     * )
+     * @param \App\Component\CommandBus\CommandBus $commandBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     */
+    public function getSystemStatuses(
+        CommandBus $commandBus
+    ): Response
+    {
+        return $this->json($commandBus
+            ->get("AutodialerGetSystemStatuses")
+            ->validate()
+            ->handle()->getData());
+    }
+
+    /**
+     *
+     *
+     * @Route(
+     *     path="/{autodialer_id}/calls",
+     *     methods={"POST"}
+     * )
+     * @param int                                       $autodialer_id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     */
+    public function addToCalls(
+        int        $autodialer_id,
+        Request    $request,
+        CommandBus $commandBus
+    ): Response
+    {
+        $input = new Input();
+        $input->setParameters($request->request->all());
+        $input->setParameter("autodialer_id", $autodialer_id);
+
+        $commandBus
+            ->get("AutodialerAddContactsToCalls")
+            ->setup($input)
+            ->validate()
+            ->handle();
+
+        return new Response("");
+    }
 }

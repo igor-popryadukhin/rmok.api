@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Component\QueueStrategy\Strategy;
+namespace App\Component\QueueStrategy\Strategy;
 
 use Doctrine\Common\Collections\Criteria;
-use Src\Component\QueueStrategy\StrategyInterface;
-use Src\Entity as Entity;
+use App\Component\QueueStrategy\StrategyInterface;
+use App\Entity as Entity;
 
 /**
  *
@@ -51,7 +51,7 @@ class StrategyE implements StrategyInterface
 
     /**
      *
-     * @param \Src\Entity\Contact $data
+     * @param \App\Entity\Contact $data
      *
      * @return bool
      * @throws \Exception
@@ -128,9 +128,9 @@ class StrategyE implements StrategyInterface
     }
 
     /**
-     * @param \Src\Entity\Contact $contact
+     * @param \App\Entity\Contact $contact
      *
-     * @return \Src\Entity\Task|null|bool
+     * @return \App\Entity\Task|null|bool
      */
     private function getPendingTask(Entity\Contact $contact)
     {

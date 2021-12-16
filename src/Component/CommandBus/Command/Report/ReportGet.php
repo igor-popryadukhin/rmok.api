@@ -1,15 +1,15 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Report;
+namespace App\Component\CommandBus\Command\Report;
 
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusBeforeHandle;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\DBAL\ReportType;
-use Src\Entity as Entity;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusBeforeHandle;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\CommandBusValidator;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\DBAL\ReportType;
+use App\Entity as Entity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -22,7 +22,7 @@ class ReportGet
     implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
 {
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return mixed|void
      */
@@ -41,13 +41,13 @@ class ReportGet
 
     /**
      * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
-        /** @var \Src\Repository\ReportRepository $repository */
+        /** @var \App\Repository\ReportRepository $repository */
         $repository =  $this->getRepository(Entity\Report::class);
 
         $reports = $repository
@@ -73,7 +73,7 @@ class ReportGet
     /**
      * @param InputInterface $input
      *
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {

@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Classes;
+namespace App\Classes;
 
 use InvalidArgumentException;
 
@@ -10,7 +10,7 @@ use InvalidArgumentException;
  *
  * Class Functions
  *
- * @package Src\Classes
+ * @package App\Classes
  */
 class Functions
 {

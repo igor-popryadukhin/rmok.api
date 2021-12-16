@@ -1,12 +1,12 @@
 <?php
 
 
-namespace Src\SQLFilter;
+namespace App\SQLFilter;
 
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
 use LogicException;
-use Src\Entity\OrganizationFilterableInterface;
+use App\Entity\OrganizationFilterableInterface;
 
 /**
  * Class OrganizationFilter
@@ -19,7 +19,7 @@ use Src\Entity\OrganizationFilterableInterface;
  * Этот фильтр релизует данный функционал безопасности.
  * Сам механизм является частью Symfony и выполняется на низком уровне: на уровне SQL-запроса
  *
- * @package Src\SQLFilter
+ * @package App\SQLFilter
  */
 class OrganizationFilter extends SQLFilter
 {

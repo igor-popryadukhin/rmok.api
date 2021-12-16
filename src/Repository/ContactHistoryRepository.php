@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
 use DatePeriod;
 use DateTime;
@@ -12,11 +12,11 @@ use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\Classes\DateRange;
-use Src\Classes\ObjectResult;
-use Src\DBAL\ContactHistoryType;
-use Src\Entity\Contact;
-use Src\Entity\ContactHistory;
+use App\Classes\DateRange;
+use App\Classes\ObjectResult;
+use App\DBAL\ContactHistoryType;
+use App\Entity\Contact;
+use App\Entity\ContactHistory;
 
 /**
  * @method ContactHistory|null find($id, $lockMode = null, $lockVersion = null)

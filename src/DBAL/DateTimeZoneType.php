@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\DBAL;
+namespace App\DBAL;
 
 
 use DateTimeZone;
@@ -13,7 +13,7 @@ use Exception;
 /**
  * Class DateTimeZoneType
  *
- * @package Src\DBAL
+ * @package App\DBAL
  */
 class DateTimeZoneType extends DateTimeType
 {

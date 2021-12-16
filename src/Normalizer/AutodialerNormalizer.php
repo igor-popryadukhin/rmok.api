@@ -1,8 +1,9 @@
 <?php
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
-use Src\Entity\AutodialerParams;
+use App\Entity\Autodialer;
+use App\Entity\AutodialerRepeatCallSettings;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**
@@ -20,25 +21,33 @@ class AutodialerNormalizer implements ContextAwareNormalizerInterface
      */
     public function supportsNormalization($data, string $format = null, array $context = [])
     {
-        return $data instanceof AutodialerParams;
+        return $data instanceof Autodialer;
     }
 
     /**
-     * @param AutodialerParams $object
-     * @param string|null      $format
-     * @param array            $context
+     * @param Autodialer  $object
+     * @param string|null $format
+     * @param array       $context
      *
      * @return array
      */
-    public function normalize($object, string $format = null, array $context = [])
+    public function normalize($object, string $format = null, array $context = []): array
     {
-        $normalized = [
+        return [
             "id" => $object->getProject()->getId(),
             "name" => $object->getProject()->getName(),
             "status" => $object->getStatus(),
             "mode" => $object->getMode(),
+            "repeat_call_settings" => $object->getRepeatCallsSettings()->map(function (AutodialerRepeatCallSettings $e) {
+                return [
+                    "id" => $e->getId(),
+                    "action" => $e->getAction(),
+                    "attempts" => $e->getAttempts(),
+                    "interval" => $e->getInterval(),
+                    "status_code" => $e->getSystemStatusCode()->getCode(),
+                    "status_name" => $e->getSystemStatusCode()->getName(),
+                ];
+            }),
         ];
-
-        return $normalized;
     }
 }

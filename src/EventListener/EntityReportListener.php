@@ -1,9 +1,9 @@
 <?php
 
 
-namespace Src\EventListener;
+namespace App\EventListener;
 
-use Src\Entity as Entity;
+use App\Entity as Entity;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
 
@@ -11,7 +11,7 @@ use Symfony\Component\HttpKernel\KernelInterface;
  *
  * Class EntityReportListener
  *
- * @package Src\Listeners
+ * @package App\Listeners
  */
 class EntityReportListener
 {
@@ -28,7 +28,7 @@ class EntityReportListener
     }
 
     /**
-     * @param \Src\Entity\Report $entity
+     * @param \App\Entity\Report $entity
      */
     public function postRemove(Entity\Report $entity)
     {

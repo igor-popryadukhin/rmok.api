@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\DQL\Mysql;
+namespace App\DQL\Mysql;
 
 use Doctrine\ORM\Query\AST\Functions\FunctionNode;
 use Doctrine\ORM\Query\Lexer;

@@ -100,6 +100,7 @@ abstract class Message
      * @param string $value Key value.
      *
      * @return bool|float|int|string|null and sanitized value
+     * @throws \PHPAMI\Exception\PHPAMIException
      */
     protected function sanitizeInput($value)
     {
@@ -122,16 +123,16 @@ abstract class Message
             //if (filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE))
             //    return (boolean)$value;
             if (strcasecmp($value, "on") === 0 || strcasecmp($value, "true") === 0 || strcasecmp($value, "yes") === 0) {
-                return (boolean)true;
+                return true;
             }
             if (strcasecmp($value, "off") === 0 || strcasecmp($value, "false") === 0 || strcasecmp($value, "no") === 0) {
-                return (boolean)false;
+                return false;
             }
             if (filter_var($value, FILTER_SANITIZE_STRING, FILTER_NULL_ON_FAILURE)) {
                 return (string)$value;
             }
             if (filter_var($value, FILTER_SANITIZE_FULL_SPECIAL_CHARS, FILTER_NULL_ON_FAILURE)) {
-                return (string)htmlspecialchars($value, ENT_QUOTES);
+                return htmlspecialchars($value, ENT_QUOTES);
             }
             throw new PHPAMIException("Incoming String is not sanitary. Skipping: '" . $value . "'\n");
         } else {
@@ -160,11 +161,31 @@ abstract class Message
      * @param string $value Key value.
      *
      * @return void
+     * @throws \PHPAMI\Exception\PHPAMIException
      */
     protected function setSanitizedKey($key, $value)
     {
         $key = strtolower((string)$key);
-        if ($key === "actionid" or $key === "uniqueid" or $key === "linkedid") {
+
+        // Игнорировать дезинфекцию
+        $ignoreSanitization = [
+            "actionid",
+            "uniqueid",
+            "linkedid",
+            "accountcode",
+            "calleridnum",
+            "destcalleridnum",
+            "destconnectedlinenum",
+            "destuniqueid",
+            "destlinkedid",
+            "destexten",
+            "destaccountcode",
+            "connectedlinenum",
+            "calleridnum",
+            "exten",
+            "extension"
+        ];
+        if (in_array($key, $ignoreSanitization)) {
             $this->keys[$key] = $value;
         } else {
             $this->keys[$key] = $this->sanitizeInput($value);
@@ -172,36 +193,30 @@ abstract class Message
     }
 
     /**
-     * Returns a key by name.
+     * Возвращает значение по ключу.
      *
-     * @param string $key Key name (i.e: Action).
+     * @param string $key
      *
      * @return string
      */
-    public function getKey($key)
+    public function getKey(string $key): mixed
     {
         $key = strtolower($key);
         if (!isset($this->keys[$key])) {
             return null;
         }
-        //return (string)$this->keys[$key];
         return $this->keys[$key];
     }
 
     /**
-     * Returns a key by name.
+     * Проверяет, существует ли указанный ключ.
      *
      * @param string $key Key name (i.e: Action).
      *
-     * @return string
      */
-    public function getBoolKey($key)
+    public function hasKey(string $key): bool
     {
-        $key = strtolower($key);
-        if (!isset($this->keys[$key])) {
-            return null;
-        }
-        return (boolean) $this->keys[$key];
+        return key_exists(strtolower($key), $this->keys);
     }
 
     /**

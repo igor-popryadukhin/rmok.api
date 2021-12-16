@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Exception\Http;
+namespace App\Exception\Http;
 
 
 use Exception;
@@ -9,7 +9,7 @@ use Exception;
 /**
  * Class NotFoundException
  *
- * @package Src\Exception\Http
+ * @package App\Exception\Http
  */
 class NotFoundException extends Exception implements IHTTPStatus
 {

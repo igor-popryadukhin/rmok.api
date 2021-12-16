@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\DQL;
+namespace App\DQL;
 
 use Doctrine\ORM\Query\AST\Functions\FunctionNode;
 use Doctrine\ORM\Query\Lexer;
@@ -11,7 +11,7 @@ use Doctrine\ORM\Query\SqlWalker;
 /**
  * Class Timediff
  *
- * @package Src\DQL
+ * @package App\DQL
  */
 class TimeDiff extends FunctionNode
 {

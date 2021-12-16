@@ -10,13 +10,12 @@ class DeviceStateListAction extends ActionMessage
 {
 
     /**
-     * @param $command
-     *
      * @throws \PHPAMI\Exception\PHPAMIException
      */
     public function __construct()
     {
         parent::__construct(Action: "DeviceStateList");
+
         $this->setResponseHandler("DeviceStateList");
     }
 }

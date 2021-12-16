@@ -1,23 +1,23 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 
 use ArrayObject;
 use Doctrine\ORM\PersistentCollection;
-use Src\Entity\Organization;
-use Src\Entity\Project;
-use Src\Entity\Status;
-use Src\Entity\StatusGroup;
-use Src\Entity\User;
+use App\Entity\Organization;
+use App\Entity\Project;
+use App\Entity\Status;
+use App\Entity\StatusGroup;
+use App\Entity\User;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 
 /**
  * Class ProjectNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class ProjectNormalizer implements ContextAwareNormalizerInterface
 {

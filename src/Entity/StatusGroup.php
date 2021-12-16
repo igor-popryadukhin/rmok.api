@@ -1,11 +1,11 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
-use Src\Repository\StatusGroupRepository;
+use App\Repository\StatusGroupRepository;
 
 /**
  * @ORM\Entity(repositoryClass=StatusGroupRepository::class)

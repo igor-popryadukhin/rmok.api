@@ -1,13 +1,13 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Autodialer;
+namespace App\Component\CommandBus\Command\Autodialer;
 
-use Src\Component\CommandBus as CommandBus;
-use Src\Entity as Entity;
+use App\Component\CommandBus as CommandBus;
+use App\Entity as Entity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Получает журнал автодозвона
+ * Журнал действий "автодозвона".
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
@@ -17,10 +17,10 @@ class AutodialerGetJournal extends CommandBus\AbstractCommand
     CommandBus\CommandBusValidator
 {
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(CommandBus\Input\InputInterface $input)
     {
@@ -44,8 +44,8 @@ class AutodialerGetJournal extends CommandBus\AbstractCommand
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Input\InputInterface   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
      */
@@ -67,7 +67,7 @@ class AutodialerGetJournal extends CommandBus\AbstractCommand
     }
 
     /**
-     * @param \Src\Entity\AutodialerJournal $object
+     * @param \App\Entity\AutodialerJournal $object
      *
      * @return array
      */

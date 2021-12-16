@@ -1,16 +1,16 @@
 <?php
 
 
-namespace Src\SQLFilter;
+namespace App\SQLFilter;
 
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
-use Src\Entity\ContactIntegrationDeletedFilterableInterface;
+use App\Entity\ContactIntegrationDeletedFilterableInterface;
 
 /**
  * Class ContactDeletedFilter
  *
- * @package Src\SQLFilter
+ * @package App\SQLFilter
  */
 class ContactIntegrationDeletedFilter extends SQLFilter
 {

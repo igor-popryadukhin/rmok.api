@@ -1,11 +1,11 @@
 <?php
 
 
-namespace Src\EventListener;
+namespace App\EventListener;
 
-use Src\Entity as Entity;
-use Src\Message\ContactComputeQueue;
-use Src\Message\SSENotification;
+use App\Entity as Entity;
+use App\Message\ContactComputeQueue;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 
@@ -15,20 +15,20 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  */
 class EntityTaskListener
 {
-    private MessageBusInterface $messageBus;
-
     /**
      * EntityTaskListener constructor.
      *
-     * @param MessageBusInterface $messageBus
+     * @param \App\Service\SSEPublisherService $SSEPublisherService
      */
-    public function __construct(MessageBusInterface $messageBus)
+    public function __construct(
+        private SSEPublisherService $SSEPublisherService,
+        private MessageBusInterface $messageBus
+    )
     {
-        $this->messageBus = $messageBus;
     }
 
     /**
-     * @param \Src\Entity\Task $task
+     * @param \App\Entity\Task $task
      */
     public function postPersist(Entity\Task $task)
     {
@@ -50,7 +50,7 @@ class EntityTaskListener
     }
 
     /**
-     * @param \Src\Entity\Task $task
+     * @param \App\Entity\Task $task
      */
     public function postUpdate(Entity\Task $task)
     {
@@ -74,7 +74,7 @@ class EntityTaskListener
     /**
      * Запускает механизм вычисления параметров очереди.
      *
-     * @param \Src\Entity\Task $task
+     * @param \App\Entity\Task $task
      *
      * @return void
      */
@@ -99,8 +99,6 @@ class EntityTaskListener
      */
     private function sendSSE(int $userId)
     {
-        $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $userId), [
-            new DelayStamp(2000),
-        ]);
+        $this->SSEPublisherService->emit("tasks-changed", [], $userId, true);
     }
 }

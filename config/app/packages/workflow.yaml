@@ -1,0 +1,23 @@
+framework:
+  workflows:
+#    autodialer_call:
+#      type: "workflow" # or 'state_machine'
+#      audit_trail:
+#        enabled: true
+#      marking_store:
+#        type: "method"
+#        property: "marking"
+#      supports:
+#        - App\Entity\AutodialerCall
+#      initial_marking: new
+#      places:
+#        - new       # Начально состояние
+#        - process   # В процессе
+#        - complete  # Завершён
+#      transitions:
+#        process:           # Начать процесс обзвона
+#          from: new
+#          to: process
+#        complete:          # Завершить процесс обзвона
+#          from: process
+#          to: complete

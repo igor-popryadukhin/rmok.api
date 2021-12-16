@@ -1,12 +1,12 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
+use App\Classes\AbstractController;
+use App\DBAL\LogActionType;
+use App\Entity\User;
+use App\Entity\UserPBXConfig;
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Classes\AbstractController;
-use Src\DBAL\LogActionType;
-use Src\Entity\User;
-use Src\Entity\UserPBXConfig;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,7 +18,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 /**
  * Class ConfigurationController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/configurations")
  */
 class ConfigurationsController extends AbstractController

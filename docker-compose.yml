@@ -29,7 +29,7 @@ services:
       - docker/dev/php/.env
     environment:
       TZ: "Europe/Moscow"
-      XDEBUG_CONFIG: "client_host=0.tcp.ngrok.io client_port=11146 mode=debug idekey=PHPSTORM"
+      XDEBUG_CONFIG: "client_host=0.tcp.ngrok.io client_port=11758 mode=debug idekey=PHPSTORM"
     logging:
       driver: "json-file"
       options:
@@ -49,32 +49,32 @@ services:
       - app
     environment:
       MESSENGER_CONSUMER_NAME: 'app-consume-high'
-      XDEBUG_CONFIG: "client_host=4.tcp.ngrok.io client_port=14296 mode=debug idekey=PHPSTORM"
+      XDEBUG_CONFIG: "client_host=4.tcp.ngrok.io client_port=10707 mode=debug idekey=PHPSTORM"
     logging:
       driver: "json-file"
       options:
         max-size: "1m"
         max-file: "1"
 
-  app-consume-low:
-    container_name: rmok.app-consume-low
-    image: rmok/app:latest
-    restart: always
-    entrypoint: [ "sh", "docker/dev/php/message_async_low.sh" ]
-    volumes:
-      - .:/www
-    networks:
-      - symfony
-    depends_on:
-      - app
-    environment:
-      MESSENGER_CONSUMER_NAME: 'app-consume-low'
-      XDEBUG_CONFIG: "client_host=8.tcp.ngrok.io client_port=16940 mode=debug idekey=PHPSTORM"
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "1m"
-        max-file: "1"
+#  app-consume-low:
+#    container_name: rmok.app-consume-low
+#    image: rmok/app:latest
+#    restart: always
+#    entrypoint: [ "sh", "docker/dev/php/message_async_low.sh" ]
+#    volumes:
+#      - .:/www
+#    networks:
+#      - symfony
+#    depends_on:
+#      - app
+#    environment:
+#      MESSENGER_CONSUMER_NAME: 'app-consume-low'
+##      XDEBUG_CONFIG: "client_host=8.tcp.ngrok.io client_port=16940 mode=debug idekey=PHPSTORM"
+#    logging:
+#      driver: "json-file"
+#      options:
+#        max-size: "1m"
+#        max-file: "1"
 
   app-auto-dialer:
     container_name: rmok.app-auto-dialer
@@ -89,6 +89,26 @@ services:
       - app
 #    environment:
 #      XDEBUG_CONFIG: "client_host=4.tcp.ngrok.io client_port=15200 mode=debug idekey=PHPSTORM"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+  ########################################################
+  #  СЛЕДИТ ЗА СОСТОЯНИЕМ УСРОЙСТВ ПОСРЕДСВОМ AMI
+  ########################################################
+  worker-device-state-change:
+    container_name: rmok.worker-device-state-change
+    image: rmok/app:latest
+    restart: always
+    entrypoint: [ "sh", "docker/dev/php/worker-device-state-change.sh" ]
+    volumes:
+      - .:/www:cached
+    networks:
+      - symfony
+    depends_on:
+      - db
     logging:
       driver: "json-file"
       options:
@@ -203,24 +223,25 @@ services:
         max-size: "1m"
         max-file: "1"
 
-#  postman:
-#    container_name: rmok.postman
-#    image: rmok/postman:latest
-#    build:
-#      context: ./services/postman
-#      dockerfile: Dockerfile.dev
-#    restart: always
-#    volumes:
-#      - ./services/postman:/www
-#    ports:
-#        - "4041:4041"
-#        - "4040:4040"
-#    command: npm run dev
-#    logging:
-#      driver: "json-file"
-#      options:
-#        max-size: "1m"
-#        max-file: "1"
+  postman:
+    container_name: rmok.postman
+    image: rmok/postman:latest
+    build:
+      context: ./services/postman
+      dockerfile: Dockerfile.dev
+    restart: always
+    volumes:
+      - ./services/postman:/www
+    ports:
+        - "4041:4041"
+        - "4040:4040"
+    command: npm run dev
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
 
   # https://ealebed.github.io/posts/2018/cron-%D0%B2-docker-%D0%BA%D0%BE%D0%BD%D1%82%D0%B5%D0%B9%D0%BD%D0%B5%D1%80%D0%B5/
 #  crond:

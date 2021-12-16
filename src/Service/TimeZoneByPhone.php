@@ -1,18 +1,18 @@
 <?php
 
 
-namespace Src\Service;
+namespace App\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberUtil;
-use Src\Classes\RegionTimezone;
-use Src\Entity\PhoneNumbersPlan;
+use App\Classes\RegionTimezone;
+use App\Entity\PhoneNumbersPlan;
 
 /**
  * Class TimeZoneByPhone
  *
- * @package Src\Service
+ * @package App\Service
  */
 class TimeZoneByPhone
 {

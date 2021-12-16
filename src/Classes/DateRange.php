@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Classes;
+namespace App\Classes;
 
 
 use DateTime;
@@ -9,7 +9,7 @@ use DateTime;
 /**
  * Class DateRange
  *
- * @package Src\Classes
+ * @package App\Classes
  */
 class DateRange
 {

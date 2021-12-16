@@ -1,16 +1,16 @@
 <?php
 
 
-namespace Src\EventListener;
+namespace App\EventListener;
 
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Psr\Log\LoggerInterface;
-use Src\DBAL\ContactHistoryType;
-use Src\DBAL\StatsActivityType;
-use Src\Entity as Entity;
-use Src\Service\WebHookService;
+use App\DBAL\ContactHistoryType;
+use App\DBAL\StatsActivityType;
+use App\Entity as Entity;
+use App\Service\WebHookService;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Security\Core\Security;
 
@@ -19,7 +19,7 @@ use Symfony\Component\Security\Core\Security;
  *
  * Class EntityContactHistoryListener
  *
- * @package Src\Listeners
+ * @package App\Listeners
  */
 class EntityContactHistoryListener
 {

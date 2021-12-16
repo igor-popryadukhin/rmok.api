@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Exception\Http;
+namespace App\Exception\Http;
 
 
 use Exception;
@@ -16,7 +16,7 @@ use Exception;
  * Доступ запрещён и привязан к логике приложения (например, у пользователя не хватает прав доступа к
  * запрашиваемому ресурсу).
  *
- * @package Src\Exception\Http
+ * @package App\Exception\Http
  */
 class ForbiddenException extends Exception implements IHTTPStatus
 {

@@ -1,17 +1,17 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Psr\Log\LoggerInterface;
-use Src\Classes\AbstractController;
-use Src\Classes\Helper;
-use Src\DBAL\LogActionType;
-use Src\Entity\Log;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\NotFoundException;
-use Src\Repository\LogRepository;
-use Src\Validator\PropertyValidator\Constraints\LogScheme;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\Classes\Helper;
+use App\DBAL\LogActionType;
+use App\Entity\Log;
+use App\Exception\Http\BadRequestException;
+use App\Exception\Http\NotFoundException;
+use App\Repository\LogRepository;
+use App\Validator\PropertyValidator\Constraints\LogScheme;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,7 +25,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Class LogController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/logs")
  */
 class LogController extends AbstractController

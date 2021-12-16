@@ -197,12 +197,12 @@ class PHPAMIClient
      * содержащий объект и имя вызываемого метода.
      * Можно указать необязательный предикат для вызова перед вызовом обратного вызова.
      *
-     * @param mixed $listener
+     * @param mixed         $listener
      * @param \Closure|null $predicate
      *
      * @return string
      */
-    public function registerEventListener($listener, $predicate = null)
+    public function registerEventListener(mixed $listener, Closure $predicate = null): string
     {
         $listenerId = uniqid("phpami-listener-");
         $this->eventListeners[$listenerId] = array($listener, $predicate);
@@ -216,7 +216,7 @@ class PHPAMIClient
      *
      * @return void
      */
-    public function unregisterEventListener($listenerId)
+    public function unregisterEventListener(string $listenerId)
     {
         if (isset($this->eventListeners[$listenerId])) {
             unset($this->eventListeners[$listenerId]);
@@ -448,12 +448,12 @@ class PHPAMIClient
     }
 
     /**
-     * @param \Psr\Log\LoggerInterface $logger
+     * @param \Psr\Log\LoggerInterface|null $logger
      *
      * @return void
      */
-    public function setLogger(LoggerInterface $logger)
+    public function setLogger(?LoggerInterface $logger)
     {
-        $this->logger = $logger;
+        $this->logger = $logger ?? new NullLogger;
     }
 }

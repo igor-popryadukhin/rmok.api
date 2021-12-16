@@ -1,23 +1,23 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 
 use DateTime;
 use Exception;
-use Src\DBAL\TaskStateType;
-use Src\Entity\Contact;
-use Src\Entity\ContactHistory;
-use Src\Entity\Status;
-use Src\Entity\Task;
-use Src\Entity\User;
+use App\DBAL\TaskStateType;
+use App\Entity\Contact;
+use App\Entity\ContactHistory;
+use App\Entity\Status;
+use App\Entity\Task;
+use App\Entity\User;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**
  * Class TaskNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class TaskNormalizer implements ContextAwareNormalizerInterface
 {

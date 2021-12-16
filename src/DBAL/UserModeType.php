@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\DBAL;
+namespace App\DBAL;
 
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
@@ -63,15 +63,15 @@ class UserModeType extends Type
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform)
     {
-        return self::convert($value);
+        return self::convertToDBValue($value);
     }
 
     /**
-     * @param $value
+     * @param string $value
      *
      * @return int|null
      */
-    public static function convert($value): ?int
+    public static function convertToDBValue(string $value): ?int
     {
         switch ($value) {
             case self::NORMAL: return 0;

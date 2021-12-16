@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Component\CommandBus;
+namespace App\Component\CommandBus;
 
 
-use Src\Component\CommandBus\Input\Input;
-use Src\Component\CommandBus\Output\Output;
+use App\Component\CommandBus\Input\Input;
+use App\Component\CommandBus\Output\Output;
 
 /**
  * CommandBusHandler
@@ -25,7 +25,7 @@ class CommandBusHandler
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\Input $input
+     * @param \App\Component\CommandBus\Input\Input $input
      *
      * @return $this
      */
@@ -37,7 +37,7 @@ class CommandBusHandler
     }
 
     /**
-     * @return \Src\Component\CommandBus\CommandBusHandler
+     * @return \App\Component\CommandBus\CommandBusHandler
      */
     public function validate (): CommandBusHandler
     {
@@ -49,7 +49,7 @@ class CommandBusHandler
     }
 
     /**
-     * @return \Src\Component\CommandBus\CommandBusReader
+     * @return \App\Component\CommandBus\CommandBusReader
      */
     public function handle(): CommandBusReader
     {

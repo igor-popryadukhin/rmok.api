@@ -1,12 +1,12 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Account;
+namespace App\Component\CommandBus\Command\Account;
 
+use App\Component\CommandBus as CommandBus;
+use App\Entity as Entity;
+use App\Exception\Http as Http;
+use App\Service\JWT;
 use DateTime;
-use Src\Component\CommandBus as CommandBus;
-use Src\Entity as Entity;
-use Src\Exception\Http as Http;
-use Src\Service\JWT;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -27,10 +27,10 @@ class AccountAuthorization extends CommandBus\AbstractCommand
     {}
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(CommandBus\Input\InputInterface $input)
     {
@@ -59,13 +59,13 @@ class AccountAuthorization extends CommandBus\AbstractCommand
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Input\InputInterface   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
-     * @throws \Src\Exception\Http\ConflictException
-     * @throws \Src\Exception\Http\InternalServerError
-     * @throws \Src\Exception\Http\UnauthorizedException
+     * @throws \App\Exception\Http\ConflictException
+     * @throws \App\Exception\Http\InternalServerError
+     * @throws \App\Exception\Http\UnauthorizedException
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {

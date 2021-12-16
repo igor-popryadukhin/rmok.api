@@ -1,29 +1,29 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\PhoneNumberFormat;
-use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\DBAL\LogActionType;
-use Src\Entity as Entity;
-use Src\Entity\Contact;
-use Src\Entity\ContactEmail;
-use Src\Entity\ContactPhone;
-use Src\Entity\ContactTag;
-use Src\Entity\User;
-use Src\Entity\UserGroup;
-use Src\Exception\Http as Http;
-use Src\Message\CloseAllTasks;
-use Src\Repository\ContactPhoneRepository;
-use Src\Repository\ContactRepository;
-use Src\Repository\ContactTagRepository;
-use Src\Service\LibPhoneNumber;
-use Src\Validator\PropertyValidator\Constraints\ContactScheme;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\DBAL\LogActionType;
+use App\Entity as Entity;
+use App\Entity\Contact;
+use App\Entity\ContactEmail;
+use App\Entity\ContactPhone;
+use App\Entity\ContactTag;
+use App\Entity\User;
+use App\Entity\UserGroup;
+use App\Exception\Http as Http;
+use App\Message\CloseAllTasks;
+use App\Repository\ContactPhoneRepository;
+use App\Repository\ContactRepository;
+use App\Repository\ContactTagRepository;
+use App\Service\LibPhoneNumber;
+use App\Validator\PropertyValidator\Constraints\ContactScheme;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,7 +36,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Class ContactController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/contacts")
  */
 class ContactController extends AbstractController
@@ -50,7 +50,7 @@ class ContactController extends AbstractController
      * @param \Symfony\Contracts\Cache\CacheInterface $asyncCache
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\ForbiddenException
+     * @throws \App\Exception\Http\ForbiddenException
      */
     public function getContacts(
         Request                 $request,
@@ -375,8 +375,8 @@ class ContactController extends AbstractController
      * @param NormalizerInterface $normalizer
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\ForbiddenException
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\ForbiddenException
+     * @throws \App\Exception\Http\NotFoundException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getById(
@@ -389,25 +389,6 @@ class ContactController extends AbstractController
 
         if (!$contact instanceof Contact) {
             throw new Http\NotFoundException("If the error persists, contact your service representative.", "contact_not_found");
-        }
-
-        // Оператор или Рук. группы
-        // Запретить проходить по прямой ссылке ОП не своего контакта
-        if (
-            !(
-                $this->isGranted("ROLE_ADMIN")
-                || $this->isGranted("ROLE_RCC")
-                || $this->isGranted("ROLE_TEAM_LEADER")
-            ) ||
-            $this->isGranted("ROLE_TEAM_LEADER")
-        ) {
-
-            if (
-                !($contact->getOwner() instanceof User) ||
-                $contact->getOwner()->getId() !== $this->getUser()->getId()
-            ) {
-                throw new Http\ForbiddenException("To get access to a contact, you need to become the owner.");
-            }
         }
 
         $contactsNormalized = $normalizer->normalize($contact, null, [
@@ -440,7 +421,7 @@ class ContactController extends AbstractController
      *
      * @return JsonResponse
      * @throws \Doctrine\ORM\NonUniqueResultException
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getByPhoneNumber(
@@ -497,7 +478,7 @@ class ContactController extends AbstractController
      * @Route(
      *     methods={"DELETE"}
      * )
-     * @param \Src\Component\CommandBus\CommandBus      $commandBus
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
      * @param \Symfony\Component\HttpFoundation\Request $request
      *
      * @return Response
@@ -523,7 +504,7 @@ class ContactController extends AbstractController
      * )
      *
      * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
      */

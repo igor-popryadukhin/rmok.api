@@ -1,6 +1,7 @@
 <?php
 
-namespace Src\DTO;
+namespace App\DTO;
+
 use DateTime;
 
 /**
@@ -8,16 +9,6 @@ use DateTime;
  */
 class UserDTO
 {
-    private int $id;
-    private ?string $first_name;
-    private ?string $last_name;
-    private ?string $middle_name;
-    private ?int $project_id;
-    private ?string $project_name;
-    private ?DateTime $last_activity_at;
-    private ?int $group_id;
-    private ?string $group_name;
-
     /**
      * @param int            $id
      * @param string|null    $first_name
@@ -28,29 +19,21 @@ class UserDTO
      * @param string|null    $project_name
      * @param int|null       $group_id
      * @param string|null    $group_name
+     * @param string|null    $dialer_state
      */
     public function __construct(
-        int       $id,
-        ?string   $first_name = null,
-        ?string   $last_name = null,
-        ?string   $middle_name = null,
-        ?DateTime $last_activity_at = null,
-        ?int      $project_id = null,
-        ?string   $project_name = null,
-        ?int      $group_id = null,
-        ?string   $group_name = null
+        private int       $id,
+        private ?string   $first_name = null,
+        private ?string   $last_name = null,
+        private ?string   $middle_name = null,
+        private ?DateTime $last_activity_at = null,
+        private ?int      $project_id = null,
+        private ?string   $project_name = null,
+        private ?int      $group_id = null,
+        private ?string   $group_name = null,
+        private ?string   $dialer_state = null
     )
-    {
-        $this->id = $id;
-        $this->first_name = $first_name;
-        $this->last_name = $last_name;
-        $this->middle_name = $middle_name;
-        $this->last_activity_at = $last_activity_at;
-        $this->project_id = $project_id;
-        $this->project_name = $project_name;
-        $this->group_id = $group_id;
-        $this->group_name = $group_name;
-    }
+    {}
 
     /**
      * @return int
@@ -122,5 +105,13 @@ class UserDTO
     public function getGroupName(): ?string
     {
         return $this->group_name;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getDialerState(): ?string
+    {
+        return $this->dialer_state;
     }
 }

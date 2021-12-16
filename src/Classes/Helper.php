@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Classes;
+namespace App\Classes;
 
 use DateInterval;
 use DatePeriod;
@@ -13,7 +13,7 @@ use InvalidArgumentException;
 /**
  * Class Helper
  *
- * @package Src\Classes
+ * @package App\Classes
  */
 class Helper
 {

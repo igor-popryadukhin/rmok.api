@@ -1,12 +1,12 @@
 <?php
 
 
-namespace Src\Security\Voter;
+namespace App\Security\Voter;
 
 /**
  * Interface VoterInterface
  *
- * @package Src\Security\Admin\Voter
+ * @package App\Security\Admin\Voter
  */
 interface VoterInterface
 {

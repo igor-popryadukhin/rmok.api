@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\ContactsQueueRepository;
+use App\Repository\ContactsQueueRepository;
 
 /**
  * @ORM\Entity(repositoryClass=ContactsQueueRepository::class)
@@ -55,7 +55,7 @@ class ContactsQueue
     private ?int $inner_priority = null;
 
     /**
-     * @param \Src\Entity\Contact $contact
+     * @param \App\Entity\Contact $contact
      */
     public function __construct(Contact $contact)
     {
@@ -63,7 +63,7 @@ class ContactsQueue
     }
 
     /**
-     * @return \Src\Entity\Contact|null
+     * @return \App\Entity\Contact|null
      */
     public function getContact(): ?Contact
     {
@@ -71,9 +71,9 @@ class ContactsQueue
     }
 
     /**
-     * @param \Src\Entity\Contact|null $contact
+     * @param \App\Entity\Contact|null $contact
      *
-     * @return \Src\Entity\ContactsQueue
+     * @return \App\Entity\ContactsQueue
      */
     public function setContact(?Contact $contact): self
     {
@@ -93,7 +93,7 @@ class ContactsQueue
     /**
      * @param float|null $weight
      *
-     * @return \Src\Entity\ContactsQueue
+     * @return \App\Entity\ContactsQueue
      */
     public function setWeight(?float $weight): self
     {
@@ -113,7 +113,7 @@ class ContactsQueue
     /**
      * @param string|null $color
      *
-     * @return \Src\Entity\ContactsQueue
+     * @return \App\Entity\ContactsQueue
      */
     public function setColor(?string $color): self
     {
@@ -149,7 +149,7 @@ class ContactsQueue
     /**
      * @param string|null $icon
      *
-     * @return \Src\Entity\ContactsQueue
+     * @return \App\Entity\ContactsQueue
      */
     public function setIcon(?string $icon): self
     {

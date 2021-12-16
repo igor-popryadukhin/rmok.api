@@ -1,20 +1,20 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 
 use DateTime;
 use Doctrine\ORM\PersistentCollection;
 use Exception;
-use Src\Entity\Country;
-use Src\Entity\Organization;
-use Src\Entity\Permission;
-use Src\Entity\Project;
-use Src\Entity\User;
-use Src\Entity\UserGroup;
-use Src\Entity\UserPBXConfig;
-use Src\Entity\UserRole;
+use App\Entity\Country;
+use App\Entity\Organization;
+use App\Entity\Permission;
+use App\Entity\Project;
+use App\Entity\User;
+use App\Entity\UserGroup;
+use App\Entity\UserPBXConfig;
+use App\Entity\UserRole;
 use stdClass;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
@@ -23,7 +23,7 @@ use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 /**
  * Class UserNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
 {

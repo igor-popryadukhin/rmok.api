@@ -1,10 +1,10 @@
 <?php
 
 
-namespace Src\Classes;
+namespace App\Classes;
 
 
-use Src\Entity\User;
+use App\Entity\User;
 use Symfony\Component\Security\Core\Security;
 
 /**
@@ -13,7 +13,7 @@ use Symfony\Component\Security\Core\Security;
  *
  * Class SipProcessor
  *
- * @package Src\Classes
+ * @package App\Classes
  */
 class SipProcessor
 {

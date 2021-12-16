@@ -1,13 +1,13 @@
 <?php
 
 
-namespace Src\Command;
+namespace App\Command;
 
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Exception;
-use Src\Entity as Entity;
+use App\Entity as Entity;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;
@@ -17,7 +17,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Class ContactsComputedPendingCommand
  *
- * @package Src\Command
+ * @package App\Command
  */
 class ContactsComputedPendingCommand extends Command
 {
@@ -83,7 +83,7 @@ class ContactsComputedPendingCommand extends Command
                 $this->progressBar->advance();
             }
 
-            /** @var \Src\Entity\Contact $contact */
+            /** @var \App\Entity\Contact $contact */
             $contact = $iterable->current();
             $entities[] = $contact;
 

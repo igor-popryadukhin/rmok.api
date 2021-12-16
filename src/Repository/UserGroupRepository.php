@@ -1,12 +1,12 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\Classes\ObjectResult;
-use Src\Entity\UserGroup;
+use App\Classes\ObjectResult;
+use App\Entity\UserGroup;
 
 /**
  * @method UserGroup|null find($id, $lockMode = null, $lockVersion = null)

@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\DBAL;
+namespace App\DBAL;
 
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
@@ -11,7 +11,7 @@ use InvalidArgumentException;
 /**
  * Class TaskStateType
  *
- * @package Src\DBAL
+ * @package App\DBAL
  */
 class TaskStateType extends Type
 {

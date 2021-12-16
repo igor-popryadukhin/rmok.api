@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Component\CommandBus;
+namespace App\Component\CommandBus;
 
 use Symfony\Component\HttpFoundation\JsonResponse;
 

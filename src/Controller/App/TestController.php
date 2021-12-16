@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
-use Src\Classes\AbstractController;
-use Src\Message\SystemNotification;
-use Src\Service\SSEPublisher;
+use App\Classes\AbstractController;
+use App\Message\SystemNotification;
+use App\Service\SSEPublisherService;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mercure\Hub;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Annotation\Route;
 /**
  * Class StatusController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/test")
  */
 class TestController extends AbstractController
@@ -33,7 +33,7 @@ class TestController extends AbstractController
      *
      * @return Response
      */
-    public function sse(SSEPublisher $SSEPublisher): Response
+    public function sse(SSEPublisherService $SSEPublisher): Response
     {
         $userId = 18;
 

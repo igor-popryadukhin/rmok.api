@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
+use App\Entity\CommunicationQuality;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\Entity\CommunicationQuality;
 
 /**
  * @method CommunicationQuality|null find($id, $lockMode = null, $lockVersion = null)

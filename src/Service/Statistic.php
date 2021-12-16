@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Service;
+namespace App\Service;
 
 use DatePeriod;
 use Doctrine\DBAL\Types\Type;
@@ -10,13 +10,13 @@ use Doctrine\ORM as ORM;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use InvalidArgumentException;
-use Src\DBAL\ContactHistoryType;
-use Src\Entity as Entity;
+use App\DBAL\ContactHistoryType;
+use App\Entity as Entity;
 
 /**
  * Class Statistic
  *
- * @package Src\Service
+ * @package App\Service
  */
 class Statistic
 {

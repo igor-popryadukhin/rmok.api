@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Exception\Http;
+namespace App\Exception\Http;
 
 use Exception;
 
@@ -19,7 +19,7 @@ use Exception;
  *
  * Class UnprocessableEntity
  *
- * @package Src\Exception\Http
+ * @package App\Exception\Http
  */
 class InternalServerError extends Exception implements IHTTPStatus
 {

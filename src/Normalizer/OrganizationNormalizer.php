@@ -1,18 +1,18 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 use Exception;
-use Src\Entity\Organization;
-use Src\Entity\User;
+use App\Entity\Organization;
+use App\Entity\User;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**
  * Class OrganizationNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class OrganizationNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
 {

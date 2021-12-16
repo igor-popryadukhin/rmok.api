@@ -1,12 +1,12 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 
-use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\Exception\Http\NotFoundException;
+use App\Classes\AbstractController;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\Exception\Http\NotFoundException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,7 +18,7 @@ use Symfony\Component\Routing\Annotation\Route;
 /**
  * Class ContactExportController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/contacts/export")
  */
 class ContactExportController extends AbstractController
@@ -60,7 +60,7 @@ class ContactExportController extends AbstractController
      * @param \Symfony\Component\HttpKernel\KernelInterface $kernel
      *
      * @return BinaryFileResponse
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\NotFoundException
      */
     public function getContactFile(
         string          $file_name,

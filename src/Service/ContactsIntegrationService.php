@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Service;
+namespace App\Service;
 
 use DateTime;
 use Doctrine\DBAL\Exception;
@@ -10,7 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * Class ContactsIntegrationService
  *
- * @package Src\Service
+ * @package App\Service
  */
 class ContactsIntegrationService
 {

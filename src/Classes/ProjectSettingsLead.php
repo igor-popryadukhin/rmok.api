@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Classes;
+namespace App\Classes;
 
 /**
  *
@@ -10,7 +10,7 @@ namespace Src\Classes;
  * Class ProjectSettingsLead
  * @TODO Параметры перенести в БД. Сделать DTO
  *
- * @package Src\Classes
+ * @package App\Classes
  */
 class ProjectSettingsLead
 {

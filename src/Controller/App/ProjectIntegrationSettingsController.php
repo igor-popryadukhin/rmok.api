@@ -1,19 +1,19 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Classes\AbstractController;
-use Src\Entity\Organization;
-use Src\Entity\Project;
-use Src\Entity\ProjectIntegrationSettings;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\NotFoundException;
-use Src\Exception\Http\UnprocessableEntity;
-use Src\Repository\OrganizationRepository;
-use Src\Repository\ProjectIntegrationSettingsRepository;
-use Src\Repository\ProjectRepository;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\Entity\Organization;
+use App\Entity\Project;
+use App\Entity\ProjectIntegrationSettings;
+use App\Exception\Http\BadRequestException;
+use App\Exception\Http\NotFoundException;
+use App\Exception\Http\UnprocessableEntity;
+use App\Repository\OrganizationRepository;
+use App\Repository\ProjectIntegrationSettingsRepository;
+use App\Repository\ProjectRepository;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,7 +24,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 /**
  * Class ProjectIntegrationSettingsController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/configurations")
  */
 class ProjectIntegrationSettingsController extends AbstractController

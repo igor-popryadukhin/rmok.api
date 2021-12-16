@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
-use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
+use App\Classes\AbstractController;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Annotation\Route;
 /**
  * Class ContactImportController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/contacts/import")
  */
 class ContactImportController extends AbstractController
@@ -26,7 +26,7 @@ class ContactImportController extends AbstractController
      * )
      *
      * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
      */

@@ -1,20 +1,20 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\DBAL\LogActionType;
-use Src\Entity\Permission;
-use Src\Entity\UserRole;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\NotFoundException;
-use Src\Repository\UserRoleRepository;
-use Src\Security\Voter\SystemVoter;
-use Src\Validator\PropertyValidator\Constraints\RoleScheme;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\DBAL\LogActionType;
+use App\Entity\Permission;
+use App\Entity\UserRole;
+use App\Exception\Http\BadRequestException;
+use App\Exception\Http\NotFoundException;
+use App\Repository\UserRoleRepository;
+use App\Security\Voter\SystemVoter;
+use App\Validator\PropertyValidator\Constraints\RoleScheme;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,7 +25,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 /**
  * Class RoleController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/roles")
  */
 class RoleController extends AbstractController
@@ -148,7 +148,7 @@ class RoleController extends AbstractController
      * )
      * @param int                                  $role_id
      * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
      */

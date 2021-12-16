@@ -1,9 +1,9 @@
 <?php
 
 
-namespace Src\Message;
+namespace App\Message;
 
-use Src\Entity\User;
+use App\Entity\User;
 
 /**
  *

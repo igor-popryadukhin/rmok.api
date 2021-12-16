@@ -24,7 +24,7 @@ class ActionMessage extends OutgoingMessage
 
         foreach ($params as $key => $value) {
             if (!is_null($value)) {
-                $this->setKey(ucfirst(strtolower($key)), $value);
+                $this->setKey($key, $value);
             }
         }
 

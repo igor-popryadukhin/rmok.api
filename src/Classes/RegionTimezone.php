@@ -1,13 +1,13 @@
 <?php
 
 
-namespace Src\Classes;
+namespace App\Classes;
 
 
 /**
  * Class RegionTimezone
  *
- * @package Src\Classes
+ * @package App\Classes
  */
 class RegionTimezone
 {

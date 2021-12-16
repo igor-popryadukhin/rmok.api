@@ -1,13 +1,13 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 
 /**
  * Trait TraitNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 trait TraitNormalizer
 {

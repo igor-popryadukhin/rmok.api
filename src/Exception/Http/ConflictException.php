@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Exception\Http;
+namespace App\Exception\Http;
 
 use Exception;
 
@@ -14,7 +14,7 @@ use Exception;
  *
  * Class ConflictException
  *
- * @package Src\Exception\Http
+ * @package App\Exception\Http
  */
 class ConflictException extends Exception implements IHTTPStatus
 {

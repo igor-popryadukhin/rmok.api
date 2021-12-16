@@ -56,7 +56,7 @@ class IncomingMessage extends Message
      *
      * @return string
      */
-    public function getRawContent()
+    public function getRawContent(): string
     {
         return $this->rawContent;
     }
@@ -69,7 +69,7 @@ class IncomingMessage extends Message
      *
      * @return array
      */
-    public function getAllChannelVariables()
+    public function getAllChannelVariables(): array
     {
         return $this->channelVariables;
     }
@@ -144,9 +144,9 @@ class IncomingMessage extends Message
      *
      * @param string $rawContent Original message as received from ami.
      *
-     * @return void
+     * @throws \PHPAMI\Exception\PHPAMIException
      */
-    public function __construct($rawContent)
+    public function __construct(string $rawContent)
     {
         parent::__construct();
         $this->channelVariables = array('default' => array());

@@ -1,12 +1,12 @@
 <?php
 
-namespace Src\DataFixtures;
+namespace App\DataFixtures;
 
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 use Faker as Faker;
-use Src\Entity as Entity;
+use App\Entity as Entity;
 
 /**
  * @class ContactFixtures

@@ -1,16 +1,16 @@
 <?php
 
-namespace Src\MessageHandler;
+namespace App\MessageHandler;
 
 use DateInterval;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Src\DBAL\TaskStateType;
-use Src\Entity as Entity;
-use Src\Message\CreateNewTask;
-use Src\Service\QueueStrategyCompute;
-use Src\Service\SSEPublisher;
+use App\DBAL\TaskStateType;
+use App\Entity as Entity;
+use App\Message\CreateNewTask;
+use App\Service\QueueStrategyCompute;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
 /**
@@ -19,17 +19,17 @@ use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 class CreateNewTaskHandler implements MessageHandlerInterface
 {
     private EntityManagerInterface $entityManager;
-    private SSEPublisher $SSEPublisher;
+    private SSEPublisherService $SSEPublisher;
     private QueueStrategyCompute $queueStrategyCompute;
 
     /**
      * @param EntityManagerInterface            $entityManager
-     * @param SSEPublisher                      $SSEPublisher
-     * @param \Src\Service\QueueStrategyCompute $queueStrategyCompute
+     * @param SSEPublisherService               $SSEPublisher
+     * @param \App\Service\QueueStrategyCompute $queueStrategyCompute
      */
     public function __construct(
         EntityManagerInterface $entityManager,
-        SSEPublisher           $SSEPublisher,
+        SSEPublisherService    $SSEPublisher,
         QueueStrategyCompute   $queueStrategyCompute
     )
     {

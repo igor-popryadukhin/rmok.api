@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
 use DatePeriod;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -8,8 +8,8 @@ use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\DBAL\TaskStateType;
-use Src\Entity\Task;
+use App\DBAL\TaskStateType;
+use App\Entity\Task;
 
 /**
  * @method Task|null find($id, $lockMode = null, $lockVersion = null)
@@ -45,7 +45,7 @@ class TaskRepository extends ServiceEntityRepository
 
         $qb = $this->createQueryBuilder("t");
         // Ручной Mapping на DTO ради экономии.
-        $qb = $qb->select("NEW Src\DTO\TaskItemDTO(
+        $qb = $qb->select("NEW App\DTO\TaskItemDTO(
             t.id,
             t.state,
             t.description,

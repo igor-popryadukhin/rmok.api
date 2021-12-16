@@ -1,17 +1,17 @@
 <?php
 
 
-namespace Src\Security\Voter;
+namespace App\Security\Voter;
 
 
 use LogicException;
-use Src\Entity\User;
+use App\Entity\User;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 
 /**
  * Class UserVoter
  *
- * @package Src\Security\Voter
+ * @package App\Security\Voter
  */
 class UserManagementVoter extends AbstractVoter implements VoterInterface
 {

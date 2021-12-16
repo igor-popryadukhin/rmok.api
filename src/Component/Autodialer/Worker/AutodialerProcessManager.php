@@ -1,12 +1,10 @@
 <?php
 
-namespace Src\Component\Autodialer\Worker;
+namespace App\Component\Autodialer\Worker;
 
+use App\Component\Autodialer\AbstractDaemonCommand;
+use App\Entity as Entity;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\Persistence\ManagerRegistry;
-use Src\Component\Autodialer\AbstractCommand;
-use Src\Entity as Entity;
-use Src\Service\SSENotification;
 use Symfony\Component\{Console\Input\InputInterface,
     Console\Output\OutputInterface,
     HttpKernel\KernelInterface,
@@ -20,38 +18,24 @@ use Symfony\Component\{Console\Input\InputInterface,
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class AutodialerProcessManager extends AbstractCommand
+class AutodialerProcessManager extends AbstractDaemonCommand
 {
-    private EntityManagerInterface $entityManager;
-    private SSENotification $SSENotification;
     private LockInterface $lock;
-    private string $projectDir;
     /** @var Process[] */
     private array $workers = [];
     private ?Process $autodialerComputeOnline = null;
     private Process $autodialerDeviceStateList;
 
     /**
-     * @param \Doctrine\Persistence\ManagerRegistry         $managerRegistry
      * @param \Doctrine\ORM\EntityManagerInterface          $entityManager
-     * @param \Src\Service\SSENotification                  $SSENotification
      * @param \Symfony\Component\HttpKernel\KernelInterface $kernel
      */
     public function __construct(
-        ManagerRegistry        $managerRegistry,
-        EntityManagerInterface $entityManager,
-        SSENotification        $SSENotification,
-        KernelInterface        $kernel
+        private EntityManagerInterface $entityManager,
+        private KernelInterface        $kernel
     )
     {
         parent::__construct();
-
-        $this->managerRegistry = $managerRegistry;
-        $this->entityManager = $entityManager;
-        $this->SSENotification = $SSENotification;
-        $this->projectDir = $kernel->getProjectDir();
-
-        $this->lock = $this->createLock("045e034a-9bdf-49d6-a397-a129e06ca13a");
     }
 
 
@@ -73,6 +57,7 @@ class AutodialerProcessManager extends AbstractCommand
      */
     protected function starting(InputInterface $input, OutputInterface $output): void
     {
+        $this->lock = $this->createLock("045e034a-9bdf-49d6-a397-a129e06ca13a");
         if (!$this->lock->acquire()) {
             // Завершить дальнейшее выполнение.
             $this->getLogger()->info("Процесс уже запущен!");
@@ -84,7 +69,7 @@ class AutodialerProcessManager extends AbstractCommand
             "php",
             "bin/console",
             "autodialer:compute-online"
-        ], $this->projectDir, null, null, 0);
+        ], $this->kernel->getProjectDir(), null, null, 0);
         $this->autodialerComputeOnline->start();
 
         $this->getLogger()->info("Запуск службы мониторинга текущего состояния устройств");
@@ -92,7 +77,7 @@ class AutodialerProcessManager extends AbstractCommand
             "php",
             "bin/console",
             "autodialer:device-state-list"
-        ], $this->projectDir, null, null, 0);
+        ], $this->kernel->getProjectDir(), null, null, 0);
         $this->autodialerDeviceStateList->start();
 
         parent::starting($input, $output);
@@ -177,7 +162,7 @@ class AutodialerProcessManager extends AbstractCommand
         $paramsIterator = $this->getParamsIterator();
 
         while ($paramsIterator->valid()) {
-            /** @var Entity\AutodialerParams $autodialer */
+            /** @var Entity\Autodialer $autodialer */
             $autodialer = $paramsIterator->current();
 
             if (key_exists($autodialer->getId(), $this->workers)) {
@@ -216,7 +201,7 @@ class AutodialerProcessManager extends AbstractCommand
      */
     private function getParamsIterator(): iterable
     {
-        return $this->entityManager->getRepository(Entity\AutodialerParams::class)->toIterable();
+        return $this->entityManager->getRepository(Entity\Autodialer::class)->toIterable();
     }
 
     /**
@@ -251,7 +236,7 @@ class AutodialerProcessManager extends AbstractCommand
             "bin/console",
             "autodialer:worker",
             $id,
-        ], $this->projectDir, null, null, 0);
+        ], $this->kernel->getProjectDir(), null, null, 0);
         $process->start();
         $this->workers[$id] = $process;
         return $process;

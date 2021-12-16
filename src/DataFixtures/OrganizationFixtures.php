@@ -1,15 +1,15 @@
 <?php
 
-namespace Src\DataFixtures;
+namespace App\DataFixtures;
 
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
-use Src\Entity\Organization;
+use App\Entity\Organization;
 
 /**
  * Class OrganizationFixtures
  *
- * @package Src\DataFixtures
+ * @package App\DataFixtures
  */
 class OrganizationFixtures extends Fixture
 {

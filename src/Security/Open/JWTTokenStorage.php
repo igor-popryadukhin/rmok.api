@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Security\Open;
+namespace App\Security\Open;
 
 
 use Symfony\Component\PropertyAccess\PropertyAccess;
@@ -10,7 +10,7 @@ use Symfony\Component\PropertyAccess\PropertyAccess;
  * Этот класс предназначен для хранения полезной нагрузки JWT и доступ к ним через PropertyAccess
  * Class JWTTokenStorage
  *
- * @package Src\Security\Open
+ * @package App\Security\Open
  */
 class JWTTokenStorage
 {

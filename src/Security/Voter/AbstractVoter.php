@@ -1,16 +1,16 @@
 <?php
 
-namespace Src\Security\Voter;
+namespace App\Security\Voter;
 
-use Src\Entity\Permission;
-use Src\Entity\User;
+use App\Entity\Permission;
+use App\Entity\User;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * Абстрактный класс AbstractVoter
  * Базовый класс для всех Voter'ов, создежащий реализацию повторяющегося метода hasAttribute()
  *
- * @package Src\Security\Voter
+ * @package App\Security\Voter
  */
 abstract class AbstractVoter extends Voter
 {

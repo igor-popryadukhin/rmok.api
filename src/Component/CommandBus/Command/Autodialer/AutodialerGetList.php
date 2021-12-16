@@ -1,12 +1,13 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Autodialer;
+namespace App\Component\CommandBus\Command\Autodialer;
 
-use Src\Component\CommandBus as CommandBus;
-use Src\Entity\AutodialerParams;
+use App\Component\CommandBus as CommandBus;
+use App\Entity\Autodialer;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
+ * Список параметров "автодозвона".
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
@@ -16,10 +17,10 @@ class AutodialerGetList extends CommandBus\AbstractCommand
     CommandBus\CommandBusValidator
 {
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(CommandBus\Input\InputInterface $input)
     {
@@ -50,15 +51,15 @@ class AutodialerGetList extends CommandBus\AbstractCommand
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Input\InputInterface   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        /** @var \Src\Repository\AutodialerParamsRepository $repository */
-        $repository = $this->getRepository(AutodialerParams::class);
+        /** @var \App\Repository\AutodialerParamsRepository $repository */
+        $repository = $this->getRepository(Autodialer::class);
         $paginator = $repository->getAll();
 
         $output->write([
@@ -71,11 +72,11 @@ class AutodialerGetList extends CommandBus\AbstractCommand
     }
 
     /**
-     * @param \Src\Entity\AutodialerParams $object
+     * @param \App\Entity\Autodialer $object
      *
      * @return array
      */
-    private function normalize(AutodialerParams $object): array
+    private function normalize(Autodialer $object): array
     {
         $normalized = [
             "id" => $object->getId(),

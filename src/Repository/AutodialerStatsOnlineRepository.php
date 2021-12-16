@@ -1,11 +1,11 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
+use App\Entity\AutodialerStatsOnline;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\Entity\AutodialerStatsOnline;
 
 /**
  * @method AutodialerStatsOnline|null find($id, $lockMode = null, $lockVersion = null)

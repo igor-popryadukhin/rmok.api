@@ -1,24 +1,22 @@
 <?php
 
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 
+use App\Classes\AbstractController;
+use App\Component\{CommandBus\CommandBus, CommandBus\Input\Input};
+use App\DBAL\{LogActionType, UserModeType};
+use App\Entity as Entity;
+use App\Exception\Http as Http;
+use App\Repository\{StatsActivityRepository};
+use App\Security\Open\JWTTokenStorage;
+use App\Service\SSEPublisherService;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Classes\AbstractController;
-use Src\Component\{CommandBus\CommandBus, CommandBus\Input\Input};
-use Src\DBAL\{LogActionType, UserModeType};
-use Src\Entity as Entity;
-use Src\Exception\Http as Http;
-use Src\Repository\{StatsActivityRepository, UserRepository};
-use Src\Security\Open\JWTTokenStorage;
-use Src\Service\JWT;
-use Src\Service\SSENotification;
 use Symfony\Component\{HttpFoundation\JsonResponse,
     HttpFoundation\Request,
     HttpFoundation\Response,
-    Messenger\MessageBusInterface,
     Routing\Annotation\Route,
     Serializer\Exception\ExceptionInterface,
     Serializer\Normalizer\NormalizerInterface};
@@ -26,7 +24,7 @@ use Symfony\Component\{HttpFoundation\JsonResponse,
 /**
  * Class AccountController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/account")
  */
 class AccountController extends AbstractController
@@ -54,7 +52,7 @@ class AccountController extends AbstractController
      *     methods={"POST"}
      * )
      * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
      */
@@ -96,7 +94,7 @@ class AccountController extends AbstractController
      *     methods={"POST"}
      * )
      * @param Request                              $request
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
      */
@@ -175,16 +173,16 @@ class AccountController extends AbstractController
      *     requirements={"status": "^\w+"},
      *     methods={"GET"}
      * )
-     * @param string                                  $status
-     * @param EntityManagerInterface                  $entityManager
-     * @param \Symfony\Component\Messenger\MessageBus $messageBus
+     * @param string                           $status
+     * @param EntityManagerInterface           $entityManager
+     * @param \App\Service\SSEPublisherService $SSEPublisher
      *
      * @return Response
      */
     public function setStatus(
         string                 $status,
         EntityManagerInterface $entityManager,
-        MessageBusInterface    $messageBus
+        SSEPublisherService $SSEPublisher
     ): Response
     {
         $currentUser = $this->getUser();
@@ -192,7 +190,7 @@ class AccountController extends AbstractController
 
         $entityManager->flush();
 
-        $messageBus->dispatch(new SSENotification("profile-changed", [], $currentUser->getId()));
+        $SSEPublisher->emit("profile-changed", [], $currentUser->getId());
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
@@ -205,16 +203,17 @@ class AccountController extends AbstractController
      *     requirements={"mode": "incoming_autodialer|normal"},
      *     methods={"GET"}
      * )
-     * @param string                 $mode
-     * @param EntityManagerInterface $entityManager
+     * @param string                           $mode
+     * @param EntityManagerInterface           $entityManager
+     * @param \App\Service\SSEPublisherService $SSEPublisher
      *
      * @return Response
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\NotFoundException
      */
     public function mode(
         string                 $mode,
         EntityManagerInterface $entityManager,
-        SSENotification        $SSENotification
+        SSEPublisherService $SSEPublisher
     ): Response
     {
         $currentUser = $this->getUser();
@@ -225,12 +224,12 @@ class AccountController extends AbstractController
         }
 
         $autoDialerParams = $entityManager
-            ->getRepository(Entity\AutodialerParams::class)
+            ->getRepository(Entity\Autodialer::class)
             ->findOneBy([
                 "project" => $currentUser->getProject()->getId()
             ]);
 
-        if (!$autoDialerParams instanceof Entity\AutodialerParams) {
+        if (!$autoDialerParams instanceof Entity\Autodialer) {
             throw new Http\NotFoundException("Error");
         }
 
@@ -254,8 +253,8 @@ class AccountController extends AbstractController
 
         $entityManager->flush();
 
-        $SSENotification->emitAdministration("account-mode-change", []);
-        $SSENotification->emitAdministration("autodialer-journal-change", []);
+        $SSEPublisher->emitAdministration("account-mode-change", [], true);
+        $SSEPublisher->emitAdministration("autodialer-journal-change", [], true);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
@@ -309,11 +308,11 @@ class AccountController extends AbstractController
      *     methods={"PATCH"}
      * )
      * @param int                                     $id
-     * @param \Src\Repository\StatsActivityRepository $statsActivityRepository
+     * @param \App\Repository\StatsActivityRepository $statsActivityRepository
      * @param EntityManagerInterface                  $entityManager
      *
      * @return Response
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\NotFoundException
      */
     public function monitoringEnd(
         int $id,

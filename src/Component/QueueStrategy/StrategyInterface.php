@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Component\QueueStrategy;
+namespace App\Component\QueueStrategy;
 
 /**
  *

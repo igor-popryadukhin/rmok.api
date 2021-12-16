@@ -1,14 +1,14 @@
 <?php
 
 
-namespace Src\Classes;
+namespace App\Classes;
 
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Class RequestProcessor
  *
- * @package Src\Classes
+ * @package App\Classes
  */
 class RequestProcessor
 {

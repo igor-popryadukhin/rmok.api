@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Validator\PropertyValidator;
+namespace App\Validator\PropertyValidator;
 
 
 use Symfony\Component\PropertyAccess\PropertyAccess;
@@ -11,7 +11,7 @@ use Symfony\Component\Validator\Constraints\Collection;
 /**
  * Class ConstraintBuilder
  *
- * @package Src\Validator\RequestValidator
+ * @package App\Validator\RequestValidator
  */
 class ConstraintBuilder
 {

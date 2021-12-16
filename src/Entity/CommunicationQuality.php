@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
+use App\Repository\CommunicationQualityRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\CommunicationQualityRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

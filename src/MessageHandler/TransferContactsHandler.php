@@ -1,13 +1,13 @@
 <?php
 
-namespace Src\MessageHandler;
+namespace App\MessageHandler;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Entity as Entity;
-use Src\Message as Message;
-use Src\Message\ContactComputeQueue;
-use Src\Service as Service;
+use App\Entity as Entity;
+use App\Message as Message;
+use App\Message\ContactComputeQueue;
+use App\Service as Service;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -23,7 +23,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
 
     private EntityManagerInterface $entityManager;
     private MessageBusInterface $messageBus;
-    private Service\SSENotification $SSENotification;
+    private Service\SSEPublisherService $SSEPublisher;
     private array $transferCounter = [];
     private int $usleep = 0;
     private $lastWriteTime = 0;
@@ -32,12 +32,12 @@ final class TransferContactsHandler implements MessageHandlerInterface
     public function __construct(
         EntityManagerInterface  $entityManager,
         MessageBusInterface     $messageBus,
-        Service\SSENotification $SSENotification
+        Service\SSEPublisherService $SSEPublisher
     )
     {
         $this->entityManager = $entityManager;
         $this->messageBus = $messageBus;
-        $this->SSENotification = $SSENotification;
+        $this->SSEPublisher = $SSEPublisher;
     }
 
     /**
@@ -87,7 +87,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
         $this->transferCounter = [];
         $contactIds = [];
         while ($contactIterator->valid()) {
-            /** @var \Src\DTO\ContactItemDTO $contact */
+            /** @var \App\DTO\ContactItemDTO $contact */
             $contact = $contactIterator->current();
 
             $contactIds[] = $contact->getId();
@@ -154,7 +154,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
         // 100% = Прогресс
         $this->progress($position, $total, $message->getUserId());
         sleep(1);
-        $this->SSENotification->emit("contacts-transfer-process", [
+        $this->SSEPublisher->emit("contacts-transfer-process", [
             "message" => "Процесс завершён успешно.",
             "status" => "success",
         ], $message->getUserId());
@@ -187,7 +187,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
 
         // Процесс назначения ответственных.
         while ($contactsIterator->valid()) {
-            /** @var \Src\Entity\Contact $contact */
+            /** @var \App\Entity\Contact $contact */
             $contact = $contactsIterator->current();
 
             $objects[] = $contact;
@@ -285,7 +285,7 @@ final class TransferContactsHandler implements MessageHandlerInterface
      */
     private function sendProgress($position, $total, $percent, $user_id)
     {
-        $this->SSENotification->emit("contacts-transfer-process", [
+        $this->SSEPublisher->emit("contacts-transfer-process", [
             "message" => "$position / $total",
             "status" => "progress",
             "total" => $total,

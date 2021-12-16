@@ -1,10 +1,10 @@
 <?php
 
 
-namespace Src\Tests;
+namespace App\Tests;
 
 
-use Src\OpenKernel;
+use App\OpenKernel;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 

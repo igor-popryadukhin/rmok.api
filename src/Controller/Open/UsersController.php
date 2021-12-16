@@ -1,17 +1,17 @@
 <?php
 
-namespace Src\Controller\Open;
+namespace App\Controller\Open;
 
 
 use Monolog\Handler\RotatingFileHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
-use Src\Classes\AbstractController;
-use Src\Exception\Http\BadRequestException;
-use Src\Repository\ProjectRepository;
-use Src\Repository\UserRepository;
-use Src\Validator\PropertyValidator\Constraints\OpenApiGetUsersScheme;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\Exception\Http\BadRequestException;
+use App\Repository\ProjectRepository;
+use App\Repository\UserRepository;
+use App\Validator\PropertyValidator\Constraints\OpenApiGetUsersScheme;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -22,7 +22,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Class UsersController
  *
- * @package Src\Controller\Open
+ * @package App\Controller\Open
  * @Route("/users")
  */
 class UsersController extends AbstractController

@@ -1,16 +1,16 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Task;
+namespace App\Component\CommandBus\Command\Task;
 
 use Doctrine\Common\Collections\ArrayCollection;
-use Src\Classes\Helper;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\Input\Input;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Repository as Repository;
+use App\Classes\Helper;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\Input\Input;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity as Entity;
+use App\Repository as Repository;
 
 /**
  *
@@ -20,8 +20,8 @@ class TaskCalculateCount extends AbstractCommand implements CommandBusHandleInte
 
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Input\InputInterface   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @throws \Exception
      */

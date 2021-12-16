@@ -18,7 +18,7 @@ monolog:
     db:
       channels: [ "db" ]
       type: service
-      id: Src\Service\LoggerDBHandler
+      id: App\Service\LoggerDBHandler
     sip:
       channels: [ "sip" ]
       type: rotating_file

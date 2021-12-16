@@ -1,19 +1,20 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Doctrine\Common\Collections\Criteria;
 use SplFileInfo;
-use Src\Classes\AbstractController;
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\Input;
-use Src\Entity\Contact;
-use Src\Entity\ContactHistory;
-use Src\Exception\Http as Http;
-use Src\Exception\Http\NotFoundException;
-use Src\Message\SSENotification;
-use Src\Repository\ContactHistoryRepository;
-use Src\Repository\ContactRepository;
+use App\Classes\AbstractController;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\Entity\Contact;
+use App\Entity\ContactHistory;
+use App\Exception\Http as Http;
+use App\Exception\Http\NotFoundException;
+use App\Message\SSEPublisher;
+use App\Repository\ContactHistoryRepository;
+use App\Repository\ContactRepository;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -28,7 +29,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * Class ContactController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  */
 class ContactHistoryController extends AbstractController
 {
@@ -42,14 +43,14 @@ class ContactHistoryController extends AbstractController
      * )
      * @param int                               $contact_id
      * @param Request                           $request
-     * @param \Src\Repository\ContactRepository $contactRepository
+     * @param \App\Repository\ContactRepository $contactRepository
      * @param NormalizerInterface               $normalizer
      *
      * @return JsonResponse
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\NotFoundException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
-    public function getHistory(
+    public function getHistoryById(
         int $contact_id,
         Request $request,
         ContactRepository $contactRepository,
@@ -84,6 +85,8 @@ class ContactHistoryController extends AbstractController
 
 
     /**
+     * Частичное обновлене данных указанного контакта.
+     *
      * @Route(
      *     path="/contacts/history/{history_id}",
      *     requirements={"history_id": "\d+"},
@@ -92,7 +95,8 @@ class ContactHistoryController extends AbstractController
      * @param int                                                          $history_id
      * @param Request                                                      $request
      * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
-     * @param \Src\Component\CommandBus\CommandBus                         $commandBus
+     * @param \App\Component\CommandBus\CommandBus                         $commandBus
+     * @param \App\Service\SSEPublisherService                             $SSEPublisherService
      *
      * @return JsonResponse
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
@@ -102,7 +106,7 @@ class ContactHistoryController extends AbstractController
         Request             $request,
         NormalizerInterface $normalizer,
         CommandBus          $commandBus,
-        MessageBusInterface $messageBus
+        SSEPublisherService $SSEPublisherService
     ): JsonResponse
     {
         if ($request->getMethod() == "GET") {
@@ -128,7 +132,7 @@ class ContactHistoryController extends AbstractController
                 ->validate()
                 ->handle();
 
-            $messageBus->dispatch(new SSENotification("contact-history-changed", [], $this->getUser()->getId()));
+            $SSEPublisherService->emit("contact-history-changed", [], $this->getUser()->getId(), true);
 
             return $this->json([
                 "message" => "Success"
@@ -156,7 +160,7 @@ class ContactHistoryController extends AbstractController
         int                 $contact_id,
         Request             $request,
         CommandBus          $commandBus,
-        MessageBusInterface $messageBus
+        SSEPublisherService $SSEPublisherService
     ): Response
     {
         $data = $commandBus
@@ -169,7 +173,7 @@ class ContactHistoryController extends AbstractController
             ->getData();
 
         // Информирую об изменении.
-        $messageBus->dispatch(new SSENotification("contact-history-changed", [], $this->getUser()->getId()));
+        $SSEPublisherService->emit("contact-history-changed", [], $this->getUser()->getId(), true);
 
         return $this->json($data, 201);
     }
@@ -183,10 +187,10 @@ class ContactHistoryController extends AbstractController
      *     requirements={"history_id": "\d+"},
      *     methods={"PATCH"}
      * )
-     * @param int                                              $history_id
-     * @param Request                                          $request
-     * @param CommandBus                                       $commandBus
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param int                              $history_id
+     * @param Request                          $request
+     * @param CommandBus                       $commandBus
+     * @param \App\Service\SSEPublisherService $SSEPublisherService
      *
      * @return Response
      */
@@ -194,7 +198,7 @@ class ContactHistoryController extends AbstractController
         int                 $history_id,
         Request             $request,
         CommandBus          $commandBus,
-        MessageBusInterface $messageBus
+        SSEPublisherService $SSEPublisherService
     ): Response
     {
         $input = new Input($request->request->all());
@@ -205,9 +209,7 @@ class ContactHistoryController extends AbstractController
             ->setup($input)
             ->handle();
 
-        // Сообщаю браузеру об изменении данных.
-        // Так себе конечно.
-        $messageBus->dispatch(new SSENotification("contact-history-changed", [], $this->getUser()->getId()));
+        $SSEPublisherService->emit("contact-history-changed", [], $this->getUser()->getId(), true);
 
         return new Response();
     }
@@ -226,7 +228,7 @@ class ContactHistoryController extends AbstractController
      * @param \Symfony\Contracts\HttpClient\HttpClientInterface $client
      *
      * @return \Symfony\Component\HttpFoundation\BinaryFileResponse
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\NotFoundException
      * @throws \Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface
      * @throws \Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface
      * @throws \Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface

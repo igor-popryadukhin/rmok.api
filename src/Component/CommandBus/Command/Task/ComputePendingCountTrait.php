@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Task;
+namespace App\Component\CommandBus\Command\Task;
 
+use App\Entity\Contact;
+use App\Entity\Task;
 use Doctrine\Common\Collections\Criteria;
-use Src\Entity\Contact;
-use Src\Entity\Task;
 
 /**
  *

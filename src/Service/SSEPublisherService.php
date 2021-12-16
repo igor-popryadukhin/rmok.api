@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Service;
+
+use Exception;
+use App\Message as Message;
+use Symfony\Component\Mercure\HubInterface;
+use Symfony\Component\Mercure\Update;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * Server-sent-events publisher.
+ *
+ * SSE представляет собой технологию отправки уведомлений от сервера к веб-браузеру в виде DOM-событий.
+ * Технология Server-Sent Events сейчас стандартизируется как часть HTML5
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ */
+class SSEPublisherService
+{
+
+    /**
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param \Symfony\Component\Mercure\HubInterface          $hub
+     * @param string                                           $subscriberDomain
+     */
+    public function __construct(
+        private MessageBusInterface $messageBus,
+        private HubInterface        $hub,
+        private string              $subscriberDomain
+    )
+    {}
+
+    /**
+     * Публикует сообщение в концентраторе.
+     *
+     * @param string $name    Наименование сообщения.
+     * @param array  $payload Полезная нагрузка (по умолчанию []).
+     * @param int    $userId  Идентификатор пользователя системы (по умолчанию публикуется для всех).
+     * @param bool   $async   Сообщение сначала помещается в очередь.
+     */
+    public function emit(string $name, array $payload = [], int $userId = 0, bool $async = false)
+    {
+        $subscriberDomain = $this->subscriberDomain;
+
+        if ($userId > 0) {
+            $topics = [
+                "$subscriberDomain/users/$userId/event"
+            ];
+        } else {
+            $topics = [
+                "$subscriberDomain/users/event"
+            ];
+        }
+
+        if ($async) {
+            $this->emitAsync($topics, $name, $payload);
+        } else {
+            $this->emitSync($topics, $name, $payload);
+        }
+    }
+
+    /**
+     * Выполняет публикацию sse для административной панели.
+     *
+     * @param string $name    Наименование сообщения.
+     * @param array  $payload Полезная нагрузка (по умолчанию []).
+     * @param bool   $async   Сообщение сначала помещается в очередь.
+     *
+     * @return void
+     */
+    public function emitAdministration(string $name, array $payload = [], bool $async = false)
+    {
+        $subscriberDomain = $this->subscriberDomain;
+
+        $topics = [
+            "$subscriberDomain/administration"
+        ];
+
+        if ($async) {
+            $this->emitAsync($topics, $name, $payload);
+        } else {
+            $this->emitSync($topics, $name, $payload);
+        }
+    }
+
+    /**
+     * Асинхронная публикация.
+     *
+     * @param array  $topics
+     * @param string $name
+     * @param array  $payload
+     *
+     * @return void
+     */
+    private function emitAsync(array $topics, string $name, array $payload = [])
+    {
+        $this->messageBus->dispatch(new Message\SSEPublisher($topics, $name, $payload));
+    }
+
+    /**
+     * Синхронная публикация.
+     *
+     * @param array  $topics
+     * @param string $name
+     * @param array  $payload
+     *
+     * @return void
+     */
+    private function emitSync(array $topics, string $name, array $payload = [])
+    {
+        $update = new Update($topics, json_encode([
+            "name" => $name,
+            "payload" => $payload
+        ]), false, null, "event");
+
+        try {
+            $this->hub->publish($update);
+        } catch (Exception $ignore) {}
+    }
+}

@@ -6,7 +6,7 @@
  * Time: 13:10
  */
 
-namespace Src\Service;
+namespace App\Service;
 
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;

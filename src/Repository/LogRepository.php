@@ -1,13 +1,13 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
 use DatePeriod;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\DBAL\LogActionType;
-use Src\Entity\Log;
+use App\DBAL\LogActionType;
+use App\Entity\Log;
 
 /**
  * @method Log|null find($id, $lockMode = null, $lockVersion = null)

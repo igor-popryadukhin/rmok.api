@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Message;
+namespace App\Message;
 
 
 final class SetTimeZoneContact

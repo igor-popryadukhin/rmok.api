@@ -1,7 +1,7 @@
 <?php
 
 
-namespace Src\Command;
+namespace App\Command;
 
 use DateInterval;
 use DatePeriod;
@@ -9,9 +9,9 @@ use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Exception;
-use Src\Entity as Entity;
-use Src\Service\QueueStrategyCompute;
-use Src\Service\SSENotification;
+use App\Entity as Entity;
+use App\Service\QueueStrategyCompute;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;
@@ -21,7 +21,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Class ContactsComputedPendingCommand
  *
- * @package Src\Command
+ * @package App\Command
  */
 class ContactsComputeStrategyCommand extends Command
 {
@@ -29,25 +29,25 @@ class ContactsComputeStrategyCommand extends Command
     private QueueStrategyCompute $queueStrategyCompute;
     private InputInterface $input;
     private ProgressBar $progressBar;
-    private SSENotification $SSENotification;
+    private SSEPublisherService $SSEPublisher;
 
     /**
      * ContactsComputeStrategyCommand constructor.
      *
      * @param EntityManagerInterface            $entityManager
-     * @param \Src\Service\QueueStrategyCompute $queueStrategyCompute
-     * @param \Src\Service\SSENotification      $SSENotification
+     * @param \App\Service\QueueStrategyCompute $queueStrategyCompute
+     * @param \App\Service\SSEPublisherService  $SSEPublisher
      */
     public function __construct(
         EntityManagerInterface $entityManager,
         QueueStrategyCompute   $queueStrategyCompute,
-        SSENotification        $SSENotification
+        SSEPublisherService $SSEPublisher
     )
     {
         parent::__construct();
         $this->entityManager = $entityManager;
         $this->queueStrategyCompute = $queueStrategyCompute;
-        $this->SSENotification = $SSENotification;
+        $this->SSEPublisher = $SSEPublisher;
     }
 
     /**
@@ -107,7 +107,7 @@ class ContactsComputeStrategyCommand extends Command
                 $this->progressBar->advance();
             }
 
-            /** @var \Src\Entity\Contact $contact */
+            /** @var \App\Entity\Contact $contact */
             $contact = $contactIterator->current();
             $contact->setQueueLastComputed($queueLastComputed);
 

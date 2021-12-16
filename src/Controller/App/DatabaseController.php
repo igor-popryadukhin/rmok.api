@@ -1,10 +1,10 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
-use Src\Classes\AbstractController;
-use Src\DBAL\LogActionType;
-use Src\Repository\CountryRepository;
+use App\Classes\AbstractController;
+use App\DBAL\LogActionType;
+use App\Repository\CountryRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
@@ -13,7 +13,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 /**
  * Class DatabaseController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/database")
  */
 class DatabaseController extends AbstractController

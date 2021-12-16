@@ -1,18 +1,18 @@
 <?php
 
 
-namespace Src\EventListener;
+namespace App\EventListener;
 
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
-use Src\DBAL\StatsActivityType;
-use Src\Entity\StatsActivity;
+use App\DBAL\StatsActivityType;
+use App\Entity\StatsActivity;
 
 /**
  * Class StatsActivityListener
  *
- * @package Src\Listeners
+ * @package App\Listeners
  */
 class StatsActivityListener
 {

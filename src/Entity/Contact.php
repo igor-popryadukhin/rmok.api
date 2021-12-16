@@ -1,14 +1,14 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
+use App\Repository\ContactRepository;
 use DateTime;
 use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
-use Src\Repository\ContactRepository;
 
 /**
  * @ORM\Entity(repositoryClass=ContactRepository::class)
@@ -234,8 +234,8 @@ class Contact implements
     private int $utc_offset = 0;
 
     /**
-     * @param \Src\Entity\Organization $organization
-     * @param \Src\Entity\User         $owner
+     * @param \App\Entity\Organization $organization
+     * @param \App\Entity\User         $owner
      */
     public function __construct(
         Organization $organization,
@@ -805,7 +805,7 @@ class Contact implements
         $this->tasks_pending_count = $tasks_pending_count;
     }
     /**
-     * @return \Src\Entity\ContactsQueue|null
+     * @return \App\Entity\ContactsQueue|null
      */
     public function getQueue(): ?ContactsQueue
     {
@@ -813,7 +813,7 @@ class Contact implements
     }
 
     /**
-     * @param \Src\Entity\ContactsQueue|null $queue
+     * @param \App\Entity\ContactsQueue|null $queue
      */
     public function setQueue(?ContactsQueue $queue): void
     {

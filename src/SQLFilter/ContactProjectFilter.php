@@ -1,16 +1,16 @@
 <?php
 
 
-namespace Src\SQLFilter;
+namespace App\SQLFilter;
 
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
-use Src\Entity\ContactInProject;
+use App\Entity\ContactInProject;
 
 /**
  * Class ContactProjectFilter
  *
- * @package Src\SQLFilter
+ * @package App\SQLFilter
  */
 class ContactProjectFilter extends SQLFilter
 {

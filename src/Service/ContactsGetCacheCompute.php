@@ -1,9 +1,9 @@
 <?php
 
-namespace Src\Service;
+namespace App\Service;
 
-use Src\Component\CommandBus\CommandBus;
-use Src\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\InputInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
 /**
@@ -15,7 +15,7 @@ class ContactsGetCacheCompute
     private InputInterface $input;
 
     /**
-     * @param \Src\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      */
     public function __construct(CommandBus $commandBus)
     {
@@ -23,7 +23,7 @@ class ContactsGetCacheCompute
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
      */

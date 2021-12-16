@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Contact;
+namespace App\Component\CommandBus\Command\Contact;
 
 /**
  *

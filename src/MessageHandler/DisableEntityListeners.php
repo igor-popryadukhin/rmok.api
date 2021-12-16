@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\MessageHandler;
+namespace App\MessageHandler;
 
 use Doctrine\ORM\EntityManagerInterface;
 

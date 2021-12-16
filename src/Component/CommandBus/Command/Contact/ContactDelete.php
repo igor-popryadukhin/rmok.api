@@ -1,18 +1,18 @@
 <?php
 
 
-namespace Src\Component\CommandBus\Command\Contact;
+namespace App\Component\CommandBus\Command\Contact;
 
 
-use Src\Classes\Helper;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusBeforeHandle;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Exception\Http\BadRequestException;
-use Src\Message\DeleteContacts;
+use App\Classes\Helper;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusBeforeHandle;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\CommandBusValidator;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\Exception\Http\BadRequestException;
+use App\Message\DeleteContacts;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -127,7 +127,7 @@ class ContactDelete
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
      * @throws \Exception

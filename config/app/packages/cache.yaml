@@ -22,6 +22,11 @@ framework:
         default_lifetime: 60
         early_expiration_message_bus: messenger.default_bus
 
+      app.cache:
+        adapters:
+          - cache.adapter.redis
+          - cache.adapter.filesystem
+
 
   # Unique name of your app: used to compute stable namespaces for cache keys.
   #prefix_seed: your_vendor_name/app_name

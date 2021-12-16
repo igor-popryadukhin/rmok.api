@@ -1,18 +1,18 @@
 <?php
 
-namespace Src\DataFixtures;
+namespace App\DataFixtures;
 
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
-use Src\Entity\Permission;
-use Src\Entity\UserRole;
-use Src\Security\Voter\ContactVoter;
-use Src\Security\Voter\UserManagementVoter;
+use App\Entity\Permission;
+use App\Entity\UserRole;
+use App\Security\Voter\ContactVoter;
+use App\Security\Voter\UserManagementVoter;
 
 /**
  * Class RoleFixtures
  *
- * @package Src\DataFixtures
+ * @package App\DataFixtures
  */
 class RoleFixtures extends Fixture
 {

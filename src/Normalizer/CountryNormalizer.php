@@ -1,16 +1,16 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
-use Src\Entity\Country;
+use App\Entity\Country;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**
  * Class CountryNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class CountryNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
 {

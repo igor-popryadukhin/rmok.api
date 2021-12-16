@@ -1,35 +1,29 @@
 <?php
 
-namespace Src\MessageHandler;
+namespace App\MessageHandler;
 
+use App\DBAL\TaskStateType;
+use App\Entity as Entity;
+use App\Message\CloseAllTasks;
+use App\Service\SSEPublisherService;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Src\DBAL\TaskStateType;
-use Src\Entity as Entity;
-use Src\Message\CloseAllTasks;
-use Src\Message\SSENotification;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
-use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Закроет все открытые задачи контакта.
  */
-class CloseAllTasksHandler  implements MessageHandlerInterface
+class CloseAllTasksHandler implements MessageHandlerInterface
 {
-    private EntityManagerInterface $entityManager;
-    private MessageBusInterface $messageBus;
-
     /**
-     * @param EntityManagerInterface $entityManager
-     * @param MessageBusInterface    $messageBus
+     * @param EntityManagerInterface           $entityManager
+     * @param \App\Service\SSEPublisherService $SSEPublisherService
      */
     public function __construct(
-        EntityManagerInterface $entityManager,
-        MessageBusInterface $messageBus
+        private EntityManagerInterface $entityManager,
+        private SSEPublisherService    $SSEPublisherService
     )
     {
-        $this->entityManager = $entityManager;
-        $this->messageBus = $messageBus;
     }
 
     /**
@@ -54,7 +48,7 @@ class CloseAllTasksHandler  implements MessageHandlerInterface
 
         if ($contact instanceof Entity\Contact) {
             if ($contact->getOwner()->isOnline()) {
-                $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $contact->getOwner()->getId()));
+                $this->SSEPublisherService->emit("tasks-changed", [], $contact->getOwner()->getId());
             }
         }
     }

@@ -1,19 +1,19 @@
 <?php
 
-namespace Src\Controller\App;
+namespace App\Controller\App;
 
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Exception;
-use Src\Classes\AbstractController;
-use Src\Classes\ObjectResult;
-use Src\DBAL\LogActionType;
-use Src\Entity\Project;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ForbiddenException;
-use Src\Exception\Http\NotFoundException;
-use Src\Repository\ContactRepository;
-use Src\Validator\PropertyValidator\PropertyValidator;
+use App\Classes\AbstractController;
+use App\Classes\ObjectResult;
+use App\DBAL\LogActionType;
+use App\Entity\Project;
+use App\Exception\Http\BadRequestException;
+use App\Exception\Http\ForbiddenException;
+use App\Exception\Http\NotFoundException;
+use App\Repository\ContactRepository;
+use App\Validator\PropertyValidator\PropertyValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -25,7 +25,7 @@ use function Doctrine\ORM\QueryBuilder;
 /**
  * Class LeadController
  *
- * @package Src\Controller\App
+ * @package App\Controller\App
  * @Route("/leads")
  */
 class LeadController extends AbstractController

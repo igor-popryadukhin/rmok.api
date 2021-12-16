@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Component\CommandBus\Input;
+namespace App\Component\CommandBus\Input;
 
 /**
  * Input

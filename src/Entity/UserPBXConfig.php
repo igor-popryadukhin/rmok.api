@@ -1,9 +1,8 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use Src\DTO\RTC\RTCConfiguration;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -72,7 +71,7 @@ class UserPBXConfig
     private $rtc_configuration = null;
 
     /**
-     * @param \Src\Entity\User $user
+     * @param \App\Entity\User $user
      */
     public function __construct(User $user)
     {

@@ -1,21 +1,21 @@
 <?php
 
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
 
 use Doctrine\ORM\PersistentCollection;
 use Exception;
 use Psr\Log\LoggerInterface;
-use Src\Entity\Contact;
-use Src\Entity\ContactEmail;
-use Src\Entity\ContactHistory;
-use Src\Entity\ContactPhone;
-use Src\Entity\ContactTag;
-use Src\Entity\Project;
-use Src\Entity\Status;
-use Src\Entity\StatusGroup;
-use Src\Entity\User;
+use App\Entity\Contact;
+use App\Entity\ContactEmail;
+use App\Entity\ContactHistory;
+use App\Entity\ContactPhone;
+use App\Entity\ContactTag;
+use App\Entity\Project;
+use App\Entity\Status;
+use App\Entity\StatusGroup;
+use App\Entity\User;
 use Symfony\Component\Security\Core\Security;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
@@ -23,7 +23,7 @@ use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 /**
  * Class ContactNormalizer
  *
- * @package Src\Normalizer
+ * @package App\Normalizer
  */
 class ContactNormalizer implements ContextAwareNormalizerInterface
 {

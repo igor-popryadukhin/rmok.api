@@ -1,14 +1,14 @@
 <?php
 
 
-namespace Src\EventSubscriber;
+namespace App\EventSubscriber;
 
 
+use App\Entity\User;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Psr\Log\LoggerInterface;
-use Src\Entity\User;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Security\Core\Security;
@@ -16,7 +16,7 @@ use Symfony\Component\Security\Core\Security;
 /**
  * Class ActivitySubscriber
  *
- * @package Src\EventSubscriber
+ * @package App\EventSubscriber
  */
 class ActivitySubscriber implements EventSubscriberInterface
 {

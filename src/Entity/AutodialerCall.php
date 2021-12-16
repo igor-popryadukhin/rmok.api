@@ -1,16 +1,19 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
+use App\Component\Autodialer\DBAL\CallStateProgressType;
+use App\Repository\AutodialerCallRepository;
 use DateTime;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\AutodialerCallRepository;
+use Doctrine\ORM\PersistentCollection;
 
 /**
- * Журнал автообзвона.
+ * Список контактов для автообзвона.
  *
  * @ORM\Entity(repositoryClass=AutodialerCallRepository::class)
- * @ORM\Table(name="autodialer_calls")
+ * @ORM\Table(name="autodialers_calls")
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
@@ -26,120 +29,99 @@ class AutodialerCall
     private ?int $id;
 
     /**
-     * Параметр автообзвона
+     * Параметры автообзвона.
      *
-     * @var \Src\Entity\AutodialerParams|null
-     * @ORM\ManyToOne(targetEntity="AutodialerParams")
+     * @var \App\Entity\Autodialer|null
+     * @ORM\ManyToOne(targetEntity="Autodialer")
      */
-    private ?AutodialerParams $params;
+    private ?Autodialer $autodialer;
 
     /**
-     * Контакт
+     * Результаты вызовов.
      *
-     * @var \Src\Entity\Contact|null
+     * @var \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
+     * @ORM\OneToMany (targetEntity="AutodialerCallResult", mappedBy="call")
+     */
+    private ArrayCollection|PersistentCollection $results;
+
+    /**
+     * Контакт.
+     *
+     * @var \App\Entity\Contact|null
      * @ORM\ManyToOne(targetEntity="Contact")
+     * @ORM\JoinColumn (unique=true, nullable=false)
      */
     private ?Contact $contact;
 
     /**
-     * Номер телефона на который будет совершён вызов
-     *
-     * @ORM\Column(type="string")
-     */
-    private ?string $number;
-
-    /**
-     * Приоритет
+     * Приоритет.
      *
      * @ORM\Column(type="integer", options={"default": "1"})
      */
-    private ?int $priority = 0;
+    private ?int $priority = 1;
 
     /**
-     * Время совершения вызова.
+     * Состояние процесса для одного вызова.
+     *
+     * * init - Начальное состояние.
+     * * process - Вызов взят в работу.
+     * * complete - Завершён.
+     *
+     * @ORM\Column(type="call_state_progress", options={"default": 0})
+     */
+    private ?string $progress = CallStateProgressType::INIT;
+
+    /**
+     * Время совершения последнего вызова.
      *
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?DateTime $called_at = null;
+    private ?DateTime $last_call_at = null;
 
     /**
-     * Дата и время создания записи
+     * Дата и время создания записи.
      *
-     * @var \DateTime
+     * @var \DateTime|null
      * @ORM\Column(type="datetime")
      */
     private ?DateTime $created_at;
 
     /**
-     * Название канала для вызова
-     * Например: @to-mts, @to-beeline и т.п. Можно вычислять на основе
-     * номера тел.
+     * Дата и время последнего вызова.
      *
-     * @ORM\Column(type="string")
+     * @var \DateTime|null
+     * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?string $channel;
+    private ?DateTime $next_call_in_at;
 
     /**
-     * Расширение для использования (требуется Context и Priority)
+     * Осталось попыток.
      *
-     * @ORM\Column(type="string")
+     * @var int
+     * @ORM\Column(type="smallint")
      */
-    private ?string $exten;
+    private int $attempts_left = 0;
 
     /**
-     * Контекст для использования (требуется Exten и Priority)
+     * В данный момент совершается вызов.
+     * True - Совершается вызов.
+     * False - Вызов не совершается.
      *
-     * @ORM\Column(type="string", options={"default": "to-operator"})
+     * @var bool
+     * @ORM\Column(type="boolean", options={"default": "0"})
      */
-    private ?string $context;
+    private bool $is_calling = false;
 
     /**
-     * Позволяет запускать произвольное приложение, даже если оно не задано жестко в диалплане
-     * Список приложений: https://gist.github.com/mmarqueti/3660258
-     *
-     * @ORM\Column(type="string", nullable=true)
+     * @param \App\Entity\Autodialer $autodialer
+     * @param \App\Entity\Contact    $contact
      */
-    private ?string $application;
-
-    /**
-     * Данные для использования (требуется Application)
-     *
-     * @ORM\Column(type="string", nullable=true)
-     */
-    private ?string $data;
-
-    /**
-     * Caller ID позволяет получить номер вызывающего абонента
-     *
-     * @ORM\Column(type="integer", nullable=true)
-     */
-    private ?int $callerID;
-
-    /**
-     * Переменные в плане набора Asterisk
-     *
-     * @ORM\Column(type="string", nullable=true)
-     */
-    private ?string $variable;
-
-    /**
-     * Код счета, применяется в CDR Asterisk
-     *
-     * @ORM\Column(type="integer", nullable=true)
-     */
-    private ?int $account;
-
-    /**
-     * @param \Src\Entity\AutodialerParams $params
-     * @param \Src\Entity\Contact          $contact
-     * @param string                       $number
-     */
-    public function __construct(AutodialerParams $params, Contact $contact, string $number)
+    public function __construct(Autodialer $autodialer, Contact $contact)
     {
-        $this->params = $params;
+        $this->autodialer = $autodialer;
         $this->contact = $contact;
-        $this->number = $number;
         $this->created_at = new DateTime();
+        $this->results = new ArrayCollection();
     }
 
     /**
@@ -151,7 +133,7 @@ class AutodialerCall
     }
 
     /**
-     * @return \Src\Entity\Contact|null
+     * @return \App\Entity\Contact|null
      */
     public function getContact(): ?Contact
     {
@@ -159,32 +141,13 @@ class AutodialerCall
     }
 
     /**
-     * @param \Src\Entity\Contact|null $contact
+     * @param \App\Entity\Contact|null $contact
      *
      * @return AutodialerCall
      */
     public function setContact(?Contact $contact): AutodialerCall
     {
         $this->contact = $contact;
-        return $this;
-    }
-
-    /**
-     * @return string|null
-     */
-    public function getNumber(): ?string
-    {
-        return $this->number;
-    }
-
-    /**
-     * @param string|null $number
-     *
-     * @return AutodialerCall
-     */
-    public function setNumber(?string $number): AutodialerCall
-    {
-        $this->number = $number;
         return $this;
     }
 
@@ -210,19 +173,19 @@ class AutodialerCall
     /**
      * @return \DateTime|null
      */
-    public function getCalledAt(): ?DateTime
+    public function getLastCallAt(): ?DateTime
     {
-        return $this->called_at;
+        return $this->last_call_at;
     }
 
     /**
-     * @param \DateTime|null $called_at
+     * @param \DateTime|null $last_call_at
      *
      * @return AutodialerCall
      */
-    public function setCalledAt(?DateTime $called_at): AutodialerCall
+    public function setLastCallAt(?DateTime $last_call_at): AutodialerCall
     {
-        $this->called_at = $called_at;
+        $this->last_call_at = $last_call_at;
         return $this;
     }
 
@@ -235,138 +198,96 @@ class AutodialerCall
     }
 
     /**
-     * @return \Src\Entity\AutodialerParams|null
+     * @return \App\Entity\Autodialer|null
      */
-    public function getParams(): ?AutodialerParams
+    public function getAutodialer(): ?Autodialer
     {
-        return $this->params;
+        return $this->autodialer;
     }
 
     /**
      * @return string|null
      */
-    public function getChannel(): ?string
+    public function getProgress(): ?string
     {
-        return $this->channel;
+        return $this->progress;
     }
 
     /**
-     * @param string|null $channel
+     * @param string|null $progress
      */
-    public function setChannel(?string $channel): void
+    public function setProgress(?string $progress): void
     {
-        $this->channel = $channel;
+        $this->progress = $progress;
     }
 
     /**
-     * @return string|null
+     * @return int
      */
-    public function getExten(): ?string
+    public function getAttemptsLeft(): int
     {
-        return $this->exten;
+        return $this->attempts_left;
     }
 
     /**
-     * @param string|null $exten
+     * Потратить попытку.
+     * Уменьшает значение свойства "attempts_left" на одну единицу.
+     *
+     * @return void
      */
-    public function setExten(?string $exten): void
+    public function spendAttempt(): void
     {
-        $this->exten = $exten;
+        $count = $this->attempts_left - 1;
+        if ($count >= 0) {
+            $this->attempts_left = $count;
+        }
     }
 
     /**
-     * @return string|null
+     * @return bool
      */
-    public function getContext(): ?string
+    public function isIsCalling(): bool
     {
-        return $this->context;
+        return $this->is_calling;
     }
 
     /**
-     * @param string|null $context
+     * @param bool $is_calling
      */
-    public function setContext(?string $context): void
+    public function setIsCalling(bool $is_calling): void
     {
-        $this->context = $context;
+        $this->is_calling = $is_calling;
     }
 
     /**
-     * @return string|null
+     * @return \DateTime|null
      */
-    public function getApplication(): ?string
+    public function getNextCallInAt(): ?DateTime
     {
-        return $this->application;
+        return $this->next_call_in_at;
     }
 
     /**
-     * @param string|null $application
+     * @param \DateTime|null $next_call_in_at
      */
-    public function setApplication(?string $application): void
+    public function setNextCallInAt(?DateTime $next_call_in_at): void
     {
-        $this->application = $application;
+        $this->next_call_in_at = $next_call_in_at;
     }
 
     /**
-     * @return string|null
+     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
      */
-    public function getData(): ?string
+    public function getResults(): ArrayCollection|PersistentCollection
     {
-        return $this->data;
+        return $this->results;
     }
 
     /**
-     * @param string|null $data
+     * @param int $attempts_left
      */
-    public function setData(?string $data): void
+    public function setAttemptsLeft(int $attempts_left): void
     {
-        $this->data = $data;
-    }
-
-    /**
-     * @return int|null
-     */
-    public function getCallerID(): ?int
-    {
-        return $this->callerID;
-    }
-
-    /**
-     * @param int|null $callerID
-     */
-    public function setCallerID(?int $callerID): void
-    {
-        $this->callerID = $callerID;
-    }
-
-    /**
-     * @return string|null
-     */
-    public function getVariable(): ?string
-    {
-        return $this->variable;
-    }
-
-    /**
-     * @param string|null $variable
-     */
-    public function setVariable(?string $variable): void
-    {
-        $this->variable = $variable;
-    }
-
-    /**
-     * @return int|null
-     */
-    public function getAccount(): ?int
-    {
-        return $this->account;
-    }
-
-    /**
-     * @param int|null $account
-     */
-    public function setAccount(?int $account): void
-    {
-        $this->account = $account;
+        $this->attempts_left = $attempts_left;
     }
 }

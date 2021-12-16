@@ -1,58 +1,51 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\ContactHistory;
+namespace App\Component\CommandBus\Command\ContactHistory;
 
 use DateTime;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\DBAL\ContactCallOriginatorType;
-use Src\DBAL\ContactHistoryType;
-use Src\Entity as Entity;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\ForbiddenException;
-use Src\Exception\Http\NotFoundException;
-use Src\Message\ContactComputeQueue;
-use Src\Service\QueueStrategyCompute;
+use App\Component\CommandBus\AbstractCommand;
+use App\Component\CommandBus\CommandBusHandleInterface;
+use App\Component\CommandBus\CommandBusValidator;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\DBAL\ContactCallOriginatorType;
+use App\DBAL\ContactHistoryType;
+use App\Entity as Entity;
+use App\Exception\Http\BadRequestException;
+use App\Exception\Http\ForbiddenException;
+use App\Exception\Http\NotFoundException;
+use App\Message\ContactComputeQueue;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
+ * Создаёт историю контакта.
  *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class ContactHistoryCreate extends AbstractCommand implements
     CommandBusHandleInterface,
     CommandBusValidator
 {
-    private QueueStrategyCompute $queueStrategyCompute;
-    private MessageBusInterface $messageBus;
-
     /**
      * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
-     * @param \Src\Service\QueueStrategyCompute                $queueStrategyCompute
+     * @param \App\Service\QueueStrategyCompute                $queueStrategyCompute
      */
     public function __construct(
-        MessageBusInterface $messageBus,
-        QueueStrategyCompute $queueStrategyCompute
+        private MessageBusInterface  $messageBus
     )
-    {
-        $this->messageBus = $messageBus;
-        $this->queueStrategyCompute = $queueStrategyCompute;
-    }
+    {}
 
     /**
      * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
-     * @throws \Src\Exception\Http\BadRequestException
-     * @throws \Src\Exception\Http\ForbiddenException
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\ForbiddenException
+     * @throws \App\Exception\Http\NotFoundException
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
-
         $contact = $this->getRepository(Entity\Contact::class)
             ->find($input->getParameter("contact_id"));
 
@@ -135,7 +128,7 @@ class ContactHistoryCreate extends AbstractCommand implements
      * @param InputInterface $input
      *
      * @return void
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(InputInterface $input)
     {

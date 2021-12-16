@@ -3,67 +3,71 @@ doctrine:
     url: '%env(resolve:DATABASE_URL)%'
     types:
       uuid: Ramsey\Uuid\Doctrine\UuidType
-      role: Src\DBAL\RoleType
-      contact_history_type: Src\DBAL\ContactHistoryType
-      contact_call_direction_type: Src\DBAL\ContactCallDirectionType
-      contact_call_originator_type: Src\DBAL\ContactCallOriginatorType
-      contact_call_cause_type: Src\DBAL\ContactCallCauseType
-      task_type: Src\DBAL\TaskType
-      task_state_type: Src\DBAL\TaskStateType
-      user_status:  Src\DBAL\UserStatusType
-      user_mode:  Src\DBAL\UserModeType
-      role_use:  Src\DBAL\RoleUseType
-      stats_activity_type:  Src\DBAL\StatsActivityType
-      log_action_type: Src\DBAL\LogActionType
-      timezone: Src\DBAL\DateTimeZoneType
-      report_type: Src\DBAL\ReportType
-      notification_priority_type: Src\DBAL\NotificationPriorityType
-      autodialer_process_status_type: Src\DBAL\AutodialerProcessStatusType
-      autodialer_mode_type: Src\DBAL\AutodialerModeType
-      gender: Src\DBAL\GenderType
+      role: App\DBAL\RoleType
+      contact_history_type: App\DBAL\ContactHistoryType
+      contact_call_direction_type: App\DBAL\ContactCallDirectionType
+      contact_call_originator_type: App\DBAL\ContactCallOriginatorType
+      contact_call_cause_type: App\DBAL\ContactCallCauseType
+      task_type: App\DBAL\TaskType
+      task_state_type: App\DBAL\TaskStateType
+      user_status:  App\DBAL\UserStatusType
+      user_mode:  App\DBAL\UserModeType
+      role_use:  App\DBAL\RoleUseType
+      stats_activity_type:  App\DBAL\StatsActivityType
+      log_action_type: App\DBAL\LogActionType
+      timezone: App\DBAL\DateTimeZoneType
+      report_type: App\DBAL\ReportType
+      notification_priority_type: App\DBAL\NotificationPriorityType
+      autodialer_process_status_type: App\DBAL\AutodialerProcessStatusType
+      autodialer_mode_type: App\DBAL\AutodialerModeType
+      gender: App\DBAL\GenderType
+      dialer_state: App\DBAL\DialerStateType
+      call_state_progress: App\Component\Autodialer\DBAL\CallStateProgressType
+      ad_reason: App\Component\Autodialer\DBAL\ADReasonType
+      dial_status: App\Component\Autodialer\DBAL\DialStatusType
       # Override default
-      datetime: Src\DBAL\UTCDateTimeType
-      datetimetz: Src\DBAL\UTCDateTimeType
-      array_collection: Src\DBAL\ArrayCollectionType
+      datetime: App\DBAL\UTCDateTimeType
+      datetimetz: App\DBAL\UTCDateTimeType
+      array_collection: App\DBAL\ArrayCollectionType
     mapping_types:
       enum: string
 
   orm:
     filters:
       organization:
-        class:   Src\SQLFilter\OrganizationFilter
+        class:   App\SQLFilter\OrganizationFilter
         enabled: false
         parameters:
           organization_id: 0
 
       # Фильтрация удалённых пользователей.
       user_is_deleted:
-        class:   Src\SQLFilter\UserIsDeletedFilter
+        class:   App\SQLFilter\UserIsDeletedFilter
         enabled: true
 
       # Фильтрация удалённых проектов.
       project_is_deleted:
-        class:   Src\SQLFilter\ProjectDeleteFilter
+        class:   App\SQLFilter\ProjectDeleteFilter
         enabled: true
 
       # Фильтрация удалённых контактов.
       contact_is_deleted:
-        class:   Src\SQLFilter\ContactDeletedFilter
+        class:   App\SQLFilter\ContactDeletedFilter
         enabled: true
 
       # Фильтрация закрытых уведомлений.
       notification_already:
-        class:   Src\SQLFilter\NotificationAlreadyFilter
+        class:   App\SQLFilter\NotificationAlreadyFilter
         enabled: true
 
       # Фильтрация удалённых параметров интеграции.
       contact_integration_deleted:
-        class:   Src\SQLFilter\ContactIntegrationDeletedFilter
+        class:   App\SQLFilter\ContactIntegrationDeletedFilter
         enabled: true
 
 #      # Фильтрация по владельцам
 #      owner:
-#        class:   Src\SQLFilter\OwnerFilter
+#        class:   App\SQLFilter\OwnerFilter
 #        enabled: true
 
     dql:
@@ -192,6 +196,6 @@ doctrine:
         unhex: DoctrineExtensions\Query\Mysql\Unhex
         uuid_short: DoctrineExtensions\Query\Mysql\UuidShort
         # MYSQL JSON
-        json_overlaps: Src\DQL\Mysql\JsonOverlaps
+        json_overlaps: App\DQL\Mysql\JsonOverlaps
         json_extract: Scienta\DoctrineJsonFunctions\Query\AST\Functions\Mysql\JsonExtract
         json_search: Scienta\DoctrineJsonFunctions\Query\AST\Functions\Mysql\JsonSearch

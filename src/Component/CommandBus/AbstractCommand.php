@@ -1,14 +1,14 @@
 <?php
 
-namespace Src\Component\CommandBus;
+namespace App\Component\CommandBus;
 
+use App\Entity\User;
+use App\Exception\Http\BadRequestException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectRepository;
 use LogicException;
 use Psr\Container\ContainerInterface;
-use Src\Entity\User;
-use Src\Exception\Http\BadRequestException;
 use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -318,7 +318,7 @@ class AbstractCommand
      * @param string                                                        $message
      * @param int|string                                                    $code
      *
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     protected function throwBadRequest(ConstraintViolationListInterface $violations, string $message = "Bad Request", $code = "bad_request")
     {

@@ -1,13 +1,13 @@
 <?php
 
 
-namespace Src\Entity;
+namespace App\Entity;
 
 /**
  *
  * Interface OrganizationFilterableInterface
  *
- * @package Src\Entity
+ * @package App\Entity
  */
 interface OrganizationFilterableInterface
 {

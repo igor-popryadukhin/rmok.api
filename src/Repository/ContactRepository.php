@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
 use DatePeriod;
 use DateTime;
@@ -15,11 +15,11 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Exception;
 use InvalidArgumentException;
-use Src\Classes\NativePaginator;
-use Src\DTO\ContactItemDTO;
-use Src\DTO\ContactRepositoryFindContactsParams;
-use Src\Entity as Entity;
-use Src\Entity\Contact;
+use App\Classes\NativePaginator;
+use App\DTO\ContactItemDTO;
+use App\DTO\ContactRepositoryFindContactsParams;
+use App\Entity as Entity;
+use App\Entity\Contact;
 
 /**
  * @method Contact|null find($id, $lockMode = null, $lockVersion = null)
@@ -139,7 +139,7 @@ class ContactRepository extends ServiceEntityRepository
     /**
      * @param array $params
      *
-     * @return \Src\Classes\NativePaginator
+     * @return \App\Classes\NativePaginator
      * @throws \Exception
      */
     public function findContacts(array $params): NativePaginator
@@ -429,7 +429,7 @@ class ContactRepository extends ServiceEntityRepository
      * @param int|null $owner_id
      * @param int|null $project_id
      *
-     * @return \Src\Entity\Contact|null
+     * @return \App\Entity\Contact|null
      * @throws \Doctrine\ORM\NonUniqueResultException
      */
     public function findByPhoneNumber(string $phone, ?int $owner_id = null, ?int $project_id = null): Contact|null

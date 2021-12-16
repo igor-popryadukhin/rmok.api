@@ -1,15 +1,15 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Autodialer;
+namespace App\Component\CommandBus\Command\Autodialer;
 
-use Src\Component\CommandBus as CommandBus;
-use Src\Entity as Entity;
-use Src\Exception\Http as Http;
+use App\Component\CommandBus as CommandBus;
+use App\Entity as Entity;
+use App\Exception\Http as Http;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Создаёт новый параметр "автодозвона"
- * 
+ * Создаёт параметры "автодозвона".
+ *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class AutodialerCreate extends CommandBus\AbstractCommand
@@ -18,10 +18,10 @@ class AutodialerCreate extends CommandBus\AbstractCommand
     CommandBus\CommandBusValidator
 {
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(CommandBus\Input\InputInterface $input)
     {
@@ -44,12 +44,12 @@ class AutodialerCreate extends CommandBus\AbstractCommand
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Input\InputInterface   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
-     * @throws \Src\Exception\Http\ConflictException
-     * @throws \Src\Exception\Http\InternalServerError
+     * @throws \App\Exception\Http\ConflictException
+     * @throws \App\Exception\Http\InternalServerError
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
@@ -65,12 +65,27 @@ class AutodialerCreate extends CommandBus\AbstractCommand
             throw new Http\InternalServerError("The project is not available");
         }
 
-        $params = new Entity\AutodialerParams($project);
-        $this->getEntityManager()->persist($params);
+        $autodialer = new Entity\Autodialer($project);
+
+        // Извлечь доступные системные статусы
+        $statuses = $this->getEntityManager()->getRepository(Entity\AutodialerSystemStatus::class)->getAll();
+
+        if (count($statuses) === 0) {
+            throw new Http\InternalServerError("No statuses available");
+        }
+
+        foreach ($statuses as $systemStatus) {
+            $setting = new Entity\AutodialerRepeatCallSettings($autodialer, $systemStatus);
+            $setting->setAction("call_back_via");
+            $autodialer->getRepeatCallsSettings()
+                ->add($setting);
+        }
+
+        $this->getEntityManager()->persist($autodialer);
         $this->getEntityManager()->flush();
 
         $output->write([
-            "id" => $params->getId()
+            "id" => $autodialer->getId()
         ]);
     }
 
@@ -82,9 +97,9 @@ class AutodialerCreate extends CommandBus\AbstractCommand
     public function exists(int $id): bool
     {
         return $this->getEntityManager()
-            ->getRepository(Entity\AutodialerParams::class)
+            ->getRepository(Entity\Autodialer::class)
             ->findOneBy([
                 "project" => $id
-            ]) instanceof Entity\AutodialerParams;
+            ]) instanceof Entity\Autodialer;
     }
 }

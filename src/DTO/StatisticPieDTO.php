@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\DTO;
+namespace App\DTO;
 
 class StatisticPieDTO
 {

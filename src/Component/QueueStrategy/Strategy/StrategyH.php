@@ -1,9 +1,9 @@
 <?php
 
-namespace Src\Component\QueueStrategy\Strategy;
+namespace App\Component\QueueStrategy\Strategy;
 
-use Src\Component\QueueStrategy\StrategyInterface;
-use Src\Entity as Entity;
+use App\Component\QueueStrategy\StrategyInterface;
+use App\Entity as Entity;
 
 class StrategyH implements StrategyInterface
 {
@@ -46,7 +46,7 @@ class StrategyH implements StrategyInterface
      * Звоним статус "Обещалка(текущий недозвон)",
      * т.е. это бывшие статусы "Обещает забрать", которым недозвонились
      *
-     * @param \Src\Entity\Contact $data
+     * @param \App\Entity\Contact $data
      *
      */
     public function doAlgorithm($data): bool

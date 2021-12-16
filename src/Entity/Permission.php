@@ -1,9 +1,9 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\PermissionRepository;
+use App\Repository\PermissionRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

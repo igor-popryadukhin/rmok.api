@@ -1,15 +1,15 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Autodialer;
+namespace App\Component\CommandBus\Command\Autodialer;
 
-use Src\Component\CommandBus as CommandBus;
-use Src\Entity as Entity;
-use Src\Service\SSENotification;
+use App\Component\CommandBus as CommandBus;
+use App\Entity as Entity;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Останавливает процесс автодозвона
- * 
+ * Останавливает процесс "автодозвона".
+ *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class AutodialerStop extends CommandBus\AbstractCommand
@@ -18,16 +18,16 @@ class AutodialerStop extends CommandBus\AbstractCommand
     CommandBus\CommandBusValidator
 {
     public function __construct(
-        private SSENotification $SSENotification
+        private SSEPublisherService $SSEPublisher
     )
     {
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
+     * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
-     * @throws \Src\Exception\Http\BadRequestException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function validate(CommandBus\Input\InputInterface $input)
     {
@@ -50,14 +50,14 @@ class AutodialerStop extends CommandBus\AbstractCommand
     }
 
     /**
-     * @param \Src\Component\CommandBus\Input\InputInterface   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Input\InputInterface   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        $autodialer = $this->getRepository(Entity\AutodialerParams::class)
+        $autodialer = $this->getRepository(Entity\Autodialer::class)
             ->find($input->getParameter("id"));
 
         $autodialer->setStatus("ready");
@@ -67,7 +67,7 @@ class AutodialerStop extends CommandBus\AbstractCommand
                 new Entity\AutodialerJournal($autodialer, $this->getUser(), "Остановил процесс автообзвона")
             );
 
-        $this->SSENotification->emitAdministration("autodialer-journal-change", []);
+        $this->SSEPublisher->emitAdministration("autodialer-journal-change", []);
 
         $this->getEntityManager()->flush();
     }

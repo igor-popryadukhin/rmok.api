@@ -1,19 +1,19 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\User;
+namespace App\Component\CommandBus\Command\User;
 
 use Doctrine\DBAL\Exception\DriverException;
 use Exception;
 use libphonenumber\{PhoneNumberFormat, PhoneNumberUtil};
-use Src\Assert as CustomAssert;
-use Src\Component\CommandBus\{AbstractCommand,
+use App\Assert as CustomAssert;
+use App\Component\CommandBus\{AbstractCommand,
     CommandBusHandleInterface,
     CommandBusValidator,
     Input\InputInterface,
     Output\OutputInterface};
-use Src\DBAL\UserStatusType;
-use Src\Entity as Entity;
-use Src\Exception\Http\{ConflictException, InternalServerError};
+use App\DBAL\UserStatusType;
+use App\Entity as Entity;
+use App\Exception\Http\{ConflictException, InternalServerError};
 use Symfony\Component\Validator\{Constraints as Assert,
     ConstraintViolationListInterface,
     Context\ExecutionContextInterface};
@@ -27,11 +27,11 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
 {
     /**
      * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @throws \Doctrine\DBAL\Exception\DriverException
-     * @throws \Src\Exception\Http\ConflictException
-     * @throws \Src\Exception\Http\InternalServerError
+     * @throws \App\Exception\Http\ConflictException
+     * @throws \App\Exception\Http\InternalServerError
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {

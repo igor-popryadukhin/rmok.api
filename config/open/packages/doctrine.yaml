@@ -3,12 +3,12 @@ doctrine:
     url: '%env(resolve:DATABASE_URL)%'
     types:
       uuid: Ramsey\Uuid\Doctrine\UuidType
-      role:  Src\DBAL\RoleType
-      contact_history_type:  Src\DBAL\ContactHistoryType
-      contact_call_direction_type:  Src\DBAL\ContactCallDirectionType
-      contact_call_originator_type:  Src\DBAL\ContactCallOriginatorType
-      contact_call_cause_type:  Src\DBAL\ContactCallCauseType
-      task_type:  Src\DBAL\TaskType
+      role:  App\DBAL\RoleType
+      contact_history_type:  App\DBAL\ContactHistoryType
+      contact_call_direction_type:  App\DBAL\ContactCallDirectionType
+      contact_call_originator_type:  App\DBAL\ContactCallOriginatorType
+      contact_call_cause_type:  App\DBAL\ContactCallCauseType
+      task_type:  App\DBAL\TaskType
     mapping_types:
       enum: string
 
@@ -24,9 +24,9 @@ doctrine:
         is_bundle: false
         type: annotation
         dir: '%kernel.project_dir%/src/Entity'
-        prefix: 'Src\Entity'
+        prefix: 'App\Entity'
         alias: Src
 
     dql:
       datetime_functions:
-        date: Src\DQL\Date
+        date: App\DQL\Date

@@ -1,11 +1,11 @@
 <?php
 
 
-namespace Src\EventSubscriber;
+namespace App\EventSubscriber;
 
 
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Entity as Entity;
+use App\Entity as Entity;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -14,7 +14,7 @@ use Symfony\Component\Security\Core\Security;
 /**
  * Class FilterSubscriber
  *
- * @package Src\EventSubscriber
+ * @package App\EventSubscriber
  */
 class FilterSubscriber implements EventSubscriberInterface
 {

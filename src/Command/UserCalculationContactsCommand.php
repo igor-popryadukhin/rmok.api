@@ -1,12 +1,12 @@
 <?php
 
 
-namespace Src\Command;
+namespace App\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Src\Entity\User;
-use Src\Entity\UserRole;
+use App\Entity\User;
+use App\Entity\UserRole;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -14,7 +14,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Class UserCalculationContactsCommand
  *
- * @package Src\Command
+ * @package App\Command
  */
 class UserCalculationContactsCommand extends Command
 {

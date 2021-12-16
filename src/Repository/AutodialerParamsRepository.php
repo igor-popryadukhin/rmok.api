@@ -1,24 +1,24 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
+use App\DBAL\AutodialerProcessStatusType;
+use App\Entity\Autodialer;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\DBAL\AutodialerProcessStatusType;
-use Src\Entity\AutodialerParams;
 
 /**
- * @method AutodialerParams|null find($id, $lockMode = null, $lockVersion = null)
- * @method AutodialerParams|null findOneBy(array $criteria, array $orderBy = null)
- * @method AutodialerParams[]    findAll()
- * @method AutodialerParams[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
+ * @method Autodialer|null find($id, $lockMode = null, $lockVersion = null)
+ * @method Autodialer|null findOneBy(array $criteria, array $orderBy = null)
+ * @method Autodialer[]    findAll()
+ * @method Autodialer[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
 class AutodialerParamsRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, AutodialerParams::class);
+        parent::__construct($registry, Autodialer::class);
     }
 
     /**

@@ -1,15 +1,15 @@
 <?php
 
 
-namespace Src\Security\Voter;
+namespace App\Security\Voter;
 
-use Src\Entity\Permission;
+use App\Entity\Permission;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 
 /**
  * Class PermissionVoter
  *
- * @package Src\Security\Voter
+ * @package App\Security\Voter
  */
 class PermissionVoter extends AbstractVoter
 {

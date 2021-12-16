@@ -1,9 +1,9 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use Src\Repository\OrganizationTagRepository;
+use App\Repository\OrganizationTagRepository;
 
 /**
  * @ORM\Entity(repositoryClass=OrganizationTagRepository::class)

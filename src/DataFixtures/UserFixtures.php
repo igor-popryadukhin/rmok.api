@@ -1,16 +1,16 @@
 <?php
 
-namespace Src\DataFixtures;
+namespace App\DataFixtures;
 
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
-use Src\Entity\User;
+use App\Entity\User;
 
 /**
  * Class UserFixtures
  *
- * @package Src\DataFixtures
+ * @package App\DataFixtures
  */
 class UserFixtures extends Fixture implements DependentFixtureInterface
 {
