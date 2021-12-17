@@ -37,6 +37,16 @@ class AutodialerGetCalls extends CommandBus\AbstractCommand
                             new Assert\Required(),
                             new Assert\Positive()
                         ],
+                        "offset" => [
+                            new Assert\Optional([
+                                new Assert\PositiveOrZero()
+                            ])
+                        ],
+                        "count" => [
+                            new Assert\Optional([
+                                new Assert\Positive()
+                            ])
+                        ]
                     ]
                 ])
             );
@@ -56,14 +66,17 @@ class AutodialerGetCalls extends CommandBus\AbstractCommand
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        $calls = $this->getRepository(Entity\AutodialerCall::class)
-            ->findBy([
+        $callsRepository = $this->getRepository(Entity\AutodialerCall::class);
+
+        $calls = $callsRepository->findBy([
                 "autodialer" => $input->getParameter("id")
             ],
             [],
-                $input->getParameter("count", 50),
+                $input->getParameter("count", 30),
                 $input->getParameter("offset", 0)
             );
+
+        $callsTotal = $callsRepository->count(["autodialer" => $input->getParameter("id")]);
 
         $callsData = [];
         foreach ($calls as $item) {
@@ -72,7 +85,7 @@ class AutodialerGetCalls extends CommandBus\AbstractCommand
 
         $output->write([
             "meta" => [
-                "count" => 0
+                "count" => $callsTotal
             ],
             "data" => $callsData
         ]);

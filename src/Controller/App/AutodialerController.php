@@ -82,7 +82,8 @@ class AutodialerController extends AbstractController
             ->get("AutodialerGetCalls")
             ->setup(new Input([
                 "id" => $id,
-                ...$request->query->all()
+                "offset" => $request->get("offset", 0),
+                "count" => $request->get("count", 30)
             ]))
             ->validate()
             ->handle()
