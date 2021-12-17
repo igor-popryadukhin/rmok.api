@@ -2,8 +2,8 @@
 
 namespace App\Service;
 
-use Exception;
 use App\Message as Message;
+use Exception;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -34,19 +34,32 @@ class SSEPublisherService
     /**
      * Публикует сообщение в концентраторе.
      *
-     * @param string $name    Наименование сообщения.
-     * @param array  $payload Полезная нагрузка (по умолчанию []).
-     * @param int    $userId  Идентификатор пользователя системы (по умолчанию публикуется для всех).
-     * @param bool   $async   Сообщение сначала помещается в очередь.
+     * @param string      $name    Наименование сообщения.
+     * @param array       $payload Полезная нагрузка (по умолчанию []).
+     * @param int         $userId  Идентификатор пользователя системы (по умолчанию публикуется для всех).
+     * @param bool        $async   Сообщение сначала помещается в очередь.
+     * @param string|null $tabID   Уникальный идентификатор вкладки.
      */
-    public function emit(string $name, array $payload = [], int $userId = 0, bool $async = false)
+    public function emit(
+        string $name,
+        array $payload = [],
+        int $userId = 0, bool
+        $async = false,
+        ?string $tabID = null
+    )
     {
         $subscriberDomain = $this->subscriberDomain;
 
         if ($userId > 0) {
-            $topics = [
-                "$subscriberDomain/users/$userId/event"
-            ];
+            if ($tabID) {
+                $topics = [
+                    "$subscriberDomain/users/$userId/$tabID/event"
+                ];
+            } else {
+                $topics = [
+                    "$subscriberDomain/users/$userId/event"
+                ];
+            }
         } else {
             $topics = [
                 "$subscriberDomain/users/event"

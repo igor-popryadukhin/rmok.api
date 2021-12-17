@@ -26,7 +26,10 @@ class AnswerAnswerHandler extends AbstractOriginateHandler implements OriginateH
         $internal = $message->get("internal");
 
         if ($external === DialStatusType::ANSWER && $internal === DialStatusType::ANSWER) {
+            // Завершить какую либо работу с вызовом
             $call->setProgress(CallStateProgressType::COMPLETE);
+            // Дата и время следующего вызова больше не нужны.
+            $call->setNextCallInAt(null);
         }
 
         parent::handle($call, $settings, $message);

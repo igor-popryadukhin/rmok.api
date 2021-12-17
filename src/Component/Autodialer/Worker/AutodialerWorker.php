@@ -216,20 +216,20 @@ class AutodialerWorker extends AbstractDaemonCommand
     /**
      * Совершает серию вызовов.
      *
-     * @param \App\Entity\Autodialer $params
+     * @param \App\Entity\Autodialer $autodialer
      *
      * @return void
      * @throws \PHPAMI\Client\PHPAMIClientException
      * @throws \PHPAMI\Exception\PHPAMIException
      */
-    private function originateCalls(Entity\Autodialer $params)
+    private function originateCalls(Entity\Autodialer $autodialer)
     {
-        if ($params->getCountOfCallLines() - $this->activeLines < 1) {
+        if ($autodialer->getCountOfCallLines() - $this->activeLines < 1) {
             return;
         }
 
         // Вернёт необходимое количество элементов для совершения вызова.
-        $callIterator = $this->getCallIterator($params);
+        $callIterator = $this->getCallIterator($autodialer);
 
         while ($callIterator->valid()) {
             /** @var Entity\AutodialerCall $call */

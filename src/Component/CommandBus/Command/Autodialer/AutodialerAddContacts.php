@@ -5,17 +5,16 @@ namespace App\Component\CommandBus\Command\Autodialer;
 use App\Component\CommandBus as CommandBus;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Entity as Entity;
-use App\Message\ContactsAddToAutodialerCalls;
-use Symfony\Component\{HttpKernel\Exception\NotFoundHttpException,
-    Messenger\MessageBusInterface,
-    Validator\Constraints as Assert};
+use App\Exception\Http as Http;
+use App\Message as Message;
+use Symfony\Component\{HttpFoundation\Request, Messenger\MessageBusInterface, Validator\Constraints as Assert};
 
 /**
  * Добавляет контакты в автодозвон
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class AutodialerAddContactsToCalls extends CommandBus\AbstractCommand
+class AutodialerAddContacts extends CommandBus\AbstractCommand
     implements
     CommandBus\CommandBusHandleInterface,
     CommandBus\CommandBusValidator
@@ -41,7 +40,7 @@ class AutodialerAddContactsToCalls extends CommandBus\AbstractCommand
                         "autodialer_id" => [
                             new Assert\Positive()
                         ],
-                        "params" => [
+                        "filter_contacts" => [
                             new Assert\Collection([
                                 "fields" => [
                                     "ids" => [
@@ -132,22 +131,30 @@ class AutodialerAddContactsToCalls extends CommandBus\AbstractCommand
      * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @throws \App\Exception\Http\NotFoundException
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $autodialer = $this->getRepository(Entity\Autodialer::class)
             ->find($input->getParameter("autodialer_id"));
 
-        $this->messageBus
-            ->dispatch(new ContactsAddToAutodialerCalls(
-                $input->getParameter("params"),
-                $input->getParameter("autodialer_id"),
-                $this->getUser()->getId()
-            ));
-
         if (!$autodialer instanceof Entity\Autodialer) {
-            throw new NotFoundHttpException();
+            throw new Http\NotFoundException("Autodialer not found");
         }
+
+        $request = Request::createFromGlobals();
+        $tabID = null;
+
+        if ($request->headers->has('tab-id')) {
+            $tabID = $request->headers->get('tab-id');
+        }
+
+        $this->messageBus
+            ->dispatch(new Message\AutodialerAddContacts(
+                $input->getParameter("filter_contacts"),
+                $input->getParameter("autodialer_id"),
+                $this->getUser()->getId(),
+                $tabID
+            ));
     }
 }

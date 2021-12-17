@@ -4,6 +4,8 @@ namespace App\Repository;
 
 use App\DBAL\DialerStateType;
 use App\DBAL\UserModeType;
+use App\DTO\ParamsGetUsers;
+use App\Entity as Entity;
 use DateInterval;
 use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -12,8 +14,6 @@ use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use App\DTO\ParamsGetUsers;
-use App\Entity as Entity;
 
 /**
  * @method Entity\User|null find($id, $lockMode = null, $lockVersion = null)
@@ -277,7 +277,7 @@ class UserRepository extends ServiceEntityRepository
 //           "last_call_at" => (new DateTime())->sub(\DateInterval::createFromDateString($notEarlier)),
         ]);
 
-        $qb = $qb->orderBy("u.last_call_at", "ASC");
+        $qb = $qb->orderBy("u.last_call_at", "DESC");
         $qb = $qb->setMaxResults(1);
 
         return $qb->getQuery()->getOneOrNullResult();

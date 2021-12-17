@@ -52,6 +52,9 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
         $call = $this->findCallById($message->get("call_id"));
 
         if ($call instanceof Entity\AutodialerCall) {
+            // Учёт совершённых вызовов.
+            $call->getAutodialer()->setCallCount($call->getAutodialer()->getCallCount() + 1);
+
             // Параметры
             $repeatCallSettings = $call->getAutodialer()->getRepeatCallsSettings();
 

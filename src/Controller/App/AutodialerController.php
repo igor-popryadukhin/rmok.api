@@ -305,7 +305,7 @@ class AutodialerController extends AbstractController
      *
      *
      * @Route(
-     *     path="/{autodialer_id}/calls",
+     *     path="/{autodialer_id}/add-contacts",
      *     methods={"POST"}
      * )
      * @param int                                       $autodialer_id
@@ -314,7 +314,7 @@ class AutodialerController extends AbstractController
      *
      * @return \Symfony\Component\HttpFoundation\Response
      */
-    public function addToCalls(
+    public function addContacts(
         int        $autodialer_id,
         Request    $request,
         CommandBus $commandBus
@@ -325,11 +325,106 @@ class AutodialerController extends AbstractController
         $input->setParameter("autodialer_id", $autodialer_id);
 
         $commandBus
-            ->get("AutodialerAddContactsToCalls")
+            ->get("AutodialerAddContacts")
             ->setup($input)
             ->validate()
             ->handle();
 
-        return new Response("");
+        return new Response("", Response::HTTP_ACCEPTED);
+    }
+
+    /**
+     *
+     *
+     * @Route(
+     *     path="/{id}/operators",
+     *     methods={"GET"}
+     * )
+     * @param int                                       $id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     */
+    public function getOperators(
+        int        $id,
+        Request    $request,
+        CommandBus $commandBus
+    ): Response
+    {
+        $input = new Input();
+        $input->setParameters($request->request->all());
+        $input->setParameter("autodialer_id", $id);
+
+        return $this->json($commandBus
+            ->get("AutodialerGetOperators")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData());
+    }
+
+    /**
+     * Добавляет операторов в список автодозвона.
+     *
+     * @Route(
+     *     path="/{id}/operators",
+     *     methods={"POST"}
+     * )
+     * @param int                                       $id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     */
+    public function addOperators(
+        int        $id,
+        Request    $request,
+        CommandBus $commandBus
+    ): Response
+    {
+        $input = new Input();
+        $input->setParameters($request->request->all());
+        $input->setParameter("autodialer_id", $id);
+
+        $commandBus
+            ->get("AutodialerAddOperators")
+            ->setup($input)
+            ->validate()
+            ->handle();
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Исключает (не удаляет) оператора из списка автодозвона.
+     *
+     * @Route(
+     *     path="/{id}/operators/exclude",
+     *     methods={"GET", "POST"}
+     * )
+     * @param int                                       $id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     */
+    public function excludeOperators(
+        int        $id,
+        Request    $request,
+        CommandBus $commandBus
+    ): Response
+    {
+        $input = new Input();
+        $input->setParameters(array_merge($request->request->all(), $request->query->all()));
+        $input->setParameter("autodialer_id", $id);
+
+        $commandBus
+            ->get("AutodialerExcludeOperators")
+            ->setup($input)
+            ->validate()
+            ->handle();
+
+        return new Response("", Response::HTTP_NO_CONTENT);
     }
 }

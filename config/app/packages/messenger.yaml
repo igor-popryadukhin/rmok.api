@@ -56,6 +56,7 @@ framework:
       'App\Message\SetTimeZoneContact': async_high
       # Low
       'App\Component\Autodialer\Message\AMIOriginateEvent': async_low
+      'App\Message\AutodialerAddContacts': async_low
       'App\Message\ContactComputeQueue': async_low
       'App\Message\SSEPublisher': async_low
       'App\Message\SystemNotification': async_low
