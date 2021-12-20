@@ -355,6 +355,8 @@ class AutodialerController extends AbstractController
         $input = new Input();
         $input->setParameters($request->request->all());
         $input->setParameter("autodialer_id", $id);
+        $input->setParameter("offset", $request->get("offset", 0));
+        $input->setParameter("count", $request->get("count", 30));
 
         return $this->json($commandBus
             ->get("AutodialerGetOperators")
