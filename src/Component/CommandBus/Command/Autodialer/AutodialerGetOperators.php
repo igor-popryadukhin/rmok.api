@@ -83,7 +83,8 @@ class AutodialerGetOperators extends CommandBus\AbstractCommand
             "meta" => [
                 "count" => $this->getEntityManager()->getRepository(Entity\AutodialerOperator::class)
                     ->count([
-                        "autodialer" => $input->getParameter("autodialer_id")
+                        "autodialer" => $input->getParameter("autodialer_id"),
+                        "excluded" => false
                     ])
             ],
             "data" => $operatorsNormalized
