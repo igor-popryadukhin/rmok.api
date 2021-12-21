@@ -4,6 +4,7 @@ namespace App\Component\CommandBus\Command\Autodialer;
 
 use App\Component\CommandBus as CommandBus;
 use App\Entity as Entity;
+use App\Exception\Http as Http;
 use App\Service\SSEPublisherService;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -59,6 +60,10 @@ class AutodialerStart extends CommandBus\AbstractCommand
     {
         $autodialer = $this->getRepository(Entity\Autodialer::class)
             ->find($input->getParameter("id"));
+
+        if (!$autodialer->getQueueName()) {
+            throw new Http\NotFoundException("Autodialer queue name not found");
+        }
 
         $autodialer->setStatus("process");
 

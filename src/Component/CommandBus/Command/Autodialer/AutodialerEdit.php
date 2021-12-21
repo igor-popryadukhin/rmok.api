@@ -69,6 +69,9 @@ class AutodialerEdit extends CommandBus\AbstractCommand
                         "repeat_calls_settings" => [
                             new Assert\Optional()
                         ],
+                        "queue_name" => [
+                            new Assert\Optional()
+                        ],
                     ]
                 ])
             );
@@ -111,6 +114,10 @@ class AutodialerEdit extends CommandBus\AbstractCommand
 
         if ($input->hasParameter("mode")) {
             $autodialer->setMode($input->getParameter("mode"));
+        }
+
+        if ($input->hasParameter("queue_name")) {
+            $autodialer->setQueueName($input->getParameter("queue_name"));
         }
 
         if ($input->hasParameter("repeat_calls_settings")) {

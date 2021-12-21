@@ -112,6 +112,14 @@ class Autodialer
     private PersistentCollection|ArrayCollection $repeat_calls_settings;
 
     /**
+     * Имя очереди предназначено для взаимодействия с очередью AMI
+     *
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $queue_name = null;
+
+    /**
      * @param \App\Entity\Project $project
      */
     public function __construct(Project $project)
@@ -299,11 +307,21 @@ class Autodialer
     }
 
     /**
-     * Наименование очереди астериска.
      * @return string|null
      */
     public function getQueueName(): ?string
     {
-        return "650"; // TODO: Return queue name
+        return $this->queue_name;
+    }
+
+    /**
+     * @param string|null $queue_name
+     *
+     * @return Autodialer
+     */
+    public function setQueueName(?string $queue_name): Autodialer
+    {
+        $this->queue_name = $queue_name;
+        return $this;
     }
 }
