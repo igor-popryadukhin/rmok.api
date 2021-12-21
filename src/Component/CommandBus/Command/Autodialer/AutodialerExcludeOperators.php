@@ -3,6 +3,7 @@
 namespace App\Component\CommandBus\Command\Autodialer;
 
 use App\Component\CommandBus as CommandBus;
+use App\DBAL\AutodialerProcessStatusType;
 use App\Entity as Entity;
 use App\Exception\Http as Http;
 use Doctrine\Common\Collections\Criteria;
@@ -57,6 +58,7 @@ class AutodialerExcludeOperators extends CommandBus\AbstractCommand
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      * @throws \App\Exception\Http\NotFoundException
      * @throws \Doctrine\ORM\Query\QueryException
+     * @throws \App\Exception\Http\ForbiddenException
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
@@ -65,6 +67,10 @@ class AutodialerExcludeOperators extends CommandBus\AbstractCommand
 
         if (!$autodialer instanceof Entity\Autodialer) {
             throw new Http\NotFoundException("Autodialer not found");
+        }
+
+        if ($autodialer->getStatus() === AutodialerProcessStatusType::PROCESS) {
+            throw new Http\ForbiddenException("Запрещено исключать участников если автодозвон активен!");
         }
 
         $iterator = $this->getEntityManager()->getRepository(Entity\AutodialerOperator::class)
