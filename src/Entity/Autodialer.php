@@ -298,5 +298,12 @@ class Autodialer
         return $this;
     }
 
-
+    /**
+     * Наименование очереди астериска.
+     * @return string|null
+     */
+    public function getQueueName(): ?string
+    {
+        return "650"; // TODO: Return queue name
+    }
 }
