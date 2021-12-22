@@ -20,6 +20,7 @@ class AMIEventsCommand extends DaemonCommand
 {
     private Service\PHPAMIClientService $PHPAMIClient;
     private OutputInterface $output;
+    private InputInterface $input;
 
     protected function configure()
     {
@@ -38,6 +39,7 @@ class AMIEventsCommand extends DaemonCommand
 
     protected function starting(InputInterface $input, OutputInterface $output): void
     {
+        $this->input = $input;
         $this->output = $output;
 
         $this->setTimeout(1);

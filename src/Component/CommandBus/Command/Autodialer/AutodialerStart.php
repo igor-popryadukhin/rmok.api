@@ -69,7 +69,11 @@ class AutodialerStart extends CommandBus\AbstractCommand
 
         $this->getEntityManager()
             ->persist(
-                new Entity\AutodialerJournal($autodialer, $this->getUser(), "Запустил процесс автообзвона")
+                new Entity\AutodialerJournal(
+                    $autodialer,
+                    $this->getUser(),
+                    "Процесс автообзвона запущен"
+                )
             );
 
         $this->SSEPublisher->emitAdministration("autodialer-journal-change", []);

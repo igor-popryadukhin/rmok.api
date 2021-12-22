@@ -14,6 +14,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 class AutodialerGetJournal extends CommandBus\AbstractCommand
     implements
     CommandBus\CommandBusHandleInterface,
+    CommandBus\CommandBusBeforeHandle,
     CommandBus\CommandBusValidator
 {
     /**
@@ -33,6 +34,16 @@ class AutodialerGetJournal extends CommandBus\AbstractCommand
                             new Assert\Required(),
                             new Assert\Positive()
                         ],
+                        "offset" => [
+                            new Assert\Optional([
+                                new Assert\PositiveOrZero()
+                            ])
+                        ],
+                        "count" => [
+                            new Assert\Optional([
+                                new Assert\Positive()
+                            ])
+                        ]
                     ]
                 ])
             );
@@ -41,6 +52,11 @@ class AutodialerGetJournal extends CommandBus\AbstractCommand
         if (count($violations) > 0) {
             $this->throwBadRequest($violations);
         }
+    }
+
+    public function beforeHandle(CommandBus\Input\InputInterface $input)
+    {
+        $this->input = $input;
     }
 
     /**
@@ -52,18 +68,31 @@ class AutodialerGetJournal extends CommandBus\AbstractCommand
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $journal = $this->getRepository(Entity\AutodialerJournal::class)
-            ->findBy([
-                "params" => $input->getParameter("id")
-            ],
-            [
-                "id" => "desc"
-            ], 50, 0);
+            ->findBy(
+                [
+                    "autodialer" => $input->getParameter("id")
+                ],
+                [
+                    "id" => "desc"
+                ],
+                $input->getParameter("count", 50),
+                $input->getParameter("offset", 0)
+            );
 
-        $response = [];
+        $normalizedJournal = [];
         foreach ($journal as $item) {
-            $response[] = $this->normalize($item);
+            $normalizedJournal[] = $this->normalize($item);
         }
-        $output->write($response);
+
+        $output->write([
+            "meta" => [
+                "count" => $this->getRepository(Entity\AutodialerJournal::class)
+                    ->count([
+                        "autodialer" => $this->input->getParameter("id")
+                    ])
+            ],
+            "data" => $normalizedJournal
+        ]);
     }
 
     /**
@@ -75,12 +104,16 @@ class AutodialerGetJournal extends CommandBus\AbstractCommand
     {
         return [
             "id" => $object->getId(),
-            "owner" => [
+            "originator" => [
                 "id" => $object->getOwner()->getId(),
-                "name" => $object->getOwner()->getFullName()
+                "first_name" => $object->getOwner()->getFirstName(),
+                "last_name" => $object->getOwner()->getLastName(),
+                "middle_name" => $object->getOwner()->getMiddleName(),
+                "full_name" => $object->getOwner()->getFullName(),
+                "abbreviation_name" => $object->getOwner()->getAbbreviation()
             ],
-            "text" => sprintf("%s %s", $object->getOwner()->getFullName(), mb_strtolower($object->getText())),
-            "created_at" => $object->getCreatedAt()->getTimestamp(),
+            "action_text" => $object->getText(),
+            "created_at" => $object->getCreatedAt(),
         ];
     }
 }

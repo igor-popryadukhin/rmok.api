@@ -205,4 +205,14 @@ class AutodialerOperator
     {
         $this->excluded = $excluded;
     }
+
+    /**
+     * Возвращает внутренний номер телефона оператора.
+     *
+     * @return bool|string
+     */
+    public function getNumber(): bool|string
+    {
+        return $this?->user?->getPbxConfig()?->getLogin() ?? false;
+    }
 }

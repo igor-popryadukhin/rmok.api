@@ -39,6 +39,7 @@ class AutodialerCallRepository extends ServiceEntityRepository
      * @return iterable<AutodialerCall>
      */
     public function contactIterator(
+        int $autodialerId,
         int $limit,
         ?DateTime $next_call_in_at = null
     ): iterable
@@ -55,6 +56,10 @@ class AutodialerCallRepository extends ServiceEntityRepository
 
         // Все записи у которых остались попытки.
         $qb = $qb->andWhere("ac.attempts_left > 0");
+
+        // Все записи автодозвона.
+        $qb = $qb->andWhere("ac.autodialer = :autodialer_id")
+            ->setParameter("autodialer_id", $autodialerId);
 
         // Все записи по которым в данный момент не совершается вызов.
         $qb = $qb->andWhere("ac.is_calling = :is_calling")

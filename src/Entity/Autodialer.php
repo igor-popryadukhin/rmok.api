@@ -56,20 +56,24 @@ class Autodialer
     private ?string $mode = "progressive";
 
     /**
-     * Количество линий из расчета на одного оператора.
+     * Количество линий.
+     * Количество одновременных звонков.
+     * Используйте максимальное значение, чтобы быстро обзвонить базу.
+     * Или настройте меньшее значение, если будете использовать перевод на сотрудника.
+     * Это позволит сократить время ожидания заинтересованных клиентов и снизить потерянные вызовы.
      *
      * @var int|null
      * @ORM\Column(type="integer")
      */
-    private ?int $count_of_call_lines = 1;
+    private ?int $max_calls_number = 1;
 
     /**
-     * Количество минут, через которое следует перезвонить лиду, если его звонок был сброшен
+     * Время дозвона в секундах.
      *
      * @var int|null
      * @ORM\Column(type="integer")
      */
-    private ?int $call_back_in_minutes = 10;
+    private ?int $pickup_timeout = 10;
 
     /**
      * Максимальное количество попыток на один номер.
@@ -196,33 +200,33 @@ class Autodialer
     /**
      * @return int|null
      */
-    public function getCountOfCallLines(): ?int
+    public function getMaxCallsNumber(): ?int
     {
-        return $this->count_of_call_lines;
+        return $this->max_calls_number;
     }
 
     /**
-     * @param int|null $count_of_call_lines
+     * @param int $max_calls_number
      */
-    public function setCountOfCallLines(?int $count_of_call_lines): void
+    public function setMaxCallsNumber(int $max_calls_number): void
     {
-        $this->count_of_call_lines = $count_of_call_lines;
+        $this->max_calls_number = $max_calls_number;
     }
 
     /**
      * @return int|null
      */
-    public function getCallBackInMinutes(): ?int
+    public function getPickupTimeout(): ?int
     {
-        return $this->call_back_in_minutes;
+        return $this->pickup_timeout;
     }
 
     /**
-     * @param int|null $call_back_in_minutes
+     * @param int|null $pickup_timeout
      */
-    public function setCallBackInMinutes(?int $call_back_in_minutes): void
+    public function setPickupTimeout(?int $pickup_timeout): void
     {
-        $this->call_back_in_minutes = $call_back_in_minutes;
+        $this->pickup_timeout = $pickup_timeout;
     }
 
     /**

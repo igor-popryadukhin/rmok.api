@@ -18,7 +18,9 @@ framework:
           - cache.adapter.filesystem
 
       async.cache:
-        adapter: cache.adapter.redis
+        adapters:
+          - cache.adapter.redis
+          - cache.adapter.filesystem
         default_lifetime: 60
         early_expiration_message_bus: messenger.default_bus
 

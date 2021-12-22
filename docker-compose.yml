@@ -29,7 +29,7 @@ services:
       - docker/dev/php/.env
     environment:
       TZ: "Europe/Moscow"
-      XDEBUG_CONFIG: "client_host=0.tcp.ngrok.io client_port=11758 mode=debug idekey=PHPSTORM"
+      XDEBUG_CONFIG: "mode=off idekey=PHPSTORM"
     logging:
       driver: "json-file"
       options:

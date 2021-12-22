@@ -1,5 +1,33 @@
 framework:
   workflows:
+#    autodialer:
+#      type: "state_machine"
+#      marking_store:
+#        type: "method"
+#        property: "state"
+#      supports:
+#        - App\Entity\PullRequest
+#      initial_marking: start
+#      places:
+#        - init
+#        - calling
+#        - redirect
+#        - end
+#      transitions:
+#        call:
+#          from: init
+#          to: calling
+#        external_state:
+#          from: calling
+#          to: test
+#        internal_state:
+#          from: calling
+#          to: test
+#        redirect:
+#          from: calling
+#          to: test
+#        end:
+
 #    autodialer_call:
 #      type: "workflow" # or 'state_machine'
 #      audit_trail:

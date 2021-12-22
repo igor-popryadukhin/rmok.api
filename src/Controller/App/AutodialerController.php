@@ -122,7 +122,7 @@ class AutodialerController extends AbstractController
 
     /**
      * @Route(
-     *     path="/params/{id}/journal",
+     *     path="/{id}/journal",
      *     methods={"GET"}
      * )
      * @param int                                       $id
@@ -137,12 +137,13 @@ class AutodialerController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
+        $input = new Input();
+        $input->setParameters($request->query->all());
+        $input->setParameter("id", $id);
+
         return $this->json($commandBus
             ->get("AutodialerGetJournal")
-            ->setup(new Input([
-                "id" => $id,
-                ...$request->query->all()
-            ]))
+            ->setup($input)
             ->validate()
             ->handle()
             ->getData());
@@ -248,10 +249,10 @@ class AutodialerController extends AbstractController
     }
 
     /**
-     * Редактирует параметры автодозвонов.
+     * Редактирует параметры автодозвона.
      *
      * @Route(
-     *     path="/params/{id}",
+     *     path="/{id}",
      *     methods={"PATCH"}
      * )
      * @param int                                       $id

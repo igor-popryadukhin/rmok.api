@@ -71,7 +71,9 @@ class AutodialerGetCalls extends CommandBus\AbstractCommand
         $calls = $callsRepository->findBy([
                 "autodialer" => $input->getParameter("id")
             ],
-            [],
+            [
+                "is_calling" => "DESC"
+            ],
                 $input->getParameter("count", 30),
                 $input->getParameter("offset", 0)
             );

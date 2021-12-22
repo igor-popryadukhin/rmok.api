@@ -215,7 +215,7 @@ class AutodialerProcessManager extends AbstractDaemonCommand
     {
         foreach ($this->workers as $key => $worker) {
             if ($pid == $worker->getPid()) {
-                $worker->stop();
+                $worker->stop(60);
                 unset($this->workers[$key]);
                 break;
             }

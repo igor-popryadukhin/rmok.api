@@ -103,4 +103,12 @@ class PHPAMIClientService
     {
         $this->amiClient->setLogger($logger);
     }
+
+    /**
+     * @return \PHPAMI\Client\PHPAMIClient
+     */
+    public function getAmiClient(): PHPAMIClient
+    {
+        return $this->amiClient;
+    }
 }

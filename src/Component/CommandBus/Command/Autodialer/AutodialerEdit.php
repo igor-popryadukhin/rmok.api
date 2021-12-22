@@ -4,7 +4,6 @@ namespace App\Component\CommandBus\Command\Autodialer;
 
 use App\Component\CommandBus as CommandBus;
 use App\DBAL\AutodialerModeType;
-use App\DBAL\GenderType;
 use App\Entity as Entity;
 use App\Exception\Http as Http;
 use App\Service\SSEPublisherService;
@@ -42,12 +41,12 @@ class AutodialerEdit extends CommandBus\AbstractCommand
                         "id" => [
                             new Assert\Positive()
                         ],
-                        "call_back_in_minutes" => [
+                        "pickup_timeout" => [
                             new Assert\Optional([
                                 new Assert\Positive()
                             ])
                         ],
-                        "count_of_call_lines" => [
+                        "max_calls_number" => [
                             new Assert\Optional([
                                 new Assert\Positive()
                             ])
@@ -100,12 +99,12 @@ class AutodialerEdit extends CommandBus\AbstractCommand
             throw new Http\NotFoundException("Params not found");
         }
 
-        if ($input->hasParameter("call_back_in_minutes")) {
-            $autodialer->setCallBackInMinutes($input->getParameter("call_back_in_minutes"));
+        if ($input->hasParameter("pickup_timeout")) {
+            $autodialer->setPickupTimeout($input->getParameter("pickup_timeout"));
         }
 
-        if ($input->hasParameter("count_of_call_lines")) {
-            $autodialer->setCountOfCallLines($input->getParameter("count_of_call_lines"));
+        if ($input->hasParameter("max_calls_number")) {
+            $autodialer->setMaxCallsNumber($input->getParameter("max_calls_number"));
         }
 
         if ($input->hasParameter("maximum_attempts")) {
@@ -139,20 +138,14 @@ class AutodialerEdit extends CommandBus\AbstractCommand
             }
         }
 
-        $message = "Внёс изменения в параметры";
-        switch ($this->getUser()->getGender()) {
-            case GenderType::FEMALE: {
-                $message = "Внесла изменения в параметры";
-                break;
-            }
-            case GenderType::MALE: {
-                $message = "Внёс изменения в параметры";
-                break;
-            }
-        }
-
         $this->getEntityManager()
-            ->persist(new Entity\AutodialerJournal($autodialer, $this->getUser(), $message));
+            ->persist(
+                new Entity\AutodialerJournal(
+                    $autodialer,
+                    $this->getUser(),
+                    "Изменены параметры"
+                )
+            );
 
         $this->SSEPublisher->emitAdministration("autodialer-journal-change", []);
 

@@ -60,8 +60,8 @@ class AutodialerGetById extends CommandBus\AbstractCommand
             "name" => $autodialer->getName(),
             "status" => $autodialer->getStatus(),
             "mode" => $autodialer->getMode(),
-            "call_back_in_minutes" => $autodialer->getCallBackInMinutes(),
-            "count_of_call_lines" => $autodialer->getCountOfCallLines(),
+            "pickup_timeout" => $autodialer->getPickupTimeout(),
+            "max_calls_number" => $autodialer->getMaxCallsNumber(),
             "maximum_attempts" => $autodialer->getMaximumAttempts(),
             "repeat_calls_settings_available_actions" => [
                 [

@@ -64,10 +64,14 @@ class AutodialerStop extends CommandBus\AbstractCommand
 
         $this->getEntityManager()
             ->persist(
-                new Entity\AutodialerJournal($autodialer, $this->getUser(), "Остановил процесс автообзвона")
+                new Entity\AutodialerJournal(
+                    $autodialer,
+                    $this->getUser(),
+                    "Процесс автообзвона остановлен"
+                )
             );
 
-        $this->SSEPublisher->emitAdministration("autodialer-journal-change", []);
+        $this->SSEPublisher->emitAdministration("autodialer-journal-change", [], true);
 
         $this->getEntityManager()->flush();
     }

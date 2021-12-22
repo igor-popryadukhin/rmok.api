@@ -150,8 +150,8 @@ abstract class Message
      */
     protected function setKey($key, $value)
     {
-        $key = strtolower((string)$key);
-        $this->keys[$key] = (string)$value;
+        $key = strtolower(trim((string)$key));
+        $this->keys[$key] = trim((string)$value);
     }
 
     /**

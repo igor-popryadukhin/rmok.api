@@ -2,15 +2,15 @@
 
 namespace App\Entity;
 
+use App\DBAL\GenderType;
+use App\DBAL\UserModeType;
+use App\DBAL\UserStatusType;
+use App\Repository\UserRepository;
 use DateTime;
 use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
-use App\DBAL\GenderType;
-use App\DBAL\UserModeType;
-use App\DBAL\UserStatusType;
-use App\Repository\UserRepository;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -246,6 +246,12 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @ORM\Column(type="dialer_state", nullable=true, options={"default": 0})
      */
     private ?string $dialer_state = "unavailable";
+
+//    /**
+//     * Пользователь занят.
+//     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
+//     */
+//    private bool $busy = false;
 
     /**
      * @ORM\Column(type="json", nullable=true)
@@ -935,4 +941,20 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     {
         $this->dialer_state = $dialer_state;
     }
+
+//    /**
+//     * @return bool
+//     */
+//    public function isBusy(): bool
+//    {
+//        return $this->busy;
+//    }
+//
+//    /**
+//     * @param bool $busy
+//     */
+//    public function setBusy(bool $busy): void
+//    {
+//        $this->busy = $busy;
+//    }
 }

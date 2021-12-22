@@ -149,9 +149,17 @@ class AutodialerAddContacts extends CommandBus\AbstractCommand
             $tabID = $request->headers->get('tab-id');
         }
 
+        $arguments = $input->getParameter("filter_contacts", []);
+
+        if (isset($arguments["ids"]) && is_array($arguments["ids"]) && count($arguments["ids"]) > 0) {
+            $arguments = [
+                "ids" => $arguments["ids"]
+            ];
+        }
+
         $this->messageBus
             ->dispatch(new Message\AutodialerAddContacts(
-                $input->getParameter("filter_contacts"),
+                $arguments,
                 $input->getParameter("autodialer_id"),
                 $this->getUser()->getId(),
                 $tabID
