@@ -32,6 +32,21 @@ class ScenarioRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param int $id
+     *
+     * @return Paginator
+     */
+    public function getAllByOrganization(int $id = 0): Paginator
+    {
+        return new Paginator($this
+            ->createQueryBuilder("sc")
+            ->where("sc.deleted_at IS NULL")
+            ->andWhere("sc.organization = :organization_id")
+            ->setParameter("organization_id", $id)
+            ->getQuery());
+    }
+
+    /**
      * @param Criteria $criteria
      *
      * @return iterable

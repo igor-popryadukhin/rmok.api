@@ -24,6 +24,13 @@ class Scenario
     private ?int $id;
 
     /**
+     * @var Organization|null
+     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     * @ORM\Cache("NONSTRICT_READ_WRITE")
+     */
+    private ?Organization $organization;
+
+    /**
      * Имя сценария
      *
      * @ORM\Column(type="string", length=100)
@@ -34,9 +41,9 @@ class Scenario
      * Сценарий
      *
      * @var string|null
-     * @ORM\Column(type="text")
+     * @ORM\Column(type="text", nullable=true)
      */
-    private ?string $scenario;
+    private ?string $scenario = null;
 
     /**
      * Дата и время создания сценария
@@ -55,11 +62,41 @@ class Scenario
     private ?DateTime $updated_at = null;
 
     /**
+     * Время удаления сценария
+     *
+     * @var DateTime|null
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private ?DateTime $deleted_at;
+
+    public function __construct(Organization $organization)
+    {
+        $this->organization = $organization;
+        $this->created_at = new DateTime();
+    }
+
+    /**
      * @return int|null
      */
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    /**
+     * @return \App\Entity\Organization|null
+     */
+    public function getOrganization(): ?Organization
+    {
+        return $this->organization;
+    }
+
+    /**
+     * @param Organization|null $organization
+     */
+    public function setOrganization(?Organization $organization): void
+    {
+        $this->organization = $organization;
     }
 
     /**
@@ -134,5 +171,31 @@ class Scenario
     public function setUpdatedAt(?DateTime $updated_at): void
     {
         $this->updated_at = $updated_at;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isDeletedAt(): bool
+    {
+        return $this->deleted_at instanceof DateTime;
+    }
+
+    /**
+     * Удаление сценария.
+     * Фактически будет выставлена дата удаления.
+     * Не забудь выполнить flush.
+     */
+    public function delete(): void
+    {
+        $this->setDeletedAt(new DateTime());
+    }
+
+    /**
+     * @param DateTime|null $deleted_at
+     */
+    public function setDeletedAt(?DateTime $deleted_at): void
+    {
+        $this->deleted_at = $deleted_at;
     }
 }
