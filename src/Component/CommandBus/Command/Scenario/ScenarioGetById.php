@@ -46,7 +46,7 @@ class ScenarioGetById extends CommandBus\AbstractCommand
         $output->write([
             "id" => $scenario->getId(),
             "name" => $scenario->getName(),
-            "created_at" => $scenario->getCreatedAt(),
+            "created_at" => $scenario->getCreatedAt()->format(\DateTime::ATOM),
             "scenario" => $scenario->getScenario()
         ]);
     }
