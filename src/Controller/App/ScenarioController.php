@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 
 /**
- * @Route("/scenario")
+ * @Route("/scenarios")
  */
 class ScenarioController extends AbstractController
 {
@@ -18,7 +18,6 @@ class ScenarioController extends AbstractController
      * Получаем все сценарий
      *
      * @Route(
-     *     path="/",
      *     methods={"GET"}
      * )
      * @param \App\Component\CommandBus\CommandBus      $commandBus
@@ -67,7 +66,6 @@ class ScenarioController extends AbstractController
      * Создаём сценарий.
      *
      * @Route(
-     *     path="/",
      *     methods={"POST"}
      * )
      * @param \Symfony\Component\HttpFoundation\Request $request

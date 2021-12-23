@@ -80,7 +80,6 @@ class AutodialerOperatorRepository extends ServiceEntityRepository
     /**
      * @param int $autodialer_id
      * @param int $user_id
-     * @param int $busy
      * @param int $call_count
      *
      * @return mixed
@@ -89,20 +88,18 @@ class AutodialerOperatorRepository extends ServiceEntityRepository
     public function insert(
         int $autodialer_id,
         int $user_id,
-        int $busy = 0,
         int $call_count = 0
     ): mixed
     {
         $tableName = $this->getEntityManager()->getClassMetadata(AutodialerOperator::class)->getTableName();
-        $fields = "autodialer_id, user_id, busy, call_count";
-        $values = ":autodialer_id, :user_id, :busy, :call_count";
+        $fields = "autodialer_id, user_id, call_count";
+        $values = ":autodialer_id, :user_id, :call_count";
         $sql = "insert into $tableName ($fields) values($values) on duplicate key update excluded=0;";
         return $this->getEntityManager()
             ->getConnection()
             ->executeQuery($sql, [
                 "autodialer_id" => $autodialer_id,
                 "user_id" => $user_id,
-                "busy" => $busy,
                 "call_count" => $call_count,
             ]);
     }
