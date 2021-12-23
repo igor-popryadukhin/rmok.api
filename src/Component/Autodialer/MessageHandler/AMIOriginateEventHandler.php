@@ -9,11 +9,11 @@ use App\Component\Autodialer\AMIOriginateEventHandler\CancelHandler;
 use App\Component\Autodialer\AMIOriginateEventHandler\LostHandler;
 use App\Component\Autodialer\AMIOriginateEventHandler\NoAnswerHandler;
 use App\Component\Autodialer\DBAL\CallStateProgressType;
-use App\Component\Autodialer\DBAL\DialStatusType;
 use App\Component\Autodialer\Message\AMIOriginateEvent;
 use App\Component\Autodialer\OriginateHandlerInterface;
 use App\Entity as Entity;
 use App\Service\SSEPublisherService;
+use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
@@ -53,25 +53,33 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
      */
     public function __invoke(AMIOriginateEvent $message)
     {
-        // Поиск записи ранее совершенного вызова.
-        $operator = $this->entityManager->getRepository(Entity\AutodialerOperator::class)
-            ->find($message->get("operator_id"));
-
         $call = $this->entityManager->getRepository(Entity\AutodialerCall::class)
             ->find($message->get("call_id"));
 
-        if ($call instanceof Entity\AutodialerCall && $operator instanceof Entity\AutodialerOperator) {
+        if ($call instanceof Entity\AutodialerCall) {
             $external = $message->get("external");
             $internal = $message->get("internal");
 
-            // Тот случай когда кто-то не ответил
-            if ($external !== DialStatusType::ANSWER || $internal !== DialStatusType::ANSWER) {
-                $operator->setBusy(false);
+            // Поиск записи ранее совершенного вызова.
+            if ($message->has("operator")) {
+                $user = $this->entityManager
+                    ->getRepository(Entity\User::class)
+                    ->findOneBy(["login" => $message->get("operator")]);
+
+                $operator = $this->entityManager
+                    ->getRepository(Entity\AutodialerOperator::class)
+                    ->findOneBy([
+                        "autodialer" => $call->getAutodialer(),
+                        "user" => $user
+                    ]);
+
+                $operator->setCallCount($operator->getCallCount() + 1);
+                $operator->setLastCallAt(new DateTime());
             }
 
             // Учёт совершённых вызовов.
             $call->getAutodialer()->setCallCount($call->getAutodialer()->getCallCount() + 1);
-            $operator->setCallCount($operator->getCallCount() + 1);
+
 
             // Параметры
             $repeatCallSettings = $call->getAutodialer()->getRepeatCallsSettings();

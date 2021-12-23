@@ -8,6 +8,9 @@ namespace App\Message;
  */
 final class SSEPublisher
 {
+    private bool $private = false;
+    private string|null $id = null;
+    private string|null $type = null;
 
     /**
      * @param array  $topics  Топик.
@@ -16,18 +19,9 @@ final class SSEPublisher
      */
     public function __construct(
         private array  $topics,
-        private string $name,
         private array  $payload = []
     )
     {}
-
-    /**
-     * @return string
-     */
-    public function getName(): string
-    {
-        return $this->name;
-    }
 
     /**
      * @return array
@@ -43,5 +37,53 @@ final class SSEPublisher
     public function getTopics(): array
     {
         return $this->topics;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getType(): ?string
+    {
+        return $this->type;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isPrivate(): bool
+    {
+        return $this->private;
+    }
+
+    /**
+     * @param bool $private
+     */
+    public function setPrivate(bool $private): void
+    {
+        $this->private = $private;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getId(): ?string
+    {
+        return $this->id;
+    }
+
+    /**
+     * @param string|null $id
+     */
+    public function setId(?string $id): void
+    {
+        $this->id = $id;
+    }
+
+    /**
+     * @param string|null $type
+     */
+    public function setType(?string $type): void
+    {
+        $this->type = $type;
     }
 }

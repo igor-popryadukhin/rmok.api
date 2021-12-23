@@ -1,4 +1,4 @@
-import debug, {Debugger} from 'debug'
+import debug, {Debugger} from 'debug';
 import {createServer} from 'http';
 import {Server, Socket} from 'socket.io';
 import {$axios} from './axios';
@@ -13,9 +13,9 @@ const io = new Server(httpServer, {
     }
 });
 
-const appLog: Debugger = debug('app')
+const appLog: Debugger = debug('app');
 
-appLog('App started.')
+appLog('App started.');
 
 // io.use(async (socket, next) => {
 //     console.log(socket.handshake.auth.token)
@@ -23,19 +23,12 @@ appLog('App started.')
 // });
 
 io.on('connection', (socket: Socket) => {
-    const appLogClient: Debugger = appLog.extend('client-' + socket.id)
-    appLog('Client ' + socket.id + ' connected.')
+    const appLogClient: Debugger = appLog.extend('client-' + socket.id);
+    appLog('Client ' + socket.id + ' connected.');
 
     // Сохраняю параметры подключения
-    usersList.set(socket.id, {})
-    $axios.get('/postman/connection', {
-        headers: { Authorization: `Bearer ${socket.handshake.auth.token}` },
-        params: {
-            id: socket.id
-        }
-    }).catch((reason) => {
-        appLog('%O', reason)
-    })
+    usersList.set(socket.id, {});
+    accountOnline('true', socket.handshake.auth.token);
 
     socket.on('disconnect', async () => {
         if (usersList.has(socket.id)) {
@@ -43,18 +36,25 @@ io.on('connection', (socket: Socket) => {
             appLog('Client ' + socket.id + ' disconnect.')
         }
 
-        $axios.get('/postman/disconnect', {
-            headers: { Authorization: `Bearer ${socket.handshake.auth.token}` },
-            params: {
-                id: socket.id
-            }
-        })
+        accountOnline('false', socket.handshake.auth.token);
     })
 
     socket.on('message', async (data: any) => {
         appLogClient('%O', data)
         usersList.set(socket.id, data)
-    })
+    });
 });
 
 httpServer.listen(process.env.WS_PORT || 4040);
+
+
+/**
+ *
+ * @param value
+ * @param token
+ */
+function accountOnline(value: 'true' | 'false', token: string) {
+    $axios.get(`/account/online/${value}`, {
+        headers: { Authorization: `Bearer ${token}` }
+    }).catch((reason) => (appLog('%O', reason)));
+}

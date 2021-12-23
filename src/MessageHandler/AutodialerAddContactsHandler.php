@@ -43,6 +43,13 @@ final class AutodialerAddContactsHandler implements MessageHandlerInterface
     public function __invoke(Message\AutodialerAddContacts $message)
     {
         ini_set('memory_limit', '-1');
+        $autodialer = $this->entityManager->getRepository(Entity\Autodialer::class)
+            ->find($message->getAutodialerId());
+
+        if (!$autodialer instanceof Entity\Autodialer) {
+            throw new UnrecoverableMessageHandlingException("Autodialer not found");
+        }
+
         try {
             $this->currentDateTime = new DateTime("now", new DateTimeZone("UTC"));
 
@@ -105,6 +112,9 @@ final class AutodialerAddContactsHandler implements MessageHandlerInterface
                 "message" => "Процесс завершён успешно.",
                 "status" => "success",
             ], $message->getUserId(), false, $message->getTabID());
+
+            // Пересчёт количества
+            $autodialer->setContactsCount($autodialer->getCalls()->count());
 
             $this->entityManager->flush();
             $this->entityManager->clear();

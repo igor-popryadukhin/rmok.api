@@ -28,9 +28,12 @@ final class SSEPublisherHandler implements MessageHandlerInterface
      */
     public function __invoke(SSEPublisher $message)
     {
-        $this->hub->publish(new Update($message->getTopics(), json_encode([
-            "name" => $message->getName(),
-            "payload" => $message->getPayload()
-        ]), false, null, "event"));
+        $this->hub->publish(
+            new Update($message->getTopics(),
+                json_encode($message->getPayload()),
+                false,
+                null,
+                $message->getType()
+            ));
     }
 }

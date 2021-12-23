@@ -45,14 +45,6 @@ class AutodialerOperator
     private ?User $user;
 
     /**
-     * Состояние занятости оператора.
-     *
-     * @var bool
-     * @ORM\Column (type="boolean", nullable=true, options={"default": 0})
-     */
-    private bool $busy = false;
-
-    /**
      * Оператор исключён, но в будущем может вернуться и продолжить свою работу.
      *
      * @var bool
@@ -130,25 +122,6 @@ class AutodialerOperator
     public function setUser(?User $user): AutodialerOperator
     {
         $this->user = $user;
-        return $this;
-    }
-
-    /**
-     * @return bool
-     */
-    public function getBusy(): bool
-    {
-        return $this->busy;
-    }
-
-    /**
-     * @param bool $busy
-     *
-     * @return AutodialerOperator
-     */
-    public function setBusy(bool $busy): AutodialerOperator
-    {
-        $this->busy = $busy;
         return $this;
     }
 

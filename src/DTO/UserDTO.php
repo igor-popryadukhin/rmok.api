@@ -20,6 +20,7 @@ class UserDTO
      * @param int|null       $group_id
      * @param string|null    $group_name
      * @param string|null    $dialer_state
+     * @param bool           $online
      */
     public function __construct(
         private int       $id,
@@ -31,7 +32,8 @@ class UserDTO
         private ?string   $project_name = null,
         private ?int      $group_id = null,
         private ?string   $group_name = null,
-        private ?string   $dialer_state = null
+        private ?string   $dialer_state = null,
+        private bool   $online = false
     )
     {}
 
@@ -113,5 +115,13 @@ class UserDTO
     public function getDialerState(): ?string
     {
         return $this->dialer_state;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isOnline(): bool
+    {
+        return $this->online;
     }
 }

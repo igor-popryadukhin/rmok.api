@@ -5,6 +5,8 @@ namespace App\Repository;
 use App\Entity\AutodialerOperator;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\Criteria;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -19,6 +21,44 @@ class AutodialerOperatorRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, AutodialerOperator::class);
+    }
+
+    /**
+     * Вернёт количество свободных операторов в указанном автодозвоне.
+     *
+     * @param int $autodialerId
+     *
+     * @return int
+     */
+    public function freeCount(int $autodialerId): int
+    {
+        $qb = $this->createQueryBuilder("ac");
+        $qb = $qb->select($qb->expr()->countDistinct("ac.id"));
+        $qb = $qb->leftJoin("ac.user", "user");
+
+        $qb = $qb->andWhere("ac.autodialer = :autodialer_id")
+            ->setParameter("autodialer_id", $autodialerId);
+
+        // Не исключён из списка.
+        $qb = $qb->andWhere("ac.excluded = :excluded")
+            ->setParameter("excluded", false);
+
+        // Все не занятые
+        $qb = $qb->andWhere("user.busy = :busy")
+            ->setParameter("busy", false);
+
+        $qb = $qb->andWhere("user.status = :status")
+            ->setParameter("status", 1);
+
+        // Все онлайн
+        $qb = $qb->andWhere("user.online = :online")
+            ->setParameter("online", true);
+
+        try {
+            return $qb->getQuery()->getSingleScalarResult();
+        } catch (NoResultException|NonUniqueResultException $e) {
+            return 0;
+        }
     }
 
     /**

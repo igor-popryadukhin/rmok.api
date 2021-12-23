@@ -47,6 +47,11 @@ class Autodialer
     private ?Organization $organization;
 
     /**
+     * @ORM\OneToMany (targetEntity="AutodialerCall", mappedBy="autodialer", fetch="EXTRA_LAZY")
+     */
+    private ArrayCollection|PersistentCollection $calls;
+
+    /**
      * Режим работы.
      * Возможные варианты predictive или progressive
      *
@@ -66,6 +71,14 @@ class Autodialer
      * @ORM\Column(type="integer")
      */
     private ?int $max_calls_number = 1;
+
+    /**
+     * Количество доступных линий.
+     *
+     * @var int|null
+     * @ORM\Column(type="integer")
+     */
+    private ?int $available_lines = 0;
 
     /**
      * Время дозвона в секундах.
@@ -130,6 +143,7 @@ class Autodialer
     {
         $this->organization = $project->getOrganization();
         $this->project = $project;
+        $this->calls = new ArrayCollection();
         $this->repeat_calls_settings = new ArrayCollection();
     }
 
@@ -327,5 +341,29 @@ class Autodialer
     {
         $this->queue_name = $queue_name;
         return $this;
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getAvailableLines(): ?int
+    {
+        return $this->available_lines;
+    }
+
+    /**
+     * @param int|null $available_lines
+     */
+    public function setAvailableLines(?int $available_lines): void
+    {
+        $this->available_lines = $available_lines;
+    }
+
+    /**
+     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
+     */
+    public function getCalls(): ArrayCollection|PersistentCollection
+    {
+        return $this->calls;
     }
 }
