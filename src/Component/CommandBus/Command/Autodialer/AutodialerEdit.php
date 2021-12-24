@@ -71,6 +71,11 @@ class AutodialerEdit extends CommandBus\AbstractCommand
                         "queue_name" => [
                             new Assert\Optional()
                         ],
+                        "scenario_id" => [
+                            new Assert\Optional([
+                                new Assert\Positive()
+                            ])
+                        ],
                     ]
                 ])
             );
@@ -117,6 +122,19 @@ class AutodialerEdit extends CommandBus\AbstractCommand
 
         if ($input->hasParameter("queue_name")) {
             $autodialer->setQueueName($input->getParameter("queue_name"));
+        }
+
+        if ($input->hasParameter("scenario_id")) {
+
+            $scenario = $this
+                ->getRepository(Entity\Scenario::class)
+                ->find($input->getParameter("scenario_id"));
+
+            if (!$scenario instanceof Entity\Scenario) {
+                throw new Http\InternalServerError("The scenario is not available");
+            }
+
+            $autodialer->setScenario($scenario);
         }
 
         if ($input->hasParameter("repeat_calls_settings")) {
