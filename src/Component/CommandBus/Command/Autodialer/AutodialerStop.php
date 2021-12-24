@@ -4,7 +4,6 @@ namespace App\Component\CommandBus\Command\Autodialer;
 
 use App\Component\CommandBus as CommandBus;
 use App\Entity as Entity;
-use App\Service\SSEPublisherService;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -17,11 +16,6 @@ class AutodialerStop extends CommandBus\AbstractCommand
     CommandBus\CommandBusHandleInterface,
     CommandBus\CommandBusValidator
 {
-    public function __construct(
-        private SSEPublisherService $SSEPublisher
-    )
-    {
-    }
 
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
@@ -70,8 +64,6 @@ class AutodialerStop extends CommandBus\AbstractCommand
                     "Процесс автообзвона остановлен"
                 )
             );
-
-        $this->SSEPublisher->emitAdministration("autodialer-journal-change", [], true);
 
         $this->getEntityManager()->flush();
     }

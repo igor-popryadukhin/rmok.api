@@ -23,7 +23,7 @@ class AutodialerJournal
      * @ORM\GeneratedValue
      * @ORM\Column(type="bigint")
      */
-    private ?int $id;
+    private ?int $id = null;
 
     /**
      * Параметр автообзвона

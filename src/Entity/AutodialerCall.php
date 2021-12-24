@@ -32,7 +32,7 @@ class AutodialerCall
      * Параметры автообзвона.
      *
      * @var \App\Entity\Autodialer|null
-     * @ORM\ManyToOne(targetEntity="Autodialer")
+     * @ORM\ManyToOne(targetEntity="Autodialer", inversedBy="calls")
      */
     private ?Autodialer $autodialer;
 

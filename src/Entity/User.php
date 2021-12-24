@@ -247,11 +247,18 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      */
     private ?string $dialer_state = "unavailable";
 
-//    /**
-//     * Пользователь занят.
-//     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
-//     */
-//    private bool $busy = false;
+    /**
+     * Пользователь занят.
+     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
+     */
+    private bool $busy = false;
+
+    /**
+     * Состояние пользователя онлайн/офлайн
+     *
+     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
+     */
+    private bool $online = false;
 
     /**
      * @ORM\Column(type="json", nullable=true)
@@ -849,20 +856,6 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     }
 
     /**
-     *
-     * @param int $precession
-     * @return bool
-     */
-    public function isOnline(int $precession = 60): bool
-    {
-        if ($this->getLastActivityAt() instanceof DateTime) {
-            return ((new DateTime())->getTimestamp() - $this->getLastActivityAt()->getTimestamp()) < $precession;
-        }
-
-        return  false;
-    }
-
-    /**
      * @param Datetime $last_activity_at
      */
     public function setLastActivityAt(Datetime $last_activity_at): void
@@ -942,19 +935,35 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         $this->dialer_state = $dialer_state;
     }
 
-//    /**
-//     * @return bool
-//     */
-//    public function isBusy(): bool
-//    {
-//        return $this->busy;
-//    }
-//
-//    /**
-//     * @param bool $busy
-//     */
-//    public function setBusy(bool $busy): void
-//    {
-//        $this->busy = $busy;
-//    }
+    /**
+     * @return bool
+     */
+    public function isBusy(): bool
+    {
+        return $this->busy;
+    }
+
+    /**
+     * @param bool $busy
+     */
+    public function setBusy(bool $busy): void
+    {
+        $this->busy = $busy;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isOnline(): bool
+    {
+        return $this->online;
+    }
+
+    /**
+     * @param bool $online
+     */
+    public function setOnline(bool $online): void
+    {
+        $this->online = $online;
+    }
 }

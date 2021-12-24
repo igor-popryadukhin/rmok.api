@@ -5,7 +5,6 @@ namespace App\Component\CommandBus\Command\Autodialer;
 use App\Component\CommandBus as CommandBus;
 use App\Entity as Entity;
 use App\Exception\Http as Http;
-use App\Service\SSEPublisherService;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -18,11 +17,6 @@ class AutodialerStart extends CommandBus\AbstractCommand
     CommandBus\CommandBusHandleInterface,
     CommandBus\CommandBusValidator
 {
-    public function __construct(
-        private SSEPublisherService $SSEPublisher
-    )
-    {
-    }
 
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
@@ -61,8 +55,10 @@ class AutodialerStart extends CommandBus\AbstractCommand
         $autodialer = $this->getRepository(Entity\Autodialer::class)
             ->find($input->getParameter("id"));
 
-        if (!$autodialer->getQueueName()) {
-            throw new Http\NotFoundException("Autodialer queue name not found");
+        if (empty($autodialer->getQueueName())) {
+            throw new Http\ForbiddenException(
+                "Action forbidden"
+            );
         }
 
         $autodialer->setStatus("process");
@@ -75,8 +71,6 @@ class AutodialerStart extends CommandBus\AbstractCommand
                     "Процесс автообзвона запущен"
                 )
             );
-
-        $this->SSEPublisher->emitAdministration("autodialer-journal-change", []);
 
         $this->getEntityManager()->flush();
     }

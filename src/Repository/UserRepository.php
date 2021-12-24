@@ -52,7 +52,8 @@ class UserRepository extends ServiceEntityRepository
                     project.name,
                     user_group.id,
                     user_group.name,
-                    u.dialer_state
+                    u.dialer_state,
+                    u.online
                 )";
 
         $qb = $this->createQueryBuilder("u")

@@ -14,11 +14,13 @@ use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberUtil;
+use LogicException;
 use PHPAMI\Action as Action;
 use PHPAMI\Client\PHPAMIClientException;
 use PHPAMI\Event as AMIEvent;
 use Predis as Predis;
-use Symfony\Component\{Console\Input\InputInterface,
+use Symfony\Component\{Console\Helper\Table,
+    Console\Input\InputInterface,
     Console\Input\InputOption,
     Console\Output\OutputInterface,
     HttpKernel\KernelInterface,
@@ -40,16 +42,32 @@ class AutodialerWorker extends AbstractDaemonCommand
     protected static $defaultName = "autodialer:worker";
     /** @var \App\Entity\Autodialer|null */
     private Entity\Autodialer|null $autodialer = null;
-
-    /**
-     * Список состояний устройств
-     *
-     * @var array|mixed
-     */
-    private array $deviceStateList = [];
+    private Table $table;
+    private array $tableHeaders = [];
+    private array $tableRows = [
+        "available" => [
+            "title" => "Свободные операторы",
+            "value" => 0
+        ],
+        "callers" => [
+            "title" => "Совершают вызов",
+            "value" => 0
+        ],
+        "holdtime" => [
+            "title" => "Общее время ожидания",
+            "value" => 0
+        ],
+        "talktime" => [
+            "title" => "Общее время разговора",
+            "value" => 0
+        ],
+        "longestholdtime" => [
+            "title" => "Самое долгое время удержания",
+            "value" => 0
+        ],
+    ];
     private Process $autodialerCalculationCallsRatio;
     private int $lastTimeOriginateCall = 0;
-    private int $lastTimeQueueSummary = 0;
     private int $lastTimeQueueStatus = 0;
     /** @var int Максимальное количество неуспешных попыток позвонить. */
     private int $callErrorCountMax = 10;
@@ -71,21 +89,15 @@ class AutodialerWorker extends AbstractDaemonCommand
         "talktime" => 0, // Время разговора
         "longestholdtime" => 0,
     ];
-    private array $queueStats = [];
+    /** @var array Агенты */
+    private array $agents = [];
     /**
      * Количество доступных линий.
      */
-    private int $availableLines = 0;
-    private array $operators = [];
-
-    /**
-     * Число активных линий.
-     *
-     * @var int
-     */
-    private int $activeLines = 0;
-    private int $lastTimeSSEEmit = 0;
+    private int $originateCount = 0;
     private PBXManager $PBXManager;
+    private InputInterface $input;
+    private OutputInterface $output;
 
     /**
      * @param \Doctrine\ORM\EntityManagerInterface             $entityManager
@@ -94,6 +106,7 @@ class AutodialerWorker extends AbstractDaemonCommand
      * @param \Symfony\Component\HttpKernel\KernelInterface    $kernel
      * @param \Predis\Client                                   $redisClient
      * @param \App\Service\SSEPublisherService                 $SSEPublisherService
+     * @param string                                           $sseSubscriberDomain
      */
     public function __construct(
         private EntityManagerInterface      $entityManager,
@@ -101,7 +114,8 @@ class AutodialerWorker extends AbstractDaemonCommand
         private MessageBusInterface         $messageBus,
         private KernelInterface             $kernel,
         private Predis\Client               $redisClient,
-        private Service\SSEPublisherService $SSEPublisherService
+        private Service\SSEPublisherService $SSEPublisherService,
+        private string                      $sseSubscriberDomain
     )
     {
         $this->PBXManager = new PBXManager($PHPAMIClient->getAmiClient());
@@ -117,6 +131,7 @@ class AutodialerWorker extends AbstractDaemonCommand
         $this->setName("autodialer:worker")
             ->setDescription("Запускает процесс авто дозвона.")
             ->addArgument("id", InputOption::VALUE_REQUIRED, "Идентификатор параметра авто обзвона.")
+            ->addOption("show-stats", null, InputOption::VALUE_NONE, "Отобразить статистику в виде таблицы.")
             ->setHidden(true);
     }
 
@@ -126,8 +141,12 @@ class AutodialerWorker extends AbstractDaemonCommand
      */
     protected function starting(InputInterface $input, OutputInterface $output): void
     {
-        // Открываю новое соединение AMI
+        $this->input = $input;
+        $this->output = $output;
+        $this->table = new Table($output);
+        $this->table->setStyle("box");
 
+        // Открываю новое соединение AMI
         try {
             $this->getLogger()->info("Подключение к AMI...");
             $this->PHPAMIClient->setLogger(null);
@@ -146,7 +165,7 @@ class AutodialerWorker extends AbstractDaemonCommand
 
         // Белый список
         $this->PHPAMIClient->send(new Action\EventsAction("on"));
-        $this->PHPAMIClient->send(new Action\FilterAction("AMDSTATUS-MACHINE|CALL_ID|OPERATOR_ID|DialBegin|DialEnd|OriginateResponse|Hangup|QueueSummary|QueueParams|QueueMember|QueueEntry|QueueStatusComplete"));
+        $this->PHPAMIClient->send(new Action\FilterAction("AMDSTATUS-MACHINE|CALL_ID|OPERATOR_ID|DialBegin|DialEnd|OriginateResponse|Hangup|QueueSummary|QueueParams|QueueMember|QueueEntry|QueueStatusComplete|AgentCalled"));
 
         // Чёрный список
         $this->PHPAMIClient->send(new Action\FilterAction("!Event: TestEvent"));
@@ -171,7 +190,7 @@ class AutodialerWorker extends AbstractDaemonCommand
         $this->PHPAMIClient->registerEventListener([
             $this,
             "onAMIClientQueueSummaryHandler",
-        ], fn($event) => $event instanceof AMIEvent\QueueSummaryEvent);
+        ], fn(AMIEvent\EventMessage $event) => $event->getName() === "QueueSummary");
 
         // Обработчик статусов очереди
         $this->PHPAMIClient->registerEventListener([
@@ -198,24 +217,16 @@ class AutodialerWorker extends AbstractDaemonCommand
 
         $this->autodialer = $this->getAutodialer($input->getArgument("id"));
 
+        if (!$this->autodialer instanceof Entity\Autodialer) {
+            throw new LogicException("Autodialer not found");
+        }
+
         parent::starting($input, $output); // TODO: Change the autogenerated stub
     }
 
     protected function startIteration(InputInterface $input, OutputInterface $output): void
     {
-        // Каждые 5 секунды запрашиваю сводку очереди с астериска.
-        if (time() > $this->lastTimeQueueSummary + 5) {
-            $this->queueStats = [];
-            $this->PBXManager->queueSummary($this->autodialer->getQueueName());
-            $this->lastTimeQueueSummary = time();
-        }
-
-        // Каждые 5 секунды запрашиваю сводку очереди с астериска.
-        if (time() > $this->lastTimeQueueStatus + 5) {
-            $this->queueStats = [];
-             $this->PBXManager->queueStatus($this->autodialer->getQueueName());
-            $this->lastTimeQueueStatus = time();
-        }
+        $this->PBXManager->queueSummary($this->autodialer->getQueueName());
 
         parent::startIteration($input, $output); // TODO: Change the autogenerated stub
     }
@@ -233,6 +244,7 @@ class AutodialerWorker extends AbstractDaemonCommand
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $this->writeToCell("originate_count", "Совершение вызова", $this->originateCount);
         // Читаем AMI каждую секунду.
         $this->PHPAMIClient->process();
 
@@ -242,26 +254,17 @@ class AutodialerWorker extends AbstractDaemonCommand
         }
         $this->lastTimeOriginateCall = time();
 
-        /*
-         * Далее код выполняется с интервалом 10 секунд.
-         */
-
         // Проверить соединение с базой данных.
         $this->pingConnection($this->entityManager);
 
         // Извлекаю актуальные параметры автообзвона.
         $this->autodialer = $this->getAutodialer($input->getArgument("id"));
 
-        if ($this->autodialer instanceof Entity\Autodialer) {
-            $this->availableLines = $this->autodialer->getMaxCallsNumber();
+        // Получаю число свободных операторов.
+        $limit = $this->freeOperatorsCount();
 
-            if ($this->getAvailableLines() > 0) {
-                // Выполнение процедуры авто обзвона.
-                $this->originateCalls($this->autodialer);
-            }
-        } else {
-            $this->setReturnCode(self::RETURN_CODE_CRITICAL_ERROR);
-            $this->shutdown(); // Корректно завершаем работу.
+        if ($limit > 0 && $this->originateCount < $this->autodialer->getMaxCallsNumber()) {
+            $this->originateCalls($this->autodialer, $limit);
         }
 
         return 0;
@@ -278,6 +281,9 @@ class AutodialerWorker extends AbstractDaemonCommand
     {
         $this->entityManager->flush();
         $this->entityManager->clear();
+
+        $this->renderTable();
+        $this->sendStatistic();
 
         parent::finishIteration($input, $output);
     }
@@ -317,27 +323,32 @@ class AutodialerWorker extends AbstractDaemonCommand
      * Совершает серию вызовов.
      *
      * @param \App\Entity\Autodialer $autodialer
+     * @param int                    $limit
      *
      * @return void
      * @throws \PHPAMI\Client\PHPAMIClientException
      * @throws \PHPAMI\Exception\PHPAMIException
      */
-    private function originateCalls(Entity\Autodialer $autodialer)
+    private function originateCalls(Entity\Autodialer $autodialer, int $limit)
     {
         // Вернёт необходимое количество элементов для совершения вызова.
-        $callIterator = $this->getCallIterator($autodialer);
+        $callIterator = $this->getCallIterator(
+            autodialerId: $autodialer->getId(),
+            limit: $limit
+        );
 
         while ($callIterator->valid()) {
             /** @var Entity\AutodialerCall $call */
             $call = $callIterator->current();
 
             if ($this->originateCall($call, $autodialer->getQueueName())) {
-                $this->availableLines--;
+                $this->originateCount++;
+
                 $call->setProgress(CallStateProgressType::PROCESS);
                 $call->setIsCalling(true);
                 $call->spendAttempt(); // Потратил попытку.
-                $call->setLastCallAt(new DateTime());
-                $call->setNextCallInAt(null);
+                $call->setLastCallAt(new DateTime()); // Дата и время последнего вызова.
+                $call->setNextCallInAt(null); // Обнуляю дату и время следующего вызова.
             } else {
                 $this->callErrorCount++;
             }
@@ -371,19 +382,22 @@ class AutodialerWorker extends AbstractDaemonCommand
     /**
      * Возвращает итератор сущностей "AutodialerCall"
      *
-     * @param \App\Entity\Autodialer $params
+     * @param int $autodialerId Идентификатор автодозвона.
+     * @param int $limit Лимит
      *
      * @return iterable<Entity\AutodialerCall>
      * @throws \Exception
-     * @ignore
      */
-    private function getCallIterator(Entity\Autodialer $params): iterable
+    private function getCallIterator(
+        int $autodialerId,
+        int $limit
+    ): iterable
     {
         return $this->entityManager
             ->getRepository(Entity\AutodialerCall::class)
             ->contactIterator(
-                autodialerId: $params->getId(),
-                limit: $this->getAvailableLines(),
+                autodialerId: $autodialerId,
+                limit: $limit,
                 next_call_in_at: new DateTime("now", new DateTimeZone("Europe/Moscow"))
             );
     }
@@ -409,44 +423,50 @@ class AutodialerWorker extends AbstractDaemonCommand
             $this->eventStack[$event->getKey("UniqueID")]["internal"] = DialStatusType::NO_CALL;
         }
 
-        $linkedid = $event->getKey("linkedid"); // Идентификатор для группировки сообщений.
+        $linkedId = $event->getKey("Linkedid"); // Идентификатор для группировки сообщений.
 
         // Если обрабатываемое сообщение относится к списку не обработанных сообщений.
-        if (key_exists($linkedid, $this->eventStack)) {
+        if (key_exists($linkedId, $this->eventStack)) {
+
+            // Если набор номера завершён.
+            if ($event->getName() === "AgentCalled") {
+                $this->eventStack[$linkedId]["operator"] = $event->getKey("MemberName");
+            }
 
             // Если набор номера завершён.
             if ($event->getName() === "DialEnd" && $event->hasKey("Exten")) {
                 // Определяю тип номера.
                 if ($this->validateNumber($event->getKey("Exten"))) {
                     // Внешний абонент
-                    $this->eventStack[$linkedid]["external"] = mb_strtolower($event->getKey("DialStatus"));
+                    $this->eventStack[$linkedId]["external"] = mb_strtolower($event->getKey("DialStatus"));
                 } else {
                     // Внутренний абонент
-                    $this->eventStack[$linkedid]["internal"] = mb_strtolower($event->getKey("DialStatus"));
+                    $this->eventStack[$linkedId]["internal"] = mb_strtolower($event->getKey("DialStatus"));
+
+                    // "destchannel" => "PJSIP/6502-00000467"
                 }
             }
 
             // Проверяю наличие признака автоответчика
             if ($event->getName() === "Newexten" && $event->hasKey("AppData") && $event->getKey("AppData") === "AMDSTATUS-MACHINE") {
-                $this->eventStack[$linkedid]["external"] = "answer_machine";
+                $this->eventStack[$linkedId]["external"] = "answer_machine";
             }
 
             // Любой Hangup признак завершения сбора данных и отправка в очередь для обработки.
             if ($event->getName() === "Hangup") {
+                $this->getLogger()->debug("Package complete.", $this->eventStack[$linkedId]);
+                $this->originateCount--;
 
-                if ($this->eventStack[$linkedid]["external"] === DialStatusType::NO_CALL) {
-                    // Если внешний абонент не поднял трубку, будем считать что не отвечает на вызов.
-                    $this->eventStack[$linkedid]["external"] = DialStatusType::NOANSWER;
-                }
+//                if ($this->eventStack[$linkedid]["external"] === DialStatusType::NO_CALL) {
+//                    // Если внешний абонент не поднял трубку, будем считать что не отвечает на вызов.
+//                    $this->eventStack[$linkedid]["external"] = DialStatusType::NOANSWER;
+//                }
 
-                $this->getLogger()->debug("Package complete.", $this->eventStack[$linkedid]);
-                $this->messageBus->dispatch(new AMIOriginateEvent($this->eventStack[$linkedid]));
+                $this->messageBus->dispatch(new AMIOriginateEvent($this->eventStack[$linkedId]));
 
-                // Здесь увеличиваю ранее вычтенное значение.
-                // Это позволит совершить ещё один вызов
-                $this->availableLines++;
+
                 // Удаляю
-                unset($this->eventStack[$linkedid]);
+                unset($this->eventStack[$linkedId]);
             }
 
         }
@@ -467,10 +487,27 @@ class AutodialerWorker extends AbstractDaemonCommand
     public function onAMIClientQueueSummaryHandler(AMIEvent\QueueSummaryEvent $event)
     {
         foreach ($this->queueSummary as $key => $item) {
-            $this->queueSummary[$key] = $event->getKey($key);
-        }
 
-        $this->availableLines = (int)$this->queueSummary["available"];
+            $this->queueSummary[$key] = $event->getKey($key);
+
+            if (key_exists($key, $this->tableRows)) {
+                switch ($key) {
+                    case "holdtime":
+                    case "talktime":
+                    case "longestholdtime": {
+                        if ($event->getKey($key) > 86400) {
+                            $this->tableRows[$key]["value"] = gmdate("z д. H:i:s", $event->getKey($key));
+                        } else {
+                            $this->tableRows[$key]["value"] = gmdate("H:i:s", $event->getKey($key));
+                        }
+                        break;
+                    }
+                    default: {
+                        $this->tableRows[$key]["value"] = $event->getKey($key);
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -492,44 +529,49 @@ class AutodialerWorker extends AbstractDaemonCommand
          */
         if ($event->getName() === "QueueMember") {
             $memberName = $event->getKey("name");
-            if (!key_exists($memberName, $this->queueStats)) {
-                $this->queueStats[$memberName] = [];
+            if (!key_exists($memberName, $this->agents)) {
+                $this->agents[$memberName] = [];
             }
 
             // Логин/имя участника (фактически это логин в системе RMOK)
-            $this->queueStats[$memberName]["login"] = $memberName;
+            $this->agents[$memberName]["login"] = $memberName;
 
             // Преобразую числовые константы в удобочитаемые.
             switch ($event->getKey("Status")) {
-                case 1: {
+                case 1:
+                {
                     // Ожидает/готов
-                    $this->queueStats[$memberName]["status"] = "idle";
+                    $this->agents[$memberName]["status"] = "idle";
                     break;
                 }
-                case 2: {
+                case 2:
+                {
                     // Набирает номер/разговаривает
-                    $this->queueStats[$memberName]["status"] = "calling";
+                    $this->agents[$memberName]["status"] = "calling";
                     break;
                 }
-                case 4: {
+                case 4:
+                {
                     // Не известный (нет экстеншена)
-                    $this->queueStats[$memberName]["status"] = "unknown";
+                    $this->agents[$memberName]["status"] = "unknown";
                     break;
                 }
-                case 5: {
+                case 5:
+                {
                     // Недоступен/но является полноправным участником.
-                    $this->queueStats[$memberName]["status"] = "unavailable";
+                    $this->agents[$memberName]["status"] = "unavailable";
                     break;
                 }
-                default: {
+                default:
+                {
                     // Не понятно что.
-                    $this->queueStats[$memberName]["status"] = null;
+                    $this->agents[$memberName]["status"] = null;
                 }
             }
 
-            $this->queueStats[$memberName]["in_call"] = $event->getKey("InCall");
-            $this->queueStats[$memberName]["paused"] = $event->getKey("Paused");
-            $this->queueStats[$memberName]["wrap_up_time"] = $event->getKey("WrapUpTime");
+            $this->agents[$memberName]["in_call"] = $event->getKey("InCall");
+            $this->agents[$memberName]["paused"] = $event->getKey("Paused");
+            $this->agents[$memberName]["wrap_up_time"] = $event->getKey("WrapUpTime");
         }
     }
 
@@ -544,6 +586,14 @@ class AutodialerWorker extends AbstractDaemonCommand
      */
     private function originateCall(Entity\AutodialerCall $call, string $exten): bool
     {
+        $this->getLogger()->info(sprintf("Совершение вызова абоненту %s", $call->getContact()->getFullName()), [
+            "call_id" => $call->getId(),
+            "autodialer_id" => $call->getAutodialer()->getId(),
+            "contact_id" => $call->getContact()->getId(),
+            "contact_name" => $call->getContact()->getFullName(),
+            "attempts_left" => $call->getAttemptsLeft(),
+        ]);
+
         return $this->PBXManager->originate(
             exten: $exten,
             channel: sprintf("Local/%s@to-mts/n", $call->getContact()->getPhones()->first()->getRaw()),
@@ -557,29 +607,32 @@ class AutodialerWorker extends AbstractDaemonCommand
     }
 
     /**
-     * Возвращает всех операторов относящихся к данному автодозвону.
-     *
-     * @param \App\Entity\Autodialer $autodialer
-     *
-     * @return \App\Entity\AutodialerOperator[]|array|object[]
-     */
-    private function getOperators(Entity\Autodialer $autodialer)
-    {
-        return $this->entityManager->getRepository(Entity\AutodialerOperator::class)
-            ->findBy([
-                "excluded" => false,
-                "autodialer" => $autodialer->getId(),
-            ]);
-    }
-
-    /**
-     * Количество доступных линий.
+     * Вернёт количество свободных операторов в данный момент.
      *
      * @return int
      */
-    private function getAvailableLines(): int
+    private function freeOperatorsCount(): int
     {
-        return $this->availableLines;
+        return $this->queueSummary["available"];
+    }
+
+    /**
+     *
+     * @return void
+     */
+    private function sendStatistic()
+    {
+        $topic = sprintf("%s/autodialer/%d/messages", $this->sseSubscriberDomain, $this->autodialer->getId());
+        $this->SSEPublisherService
+            ->emitToTopic(
+                topic: $topic,
+                payload: array_map(fn($e) => $e, $this->tableRows),
+                async: true,
+                private: false,
+                id:null,
+                type: "autodialer-worker-stats"
+            );
+        unset($topic, $stats);
     }
 
 
@@ -595,5 +648,51 @@ class AutodialerWorker extends AbstractDaemonCommand
         } catch (NumberParseException $ignore) {
             return false;
         }
+    }
+
+    /**
+     * @param string     $key
+     * @param string     $title
+     * @param string|int $value
+     *
+     * @return void
+     */
+    private function writeToCell(string $key, string $title, string|int $value)
+    {
+        if (key_exists($key, $this->tableRows)) {
+            $this->tableRows[$key]["title"] = $title;
+            $this->tableRows[$key]["value"] = $value;
+        } else {
+            $this->tableRows[$key] = [
+                "title" => $title,
+                "value" => $value,
+            ];
+        }
+    }
+
+    /**
+     * @return void
+     */
+    private function renderTable (): void
+    {
+        if ($this->input->getOption("show-stats")) {
+            $this->table->setHeaders($this->tableHeaders);
+
+            $rows = [];
+            foreach ($this->tableRows as $row) {
+                $rows[] = [$row["title"], $row["value"]];
+            }
+            $this->table->setRows($rows);
+            $this->clearConsole();
+            $this->table->render();
+        }
+    }
+
+    /**
+     * @return void
+     */
+    private function clearConsole(): void
+    {
+        $this->output->write(sprintf("\033\143"));
     }
 }

@@ -34,6 +34,29 @@ class SSEPublisherService
     /**
      * Публикует сообщение в концентраторе.
      *
+     * @param string $topic   Тема
+     * @param array  $payload Полезная нагрузка (по умолчанию []).
+     * @param bool   $async   Сообщение сначала помещается в очередь.
+     */
+    public function emitToTopic(
+        string $topic,
+        array $payload = [],
+        bool $async = false,
+        bool $private = false,
+        ?string $id = null,
+        ?string $type = null
+    )
+    {
+        if ($async) {
+            $this->emitAsync([$topic], $payload, $private, $id, $type);
+        } else {
+            $this->emitSync([$topic], $payload, $private, $id, $type);
+        }
+    }
+
+    /**
+     * Публикует сообщение в концентраторе.
+     *
      * @param string      $name    Наименование сообщения.
      * @param array       $payload Полезная нагрузка (по умолчанию []).
      * @param int         $userId  Идентификатор пользователя системы (по умолчанию публикуется для всех).
@@ -67,9 +90,15 @@ class SSEPublisherService
         }
 
         if ($async) {
-            $this->emitAsync($topics, $name, $payload);
+            $this->emitAsync($topics, [
+                "name" => $name,
+                "payload" => $payload
+            ], );
         } else {
-            $this->emitSync($topics, $name, $payload);
+            $this->emitSync($topics, [
+                "name" => $name,
+                "payload" => $payload
+            ]);
         }
     }
 
@@ -91,42 +120,65 @@ class SSEPublisherService
         ];
 
         if ($async) {
-            $this->emitAsync($topics, $name, $payload);
+            $this->emitAsync($topics, [
+                "name" => $name,
+                "payload" => $payload
+            ]);
         } else {
-            $this->emitSync($topics, $name, $payload);
+            $this->emitSync($topics, [
+                "name" => $name,
+                "payload" => $payload
+            ]);
         }
     }
 
     /**
      * Асинхронная публикация.
      *
-     * @param array  $topics
-     * @param string $name
-     * @param array  $payload
+     * @param array       $topics
+     * @param array       $payload
+     * @param bool        $private
+     * @param string|null $id
+     * @param string|null $type
      *
      * @return void
      */
-    private function emitAsync(array $topics, string $name, array $payload = [])
+    private function emitAsync(
+        array $topics,
+        array $payload = [],
+        bool $private = false,
+        ?string $id = null,
+        ?string $type = null
+    )
     {
-        $this->messageBus->dispatch(new Message\SSEPublisher($topics, $name, $payload));
+        $message = new Message\SSEPublisher($topics, $payload);
+        $message->setPrivate($private);
+        $message->setId($id);
+        $message->setType($type);
+
+        $this->messageBus->dispatch($message);
     }
 
     /**
      * Синхронная публикация.
      *
-     * @param array  $topics
-     * @param string $name
-     * @param array  $payload
+     * @param array       $topics
+     * @param array       $payload
+     * @param bool        $private
+     * @param string|null $id
+     * @param string|null $type
      *
      * @return void
      */
-    private function emitSync(array $topics, string $name, array $payload = [])
+    private function emitSync(
+        array $topics,
+        array $payload = [],
+        bool $private = false,
+        ?string $id = null,
+        ?string $type = null
+    )
     {
-        $update = new Update($topics, json_encode([
-            "name" => $name,
-            "payload" => $payload
-        ]), false, null, "event");
-
+        $update = new Update($topics, json_encode($payload), $private, $id, $type);
         try {
             $this->hub->publish($update);
         } catch (Exception $ignore) {}

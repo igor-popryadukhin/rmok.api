@@ -4,9 +4,6 @@
 namespace App\Normalizer;
 
 
-use DateTime;
-use Doctrine\ORM\PersistentCollection;
-use Exception;
 use App\Entity\Country;
 use App\Entity\Organization;
 use App\Entity\Permission;
@@ -15,6 +12,9 @@ use App\Entity\User;
 use App\Entity\UserGroup;
 use App\Entity\UserPBXConfig;
 use App\Entity\UserRole;
+use DateTime;
+use Doctrine\ORM\PersistentCollection;
+use Exception;
 use stdClass;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
@@ -76,6 +76,8 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "is_super_admin" => $object->isSuperAdmin(),
             "status" => $object->getStatus(),
             "mode" => $object->getMode(),
+            "online" => $object->isOnline(),
+            "busy" => $object->isBusy(),
             "contacts_count" => $object->getContactsCount(),
             "is_locked" => $object->getLockedAt() instanceof DateTime,
             "tz" => $object->getTimezone(),
@@ -84,12 +86,6 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "schedule_available" => (bool)$object->getSchedule(),      // True = Расписание установлено
             "roles" => $object->getRoles()
         ];
-
-        $normalized["online"] = false;
-        if ($object->getLastActivityAt() instanceof DateTime) {
-            $current = new DateTime();
-            $normalized["online"] = ($current->getTimestamp() - $object->getLastActivityAt()->getTimestamp()) < 60;
-        }
 
         $normalized["created_at"] = null;
         if ($object->getCreatedAt() instanceof DateTime) {

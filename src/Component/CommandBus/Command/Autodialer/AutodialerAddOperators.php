@@ -113,6 +113,8 @@ class AutodialerAddOperators extends CommandBus\AbstractCommand
     }
 
     /**
+     * Добавляет агента в очередь.
+     *
      * @param string $queue
      * @param string $interface
      * @param string $memberName

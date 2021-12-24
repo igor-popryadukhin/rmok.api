@@ -48,7 +48,6 @@ abstract class AbstractDaemonCommand extends DaemonCommand
         $connection = $entityManager->getConnection();
 
         try {
-            $this->getLogger()->debug("Ping connection to database...");
             $connection->executeQuery($connection->getDatabasePlatform()->getDummySelectSQL());
         } catch (Exception $e) {
             $this->getLogger()->error($e->getMessage());
@@ -57,7 +56,7 @@ abstract class AbstractDaemonCommand extends DaemonCommand
         }
 
         if (!$connection->isConnected()) {
-            $this->getLogger()->debug("Reset entity manager");
+            $this->getLogger()->warning("Reset entity manager");
             $this->managerRegistry->resetManager("default");
         }
     }

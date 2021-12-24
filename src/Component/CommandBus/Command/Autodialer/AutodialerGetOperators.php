@@ -107,8 +107,8 @@ class AutodialerGetOperators extends CommandBus\AbstractCommand
             "operator_last_name" => $object->getUser()->getLastName(),
             "operator_middle_name" => $object->getUser()->getMiddleName(),
             "operator_online" => $object->getUser()->isOnline(),
+            "operator_status" => $object->getUser()->getStatus(),
             "call_count" => $object->getCallCount(),
-            "busy" => $object->getBusy(),
             "last_call_at" => $object->getLastCallAt(),
         ];
     }

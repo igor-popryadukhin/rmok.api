@@ -2,10 +2,10 @@
 
 namespace App\Component\CommandBus\Command\Autodialer;
 
+use App\Component\Autodialer\DBAL\CallStateProgressType;
 use App\Component\CommandBus as CommandBus;
 use App\Entity\Autodialer;
 use App\Entity\AutodialerCall;
-use App\Component\Autodialer\DBAL\CallStateProgressType;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -80,7 +80,7 @@ class AutodialerGetList extends CommandBus\AbstractCommand
      */
     private function normalize(Autodialer $object): array
     {
-        $normalized = [
+        return [
             "id" => $object->getId(),
             "name" => $object->getName(),
             "status" => $object->getStatus(),
@@ -88,8 +88,6 @@ class AutodialerGetList extends CommandBus\AbstractCommand
             "contacts_count" => $object->getContactsCount(),
             "percentage_completed_calls" => $this->getCompletedCalls($object->getId(), $object->getContactsCount())
         ];
-
-        return $normalized;
     }
 
     /**

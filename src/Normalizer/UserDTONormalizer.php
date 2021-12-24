@@ -2,8 +2,8 @@
 
 namespace App\Normalizer;
 
-use DateTime;
 use App\DTO\UserDTO;
+use DateTime;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**
@@ -31,6 +31,7 @@ class UserDTONormalizer implements ContextAwareNormalizerInterface
           "full_name" =>  $this->computedFullName($object),
           "abbreviation" =>  $this->computedAbbreviation($object),
           "dialer_state" =>  $object->getDialerState(),
+          "online" =>  $object->isOnline(),
           "project" => [
               "id" =>  $object->getProjectId(),
               "name" =>  $object->getProjectName()
@@ -40,12 +41,6 @@ class UserDTONormalizer implements ContextAwareNormalizerInterface
               "name" =>  $object->getGroupName()
           ]
         ];
-
-        $normalized["online"] = false;
-        if ($object->getLastActivityAt() instanceof DateTime) {
-            $current = new DateTime();
-            $normalized["online"] = ($current->getTimestamp() - $object->getLastActivityAt()->getTimestamp()) < 60;
-        }
 
         $normalized["last_activity_at"] = false;
         if ($object->getLastActivityAt() instanceof DateTime) {

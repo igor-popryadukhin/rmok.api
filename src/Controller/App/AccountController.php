@@ -331,4 +331,52 @@ class AccountController extends AbstractController
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
+
+    /**
+     * Устанавливает состояние занятости
+     *
+     * @Route(
+     *     path="/busy/{value}",
+     *     requirements={"state": "true|false"},
+     *     methods={"GET"}
+     * )
+     * @param string                 $value
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     */
+    public function busyState(
+        string                 $value,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $currentUser = $this->getUser();
+        $currentUser->setBusy(filter_var(    $value, FILTER_VALIDATE_BOOLEAN));
+        $entityManager->flush();
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Устанавливает состояние занятости
+     *
+     * @Route(
+     *     path="/online/{value}",
+     *     requirements={"state": "true|false"},
+     *     methods={"GET"}
+     * )
+     * @param string                 $value
+     * @param EntityManagerInterface $entityManager
+     *
+     * @return Response
+     */
+    public function onlineStatus(
+        string                 $value,
+        EntityManagerInterface $entityManager
+    ): Response
+    {
+        $currentUser = $this->getUser();
+        $currentUser->setOnline(filter_var($value, FILTER_VALIDATE_BOOLEAN));
+        $entityManager->flush();
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
 }

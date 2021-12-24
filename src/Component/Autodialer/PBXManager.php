@@ -77,7 +77,6 @@ class PBXManager
             $actionMessage->setActionID($actionID);
         }
 
-        $this->getLogger()->debug("Originate...", $originateArgs);
         try {
             $this->getLogger()->debug("Originate...", $originateArgs);
             $response = $this->PHPAMIClient->send($actionMessage);
