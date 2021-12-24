@@ -190,7 +190,7 @@ class AccountController extends AbstractController
 
         $entityManager->flush();
 
-        $SSEPublisher->emit("profile-changed", [], $currentUser->getId());
+        $SSEPublisher->emit("profile-changed", [], $currentUser->getId(), true);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
