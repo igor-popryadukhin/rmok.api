@@ -124,6 +124,14 @@ class Autodialer
     private ?string $queue_name = null;
 
     /**
+     * Сценарий
+     *
+     * @var Scenario|null
+     * @ORM\ManyToOne(targetEntity="Scenario")
+     */
+    private ?Scenario $scenario;
+
+    /**
      * @param \App\Entity\Project $project
      */
     public function __construct(Project $project)
@@ -327,5 +335,21 @@ class Autodialer
     {
         $this->queue_name = $queue_name;
         return $this;
+    }
+
+    /**
+     * @return Scenario|null
+     */
+    public function getScenario(): ?Scenario
+    {
+        return $this->scenario;
+    }
+
+    /**
+     * @param Scenario|null $scenario
+     */
+    public function setScenario(?Scenario $scenario): void
+    {
+        $this->scenario = $scenario;
     }
 }

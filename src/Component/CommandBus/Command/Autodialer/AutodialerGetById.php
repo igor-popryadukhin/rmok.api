@@ -83,7 +83,8 @@ class AutodialerGetById extends CommandBus\AbstractCommand
                     "status_name" => $e->getSystemStatusCode()->getName(),
                 ];
             }),
-            "queue_name" => $autodialer->getQueueName()
+            "queue_name" => $autodialer->getQueueName(),
+            "scenario_id" => ($autodialer->getScenario() instanceof Entity\Scenario) ? $autodialer->getScenario()->getId() : null
         ]);
     }
 }
