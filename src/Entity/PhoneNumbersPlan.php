@@ -2,10 +2,9 @@
 
 namespace App\Entity;
 
-use DateTime;
-use DateTimeZone;
-use Doctrine\ORM\Mapping as ORM;
 use App\Repository\PhoneNumbersPlanRepository;
+use DateTime;
+use Doctrine\ORM\Mapping as ORM;
 
 /**
  * @ORM\Entity(repositoryClass=PhoneNumbersPlanRepository::class)
@@ -54,10 +53,11 @@ class PhoneNumbersPlan
     private ?DateTime $created_at;
 
     /**
+     * Временная зона.
      *
-     * @ORM\Column(type="timezone", nullable=true)
+     * @ORM\ManyToOne (targetEntity="TimeZone")
      */
-    private ?DateTimeZone $timezone;
+    private ?TimeZone $timezone = null;
 
     /**
      *  constructor.
@@ -195,17 +195,19 @@ class PhoneNumbersPlan
     }
 
     /**
-     * @return \DateTimeZone|null
+     * @return \App\Entity\TimeZone|null
      */
-    public function getTimezone(): ?DateTimeZone
+    public function getTimezone(): ?TimeZone
     {
-        return $this->timezone ?? new DateTimeZone(date_default_timezone_get());
+        return $this->timezone;
     }
 
     /**
-     * @param string|null $timezone
+     * @param \App\Entity\TimeZone $timezone
+     *
+     * @return void
      */
-    public function setTimezone(DateTimeZone $timezone): void
+    public function setTimezone(TimeZone $timezone): void
     {
         $this->timezone = $timezone;
     }

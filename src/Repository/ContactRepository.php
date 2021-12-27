@@ -2,6 +2,11 @@
 
 namespace App\Repository;
 
+use App\Classes\NativePaginator;
+use App\DTO\ContactItemDTO;
+use App\DTO\ContactRepositoryFindContactsParams;
+use App\Entity as Entity;
+use App\Entity\Contact;
 use DatePeriod;
 use DateTime;
 use DateTimeZone;
@@ -15,11 +20,6 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Exception;
 use InvalidArgumentException;
-use App\Classes\NativePaginator;
-use App\DTO\ContactItemDTO;
-use App\DTO\ContactRepositoryFindContactsParams;
-use App\Entity as Entity;
-use App\Entity\Contact;
 
 /**
  * @method Contact|null find($id, $lockMode = null, $lockVersion = null)
@@ -283,9 +283,9 @@ class ContactRepository extends ServiceEntityRepository
         //</editor-fold>
 
         //<editor-fold desc="Фильтрация по utc_offset">
-        if (key_exists("utc_offset", $params)) {
-            $whereCollection[] = "c.utc_offset = :utc_offset";
-            $paramsCollection->add(new Parameter("utc_offset", $params["utc_offset"], "integer"));
+        if (key_exists("timezone_id", $params)) {
+            $whereCollection[] = "c.timezone_id = :timezone_id";
+            $paramsCollection->add(new Parameter("timezone_id", $params["timezone_id"], "integer"));
         }
         //</editor-fold>
 
@@ -373,7 +373,7 @@ class ContactRepository extends ServiceEntityRepository
             "tags" => "GROUP_CONCAT(DISTINCT ct.name SEPARATOR ', ') as tags",
             "phones" => "GROUP_CONCAT(DISTINCT cp.raw SEPARATOR ', ') as phones",
 
-            "timezone" => "c.timezone as timezone",
+            "timezone" => "tz.name as timezone",
             "last_call_at" => "c.last_call_at as last_call_at",
             "created_at" => "c.created_at as created_at",
 
@@ -389,7 +389,6 @@ class ContactRepository extends ServiceEntityRepository
             "name" => "string",
             "owner_id" => "integer",
             "project_id" => "integer",
-            "timezone" => "timezone",
             "created_at" => "datetime",
             "last_call_at" => "datetime"
         ];
@@ -399,6 +398,7 @@ class ContactRepository extends ServiceEntityRepository
         $sql = "
             SELECT $select
             FROM contacts c
+                LEFT JOIN time_zones tz ON tz.id = c.timezone_id
                 LEFT JOIN contacts_phones cp ON cp.contact_id = c.id
                 LEFT JOIN users u ON u.id = c.owner_id
                 LEFT JOIN contacts_to_tags ctt ON ctt.contact_id = c.id

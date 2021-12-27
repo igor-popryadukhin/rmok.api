@@ -2,9 +2,9 @@
 
 namespace App\Entity;
 
+use App\Repository\NotificationRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use App\Repository\NotificationRepository;
 
 /**
  * @ORM\Entity(repositoryClass=NotificationRepository::class)
@@ -22,12 +22,17 @@ class Notification implements OwnerInterface, NotificationAlreadyInterface
     /**
      * @ORM\Column(type="text")
      */
-    private ?string $message;
+    private ?string $message = null;
+
+    /**
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $icon = null;
 
     /**
      * @ORM\Column(type="text", nullable=true)
      */
-    private ?string $url;
+    private ?string $url = null;
 
     /**
      * @ORM\Column(type="notification_priority_type")
@@ -65,7 +70,7 @@ class Notification implements OwnerInterface, NotificationAlreadyInterface
     /**
      * @ORM\Column(type="text", nullable=true)
      */
-    private ?string $link_type;
+    private ?string $link_type = null;
 
     public function __construct(User $owner, string $message)
     {
@@ -184,5 +189,24 @@ class Notification implements OwnerInterface, NotificationAlreadyInterface
     public function setLinkType(?string $link_type): void
     {
         $this->link_type = $link_type;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getIcon(): ?string
+    {
+        return $this->icon;
+    }
+
+    /**
+     * @param string|null $icon
+     *
+     * @return \App\Entity\Notification
+     */
+    public function setIcon(?string $icon): self
+    {
+        $this->icon = $icon;
+        return $this;
     }
 }

@@ -2,16 +2,15 @@
 
 namespace App\MessageHandler;
 
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\ORM\EntityManagerInterface;
 use App\Entity as Entity;
 use App\Message as Message;
 use App\Message\ContactComputeQueue;
 use App\Service as Service;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
@@ -21,24 +20,19 @@ final class TransferContactsHandler implements MessageHandlerInterface
 {
     use DisableEntityListeners;
 
-    private EntityManagerInterface $entityManager;
-    private MessageBusInterface $messageBus;
-    private Service\SSEPublisherService $SSEPublisher;
     private array $transferCounter = [];
-    private int $usleep = 0;
-    private $lastWriteTime = 0;
-    private int $contactTransferCounter = 0;
 
+    /**
+     * @param \Doctrine\ORM\EntityManagerInterface             $entityManager
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param \App\Service\SSEPublisherService                 $SSEPublisherService
+     */
     public function __construct(
-        EntityManagerInterface  $entityManager,
-        MessageBusInterface     $messageBus,
-        Service\SSEPublisherService $SSEPublisher
+        private EntityManagerInterface      $entityManager,
+        private MessageBusInterface         $messageBus,
+        private Service\SSEPublisherService $SSEPublisherService
     )
-    {
-        $this->entityManager = $entityManager;
-        $this->messageBus = $messageBus;
-        $this->SSEPublisher = $SSEPublisher;
-    }
+    {}
 
     /**
      * @param Message\TransferContacts $message
@@ -69,19 +63,6 @@ final class TransferContactsHandler implements MessageHandlerInterface
             return;
         }
 
-        switch ($total) {
-            case ($total <= 100):
-            {
-                $this->usleep = 500;
-                break;
-            }
-            case ($total < 500 && $total > 100):
-            {
-                $this->usleep = 400;
-                break;
-            }
-        }
-
         $contactIterator = $paginator->getQuery()->toIterable();
         $contactTransferLimit = 50;
         $this->transferCounter = [];
@@ -98,16 +79,8 @@ final class TransferContactsHandler implements MessageHandlerInterface
                 $contactIds = [];
             }
 
-            // Отправляю информацию о процессе передачи клиенту.
-            $this->progress($position, $total, $message->getUserId());
-
             $contactIterator->next();
             $position++;
-
-            if ($this->usleep > 0) {
-                // Искуственная задержка, что бы клиент смог рассматреть процесс передачи малого количества контактов.
-                usleep($this->usleep);
-            }
 
             unset($contact);
         }
@@ -117,52 +90,46 @@ final class TransferContactsHandler implements MessageHandlerInterface
             $this->transferContacts($contactIds, $message->getUserIds(), $message->getProjectId());
         }
 
-        $originator = $this->entityManager->getRepository(Entity\User::class)->find($message->getUserId());
+        // Инициатор этого действия.
+        $originator = $this->entityManager->getRepository(Entity\User::class)
+            ->find($message->getOriginatorId());
 
-        if ($this->contactTransferCounter > 0) {
+        if ($originator instanceof Entity\User) {
+            $this->entityManager
+                ->persist((new Entity\Notification(
+                    $originator,
+                    sprintf("%d контакт(ов) успешно передан(ы)!", $total)
+                ))->setIcon("mdi-check-circle-outline"));
+        }
 
-            // Информируем пользователя, который совершил передачу контактов.
-            $this->messageBus->dispatch(
-                (new Envelope(
-                    new Message\SystemNotification(
-                        sprintf("%d контакт(ов) успешно передан(ы)!", $this->contactTransferCounter),
-                        $message->getUserId()
+        // Создание системных уведомлений для каждого пользователя.
+        foreach ($this->transferCounter as $userId => $count) {
+            $user = $this->entityManager->getRepository(Entity\User::class)->find($userId);
+
+            if ($user instanceof Entity\User) {
+                $this->entityManager->persist((new Entity\Notification(
+                    $user,
+                    sprintf("%s Вам передал(а) %d контакт(ов)",
+                        $originator->getFullName(),
+                        $count
                     )
-                ))->with(new DispatchAfterCurrentBusStamp())
-            );
-
-
-            // Создание системных уведомлений для каждого пользователя.
-            foreach ($this->transferCounter as $user_id => $count) {
-                $this->messageBus->dispatch(
-                    (new Envelope(
-                        new Message\SystemNotification(
-                            sprintf("%s Вам передал %d контакт(ов)", $originator->getFullName(), $count),
-                            $user_id
-                        )
-                    ))->with(new DispatchAfterCurrentBusStamp()),
-                    [
-                        new DelayStamp(5000),
-                    ]
-                );
-
-                // Для каждого вычисляю параметры очереди.
-                $this->computeQueue($user_id);
+                ))->setIcon("mdi-check-circle-outline"));
             }
         }
 
-        // 100% = Прогресс
-        $this->progress($position, $total, $message->getUserId());
-        sleep(1);
-        $this->SSEPublisher->emit("contacts-transfer-process", [
-            "message" => "Процесс завершён успешно.",
-            "status" => "success",
-        ], $message->getUserId());
+        if ($total > 0) {
+            $this->SSEPublisherService->emit("contacts-transferred", [], $message->getOriginatorId());
+        }
+
+        $this->entityManager->flush();
+        $this->entityManager->clear();
 
         gc_collect_cycles();
     }
 
     /**
+     * Осуществяет непосредственную передачу контактов.
+     *
      * @param array $contactIds
      * @param array $userIds
      * @param int   $projectId
@@ -174,7 +141,8 @@ final class TransferContactsHandler implements MessageHandlerInterface
     {
         $project = null;
         if ($projectId > 0) {
-            $project = $this->entityManager->getRepository(Entity\Project::class)->find($projectId);
+            $project = $this->entityManager->getRepository(Entity\Project::class)
+                ->find($projectId);
         }
 
         $usersIterator = (new ArrayCollection($this->entityManager->getRepository(Entity\User::class)->findBy([
@@ -228,10 +196,8 @@ final class TransferContactsHandler implements MessageHandlerInterface
                 $task->setProject($contact->getProject()); // Так же меняем проект задачи.
             }
 
-            $usersIterator->next();
-            $contactsIterator->next();
-
-            $this->contactTransferCounter = $this->contactTransferCounter + 1;
+            $usersIterator->next(); // Следующий пользователь.
+            $contactsIterator->next(); // Следующий контакт.
         }
 
         $this->entityManager->flush();
@@ -254,44 +220,6 @@ final class TransferContactsHandler implements MessageHandlerInterface
             ->toIterable([
                 "ids" => $ids
             ]);
-    }
-
-
-    /**
-     * @param int $position
-     * @param int $total
-     * @param int $user_id
-     */
-    private function progress(int $position, int $total, int $user_id)
-    {
-        if ($position == $total) {
-            $this->sendProgress($position, $total, 100, $user_id);
-            return;
-        }
-
-        $percent = round(($position * 100) / $total);
-        $timeInterval = round((microtime(true) - $this->lastWriteTime));
-        if ($timeInterval > 0.5) {
-            $this->lastWriteTime = microtime(true);
-            $this->sendProgress($position, $total, $percent, $user_id);
-        }
-    }
-
-    /**
-     * @param $position
-     * @param $total
-     * @param $percent
-     * @param $user_id
-     */
-    private function sendProgress($position, $total, $percent, $user_id)
-    {
-        $this->SSEPublisher->emit("contacts-transfer-process", [
-            "message" => "$position / $total",
-            "status" => "progress",
-            "total" => $total,
-            "position" => $position,
-            "percent" => $percent,
-        ], $user_id);
     }
 
     /**

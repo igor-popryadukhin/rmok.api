@@ -3,10 +3,10 @@
 
 namespace App\Command;
 
-use DateTimeZone;
+use App\Entity\PhoneNumbersPlan;
+use App\Entity\TimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use App\Entity\PhoneNumbersPlan;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -130,17 +130,16 @@ class DownloadPhoneNumbersPlan extends Command
         "Ярославская обл." => "Europe/Moscow",
     ];
 
-    private EntityManagerInterface $entityManager;
+    private array $timezones = [];
 
     /**
      * DownloadPhoneNumbersPlan constructor.
      *
      * @param EntityManagerInterface $entityManager
      */
-    public function __construct(EntityManagerInterface $entityManager)
+    public function __construct(private EntityManagerInterface $entityManager)
     {
         parent::__construct();
-        $this->entityManager = $entityManager;
     }
 
     protected function configure()
@@ -181,7 +180,7 @@ class DownloadPhoneNumbersPlan extends Command
                 $numbersPlan->setPhoneNumberEnd($item["phoneNumberEnd"]);
                 $numbersPlan->setOperatorName($item["operatorName"]);
                 $numbersPlan->setRegion($item["region"]);
-                $numbersPlan->setTimezone(new DateTimeZone(self::REGION_TIMEZONE_MAP[$item["region"]] ?? date_default_timezone_get()));
+                $numbersPlan->setTimezone($this->getTimezoneByName(self::REGION_TIMEZONE_MAP[$item["region"]] ?? "UTC"));
 
                 $forCleaning[] = $numbersPlan;
 
@@ -190,6 +189,7 @@ class DownloadPhoneNumbersPlan extends Command
                 if (($key % $batchSize) === 0) {
                     $this->entityManager->flush();
                     $this->entityManager->clear();
+                    $this->timezones = [];
 
                     foreach ($forCleaning as $k => $value) {
                         unset($forCleaning[$k]);
@@ -295,5 +295,27 @@ class DownloadPhoneNumbersPlan extends Command
         $connection = $this->entityManager->getConnection();
         $platform = $connection->getDatabasePlatform();
         $connection->executeStatement($platform->getTruncateTableSQL("phone_numbers_plan"));
+    }
+
+
+    /**
+     * @param string $name
+     *
+     * @return \App\Entity\TimeZone|mixed|object|null
+     */
+    private function getTimezoneByName(string $name)
+    {
+        /** @var TimeZone $timezone */
+        foreach ($this->timezones as $timezone) {
+            if ($timezone->getName() === $name) {
+                return $timezone;
+            }
+        }
+        $timezone = $this->entityManager->getRepository(TimeZone::class)
+            ->findOneBy(["name" => $name]);
+
+        $this->timezones[] = $timezone;
+
+        return $timezone;
     }
 }

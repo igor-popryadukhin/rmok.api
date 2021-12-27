@@ -2,12 +2,12 @@
 
 namespace App\MessageHandler;
 
-use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use App\Entity\Notification;
 use App\Entity\User;
 use App\Message\SystemNotification;
 use App\Service\SSEPublisherService;
+use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
 /**
@@ -64,7 +64,7 @@ class SystemNotificationHandler  implements MessageHandlerInterface
         $this->entityManager->flush();
 
         if ($user->isOnline()) {
-            $this->SSEPublisher->emit("system-notification", [], $user->getId());
+            $this->SSEPublisher->emitToTopic("system-notification", [], $user->getId());
         }
     }
 

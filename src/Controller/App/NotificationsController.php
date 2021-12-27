@@ -5,6 +5,7 @@ namespace App\Controller\App;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
+use App\Repository\NotificationRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -56,6 +57,25 @@ class NotificationsController extends AbstractController
             ->validate()
             ->handle();
 
+        return new Response();
+    }
+
+    /**
+     * Закроет все непрочитанные системные уведомления.
+     *
+     * @Route(
+     *     path="/close-all",
+     *     methods={"GET"}
+     * )
+     * @param \App\Repository\NotificationRepository $notificationRepository
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     */
+    public function closeAll(
+        NotificationRepository $notificationRepository
+    ): Response
+    {
+        $notificationRepository->closeAll($this->getUser()->getId());
         return new Response();
     }
 }

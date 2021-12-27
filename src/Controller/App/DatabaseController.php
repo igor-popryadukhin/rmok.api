@@ -5,10 +5,13 @@ namespace App\Controller\App;
 use App\Classes\AbstractController;
 use App\DBAL\LogActionType;
 use App\Repository\CountryRepository;
+use App\Repository\TimeZoneRepository;
+use Psr\Cache\CacheItemInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * Class DatabaseController
@@ -57,67 +60,38 @@ class DatabaseController extends AbstractController
     }
 
     /**
-     * Список таймзон
+     * Список временных зон
      *
      * @Route(
      *     path="/timezones",
      *     methods={"GET"}
      * )
-     * @param NormalizerInterface $normalizer
+     * @param \App\Repository\TimeZoneRepository      $timeZoneRepository
+     * @param NormalizerInterface                     $normalizer
+     * @param \Symfony\Contracts\Cache\CacheInterface $appCache
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
+     * @throws \Psr\Cache\InvalidArgumentException
      */
-    public function getTimeZone(NormalizerInterface $normalizer): JsonResponse
+    public function getTimeZones(
+        TimeZoneRepository  $timeZoneRepository,
+        NormalizerInterface $normalizer,
+        CacheInterface      $appCache
+    ): JsonResponse
     {
-        $timezone = [
-            [
-                "name" => "+2 Калининград",
-                "value" => "Europe/Kaliningrad"
-            ],
-            [
-                "name" => "+3 Москва",
-                "value" => "Europe/Moscow,Europe/Volgograd,Europe/Simferopol"
-            ],
-            [
-                "name" => "+4 Самара",
-                "value" => "Europe/Samara"
-            ],
-            [
-                "name" => "+5 Екатеринбург",
-                "value" => "Asia/Yekaterinburg"
-            ],
-            [
-                "name" => "+6 Омск",
-                "value" => "Asia/Omsk"
-            ],
-            [
-                "name" => "+7 Красноярск",
-                "value" => "Asia/Krasnoyarsk,Asia/Novokuznetsk"
-            ],
-            [
-                "name" => "+8 Иркутск",
-                "value" => "Asia/Irkutsk"
-            ],
-            [
-                "name" => "+9 Якутск",
-                "value" => "Asia/Yakutsk"
-            ],
-            [
-                "name" => "+10 Владивосток",
-                "value" => "Asia/Vladivostok"
-            ],
-            [
-                "name" => "+11 Магадан",
-                "value" => "Asia/Magadan,Asia/Srednekolymsk"
-            ],
-            [
-                "name" => "+12 Камчатка",
-                "value" => "Asia/Kamchatka,Asia/Anadyr"
-            ],
-        ];
+        return $this->json($appCache->get("timezones", function (CacheItemInterface $item) use ($timeZoneRepository, $normalizer) {
+            $item->expiresAfter(3600);
 
-        $timezoneNormalized = $normalizer->normalize($timezone);
-        return $this->json($timezoneNormalized);
+            $normalized = [];
+            foreach ($timeZoneRepository->findAll() as $timeZone) {
+                $timeZone[] = [
+                    "id" => $timeZone->getId(),
+                    "name" => $timeZone->getName(),
+                    "name2" => $timeZone->getName2(),
+                    "offset" => $timeZone->getOffset(),
+                ];
+            }
+            return $normalized;
+        }));
     }
 }

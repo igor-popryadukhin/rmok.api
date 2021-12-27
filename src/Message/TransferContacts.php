@@ -7,23 +7,17 @@ namespace App\Message;
  */
 final class TransferContacts
 {
-    private array $params;
-    private array $userIds;
-    private int $projectId;
-    /** @var int Идентификатор пользователя от имени которого запущен воркер */
-    private int $userId;
-
     /**
      * @param array $params
-     * @param array $userIds Массив идентификаторов пользователей системы.
-     * @param int   $userId  Идентификатор пользователя для системного информирования.
+     * @param array $userIds      Массив идентификаторов пользователей системы.
+     * @param int   $originatorId Идентификатор пользователя для системного информирования.
      */
-    public function __construct(array $params, array $userIds, int $userId)
-     {
-         $this->params = $params;
-         $this->userIds = $userIds;
-         $this->userId = $userId;
-     }
+    public function __construct(
+        private array $params,
+        private array $userIds,
+        private int $originatorId
+    )
+     {}
 
     /**
      * @return array
@@ -52,9 +46,9 @@ final class TransferContacts
     /**
      * @return int
      */
-    public function getUserId(): int
+    public function getOriginatorId(): int
     {
-        return $this->userId;
+        return $this->originatorId;
     }
 
     /**

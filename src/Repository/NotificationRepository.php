@@ -2,9 +2,9 @@
 
 namespace App\Repository;
 
+use App\Entity\Notification;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use App\Entity\Notification;
 
 /**
  * @method Notification|null find($id, $lockMode = null, $lockVersion = null)
@@ -19,22 +19,24 @@ class NotificationRepository extends ServiceEntityRepository
         parent::__construct($registry, Notification::class);
     }
 
-    // /**
-    //  * @return Notification[] Returns an array of Notification objects
-    //  */
-    /*
-    public function findByExampleField($value)
+    /**
+     * Закроет все системные уведомления.
+     *
+     * @param int $userId
+     *
+     * @return void
+     */
+    public function closeAll(int $userId): void
     {
-        return $this->createQueryBuilder('c')
-            ->andWhere('c.exampleField = :val')
-            ->setParameter('val', $value)
-            ->orderBy('c.id', 'ASC')
-            ->setMaxResults(10)
+        $this->createQueryBuilder("n")
+            ->update()
+            ->set("n.already", ":already")
+            ->setParameter("already", true)
+            ->andWhere("n.owner = :owner_id")
+            ->setParameter("owner_id", $userId)
             ->getQuery()
-            ->getResult()
-        ;
+            ->execute();
     }
-    */
 
     /*
     public function findOneBySomeField($value): ?Notification

@@ -128,6 +128,13 @@ services:
         entity: App\Entity\AutodialerJournal
         lazy: true
 
+  App\EventListener\EntityNotificationListener:
+    tags:
+      - name: 'doctrine.orm.entity_listener'
+        event: 'postPersist'
+        entity: App\Entity\Notification
+        lazy: true
+
   src.service.request_validator:
     class: App\Service\RequestValidator
 

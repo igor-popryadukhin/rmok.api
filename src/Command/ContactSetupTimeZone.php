@@ -3,14 +3,14 @@
 
 namespace App\Command;
 
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\Pagination\Paginator;
-use Exception;
-use App\Classes\Helper;
 use App\Entity\Contact;
 use App\Entity\ContactPhone;
 use App\Entity\PhoneNumbersPlan;
+use App\Entity\TimeZone;
 use App\Service\TimeZoneByPhone;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\Pagination\Paginator;
+use Exception;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;
@@ -19,9 +19,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class ContactSetupTimeZone extends Command
 {
-    private EntityManagerInterface $entityManager;
-
-    private TimeZoneByPhone $timeZoneByPhone;
+    private array $timezones = [];
 
     /**
      * MakeUser constructor.
@@ -29,11 +27,12 @@ class ContactSetupTimeZone extends Command
      * @param EntityManagerInterface $entityManager
      * @param TimeZoneByPhone        $timeZoneByPhone
      */
-    public function __construct(EntityManagerInterface $entityManager, TimeZoneByPhone $timeZoneByPhone)
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private TimeZoneByPhone $timeZoneByPhone
+    )
     {
         parent::__construct();
-        $this->entityManager = $entityManager;
-        $this->timeZoneByPhone = $timeZoneByPhone;
     }
 
     protected function configure()
@@ -47,7 +46,7 @@ class ContactSetupTimeZone extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        ini_set('memory_limit', '-1');
+        ini_set("memory_limit", "-1");
 
         $qb = $this->entityManager
             ->createQueryBuilder()
@@ -93,7 +92,7 @@ class ContactSetupTimeZone extends Command
 
                     // Заполняем поле utc_offset
                     try {
-                        $contact->setUtcOffset(Helper::getUtcOffset($plan->getTimezone()->getName()));
+                        // $contact->setUtcOffset(Helper::getUtcOffset($plan->getTimezone()->getName()));
                     } catch (Exception $e) {
                         // Без шумно
                     }
@@ -103,6 +102,7 @@ class ContactSetupTimeZone extends Command
             if ((++$i % $batchSize) === 0) {
                 $this->entityManager->flush(); // Фиксирую изменения.
                 $this->entityManager->clear();
+                $this->timezones = [];
 
                 gc_collect_cycles();
             }
@@ -115,5 +115,26 @@ class ContactSetupTimeZone extends Command
         $this->entityManager->clear();
 
         return 0;
+    }
+
+    /**
+     * @param string $name
+     *
+     * @return \App\Entity\TimeZone|null
+     */
+    private function getTimezoneByName(string $name): mixed
+    {
+        /** @var TimeZone $timezone */
+        foreach ($this->timezones as $timezone) {
+            if ($timezone->getName() === $name) {
+                return $timezone;
+            }
+        }
+        $timezone = $this->entityManager->getRepository(TimeZone::class)
+            ->findOneBy(["name" => $name]);
+
+        $this->timezones[] = $timezone;
+
+        return $timezone;
     }
 }

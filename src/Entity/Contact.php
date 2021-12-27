@@ -4,7 +4,6 @@ namespace App\Entity;
 
 use App\Repository\ContactRepository;
 use DateTime;
-use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Mapping as ORM;
@@ -204,11 +203,11 @@ class Contact implements
     private $tags;
 
     /**
-     * Тайм зона на основе номера телефона, генерируется через CLI
+     * Временная зона.
      *
-     * @ORM\Column(type="timezone", nullable=true)
+     * @ORM\ManyToOne (targetEntity="TimeZone")
      */
-    private ?DateTimeZone $timezone = null;
+    private ?TimeZone $timezone = null;
 
     /**
      * Очередь.
@@ -719,18 +718,18 @@ class Contact implements
     }
 
     /**
-     * @return ?\DateTimeZone|null
+     * @return ?\App\Entity\TimeZone|null
      */
-    public function getTimezone(): ?DateTimeZone
+    public function getTimezone(): ?TimeZone
     {
-        return $this->timezone ?? new DateTimeZone(date_default_timezone_get());
+        return $this->timezone;
     }
 
     /**
      * @param \DateTimeZone $timezone
      *
      */
-    public function setTimezone(DateTimeZone $timezone)
+    public function setTimezone(TimeZone $timezone)
     {
         $this->timezone = $timezone;
     }

@@ -93,12 +93,12 @@ class SSEPublisherService
             $this->emitAsync($topics, [
                 "name" => $name,
                 "payload" => $payload
-            ], );
+            ], false, null, "event");
         } else {
             $this->emitSync($topics, [
                 "name" => $name,
                 "payload" => $payload
-            ]);
+            ], false, null, "event");
         }
     }
 

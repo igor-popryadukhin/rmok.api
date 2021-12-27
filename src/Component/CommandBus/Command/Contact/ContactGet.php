@@ -2,9 +2,6 @@
 
 namespace App\Component\CommandBus\Command\Contact;
 
-use Exception;
-use Psr\Log\LoggerInterface;
-use App\Classes\Helper;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusBeforeHandle;
 use App\Component\CommandBus\CommandBusHandleInterface;
@@ -14,6 +11,11 @@ use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
 use App\Exception\Http\InternalServerError;
 use App\Repository\ContactRepository;
+use DateInterval;
+use DatePeriod;
+use DateTime;
+use Exception;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -88,7 +90,10 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                         ],
                         "contact_created_at" => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
+                                new Assert\Type([
+                                    "message" => "Требуется массив дат в формате",
+                                    "type" => "array"
+                                ]),
                             ])
                         ],
                         "tag_ids" => [
@@ -131,12 +136,9 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                                 ])
                             ])
                         ],
-                        "utc_offset" => [
+                        "timezone_id" => [
                             new Assert\Optional([
-                                new Assert\Range([
-                                    "min" => -12,
-                                    "max" => 12
-                                ])
+                                new Assert\Positive()
                             ])
                         ]
                     ]
@@ -167,7 +169,28 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         }
 
         if ($input->hasParameter("contact_created_at")) {
-            $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
+            $createdAtInput = $input->getParameter("contact_created_at");
+            if (is_array($createdAtInput) && count($createdAtInput) > 1) {
+                $date1 = new DateTime($createdAtInput[0]);
+                $date2 = new DateTime($createdAtInput[1]);
+
+                if ($date1 > $date2) {
+                    $date2->setTime(0,0);
+                    $date1->setTime(23,59,59);
+                    $input->setParameter("contact_created_at",new DatePeriod($date2, new DateInterval("P1D"), $date1));
+                } else {
+                    $date1->setTime(0,0);
+                    $date2->setTime(23,59,59);
+                    $input->setParameter("contact_created_at",new DatePeriod($date1, new DateInterval("P1D"), $date2));
+                }
+            } elseif (is_array($createdAtInput) && count($createdAtInput) === 1) {
+                $date1 = new DateTime($createdAtInput[0]);
+                $date2 = new DateTime($createdAtInput[0]);
+
+                $date1->setTime(0,0);
+                $date2->setTime(23,59,59);
+                $input->setParameter("contact_created_at",new DatePeriod($date1, new DateInterval("P1D"), $date2));
+            }
         }
 
         if ($input->hasParameter("calling")) {
