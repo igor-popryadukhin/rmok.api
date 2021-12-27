@@ -7,6 +7,7 @@ use App\DBAL\AutodialerModeType;
 use App\Entity as Entity;
 use App\Exception\Http as Http;
 use App\Service\SSEPublisherService;
+use HTMLPurifier;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -19,8 +20,10 @@ class AutodialerEdit extends CommandBus\AbstractCommand
     CommandBus\CommandBusHandleInterface,
     CommandBus\CommandBusValidator
 {
+
     public function __construct(
-        private SSEPublisherService $SSEPublisher
+        private SSEPublisherService $SSEPublisher,
+        private HTMLPurifier $purifier
     )
     {
     }
@@ -76,6 +79,10 @@ class AutodialerEdit extends CommandBus\AbstractCommand
                                 new Assert\Positive()
                             ])
                         ],
+                        "description" => [
+                            new Assert\Optional(),
+                            new Assert\Length(["min" => 1, "max" => 500])
+                        ]
                     ]
                 ])
             );
@@ -135,6 +142,10 @@ class AutodialerEdit extends CommandBus\AbstractCommand
             }
 
             $autodialer->setScenario($scenario);
+        }
+
+        if ($input->hasParameter("description")) {
+            $autodialer->setDescription($this->purifier->purify($input->getParameter("description")));
         }
 
         if ($input->hasParameter("repeat_calls_settings")) {

@@ -145,6 +145,12 @@ class Autodialer
     private ?Scenario $scenario;
 
     /**
+     * @var string|null
+     * @ORM\Column(type="text", nullable=true)
+     */
+    private ?string $description;
+
+    /**
      * @param \App\Entity\Project $project
      */
     public function __construct(Project $project)
@@ -389,5 +395,21 @@ class Autodialer
     public function getCalls(): ArrayCollection|PersistentCollection
     {
         return $this->calls;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    /**
+     * @param string|null $description
+     */
+    public function setDescription(?string $description): void
+    {
+        $this->description = $description;
     }
 }
