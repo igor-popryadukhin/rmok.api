@@ -2,7 +2,7 @@
 
 namespace App\Security\Voter;
 
-use App\Entity\Permission;
+use App\Entity\HandbookPermission;
 use App\Entity\User;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
@@ -24,8 +24,8 @@ abstract class AbstractVoter extends Voter
      */
     protected function hasAttribute(User $user, string $attribute): bool
     {
-        return $user->getRole()->getPermissions()->exists(function ($i, Permission $e) use ($attribute) {
-            return $attribute === $e->getValue();
+        return $user->getRole()->getPermissions()->exists(function ($i, HandbookPermission $e) use ($attribute) {
+            return $attribute === $e->getId();
         });
     }
 }

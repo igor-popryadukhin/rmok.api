@@ -41,7 +41,7 @@ class AutodialerCallNormalizer implements ContextAwareNormalizerInterface
                 "last_name" => $object->getContact()->getLastName(),
                 "middle_name" => $object->getContact()->getMiddleName(),
                 "full_name" => $object->getContact()->getFullName(),
-                "tz" => $object->getContact()->getTimezone()->getName()
+                "tz" => $object->getContact()->getTimezone()?->getName()
             ],
             "last_status" => $object->getContact()->getLastStatus(),
             "is_calling" => $object->isIsCalling(),

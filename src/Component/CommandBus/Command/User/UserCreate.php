@@ -2,9 +2,6 @@
 
 namespace App\Component\CommandBus\Command\User;
 
-use Doctrine\DBAL\Exception\DriverException;
-use Exception;
-use libphonenumber\{PhoneNumberFormat, PhoneNumberUtil};
 use App\Assert as CustomAssert;
 use App\Component\CommandBus\{AbstractCommand,
     CommandBusHandleInterface,
@@ -14,6 +11,9 @@ use App\Component\CommandBus\{AbstractCommand,
 use App\DBAL\UserStatusType;
 use App\Entity as Entity;
 use App\Exception\Http\{ConflictException, InternalServerError};
+use Doctrine\DBAL\Exception\DriverException;
+use Exception;
+use libphonenumber\{PhoneNumberFormat, PhoneNumberUtil};
 use Symfony\Component\Validator\{Constraints as Assert,
     ConstraintViolationListInterface,
     Context\ExecutionContextInterface};
@@ -74,10 +74,10 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
         }
 
         // Роль
-        $role = $this->getRepository(Entity\UserRole::class)
+        $role = $this->getRepository(Entity\Role::class)
             ->find($input->getParameter("role_id"));
 
-        if (!$role instanceof Entity\UserRole) {
+        if (!$role instanceof Entity\Role) {
             throw new InternalServerError("Role unavailable");
         }
 

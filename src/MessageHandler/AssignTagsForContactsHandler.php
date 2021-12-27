@@ -4,13 +4,11 @@ namespace App\MessageHandler;
 
 use App\Entity as Entity;
 use App\Message\AssignTagsForContacts;
-use App\Message\SystemNotification;
 use App\Service\SSEPublisherService;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Messenger\Envelope;
+use Exception;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
-use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * Назначение тегов контактам.
@@ -19,107 +17,81 @@ final class AssignTagsForContactsHandler implements MessageHandlerInterface
 {
     use DisableEntityListeners;
 
-    private EntityManagerInterface $entityManager;
-    private MessageBusInterface $messageBus;
-    private SSEPublisherService $SSEPublisher;
-    private $lastWriteTime = 0;
-
     /**
-     * @param EntityManagerInterface                           $entityManager
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
-     * @param \App\Service\SSEPublisherService                 $SSEPublisher
+     * @param EntityManagerInterface           $entityManager
+     * @param \App\Service\SSEPublisherService $ssePublisherService
      */
     public function __construct(
-        EntityManagerInterface $entityManager,
-        MessageBusInterface    $messageBus,
-        SSEPublisherService $SSEPublisher
+        private EntityManagerInterface $entityManager,
+        private SSEPublisherService    $ssePublisherService
     )
-    {
-        $this->entityManager = $entityManager;
-        $this->messageBus = $messageBus;
-        $this->SSEPublisher = $SSEPublisher;
-    }
+    {}
 
     /**
      * @throws \Exception
      */
     public function __invoke(AssignTagsForContacts $message)
     {
-        $this->disableEntityListeners($this->entityManager, Entity\Contact::class);
+        try {
+            $this->disableEntityListeners($this->entityManager, Entity\Contact::class);
 
-        if ($this->entityManager->getFilters()->has("user_is_deleted")) {
-            if ($this->entityManager->getFilters()->isEnabled("user_is_deleted")) {
-                $this->entityManager->getFilters()->disable("user_is_deleted");
+            if ($this->entityManager->getFilters()->has("user_is_deleted")) {
+                if ($this->entityManager->getFilters()->isEnabled("user_is_deleted")) {
+                    $this->entityManager->getFilters()->disable("user_is_deleted");
+                }
             }
-        }
 
-        $owner = $this->entityManager
-            ->getRepository(Entity\User::class)
-            ->find($message->getUserId());
+            $tags = $this->getTags($message->getTagIds());
 
-        $tags = $this->getTags($message->getTagIds());
+            $paginator = $this->entityManager
+                ->getRepository(Entity\Contact::class)
+                ->findContacts($message->getParams());
 
-        $paginator = $this->entityManager
-            ->getRepository(Entity\Contact::class)
-            ->findContacts($message->getParams());
+            $total = $paginator->count();
+            $iterator = $paginator->getQuery()->toIterable();
+            $contactIds = [];
 
-        $total = $paginator->count();
-        $iterator = $paginator->getQuery()->toIterable();
-        $position = 0;
-        $contactIds = [];
+            while ($iterator->valid()) {
+                /** @var \App\DTO\ContactItemDTO $item */
+                $item = $iterator->current();
 
-        while ($iterator->valid()) {
-            /** @var \App\DTO\ContactItemDTO $item */
-            $item = $iterator->current();
+                $contactIds[] = $item->getId();
 
-            $contactIds[] = $item->getId();
+                if (count($contactIds) >= 50) {
+                    $this->assignTags($contactIds, $tags);
+                    $contactIds = [];
+                }
 
-            if (count($contactIds) >= 50) {
+                $iterator->next();
+                unset($item);
+            }
+
+            if (count($contactIds) >= 0) {
                 $this->assignTags($contactIds, $tags);
-                $contactIds = [];
             }
 
-            $this->progress(++$position, $total, $owner->getId());
-
-            $iterator->next();
-            unset($item);
-        }
-
-        if (count($contactIds) >= 0) {
-            $this->assignTags($contactIds, $tags);
-        }
-
-        $this->SSEPublisher->emit("contacts-assign-tags-process", [
-            "message" => "Все теги присвоены.",
-            "status" => "success",
-        ], $owner->getId());
-
-
-        $tagNames = [];
-        foreach ($tags as $tag) {
-            $tagNames[] = $tag->getName();
-        }
-        if (count($tagNames) > 1) {
-            $text = sprintf("Теги [%s] присвоены.", join(", ", $tagNames));
-        } else {
-            $text = sprintf("Тег [%s] присвоен.", join(", ", $tagNames));
-        }
-
-        if ($message->getUserId()) {
-            $this->messageBus->dispatch(
-                (new Envelope(
-                    new SystemNotification($text, $message->getUserId())
-                ))->with(new DispatchAfterCurrentBusStamp())
-            );
+            $this->ssePublisherService->emit("contact-assign-tags", [
+                "status" => "successfully",
+                "contacts" => $total,
+                "tags" => array_map(fn(Entity\ContactTag $e) => $e->getName(), $tags)
+            ], $message->getOriginatorId());
+        } catch (Exception $exception) {
+            $this->ssePublisherService->emit("contact-assign-tags", [
+                "status" => "failed",
+                "messages" => $exception->getMessage(),
+            ], $message->getOriginatorId());
+            throw new UnrecoverableMessageHandlingException($exception->getMessage());
+        } finally {
+            $this->entityManager->clear();
         }
     }
 
     /**
      * @param array $ids
      *
-     * @return int|mixed|string
+     * @return float|int|mixed|string
      */
-    private function getTags(array $ids)
+    private function getTags(array $ids): mixed
     {
         $qb = $this->entityManager
             ->createQueryBuilder();
@@ -132,47 +104,12 @@ final class AssignTagsForContactsHandler implements MessageHandlerInterface
     }
 
     /**
-     * @param int $position
-     * @param int $total
-     * @param int $user_id
+     * @param array $contactIds
+     * @param array $tags
+     *
+     * @return void
+     * @throws \Doctrine\DBAL\Exception
      */
-    private function progress(int $position, int $total, int $user_id)
-    {
-        if ($total == 0) {
-            $this->sendProgress($position, 0, 0, $user_id);
-            return;
-        }
-
-        if ($position == $total){
-            $this->sendProgress($position, $total, 100, $user_id);
-            return;
-        }
-
-        $percent = round(($position * 100) / $total);
-        $timeInterval = round((microtime(true) - $this->lastWriteTime));
-        if ($timeInterval > 0.5) {
-            $this->lastWriteTime = microtime(true);
-            $this->sendProgress($position, $total, $percent, $user_id);
-        }
-    }
-
-    /**
-     * @param $position
-     * @param $total
-     * @param $percent
-     * @param $user_id
-     */
-    private function sendProgress($position, $total, $percent, $user_id)
-    {
-        $this->SSEPublisher->emit("contacts-assign-tags-process", [
-            "message" => "$position / $total",
-            "status" => "progress",
-            "total" => $total,
-            "position" => $position,
-            "percent" => $percent,
-        ], $user_id);
-    }
-
     private function assignTags(array $contactIds, array $tags)
     {
         $this->entityManager->getConnection()->beginTransaction();

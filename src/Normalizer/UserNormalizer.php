@@ -4,14 +4,8 @@
 namespace App\Normalizer;
 
 
-use App\Entity\Country;
-use App\Entity\Organization;
-use App\Entity\Permission;
-use App\Entity\Project;
-use App\Entity\User;
-use App\Entity\UserGroup;
-use App\Entity\UserPBXConfig;
-use App\Entity\UserRole;
+use App\Entity as Entity;
+use App\Repository\HandbookPermissionRepository;
 use DateTime;
 use Doctrine\ORM\PersistentCollection;
 use Exception;
@@ -28,15 +22,18 @@ use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
 {
 
-    private ObjectNormalizer $normalizer;
     private ?object $defaultRtcConfiguration;
 
     /**
      * RoleNormalizer constructor.
      *
-     * @param ObjectNormalizer $normalizer
+     * @param ObjectNormalizer                             $normalizer
+     * @param \App\Repository\HandbookPermissionRepository $handbookPermissionRepository
      */
-    public function __construct(ObjectNormalizer $normalizer)
+    public function __construct(
+        private ObjectNormalizer             $normalizer,
+        private HandbookPermissionRepository $handbookPermissionRepository
+    )
     {
         $this->normalizer = $normalizer;
 
@@ -52,7 +49,7 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
     }
 
     /**
-     * @param User        $object
+     * @param Entity\User $object
      * @param string|null $format
      * @param array       $context
      *
@@ -84,7 +81,8 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "last_login" => $object->getLastLogin(true),
             "last_activity_at" => $object->getLastActivityAt(true),
             "schedule_available" => (bool)$object->getSchedule(),      // True = Расписание установлено
-            "roles" => $object->getRoles()
+            "roles" => $object->getRoles(),
+            "permissions" => $this->permissionsMapping($object)
         ];
 
         $normalized["created_at"] = null;
@@ -93,118 +91,135 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
         }
 
         // Проект
-        if (in_array("project", $context)) {
-            $normalized["project"] = null;
-            try {
-                if ($object->getProject() instanceof Project) {
-                    $normalized["project"] = [
-                        "id" => $object->getProject()->getId(),
-                        "name" => $object->getProject()->getName()
-                    ];
-                }
-            } catch (Exception $exception) {
-                $normalized["project"] = null;
+        $normalized["project"] = null;
+        try {
+            if ($object->getProject() instanceof Entity\Project) {
+                $normalized["project"] = [
+                    "id" => $object->getProject()->getId(),
+                    "name" => $object->getProject()->getName()
+                ];
             }
+        } catch (Exception $exception) {
+            $normalized["project"] = null;
         }
 
         // Проекты
-        if (in_array("projects", $context)) {
-            $normalized["projects"] = null;
-            if ($object->getProjects() instanceof PersistentCollection) {
-                $normalized["projects"] = $object->getProjects()->map(function (Project $project) {
-                    return [
-                        "id" => $project->getId(),
-                        "name" => $project->getName(),
-                        "description" => $project->getDescription(),
-                        "created_at" => $project->getCreatedAt(true)
-                    ];
-                });
-            }
+        $normalized["projects"] = null;
+        if ($object->getProjects() instanceof PersistentCollection) {
+            $normalized["projects"] = $object->getProjects()->map(function (Entity\Project $project) {
+                return [
+                    "id" => $project->getId(),
+                    "name" => $project->getName(),
+                    "description" => $project->getDescription(),
+                    "created_at" => $project->getCreatedAt(true)
+                ];
+            });
         }
 
         // Страна
-        if (in_array("country", $context)) {
-            $normalized["country"] = null;
-            if ($object->getCountry() instanceof Country) {
-                $normalized["country"] = [
-                    "id" => $object->getCountry()->getId(),
-                    "name" => $object->getCountry()->getName(),
-                    "full_name" => $object->getCountry()->getFullName(),
-                    "code" => $object->getCountry()->getCode()
-                ];
-            }
+        $normalized["country"] = null;
+        if ($object->getCountry() instanceof Entity\Country) {
+            $normalized["country"] = [
+                "id" => $object->getCountry()->getId(),
+                "name" => $object->getCountry()->getName(),
+                "full_name" => $object->getCountry()->getFullName(),
+                "code" => $object->getCountry()->getCode()
+            ];
         }
-
         // Организация
-        if (in_array("organization", $context)) {
-            $normalized["organization"] = null;
-            if ($object->getOrganization() instanceof Organization) {
-                $normalized["organization"] = [
-                    "id" => $object->getOrganization()->getId(),
-                    "name" => $object->getOrganization()->getName()
-                ];
-            }
-        }
-
-        // Группа
-        if (in_array("group", $context)) {
-            $normalized["group"] = null;
-            try {
-                if ($object->getGroup() instanceof UserGroup) {
-                    $normalized["group"] = [
-                        "id" => $object->getGroup()->getId(),
-                        "name" => $object->getGroup()->getName()
-                    ];
-                }
-            } catch (Exception $exception) {
-                $normalized["group"] = null;
-            }
-        }
-
-        // Роль
-        if ($object->getRole() instanceof UserRole) {
-            $normalized["role"] = [
-                "id" => $object->getRole()->getId(),
-                "name" => $object->getRole()->getName(),
-                "permissions" => $object->getRole()->getPermissions()->map(function (Permission $permission) {
-                    return $permission->getValue();
-                })
+        $normalized["organization"] = null;
+        if ($object->getOrganization() instanceof Entity\Organization) {
+            $normalized["organization"] = [
+                "id" => $object->getOrganization()->getId(),
+                "name" => $object->getOrganization()->getName()
             ];
         }
 
-        if (in_array("pbx_configuration.credentials", $context)) {
-            if ($object->getPbxConfig() instanceof UserPBXConfig) {
-                $normalized["pbx_configuration"]["credentials"] = [
-                    "schema" => $object->getPbxConfig()->getSchema(),
-                    "server" => $object->getPbxConfig()->getServer(),
-                    "port" => $object->getPbxConfig()->getPort(),
-                    "display_name" => $object->getPbxConfig()->getDisplayName(),
-                    "login" => $object->getPbxConfig()->getLogin(),
-                    "password" => $object->getPbxConfig()->getPassword()
+        // Группа
+        $normalized["group"] = null;
+        try {
+            if ($object->getGroup() instanceof Entity\UserGroup) {
+                $normalized["group"] = [
+                    "id" => $object->getGroup()->getId(),
+                    "name" => $object->getGroup()->getName()
                 ];
             }
+        } catch (Exception $exception) {
+            $normalized["group"] = null;
         }
 
-        if (in_array("pbx_configuration.rtc_configuration", $context)) {
-            if ($object->getPbxConfig() instanceof UserPBXConfig and
-                $object->getPbxConfig()->getRtcConfiguration()
-            ) {
-                $normalized["pbx_configuration"]["rtc_configuration"] = $object->getPbxConfig()->getRtcConfiguration();
-            } else {
-                $normalized["pbx_configuration"]["rtc_configuration"] = $this->defaultRtcConfiguration;
-            }
+        // Роль
+        if ($object->getRole() instanceof Entity\Role) {
+            $normalized["role"] = [
+                "id" => $object->getRole()->getId(),
+                "name" => $object->getRole()->getName()
+            ];
+        }
+
+        if ($object->getPbxConfig() instanceof Entity\UserPBXConfig) {
+            $normalized["pbx_configuration"]["credentials"] = [
+                "schema" => $object->getPbxConfig()->getSchema(),
+                "server" => $object->getPbxConfig()->getServer(),
+                "port" => $object->getPbxConfig()->getPort(),
+                "display_name" => $object->getPbxConfig()->getDisplayName(),
+                "login" => $object->getPbxConfig()->getLogin(),
+                "password" => $object->getPbxConfig()->getPassword()
+            ];
+        }
+
+        if ($object->getPbxConfig() instanceof Entity\UserPBXConfig and
+            $object->getPbxConfig()->getRtcConfiguration()
+        ) {
+            $normalized["pbx_configuration"]["rtc_configuration"] = $object->getPbxConfig()->getRtcConfiguration();
+        } else {
+            $normalized["pbx_configuration"]["rtc_configuration"] = $this->defaultRtcConfiguration;
         }
 
         return $normalized;
     }
 
+    /**
+     * @param             $data
+     * @param string|null $format
+     * @param array       $context
+     *
+     * @return bool
+     */
     public function supportsNormalization($data, string $format = null, array $context = []): bool
     {
-        return $data instanceof User;
+        return $data instanceof Entity\User;
     }
 
     public function hasCacheableSupportsMethod(): bool
     {
         return true;
+    }
+
+    /**
+     * @param \App\Entity\User $user
+     *
+     * @return array
+     */
+    private function permissionsMapping(Entity\User $user): array
+    {
+        // Справочник констант разрешений
+        $handbookPermissions = $this->handbookPermissionRepository->findAll();
+
+        $rolePermissions = $user->getRole()->getPermissions()
+            ->map(function (Entity\RolePermission $permission) {
+                return $permission->getId();
+            });
+
+        $normalized = [];
+
+        foreach ($handbookPermissions as $handbookPermission) {
+            $normalized[] = [
+                "id" => $handbookPermission->getId(),
+                "name" => $handbookPermission->getName(),
+                "granted" => $rolePermissions->contains($handbookPermission->getId())
+            ];
+        }
+
+        return $normalized;
     }
 }

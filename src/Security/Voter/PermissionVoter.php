@@ -3,7 +3,6 @@
 
 namespace App\Security\Voter;
 
-use App\Entity\Permission;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 
 /**
@@ -31,17 +30,14 @@ class PermissionVoter extends AbstractVoter
      * Perform a single access check operation on a given attribute, subject and token.
      * It is safe to assume that $attribute and $subject already passed the "supports()" method check.
      *
-     * @param mixed $subject
+     * @param string                                                               $attribute
+     * @param mixed                                                                $subject
+     * @param \Symfony\Component\Security\Core\Authentication\Token\TokenInterface $token
      *
      * @return bool
      */
-    protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token)
+    protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token): bool
     {
-        return $token->getUser()
-            ->getRole()
-            ->getPermissions()
-            ->exists(function ($i, Permission $e) use ($attribute) {
-                return $attribute === $e->getValue();
-            });
+        return in_array($attribute, $token->getUser()->getRoles());
     }
 }

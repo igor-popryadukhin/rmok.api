@@ -8,7 +8,6 @@ use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
-use App\Repository\UserRoleRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -16,25 +15,6 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 class RoleGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
-
-    /**
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @return void
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
-    {
-        /** @var UserRoleRepository $roleRepository */
-        $roleRepository = $this->getRepository(Entity\UserRole::class);
-
-        $roles = $roleRepository->get(
-            $input->getParameter("offset", 0),
-            $input->getParameter("count", 50)
-        );
-
-        $output->write($roles);
-    }
 
     /**
      * @param InputInterface $input
@@ -64,5 +44,30 @@ class RoleGet extends AbstractCommand implements CommandBusHandleInterface, Comm
         if (count($violations) > 0) {
             $this->throwBadRequest($violations);
         }
+    }
+
+    /**
+     * @param InputInterface                                   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
+     *
+     * @return void
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     */
+    public function handle(InputInterface $input, OutputInterface $output)
+    {
+        /** @var UserRoleRepository $roleRepository */
+        $roleRepository = $this->getRepository(Entity\Role::class);
+
+        $paginator = $roleRepository->get(
+            $input->getParameter("offset", 0),
+            $input->getParameter("count", 50)
+        );
+
+        $output->write([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
+        ]);
     }
 }

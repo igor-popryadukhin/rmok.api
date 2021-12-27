@@ -2,15 +2,13 @@
 
 namespace App\Controller\App;
 
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\ORM\EntityManagerInterface;
 use App\Classes\AbstractController;
 use App\DBAL\LogActionType;
 use App\DBAL\RoleType;
 use App\Entity\Organization;
 use App\Entity\OrganizationTag;
+use App\Entity\Role;
 use App\Entity\User;
-use App\Entity\UserRole;
 use App\Exception\Http\BadRequestException;
 use App\Exception\Http\ConflictException;
 use App\Exception\Http\ForbiddenException;
@@ -21,6 +19,8 @@ use App\Repository\UserRepository;
 use App\Service\JWT;
 use App\Validator\PropertyValidator\Constraints\OrganizationScheme;
 use App\Validator\PropertyValidator\PropertyValidator;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -350,7 +350,7 @@ class OrganizationController extends AbstractController
      * @param NormalizerInterface    $normalizer
      * @param OrganizationRepository $organizationRepository
      * @param User                   $currentUser
-     * @param UserRole               $currentUserRole
+     * @param Role                   $currentUserRole
      *
      * @return JsonResponse
      * @throws ExceptionInterface
@@ -358,7 +358,7 @@ class OrganizationController extends AbstractController
     public function getTags(
         NormalizerInterface $normalizer,
         User $currentUser,
-        UserRole $currentUserRole
+        Role $currentUserRole
     )
     {
         $tags = new ArrayCollection();
@@ -391,18 +391,18 @@ class OrganizationController extends AbstractController
      * @param Request             $request
      * @param TranslatorInterface $translator
      * @param User                $currentUser
-     * @param UserRole            $currentUserRole
+     * @param Role                $currentUserRole
      * @param JWT                 $JWT
      *
      * @return Response
      * @throws ForbiddenException
      */
     public function generatePersonalAccessToken(
-        Request $request,
+        Request             $request,
         TranslatorInterface $translator,
-        User $currentUser,
-        UserRole $currentUserRole,
-        JWT $JWT
+        User                $currentUser,
+        Role                $currentUserRole,
+        JWT                 $JWT
     ): Response
     {
 //				if (!$currentUserRole->isLeaderCC()) {

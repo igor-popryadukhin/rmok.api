@@ -1,0 +1,13 @@
+contacts_assign_tags_count: >-
+  {count, plural,
+      =1   {Одному контакту назначены теги}
+      few   {{count} контактам назначены теги}
+      many  {{count} контактам назначены теги}
+      other {# контакту назначены теги}
+  }
+num_of_apples: >-
+  {apples, plural,
+      =0    {There are no apples}
+      one   {There is one apple...}
+      other {There are # apples!}
+  }

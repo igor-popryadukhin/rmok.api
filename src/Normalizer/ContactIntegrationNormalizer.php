@@ -4,16 +4,7 @@
 namespace App\Normalizer;
 
 
-use DateTime;
-use Doctrine\ORM\PersistentCollection;
-use Exception;
 use App\Entity\ContactIntegration;
-use App\Entity\Organization;
-use App\Entity\Project;
-use App\Entity\User;
-use App\Entity\UserGroup;
-use App\Entity\UserPBXConfig;
-use App\Entity\UserRole;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;

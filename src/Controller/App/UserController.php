@@ -2,9 +2,6 @@
 
 namespace App\Controller\App;
 
-use DateTime;
-use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
@@ -16,6 +13,9 @@ use App\Repository\ProjectRepository;
 use App\Repository\UserRepository;
 use App\Security\Voter\UserManagementVoter;
 use App\Validator\PropertyValidator\PropertyValidator;
+use DateTime;
+use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -254,56 +254,25 @@ class UserController extends AbstractController
      *     requirements={"id": "\d+"},
      *     methods={"GET"}
      *     )
-     * @param int                 $id
-     * @param Request             $request
-     * @param UserRepository      $userRepository
-     * @param NormalizerInterface $normalizer
+     * @param int                                  $id
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
-     * @throws Http\ForbiddenException
-     * @throws Http\NotFoundException
      */
     public function getById(
-        int $id,
-        Request $request,
-        UserRepository $userRepository,
-        NormalizerInterface $normalizer
+        int        $id,
+        CommandBus $commandBus
     ): JsonResponse
     {
-        $user = $userRepository->find($id);
+        $input = new Input();
+        $input->setParameter("id", $id);
+        $data = $commandBus
+            ->get("UserGetById")
+            ->setup($input)
+            ->handle()
+            ->getData();
 
-        if (!$user instanceof Entity\User) {
-            throw new Http\NotFoundException("User not found.");
-        }
-
-        if ($this->isGranted("ROLE_TEAM_LEADER")) {
-            // Руководитель группы может редактировать только свои пользователей.
-
-            if (!$this->getUser()->getGroup() instanceof Entity\UserGroup) {
-                throw new Http\ForbiddenException("Access denied!");
-            }
-
-            if (!$user->getGroup() instanceof Entity\UserGroup) {
-                throw new Http\ForbiddenException("Access denied!");
-            }
-
-            if ($user->getGroup()->getId() != $this->getUser()->getGroup()->getId()) {
-                throw new Http\ForbiddenException("Access denied!");
-            }
-        }
-
-        $userNormalized = $normalizer->normalize($user, "json", [
-            "project",
-            "organization",
-            "role",
-            "role.permissions",
-            "country",
-            "pbx_configuration.credentials",
-            "pbx_configuration.rtc_configuration"
-        ]);
-
-        return $this->json($userNormalized);
+        return $this->json($data);
     }
 
 

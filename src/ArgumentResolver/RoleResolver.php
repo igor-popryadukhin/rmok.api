@@ -4,8 +4,8 @@
 namespace App\ArgumentResolver;
 
 
+use App\Entity\Role;
 use App\Entity\User;
-use App\Entity\UserRole;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Controller\ArgumentValueResolverInterface;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
@@ -35,7 +35,7 @@ class RoleResolver implements ArgumentValueResolverInterface
      */
     public function supports(Request $request, ArgumentMetadata $argument)
     {
-        if (UserRole::class !== $argument->getType()) {
+        if (Role::class !== $argument->getType()) {
             return false;
         }
 
@@ -45,7 +45,7 @@ class RoleResolver implements ArgumentValueResolverInterface
             return false;
         }
 
-        return $user->getRole() instanceof UserRole;
+        return $user->getRole() instanceof Role;
     }
 
     /**

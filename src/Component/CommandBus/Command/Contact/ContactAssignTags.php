@@ -4,7 +4,6 @@
 namespace App\Component\CommandBus\Command\Contact;
 
 
-use App\Classes\Helper;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusBeforeHandle;
 use App\Component\CommandBus\CommandBusHandleInterface;
@@ -13,6 +12,9 @@ use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Exception\Http\BadRequestException;
 use App\Message\AssignTagsForContacts;
+use DateInterval;
+use DatePeriod;
+use DateTime;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -99,7 +101,10 @@ class ContactAssignTags
                                     ],
                                     "contact_created_at" => [
                                         new Assert\Optional([
-                                            new Assert\Type(["string"])
+                                            new Assert\Type([
+                                                "message" => "Требуется массив дат в формате",
+                                                "type" => "array"
+                                            ]),
                                         ])
                                     ],
                                     "tag_ids" => [
@@ -162,8 +167,29 @@ class ContactAssignTags
             }
         }
 
-        if (isset($params["contact_created_at"])) {
-            $params["contact_created_at"] = Helper::unixtimeToDatePeriod($params["contact_created_at"]);
+        if ($input->hasParameter("contact_created_at")) {
+            $createdAtInput = $input->getParameter("contact_created_at");
+            if (is_array($createdAtInput) && count($createdAtInput) > 1) {
+                $date1 = new DateTime($createdAtInput[0]);
+                $date2 = new DateTime($createdAtInput[1]);
+
+                if ($date1 > $date2) {
+                    $date2->setTime(0,0);
+                    $date1->setTime(23,59,59);
+                    $input->setParameter("contact_created_at",new DatePeriod($date2, new DateInterval("P1D"), $date1));
+                } else {
+                    $date1->setTime(0,0);
+                    $date2->setTime(23,59,59);
+                    $input->setParameter("contact_created_at",new DatePeriod($date1, new DateInterval("P1D"), $date2));
+                }
+            } elseif (is_array($createdAtInput) && count($createdAtInput) === 1) {
+                $date1 = new DateTime($createdAtInput[0]);
+                $date2 = new DateTime($createdAtInput[0]);
+
+                $date1->setTime(0,0);
+                $date2->setTime(23,59,59);
+                $input->setParameter("contact_created_at",new DatePeriod($date1, new DateInterval("P1D"), $date2));
+            }
         }
 
         if (isset($params["calling"])) {

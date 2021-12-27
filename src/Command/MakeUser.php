@@ -3,11 +3,11 @@
 
 namespace App\Command;
 
+use App\DBAL\RoleType;
+use App\Entity\Role;
+use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use App\DBAL\RoleType;
-use App\Entity\User;
-use App\Entity\UserRole;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -118,6 +118,6 @@ class MakeUser extends Command
      */
     private function findRole(string $role)
     {
-        return $this->entityManager->getRepository(UserRole::class)->find($role);
+        return $this->entityManager->getRepository(Role::class)->find($role);
     }
 }

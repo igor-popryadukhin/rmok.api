@@ -1,7 +1,6 @@
 <?php
 
 namespace App\Component\CommandBus\Command\User;
-use DateTimeZone;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\CommandBusValidator;
@@ -11,6 +10,7 @@ use App\Entity as Entity;
 use App\Exception\Http\InternalServerError;
 use App\Exception\Http\NotFoundException;
 use App\Service\SSEPublisherService;
+use DateTimeZone;
 use stdClass;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -74,13 +74,29 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
 
         // Role
         if ($input->hasParameter("role_id")) {
-            $role = $this->getRepository(Entity\UserRole::class)->find($input->getParameter("role_id"));
+            $role = $this->getRepository(Entity\Role::class)->find($input->getParameter("role_id"));
 
-            if (!$role instanceof Entity\UserRole) {
+            if (!$role instanceof Entity\Role) {
                 throw new InternalServerError("Role unavailable");
             }
 
             $targetUser->setRole($role);
+        }
+
+        if ($input->hasParameter("permissions")) {
+
+            $targetUser->getPermissions()->forAll(function ($key, $element) {
+                $this->getEntityManager()->remove($element);
+                return true;
+            });
+            $this->getEntityManager()->flush();
+
+            foreach ($input->getParameter("permissions") as $item) {
+                $targetUser
+                    ->getPermissions()
+                    ->add(new Entity\UserPermission($targetUser, $item));
+            }
+
         }
 
         // Группа
@@ -211,6 +227,9 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
                         new Assert\Optional([
                             new Assert\Positive()
                         ])
+                    ],
+                    "permissions" => [
+                        new Assert\Optional()
                     ],
                     "pbx_configuration" => [
                         new Assert\Optional([

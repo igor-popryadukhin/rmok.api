@@ -3,10 +3,10 @@
 
 namespace App\Command;
 
+use App\Entity\Role;
+use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use App\Entity\User;
-use App\Entity\UserRole;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -80,6 +80,6 @@ class UserCalculationContactsCommand extends Command
      */
     private function findRole(string $role)
     {
-        return $this->entityManager->getRepository(UserRole::class)->find($role);
+        return $this->entityManager->getRepository(Role::class)->find($role);
     }
 }

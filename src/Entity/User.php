@@ -123,9 +123,9 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     private ?UserPBXConfig $pbx_config = null;
 
     /**
-     * @ORM\ManyToOne(targetEntity="UserRole", inversedBy="users", fetch="EAGER")
+     * @ORM\ManyToOne(targetEntity="Role", inversedBy="users", fetch="EAGER")
      */
-    private ?UserRole $role = null;
+    private ?Role $role = null;
 
     /**
      * @var Organization|null
@@ -281,6 +281,14 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     private $sessions;
 
     /**
+     * Разрешения пользователя.
+     *
+     * @var ArrayCollection|PersistentCollection
+     * @ORM\OneToMany (targetEntity="UserPermission", mappedBy="user", cascade={"all"})
+     */
+    private ArrayCollection|PersistentCollection $permissions;
+
+    /**
      * User constructor.
      */
     public function __construct()
@@ -289,6 +297,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         $this->contacts = new ArrayCollection();
         $this->tasks = new ArrayCollection();
         $this->sessions = new ArrayCollection();
+        $this->permissions = new ArrayCollection();
     }
 
     /**
@@ -493,14 +502,19 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
 
     public function getRoles(): array
     {
-        $role = $this->role;
-        if ($role instanceof UserRole) {
-            return $role->getPermissions()
-                ->map(function (Permission $permission) {
-                    return $permission->getValue();
-                })->toArray();
-        }
-        return ['ROLE_OPERATOR'];
+        // Персональные разрешения пользователя
+        $userPermissions = $this->permissions
+            ->map(function (UserPermission $permission) {
+                return $permission->getId();
+            })->toArray();
+
+        // Разрешения роли
+        $rolePermissions = $this->role?->getPermissions()
+                ->map(function (RolePermission $permission) {
+                    return $permission->getId();
+                })->toArray() ?? [];
+
+        return array_unique(array_merge($rolePermissions, $userPermissions, ['ROLE_OPERATOR']));
     }
 
     public function getSalt()
@@ -535,7 +549,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     }
 
     /**
-     * @return UserRole|null
+     * @return Role|null
      */
     public function getRole()
     {
@@ -545,7 +559,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * @param mixed $role
      */
-    public function setRole(UserRole $role): void
+    public function setRole(Role $role): void
     {
         $this->role = $role;
     }
@@ -965,5 +979,13 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     public function setOnline(bool $online): void
     {
         $this->online = $online;
+    }
+
+    /**
+     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
+     */
+    public function getPermissions(): ArrayCollection|PersistentCollection
+    {
+        return $this->permissions;
     }
 }

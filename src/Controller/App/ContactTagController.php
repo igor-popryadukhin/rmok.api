@@ -2,18 +2,15 @@
 
 namespace App\Controller\App;
 
-use Doctrine\ORM\EntityManagerInterface;
 use App\Classes\AbstractController;
 use App\Classes\Functions;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
-use App\DBAL\LogActionType;
-use App\Entity\ContactTag;
 use App\Exception\Http\BadRequestException;
 use App\Exception\Http\UnprocessableEntity;
 use App\Repository\ContactTagRepository;
-use App\Validator\PropertyValidator\Constraints\ContactTagScheme;
 use App\Validator\PropertyValidator\PropertyValidator;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -103,38 +100,15 @@ class ContactTagController extends AbstractController
      */
     public function createTag(
         Request $request,
-        EntityManagerInterface $manager,
-        PropertyValidator $propertyValidator,
-        ContactTagRepository $contactTagRepository
+        CommandBus $commandBus
     ): Response
     {
-
-        // Проверяю входящие данные
-        $propertyValidator->validate($request->request->all(), ContactTagScheme::class);
-
-        $tagName = $request->get("name");
-        $color = $request->get("color");
-
-        // Проверка на уникальность. UNIQ в entity не добавить т.к. в разных
-        // организациях могут быть одинаковые имена.
-        if ($contactTagRepository->findOneBy(["name" => $tagName])) {
-            throw new UnprocessableEntity("Tag \"{$tagName}\" not unique", "tag_not_unique");
-        }
-
-        // Создания новых тегов
-        $tags = new ContactTag();
-        $tags->setName($tagName);
-        $tags->setColor($color);
-        $tags->setOrganization($this->getUser()->getOrganization());
-
-        $manager->persist($tags);
-        $manager->flush();
-
-        $this->logInfo(LogActionType::CONTACTTAG_CREATETAG);
-
-        return $this->json([
-            "id" => $tags->getId()
-        ], Response::HTTP_CREATED);
+        return $this->json($commandBus
+            ->get("ContactCreateTag")
+            ->setup(new Input($request->request->all()))
+            ->validate()
+            ->handle()
+        , Response::HTTP_CREATED);
     }
 
     /**

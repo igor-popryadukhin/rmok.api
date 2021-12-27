@@ -2,12 +2,12 @@
 
 namespace App\DataFixtures;
 
-use Doctrine\Bundle\FixturesBundle\Fixture;
-use Doctrine\Persistence\ObjectManager;
-use App\Entity\Permission;
-use App\Entity\UserRole;
+use App\Entity\HandbookPermission;
+use App\Entity\Role;
 use App\Security\Voter\ContactVoter;
 use App\Security\Voter\UserManagementVoter;
+use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Persistence\ObjectManager;
 
 /**
  * Class RoleFixtures
@@ -60,12 +60,12 @@ class RoleFixtures extends Fixture
     public function load(ObjectManager $manager)
     {
         foreach (self::$roles as $role_item) {
-            $role = new UserRole();
+            $role = new Role();
             $role->setName($role_item['name']);
 
 
             foreach ($role_item['permissions'] as $permissions_name) {
-                $role->getValue()->add(new Permission($permissions_name, $role));
+                $role->getKey()->add(new HandbookPermission($permissions_name, $role));
             }
 
             $this->setReference($role_item['reference'], $role);

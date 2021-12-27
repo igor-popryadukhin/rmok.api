@@ -4,13 +4,10 @@
 namespace App\Normalizer;
 
 
-use App\Entity\Permission;
-use App\Entity\UserRole;
-use App\Security\Voter\VoterInterface;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use App\Entity as Entity;
+use App\Repository\HandbookPermissionRepository;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class RoleNormalizer
@@ -19,23 +16,18 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class RoleNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
 {
-    private ParameterBagInterface $params;
-    private TranslatorInterface $translator;
-
     /**
      * RoleNormalizer constructor.
      *
-     * @param ParameterBagInterface $params
-     * @param TranslatorInterface   $translator
+     * @param \App\Repository\HandbookPermissionRepository $handbookPermissionRepository
      */
-    public function __construct(ParameterBagInterface $params, TranslatorInterface $translator)
-    {
-        $this->params = $params;
-        $this->translator = $translator;
-    }
+    public function __construct(
+        private HandbookPermissionRepository $handbookPermissionRepository
+    )
+    {}
 
     /**
-     * @param UserRole    $object
+     * @param Entity\Role $object
      * @param string|null $format
      * @param array       $context
      *
@@ -49,43 +41,54 @@ class RoleNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
         ];
 
         if (in_array("permissions", $context)) {
-            $normalized["permissions"] = $object->getPermissions()->map(function (Permission $permission) {
-                return $permission->getValue();
-            });
-
-            $permissions = [];
-            foreach ($this->params->get("app.voters") as $item) {
-                /** @var VoterInterface $item */
-
-                $attributes = [];
-                foreach ($item::getPermissions() as $permission) {
-                    $attributes[] = [
-                        "title" => $this->translator->trans($permission),
-                        "name" => $permission,
-                        "granted" => $normalized['permissions']->contains($permission)
-                    ];
-                }
-
-                /** @var $item VoterInterface */
-                $permissions[] = [
-                    "title" => $this->translator->trans($item::getName()),
-                    "attributes" => $attributes
-                ];
-            }
-
-            $normalized['permissions'] = $permissions;
+            $normalized["permissions"] = $this->mapping($object);
         }
 
         return $normalized;
     }
 
+    /**
+     * @param             $data
+     * @param string|null $format
+     * @param array       $context
+     *
+     * @return bool
+     */
     public function supportsNormalization($data, string $format = null, array $context = []): bool
     {
-        return $data instanceof UserRole;
+        return $data instanceof Entity\Role;
     }
 
     public function hasCacheableSupportsMethod(): bool
     {
         return true;
+    }
+
+    /**
+     * @param \App\Entity\Role $role
+     *
+     * @return array
+     */
+    private function mapping(Entity\Role $role): array
+    {
+        // Справочник констант разрешений
+        $handbookPermissions = $this->handbookPermissionRepository->findAll();
+
+        $rolePermissions = $role->getPermissions()
+            ->map(function (Entity\RolePermission $permission) {
+                return $permission->getId();
+            });
+
+        $normalized = [];
+
+        foreach ($handbookPermissions as $handbookPermission) {
+            $normalized[] = [
+                "id" => $handbookPermission->getId(),
+                "name" => $handbookPermission->getName(),
+                "granted" => $rolePermissions->contains($handbookPermission->getId())
+            ];
+        }
+
+        return $normalized;
     }
 }

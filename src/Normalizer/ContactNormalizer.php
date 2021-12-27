@@ -4,9 +4,6 @@
 namespace App\Normalizer;
 
 
-use Doctrine\ORM\PersistentCollection;
-use Exception;
-use Psr\Log\LoggerInterface;
 use App\Entity\Contact;
 use App\Entity\ContactEmail;
 use App\Entity\ContactHistory;
@@ -16,6 +13,9 @@ use App\Entity\Project;
 use App\Entity\Status;
 use App\Entity\StatusGroup;
 use App\Entity\User;
+use Doctrine\ORM\PersistentCollection;
+use Exception;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Security\Core\Security;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
@@ -72,7 +72,7 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
             "notes" => $object->getNotes(),
             "last_call_at" => $object->getLastCallAt(true), // Последний звонок (unixtime)
             "created_at" => $object->getCreatedAt(true),
-            "tz" => $object->getTimezone()->getName()
+            "tz" => $object->getTimezone()?->getName()
         ];
 
         // Номер телефона по умолчанию.

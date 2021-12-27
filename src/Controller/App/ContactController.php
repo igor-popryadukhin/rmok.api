@@ -2,9 +2,6 @@
 
 namespace App\Controller\App;
 
-use Doctrine\DBAL\ConnectionException;
-use Doctrine\ORM\EntityManagerInterface;
-use libphonenumber\PhoneNumberFormat;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
@@ -14,7 +11,6 @@ use App\Entity\Contact;
 use App\Entity\ContactEmail;
 use App\Entity\ContactPhone;
 use App\Entity\ContactTag;
-use App\Entity\User;
 use App\Entity\UserGroup;
 use App\Exception\Http as Http;
 use App\Message\CloseAllTasks;
@@ -24,13 +20,15 @@ use App\Repository\ContactTagRepository;
 use App\Service\LibPhoneNumber;
 use App\Validator\PropertyValidator\Constraints\ContactScheme;
 use App\Validator\PropertyValidator\PropertyValidator;
+use Doctrine\DBAL\ConnectionException;
+use Doctrine\ORM\EntityManagerInterface;
+use libphonenumber\PhoneNumberFormat;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -54,24 +52,20 @@ class ContactController extends AbstractController
      */
     public function getContacts(
         Request                 $request,
-        CommandBus              $commandBus,
-        CacheInterface          $asyncCache
-//        ContactsGetCacheCompute $contactsGetCacheCompute
+        CommandBus              $commandBus
     ): JsonResponse
     {
         $input = new Input();
 
-        if ($this->isGranted("ROLE_ADMIN") || $this->isGranted("ROLE_RCC")) {
+        if ($this->isGranted("CONTACTS_VIEW_ALL")) {
             $input->setParameters($request->query->all());
-        } else if ($this->isGranted("ROLE_TEAM_LEADER")) {
+        } else if ($this->isGranted("CONTACTS_VIEW_ONLY_GROUP")) {
             // Если руководитель группы, устанавливаю параметр user_group_id
             if (!$this->getUser()->getGroup() instanceof UserGroup) {
                 throw new Http\ForbiddenException("To access the list, you need to join the group.");
             }
 
             $input->setParameters($request->query->all());
-
-            // Руководитель группы видит только свои проекты.
             $input->setParameter("user_group_id", $this->getUser()->getGroup()->getId());
         } else {
 
@@ -513,7 +507,7 @@ class ContactController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
-        $this->denyAccessUnlessGranted("TRANSFER_CONTACTS");
+        $this->denyAccessUnlessGranted("CONTACTS_TRANSFER");
 
         $commandBus
             ->get("ContactTransfer")

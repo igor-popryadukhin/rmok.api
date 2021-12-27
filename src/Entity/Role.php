@@ -2,16 +2,16 @@
 
 namespace App\Entity;
 
+use App\Repository\RoleRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
-use App\Repository\UserRoleRepository;
 
 /**
- * @ORM\Entity(repositoryClass=UserRoleRepository::class)
- * @ORM\Table(name="users_roles")
+ * @ORM\Entity(repositoryClass=RoleRepository::class)
+ * @ORM\Table(name="roles")
  */
-class UserRole implements OrganizationFilterableInterface
+class Role implements OrganizationFilterableInterface
 {
     /**
      * @ORM\Id
@@ -33,12 +33,6 @@ class UserRole implements OrganizationFilterableInterface
     private ?Organization $organization;
 
     /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
-    private ?string $value = null;
-
-    /**
      * @var ArrayCollection|PersistentCollection
      * @ORM\OneToMany(targetEntity="User", mappedBy="role", cascade={"ALL"}, fetch="EXTRA_LAZY")
      */
@@ -46,17 +40,14 @@ class UserRole implements OrganizationFilterableInterface
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany (targetEntity="Permission", mappedBy="role", cascade={"ALL"})
+     * @ORM\OneToMany (targetEntity="RolePermission", cascade={"ALL"}, mappedBy="role")
      */
     private $permissions;
 
-    /**
-     * UserRole constructor.
-     */
+
     public function __construct()
     {
         $this->users = new ArrayCollection();
-        $this->value = new ArrayCollection();
         $this->permissions = new ArrayCollection();
     }
 
@@ -82,22 +73,6 @@ class UserRole implements OrganizationFilterableInterface
     public function setName(?string $name): void
     {
         $this->name = $name;
-    }
-
-    /**
-     * @return ArrayCollection
-     */
-    public function getValue()
-    {
-        return $this->value;
-    }
-
-    /**
-     * @param ArrayCollection $value
-     */
-    public function setValue($value): void
-    {
-        $this->value = $value;
     }
 
     /**

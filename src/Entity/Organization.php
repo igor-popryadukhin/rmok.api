@@ -2,11 +2,11 @@
 
 namespace App\Entity;
 
+use App\Repository\OrganizationRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
-use App\Repository\OrganizationRepository;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 /**
@@ -127,7 +127,7 @@ class Organization
      * Ответственный
      *
      * @var PersistentCollection|ArrayCollection
-     * @ORM\OneToMany(targetEntity="UserRole", mappedBy="organization", fetch="EXTRA_LAZY")
+     * @ORM\OneToMany(targetEntity="Role", mappedBy="organization", fetch="EXTRA_LAZY")
      */
     private $roles;
 

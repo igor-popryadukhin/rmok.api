@@ -2,25 +2,22 @@
 
 namespace App\Controller\App;
 
-use Doctrine\ORM\EntityManagerInterface;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
 use App\DBAL\LogActionType;
-use App\Entity\Permission;
-use App\Entity\UserRole;
+use App\Entity\Role;
 use App\Exception\Http\BadRequestException;
 use App\Exception\Http\NotFoundException;
-use App\Repository\UserRoleRepository;
+use App\Repository\RoleRepository;
 use App\Security\Voter\SystemVoter;
 use App\Validator\PropertyValidator\Constraints\RoleScheme;
 use App\Validator\PropertyValidator\PropertyValidator;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
  * Class RoleController
@@ -31,62 +28,47 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 class RoleController extends AbstractController
 {
     /**
+     * Возвращает список ролей.
+     *
      * @Route(methods={"GET"})
-     * @param Request                                                      $request
-     * @param CommandBus                                                   $commandBus
-     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getRoles(
         Request $request,
-        CommandBus $commandBus,
-        NormalizerInterface $normalizer
+        CommandBus $commandBus
     ): JsonResponse
     {
-        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
-        $paginator =  $commandBus->get("RoleGet")
+        return $this->json($commandBus->get("RoleGet")
             ->setup(new Input($request->query->all()))
             ->validate()
             ->handle()
-            ->getData();
-
-        return $this->json([
-            "meta" => [
-                "count" => $paginator->count()
-            ],
-            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
-        ]);
+            ->getData());
     }
 
     /**
      * @Route(
-     *     path="/{role_id}",
-     *     requirements={"role_id": "\w+"},
+     *     path="/{id}",
+     *     requirements={"id": "\d+"},
      *     methods={"GET"}
      * )
-     * @param string              $role_id
-     * @param UserRoleRepository  $userRoleRepository
-     * @param NormalizerInterface $normalizer
+     * @param string                               $id
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
-     * @throws NotFoundException
      */
-    public function getById(string $role_id, UserRoleRepository $userRoleRepository, NormalizerInterface $normalizer): JsonResponse
+    public function getById(
+        string $id,
+        CommandBus $commandBus
+    ): JsonResponse
     {
-        $role = $userRoleRepository->find($role_id);
-
-        if (!$role instanceof UserRole) {
-            throw new NotFoundException("Role not found.", "role_not_found");
-        }
-
-        $roleNormalized = $normalizer->normalize($role, "json", [
-            "permissions"
-        ]);
-
-        return $this->json($roleNormalized);
+        return $this->json($commandBus->get("RoleGetById")
+            ->setup(new Input(["id" => $id]))
+            ->validate()
+            ->handle()
+            ->getData());
     }
 
 
@@ -114,18 +96,11 @@ class RoleController extends AbstractController
             "create"
         ]);
 
-        $role = new UserRole();
+        $role = new Role();
         $role->setName($request->get("name"));
         // TODO: ROLE_FIX
         // $role->setUse($request->get("use"));
         $role->setOrganization($this->getUser()->getOrganization());
-
-        // Устанавливаю разрешения
-        // TODO: ROLE_FIX
-        foreach ($request->get("permissions", []) as $permission) {
-            $role->getValue()->add(new Permission($permission, $role));
-        }
-
 
         $entityManager->persist($role);
         $entityManager->flush();
@@ -142,24 +117,24 @@ class RoleController extends AbstractController
 
     /**
      * @Route(
-     *     path="/{role_id}",
-     *     requirements={"role_id": "\w+"},
+     *     path="/{id}",
+     *     requirements={"id": "\d+"},
      *     methods={"PATCH"}
      * )
-     * @param int                                  $role_id
+     * @param int                                  $id
      * @param Request                              $request
      * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
      */
     public function edit(
-        int        $role_id,
+        int        $id,
         Request    $request,
         CommandBus $commandBus
     ): Response
     {
         $input = new Input($request->request->all());
-        $input->setParameter("role_id", $role_id);
+        $input->setParameter("id", $id);
 
         $commandBus
             ->get("RoleEdit")
@@ -178,15 +153,15 @@ class RoleController extends AbstractController
      *     methods={"DELETE"}
      * )
      * @param string                 $role_id
-     * @param UserRoleRepository     $userRoleRepository
+     * @param RoleRepository         $userRoleRepository
      * @param EntityManagerInterface $entityManager
      *
      * @return Response
      * @throws NotFoundException
      */
     public function delete(
-        string $role_id,
-        UserRoleRepository $userRoleRepository,
+        string                 $role_id,
+        RoleRepository         $userRoleRepository,
         EntityManagerInterface $entityManager
     ): Response
     {
@@ -195,7 +170,7 @@ class RoleController extends AbstractController
             "organization" => $this->getUser()->getOrganization()->getId()
         ]);
 
-        if (!$role instanceof UserRole) {
+        if (!$role instanceof Role) {
             throw new NotFoundException("Role not found.", "role_not_found");
         }
 

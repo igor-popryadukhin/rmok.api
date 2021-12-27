@@ -123,18 +123,8 @@ class AccountController extends AbstractController
      */
     public function getProfile(NormalizerInterface $normalizer): JsonResponse
     {
-        /** @var Entity\User $user */
         $user = $this->getUser();
-
-        $userNormalized = $normalizer->normalize($user, "json", [
-            "project",
-            "organization",
-            "role",
-            "role.permissions",
-            "country",
-            "pbx_configuration.credentials",
-            "pbx_configuration.rtc_configuration"
-        ]);
+        $userNormalized = $normalizer->normalize($user);
         return $this->json($userNormalized);
     }
 

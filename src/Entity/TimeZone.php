@@ -9,7 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
  * Справочная таблица временных зон.
  *
  * @ORM\Entity(repositoryClass=TimeZoneRepository::class)
- * @ORM\Table(name="time_zones")
+ * @ORM\Table(name="time_zones", indexes={@ORM\Index(columns={"name"})})
  */
 class TimeZone
 {
@@ -28,16 +28,28 @@ class TimeZone
     private ?string $name;
 
     /**
-     * @var int
-     * @ORM\Column(type="smallint", nullable=true)
-     */
-    private int $offset = 0;
-
-    /**
      * @var string|null
      * @ORM\Column(type="string", length=255, nullable=true)
      */
-    private ?string $name2;
+    private ?string $name_local;
+
+    /**
+     * @var int|null
+     * @ORM\Column(type="integer", nullable=true)
+     */
+    private ?int $offset_winter = 0;
+
+    /**
+     * @var int|null
+     * @ORM\Column(type="integer", nullable=true)
+     */
+    private ?int $offset_summer= 0;
+
+    /**
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true)
+     */
+    private ?string $offset_string = null;
 
     public function __construct(string $name)
     {
@@ -71,33 +83,65 @@ class TimeZone
     /**
      * @return string|null
      */
-    public function getName2(): ?string
+    public function getNameLocal(): ?string
     {
-        return $this->name2;
+        return $this->name_local;
     }
 
     /**
-     * @param string|null $name2
+     * @param string|null $name_local
      */
-    public function setName2(?string $name2): void
+    public function setNameLocal(?string $name_local): void
     {
-        $this->name2 = $name2;
+        $this->name_local = $name_local;
     }
 
     /**
      * @return int|null
      */
-    public function getOffset(): ?int
+    public function getOffsetWinter(): ?int
     {
-        return $this->offset;
+        return $this->offset_winter;
     }
 
     /**
-     * @param int $offset
+     * @param int $offset_winter
      */
-    public function setOffset(int $offset): void
+    public function setOffsetWinter(int $offset_winter): void
     {
-        $this->offset = $offset;
+        $this->offset_winter = $offset_winter;
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getOffsetSummer(): ?int
+    {
+        return $this->offset_summer;
+    }
+
+    /**
+     * @param int|null $offset_summer
+     */
+    public function setOffsetSummer(?int $offset_summer): void
+    {
+        $this->offset_summer = $offset_summer;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getOffsetString(): ?string
+    {
+        return $this->offset_string;
+    }
+
+    /**
+     * @param string|null $offset_string
+     */
+    public function setOffsetString(?string $offset_string): void
+    {
+        $this->offset_string = $offset_string;
     }
 
 }
