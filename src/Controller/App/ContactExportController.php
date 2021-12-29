@@ -37,7 +37,7 @@ class ContactExportController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
-        $this->denyAccessUnlessGranted("IMPORT_EXPORT_CONTACTS");
+        $this->denyAccessUnlessGranted("CONTACTS_EXPORT");
 
         $commandBus
             ->get("ContactExport")

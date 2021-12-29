@@ -9,21 +9,19 @@ namespace App\Message;
  */
 final class ExportContact
 {
-    private int $user_id;
-    private array $params;
-    private string $format;
-
     /**
-     * @param array  $params
-     * @param int    $user_id
-     * @param string $format
+     * @param array       $params
+     * @param int         $user_id
+     * @param string      $format
+     * @param string|null $tabID
      */
-    public function __construct(array $params, int $user_id, string $format = "xlsx")
-    {
-        $this->user_id = $user_id;
-        $this->params = $params;
-        $this->format = $format;
-    }
+    public function __construct(
+        private array $params,
+        private int $user_id,
+        private string $format = "xlsx",
+        private string|null $tabID = null
+    )
+    {}
 
     /**
      * @return int
@@ -47,5 +45,13 @@ final class ExportContact
     public function getFormat(): string
     {
         return $this->format;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getTabID(): ?string
+    {
+        return $this->tabID;
     }
 }

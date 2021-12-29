@@ -3,14 +3,14 @@
 
 namespace App\MessageHandler;
 
-use DateTimeZone;
-use Doctrine\ORM\EntityManagerInterface;
-use Exception;
-use PhpOffice as PhpOffice;
 use App\DTO\ContactItemDTO;
 use App\Entity as Entity;
 use App\Message\ExportContact;
 use App\Service\SSEPublisherService;
+use DateTimeZone;
+use Doctrine\ORM\EntityManagerInterface;
+use Exception;
+use PhpOffice as PhpOffice;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
@@ -72,7 +72,7 @@ final class ExportContactHandler implements MessageHandlerInterface
             $this->SSEPublisher->emit("contacts-export-process", [
                 "message" => "В процессе экспорта произошла ошибка.",
                 "status" => "failure"
-            ], $user->getId());
+            ], $user->getId(), false, $message->getTabID());
 
             // Ней позволяй задаче повторяться при сбое!
             throw new UnrecoverableMessageHandlingException($exception->getMessage(), $exception->getCode(), $exception->getPrevious());
@@ -124,7 +124,7 @@ final class ExportContactHandler implements MessageHandlerInterface
             $item = $iterator->current();
 
             $this->processItem($item, $workSheet, $rowIndex++);
-            $this->progress(++$position, $total, $user->getId());
+            $this->progress(++$position, $total, $user->getId(), $message->getTabID());
 
             $iterator->next();
 
@@ -147,7 +147,7 @@ final class ExportContactHandler implements MessageHandlerInterface
         $this->SSEPublisher->emit("contacts-export-process", [
             "message" => "Подготовка файла...",
             "status" => "writing",
-        ], $user->getId());
+        ], $user->getId(), false, $message->getTabID());
 
         $fileName = $this->writeToFile($spreadsheet, $user->getId(), $message->getFormat());
         // Сообщить клиенту о завершении операции формирования отчёта.
@@ -155,7 +155,7 @@ final class ExportContactHandler implements MessageHandlerInterface
             "message" => "Процесс завершён успешно.",
             "status" => "success",
             "url" => "/contacts/export/download/$fileName"
-        ], $user->getId());
+        ], $user->getId(), false, $message->getTabID());
 
         // Очистка книги из памяти
         $spreadsheet->disconnectWorksheets();
@@ -280,14 +280,15 @@ final class ExportContactHandler implements MessageHandlerInterface
     }
 
     /**
-     * @param int $position
-     * @param int $total
-     * @param int $user_id
+     * @param int         $position
+     * @param int         $total
+     * @param int         $user_id
+     * @param string|null $tabID
      */
-    private function progress(int $position, int $total, int $user_id)
+    private function progress(int $position, int $total, int $user_id, string|null $tabID = null)
     {
         if ($position == $total){
-            $this->sendProgress($position, $total, 100, $user_id);
+            $this->sendProgress($position, $total, 100, $user_id, $tabID);
             return;
         }
 
@@ -295,7 +296,7 @@ final class ExportContactHandler implements MessageHandlerInterface
         $timeInterval = round((microtime(true) - $this->lastWriteTime));
         if ($timeInterval > 0.5) {
             $this->lastWriteTime = microtime(true);
-            $this->sendProgress($position, $total, $percent, $user_id);
+            $this->sendProgress($position, $total, $percent, $user_id, $tabID);
         }
     }
 
@@ -304,8 +305,9 @@ final class ExportContactHandler implements MessageHandlerInterface
      * @param $total
      * @param $percent
      * @param $user_id
+     * @param $tabID
      */
-    private function sendProgress($position, $total, $percent, $user_id)
+    private function sendProgress($position, $total, $percent, $user_id, $tabID)
     {
         $this->SSEPublisher->emit("contacts-export-process", [
             "message" => "$position / $total",
@@ -313,7 +315,7 @@ final class ExportContactHandler implements MessageHandlerInterface
             "total" => $total,
             "position" => $position,
             "percent" => $percent,
-        ], $user_id);
+        ], $user_id, false, $tabID);
     }
 
     /**
