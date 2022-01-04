@@ -9,9 +9,8 @@ use App\Repository\ContactHistoryRepository;
 /**
  * @ORM\Entity(repositoryClass=ContactHistoryRepository::class)
  * @ORM\Table(name="contacts_history", indexes={
- *     @ORM\Index(
- *      columns={"organization_id", "contact_id", "project_id"}
- *     )
+ *     @ORM\Index(columns={"organization_id", "contact_id", "project_id"}),
+ *     @ORM\Index(columns={"organization_id", "contact_id", "project_id", "created_at"})
  * })
  */
 class ContactHistory implements OrganizationFilterableInterface

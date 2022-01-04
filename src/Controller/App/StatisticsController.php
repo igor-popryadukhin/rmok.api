@@ -68,7 +68,6 @@ class StatisticsController extends AbstractController
      * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \App\Exception\Http\ForbiddenException
      * @throws \App\Exception\Http\NotFoundException
      */
     public function recentCalls(
@@ -77,36 +76,7 @@ class StatisticsController extends AbstractController
         CommandBus $commandBus
     ): JsonResponse
     {
-        set_time_limit(180);
-        $input = new Input();
-
-        if ($this->isGranted("ROLE_ADMIN") || $this->isGranted("ROLE_RCC")) {
-            // Если администратор или руководитель КЦ
-
-            $input->setParameters($request->query->all());
-        } else if ($this->isGranted("ROLE_TEAM_LEADER"))  {
-            // Если только руководитель группы
-
-            if (!$this->getUser()->getGroup() instanceof Entity\UserGroup) {
-                throw new Http\ForbiddenException("To access the list, you need to join the group.");
-            }
-
-            $input->setParameters($request->query->all());
-
-            // Переопределяю user_group_id = <id группы текущего пользователя>
-            $input->setParameter("user_group_id", $this->getUser()->getGroup()->getId());
-        } else {
-            // Если только оператор
-
-            if (!$this->getUser()->getProject() instanceof Entity\Project) {
-                throw new Http\ForbiddenException("Требуется установить проект.");
-            }
-
-            $input->setParameters($request->query->all());
-
-            // Переопределяю owner_id = <id текущего пользователя>
-            $input->setParameter("owner_id",  $this->getUser()->getId());
-        }
+        $input = new Input($request->query->all());
 
         // Доступные типы статистики.
         $commandsAvailable = [

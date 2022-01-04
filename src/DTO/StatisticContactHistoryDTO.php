@@ -3,68 +3,52 @@
 namespace App\DTO;
 
 /**
- * StatisticContactHistoryDTO
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class StatisticContactHistoryDTO
 {
-    private ?int $id;
-    private ?int $contact_id;
-    private ?string $contact_first_name;
-    private ?string $contact_last_name;
-    private ?string $contact_middle_name;
-    private ?int $owner_id;
-    private ?string $owner_first_name;
-    private ?string $owner_last_name;
-    private ?string $owner_middle_name;
-    private ?int $status_id;
-    private ?string $status_name;
-    private ?string $status_color;
-    private ?string $comment;
-    private ?string $audio_recording_id;
-    private ?string $call_duration;
-    private ?string $session_duration;
-    private ?string $listens_beeps;
-    private $created_at;
-
+    /**
+     * @param int|null    $id
+     * @param int|null    $contact_id
+     * @param string|null $contact_first_name
+     * @param string|null $contact_last_name
+     * @param string|null $contact_middle_name
+     * @param int|null    $owner_id
+     * @param string|null $owner_first_name
+     * @param string|null $owner_last_name
+     * @param string|null $owner_middle_name
+     * @param int|null    $status_id
+     * @param string|null $status_name
+     * @param string|null $status_color
+     * @param string|null $comment
+     * @param string|null $audio_recording_id
+     * @param string|null $call_duration
+     * @param string|null $session_duration
+     * @param string|null $listens_beeps
+     * @param             $created_at
+     */
     public function __construct(
-        ?int    $id = 0,
-        ?int    $contact_id = null,
-        ?string $contact_first_name = null,
-        ?string $contact_last_name = null,
-        ?string $contact_middle_name = null,
-        ?int    $owner_id = null,
-        ?string $owner_first_name = null,
-        ?string $owner_last_name = null,
-        ?string $owner_middle_name = null,
-        ?int    $status_id = null,
-        ?string $status_name = null,
-        ?string $status_color = null,
-        ?string $comment = null,
-        ?string $audio_recording_id = null,
-        ?string $call_duration = null,
-        ?string $session_duration = null,
-        ?string $listens_beeps = null,
-        $created_at = null
+        private ?int    $id = 0,
+        private ?int    $contact_id = null,
+        private ?string $contact_first_name = null,
+        private ?string $contact_last_name = null,
+        private ?string $contact_middle_name = null,
+        private ?int    $owner_id = null,
+        private ?string $owner_first_name = null,
+        private ?string $owner_last_name = null,
+        private ?string $owner_middle_name = null,
+        private ?int    $status_id = null,
+        private ?string $status_name = null,
+        private ?string $status_color = null,
+        private ?string $comment = null,
+        private ?string $audio_recording_id = null,
+        private ?string $call_duration = null,
+        private ?string $session_duration = null,
+        private ?string $listens_beeps = null,
+        private $created_at = null
     )
     {
-        $this->id = $id;
-        $this->contact_id = $contact_id;
-        $this->contact_first_name = $contact_first_name;
-        $this->contact_last_name = $contact_last_name;
-        $this->contact_middle_name = $contact_middle_name;
-        $this->owner_id = $owner_id;
-        $this->owner_first_name = $owner_first_name;
-        $this->owner_last_name = $owner_last_name;
-        $this->owner_middle_name = $owner_middle_name;
-        $this->status_id = $status_id;
-        $this->status_name = $status_name;
-        $this->status_color = $status_color;
-        $this->comment = $comment;
-        $this->audio_recording_id = $audio_recording_id;
-        $this->call_duration = $call_duration;
-        $this->session_duration = $session_duration;
-        $this->listens_beeps = $listens_beeps;
-        $this->created_at = $created_at;
     }
 
     /**

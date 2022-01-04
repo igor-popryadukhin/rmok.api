@@ -37,7 +37,7 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
     public function beforeHandle(InputInterface $input)
     {
         if ($input->hasParameter("period")) {
-            $input->setParameter("period", Helper::unixtimeToDatePeriod($input->getParameter("period")));
+            $input->setParameter("period", Helper::strPeriodToDatePeriod($input->getParameter("period")));
         }
         if ($input->hasParameter("contact_created_at")) {
             $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
@@ -186,7 +186,9 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
                 new Assert\Collection([
                     "fields" => [
                         "period" => [
-                            new Assert\Optional([])
+                            new Assert\Optional([
+                                new Assert\Regex('/(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})|(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/g')
+                            ])
                         ],
                         "owner_id" => [
                             new Assert\Optional([

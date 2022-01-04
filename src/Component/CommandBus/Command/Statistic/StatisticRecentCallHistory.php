@@ -25,13 +25,13 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
      *
-     * @return mixed|void
+     * @return void
      * @throws \Exception
      */
     public function beforeHandle(InputInterface $input)
     {
         if ($input->hasParameter("period")) {
-            $input->setParameter("period", Helper::unixtimeToDatePeriod($input->getParameter("period")));
+            $input->setParameter("period", Helper::strPeriodToDatePeriod($input->getParameter("period")));
         }
 
         if ($input->hasParameter("contact_created_at")) {
@@ -220,11 +220,68 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             "meta" => [
                 "count" => $paginator->count(true, 120),
             ],
-            "data" => $this->normalizer
-                ->normalize($paginator->getQuery()
-                    ->enableResultCache(120)
-                    ->getResult()
-                )
+            "data" => array_map(fn($e) => $this->normalize($e), $paginator->getQuery()->getResult() ?? [])
         ]);
+    }
+
+    /**
+     * @param \App\DTO\StatisticContactHistoryDTO $object
+     *
+     * @return array
+     * @throws \Exception
+     */
+    private function normalize (StatisticContactHistoryDTO $object)
+    {
+        $normalized = [
+            "id" => $object->getId(),
+            "owner" => [
+                "id" => $object->getOwnerId(),
+                "first_name" => $object->getOwnerFirstName(),
+                "last_name" => $object->getOwnerLastName(),
+                "middle_name" => $object->getOwnerMiddleName(),
+                "full_name" => trim(join(" ", [
+                    $object->getOwnerLastName(),
+                    $object->getOwnerFirstName(),
+                    $object->getOwnerMiddleName()
+                ])),
+            ],
+            "call_duration" => $object->getCallDuration(),
+            "session_duration" => $object->getSessionDuration(),
+            "listens_beeps" => $object->getListensBeeps(),
+            "audio_recording_id" => $object->getAudioRecordingId(),
+            "comment" => $object->getComment()
+        ];
+
+        $normalized["status"] = null;
+        if ($object->getStatusId() > 0) {
+            $normalized["status"] = [
+                "id" => $object->getStatusId(),
+                "name" => $object->getStatusName(),
+                "color" => $object->getStatusColor()
+            ];
+        }
+
+        $normalized["created_at"] = $object->getCreatedAt();
+
+        $normalized["contact"] = null;
+        if ($object->getContactId() > 0) {
+            $normalized["contact"] = [
+                "id" => $object->getContactId(),
+                "first_name" => $object->getContactFirstName(),
+                "last_name" => $object->getContactLastName(),
+                "middle_name" => $object->getContactMiddleName(),
+                "full_name" => trim(join(" ", [
+                    $object->getContactLastName(),
+                    $object->getContactFirstName(),
+                    $object->getContactMiddleName()
+                ])),
+            ];
+
+            if (empty($normalized["contact"]["full_name"])) {
+                $normalized["contact"]["full_name"] = "Без имени";
+            }
+        }
+
+        return $normalized;
     }
 }

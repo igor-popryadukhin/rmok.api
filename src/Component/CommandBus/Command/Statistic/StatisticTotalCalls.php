@@ -29,7 +29,7 @@ class StatisticTotalCalls extends AbstractCommand implements CommandBusHandleInt
     public function beforeHandle(InputInterface $input)
     {
         if ($input->hasParameter("period")) {
-            $input->setParameter("period", Helper::unixtimeToDatePeriod($input->getParameter("period")));
+            $input->setParameter("period", Helper::strPeriodToDatePeriod($input->getParameter("period")));
         }
         if ($input->hasParameter("contact_created_at")) {
             $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));

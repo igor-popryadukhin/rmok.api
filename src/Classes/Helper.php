@@ -66,6 +66,27 @@ class Helper
     }
 
     /**
+     * @param string $value
+     * @param string $interval_spec
+     *
+     * @return \DatePeriod
+     * @throws \Exception
+     */
+    static function strPeriodToDatePeriod(string $value, string $interval_spec = 'P1D'): DatePeriod
+    {
+        if (!preg_match('/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})|(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/s', $value)) {
+            throw new InvalidArgumentException("Invalid incoming format");
+        }
+
+        $values = explode("|", $value);
+
+        $start = DateTime::createFromFormat("Y-m-d\TH:i:s", $values[0]);
+        $end = DateTime::createFromFormat("Y-m-d\TH:i:s", $values[1]);
+
+        return new DatePeriod($start, new DateInterval($interval_spec), $end);
+    }
+
+    /**
      * Период текущего дня
      *
      * @return DatePeriod
