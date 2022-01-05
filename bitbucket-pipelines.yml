@@ -1,0 +1,42 @@
+pipelines:
+  branches:
+    develop:
+      - step:
+          name: "Build for review"
+          runs-on:
+            - self.hosted
+            - dev
+          script:
+            - echo $SYMFONY_ENV_REVIEW | base64 -di > ./.env.local
+            # Доставка исходного кода на целевой сервер
+            - pipe: atlassian/rsync-deploy:0.7.0
+              variables:
+                USER: $SSH_USER
+                SERVER: $SSH_SERVER
+                REMOTE_PATH: '~/www/rmok.app'
+                LOCAL_PATH: '.'
+            # Сборка/настройка проекта
+            - pipe: atlassian/ssh-run:0.4.0
+              variables:
+                SSH_USER: $SSH_USER
+                SERVER: $SSH_SERVER
+                COMMAND: "cd ~/www/rmok.app/ && bash ./build-review.sh"
+                MODE: "command"
+                DEBUG: "true"
+                ENV_VARS: >-
+                  BRANCH=${BITBUCKET_BRANCH}
+                  COMMIT=${BITBUCKET_COMMIT}
+                  
+
+          after-script:
+            - sudo systemctl restart php8.0-fpm.service        # Перезапуск PHP-FPM.
+            - sudo supervisorctl restart messenger-consume:*   # Перезапуск воркеров.
+
+#    - step:
+#        name: "Deploy to production"
+#        runs-on: self.hosted
+#        trigger: manual
+#        artifacts:
+#          - dist
+#        script:
+#          - npm install

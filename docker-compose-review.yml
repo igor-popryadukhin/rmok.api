@@ -1,0 +1,178 @@
+version: "3.7"
+
+networks:
+  symfony:
+
+volumes:
+  app_volume:
+  sse_data:
+  sse_config:
+
+services:
+
+  app:
+    container_name: rmok.review.app
+    image: rmok-review/app:latest
+    restart: always
+    build:
+      context: .
+      dockerfile: docker/prod/php/Dockerfile
+    volumes:
+      - app_volume:/www
+    depends_on:
+      - db
+    networks:
+      - symfony
+    expose:
+      - 9000
+    environment:
+      TZ: "Europe/Moscow"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+  app-auto-dialer:
+    container_name: rmok.review.app-auto-dialer
+    image: rmok-review/app:latest
+    restart: always
+    entrypoint: [ "sh", "docker/prod/php/auto-dialer.sh" ]
+    networks:
+      - symfony
+    depends_on:
+      - app
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+  db:
+    container_name: rmok.review.db
+    image: library/mysql:8.0.23
+    restart: always
+    ports:
+      - "3377:3306"
+    expose:
+      - 3306
+    networks:
+      - symfony
+    env_file:
+      - docker/prod/db/.env
+    environment:
+      TZ: "Europe/Moscow"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+  nginx-app:
+    container_name: rmok.review.nginx-app
+    image: rmok-review/nginx-app:latest
+    build:
+      context: docker/prod/nginx/app
+      dockerfile: Dockerfile
+    restart: always
+    volumes:
+      - app_volume:/www
+    ports:
+      - "8901:80"
+    depends_on:
+      - app
+    expose:
+      - 80
+    networks:
+      - symfony
+    environment:
+      TZ: "Europe/Moscow"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+  nginx-open:
+    container_name: rmok.review.nginx-open
+    image: rmok-review/nginx-open:latest
+    build: docker/prod/nginx/open
+    restart: always
+    volumes:
+      - app_volume:/www
+    ports:
+      - "8902:80"
+    depends_on:
+      - app
+    expose:
+      - 80
+    networks:
+      - symfony
+    environment:
+      TZ: "Europe/Moscow"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+  redis:
+    container_name: rmok.review.redis
+    image: redis:latest
+    restart: always
+    networks:
+      - symfony
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+  mercure:
+    container_name: rmok.review.mercure
+    image: dunglas/mercure:latest
+    restart: always
+    environment:
+      # Uncomment the following line to disable HTTPS
+      SERVER_NAME: ':80'
+      MERCURE_PUBLISHER_JWT_ALG: "HS512"
+      MERCURE_PUBLISHER_JWT_KEY: "27HshH810JJS93jJalOqey53dcbn8Drtjsw20JzxBdwosp5P"
+      MERCURE_SUBSCRIBER_JWT_ALG: "HS512"
+      MERCURE_SUBSCRIBER_JWT_KEY: "27HshH810JJS93jJalOqey53dcbn8Drtjsw20JzxBdwosp5P"
+      MERCURE_EXTRA_DIRECTIVES: |
+        anonymous 1
+        subscriptions 1
+        cors_origins "https://rmok.tech"
+
+    # Uncomment the following line to enable the development mode
+    #command: /usr/bin/caddy run -config /etc/caddy/Caddyfile.dev
+    ports:
+      - "8903:80"
+    volumes:
+      - sse_data:/data
+      - sse_config:/config
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+  ws:
+    container_name: rmok.review.ws
+    image: rmok-review/ws:latest
+    build:
+      context: ./services/postman
+      dockerfile: Dockerfile.dev
+    restart: always
+    ports:
+        - "4041:4041"
+        - "4040:4040"
+    command: npm run dev
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+
+  # https://ealebed.github.io/posts/2018/cron-%D0%B2-docker-%D0%BA%D0%BE%D0%BD%D1%82%D0%B5%D0%B9%D0%BD%D0%B5%D1%80%D0%B5/
