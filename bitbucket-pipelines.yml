@@ -26,11 +26,14 @@ pipelines:
                 ENV_VARS: >-
                   BRANCH=${BITBUCKET_BRANCH}
                   COMMIT=${BITBUCKET_COMMIT}
-                  
-
           after-script:
-            - sudo systemctl restart php8.0-fpm.service        # Перезапуск PHP-FPM.
-            - sudo supervisorctl restart messenger-consume:*   # Перезапуск воркеров.
+            # Перезапуск PHP-FPM / Перезапуск воркеров.
+            - pipe: atlassian/ssh-run:0.4.0
+              variables:
+                SSH_USER: $SSH_USER
+                SERVER: $SSH_SERVER
+                COMMAND: "sudo systemctl restart php8.0-fpm.service || sudo supervisorctl restart messenger-consume:*"
+                MODE: "command"
 
 #    - step:
 #        name: "Deploy to production"
