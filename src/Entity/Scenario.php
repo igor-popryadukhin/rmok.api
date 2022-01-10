@@ -43,7 +43,7 @@ class Scenario
      * @var string|null
      * @ORM\Column(type="text", nullable=true)
      */
-    private ?string $scenario = null;
+    private ?string $content = null;
 
     /**
      * Дата и время создания сценария
@@ -118,17 +118,17 @@ class Scenario
     /**
      * @return string|null
      */
-    public function getScenario(): ?string
+    public function getContent(): ?string
     {
-        return $this->scenario;
+        return $this->content;
     }
 
     /**
-     * @param string|null $scenario
+     * @param string|null $content
      */
-    public function setScenario(?string $scenario): void
+    public function setContent(?string $content): void
     {
-        $this->scenario = $scenario;
+        $this->content = $content;
     }
 
     /**

@@ -132,6 +132,14 @@ class Contact implements
     private ?Project $project;
 
     /**
+     * Сценарий.
+     *
+     * @var Scenario|null
+     * @ORM\ManyToOne(targetEntity="Scenario")
+     */
+    private ?Scenario $scenario;
+
+    /**
      * @var DateTime
      * @ORM\Column(type="datetime")
      */
@@ -535,15 +543,10 @@ class Contact implements
     }
 
     /**
-     * @param bool $timestamp
-     *
-     * @return DateTime|integer
+     * @return DateTime
      */
-    public function getCreatedAt(bool $timestamp = false)
+    public function getCreatedAt(): DateTime
     {
-        if ($timestamp and $this->created_at instanceof DateTime) {
-            return $this->created_at->getTimestamp();
-        }
         return $this->created_at;
     }
 
@@ -601,13 +604,10 @@ class Contact implements
     }
 
     /**
-     * @return DateTime|integer|null
+     * @return DateTime|null
      */
-    public function getLastCallAt(bool $timestamp = false)
+    public function getLastCallAt()
     {
-        if ($timestamp and $this->last_call_at instanceof DateTime) {
-            return $this->last_call_at->getTimestamp();
-        }
         return $this->last_call_at;
     }
 
@@ -850,5 +850,21 @@ class Contact implements
     public function setUtcOffset(int $utc_offset): void
     {
         $this->utc_offset = $utc_offset;
+    }
+
+    /**
+     * @return \App\Entity\Scenario|null
+     */
+    public function getScenario(): ?Scenario
+    {
+        return $this->scenario;
+    }
+
+    /**
+     * @param \App\Entity\Scenario|null $scenario
+     */
+    public function setScenario(?Scenario $scenario): void
+    {
+        $this->scenario = $scenario;
     }
 }

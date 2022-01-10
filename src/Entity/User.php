@@ -210,10 +210,9 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * Временная зона пользователя.
      *
-     * @var DateTimeZone|null
-     * @ORM\Column(type="timezone", nullable=true)
+     * @ORM\ManyToOne (targetEntity="TimeZone")
      */
-    private ?DateTimeZone $timezone = null;
+    private ?TimeZone $timezone = null;
 
     /**
      * Время входа пользователя
@@ -719,17 +718,17 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     }
 
     /**
-     * @return DateTimeZone|null
+     * @return \App\Entity\TimeZone|null
      */
-    public function getTimezone(): ?DateTimeZone
+    public function getTimezone(): ?TimeZone
     {
-        return $this->timezone ?? new DateTimeZone(date_default_timezone_get());
+        return $this->timezone;
     }
 
     /**
-     * @param DateTimeZone|null $timezone
+     * @param \App\Entity\TimeZone|null $timezone
      */
-    public function setTimezone(?DateTimeZone $timezone): void
+    public function setTimezone(?TimeZone $timezone): void
     {
         $this->timezone = $timezone;
     }

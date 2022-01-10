@@ -28,7 +28,7 @@ services:
       - docker/dev/php/.env
     environment:
       TZ: "Europe/Moscow"
-      # XDEBUG_CONFIG: "client_host=0.0.0.0 client_port=9003 mode=debug idekey=PHPSTORM"
+      XDEBUG_CONFIG: "client_host=8.tcp.ngrok.io client_port=17180 mode=debug idekey=PHPSTORM"
     logging:
       driver: "json-file"
       options:
@@ -170,7 +170,7 @@ services:
         max-file: "1"
 
   mercure:
-    container_name: rmok.sse
+    container_name: rmok.mercure
     image: dunglas/mercure:latest
     restart: always
     environment:
@@ -184,7 +184,7 @@ services:
       MERCURE_EXTRA_DIRECTIVES: |
         anonymous 1
         subscriptions 1
-        cors_origins "https://gui.rmok.space"
+        cors_origins "https://rmok.space"
         ui 1
         demo 1
 

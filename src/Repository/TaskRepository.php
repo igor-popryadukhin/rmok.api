@@ -102,7 +102,7 @@ class TaskRepository extends ServiceEntityRepository
 
         if (!empty($q)) {
             $qb = $qb->andWhere("t.description LIKE :description")
-                ->setParameter("status_id", "%$status_id%");
+                ->setParameter("description", "%$q%");
         }
 
         if ($status_id > 0) {

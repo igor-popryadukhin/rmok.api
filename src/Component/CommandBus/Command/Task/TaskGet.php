@@ -2,6 +2,7 @@
 
 namespace App\Component\CommandBus\Command\Task;
 
+use App\Service\DateTimeService;
 use Exception;
 use App\Classes\Helper;
 use App\Component\CommandBus\AbstractCommand;
@@ -18,6 +19,10 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 class TaskGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusBeforeHandle
 {
+    public function __construct(
+        private DateTimeService $dateTimeService
+    )
+    {}
 
     /**
      * @param InputInterface $input
@@ -36,11 +41,14 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
         }
 
         if ($input->hasParameter("planned_for")) {
-            if (trim(strtolower($input->getParameter("planned_for"))) !== "all") {
-                $plannedForPeriod = Helper::unixtimeToDatePeriod($input->getParameter("planned_for"));
-                $input->setParameter("planned_for", $plannedForPeriod);
-            }
+            $values = explode("|", $input->getParameter("planned_for"));
+
+            $start = \DateTime::createFromFormat("Y-m-d\TH:i", $values[0]);
+            $end = \DateTime::createFromFormat("Y-m-d\TH:i", $values[1]);
+
+            $input->setParameter("planned_for", new \DatePeriod($start, new \DateInterval("P1D"), $end));
         }
+
 
         if ($input->hasParameter("state")) {
             if ($input->getParameter("state") == "all") {
@@ -105,9 +113,7 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
                             ])
                         ],
                         "planned_for" => [
-                            new Assert\Optional([
-                                new Assert\Regex("/^all|(\d+),(\d+)$/m")
-                            ])
+                            new Assert\Optional()
                         ],
                         "status_id" => [
                             new Assert\Optional([

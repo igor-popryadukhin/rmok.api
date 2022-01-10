@@ -6,7 +6,7 @@ use App\Classes\Helper;
 use App\DBAL\TaskStateType;
 use App\Entity as Entity;
 use App\Message\CalculateTaskPendingCount;
-use App\Message\SSEPublisher;
+use App\Service\SSEPublisherService;
 use DatePeriod;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -20,21 +20,16 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class CalculateTaskPendingCountHandler implements MessageHandlerInterface
 {
-    private EntityManagerInterface $entityManager;
-    private MessageBusInterface $messageBus;
 
     /**
-     * @param EntityManagerInterface                           $entityManager
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param EntityManagerInterface           $entityManager
+     * @param \App\Service\SSEPublisherService $SSEPublisherService
      */
     public function __construct(
-        EntityManagerInterface $entityManager,
-        MessageBusInterface    $messageBus
+        private EntityManagerInterface $entityManager,
+        private SSEPublisherService    $SSEPublisherService
     )
-    {
-        $this->entityManager = $entityManager;
-        $this->messageBus = $messageBus;
-    }
+    {}
 
     /**
      * @throws \Exception
@@ -45,14 +40,18 @@ final class CalculateTaskPendingCountHandler implements MessageHandlerInterface
 
         $responseArray = new ArrayCollection();
         foreach ($message->getParams() as $parameter) {
-
             if (isset($parameter["params"]["planned_for"])) {
-                $parameter["params"]["planned_for"] = Helper::unixtimeToDatePeriod($parameter['params']["planned_for"]);
+                $values = explode("|", $parameter["params"]["planned_for"]);
+
+                $start = \DateTime::createFromFormat("Y-m-d\TH:i", $values[0]);
+                $end = \DateTime::createFromFormat("Y-m-d\TH:i", $values[1]);
+
+                $parameter["params"]["planned_for"] =  new \DatePeriod($start, new \DateInterval("P1D"), $end);
             }
 
             $count = $this->calcCount([
-                "project_id" => $parameter["params"]["project_id"] ?? 0, // Для кого?
-                "owner_id" => $message->getUserId(), // Для кого?
+                "project_id" => $parameter["params"]["project_id"] ?? 0,
+                "owner_id" => $message->getUserId(),
                 "planned_for" => $parameter["params"]["planned_for"] ?? null,
                 "status_id" => $parameter["params"]["status_id"] ?? 0,
                 "state" => "pending"
@@ -67,15 +66,7 @@ final class CalculateTaskPendingCountHandler implements MessageHandlerInterface
             unset($param);
         }
 
-        if ($message->getUserId()) {
-            $this->messageBus
-                ->dispatch(
-                    new SSEPublisher(
-                        "result-count-open-tasks",
-                        $responseArray->toArray(),
-                        $message->getUserId()
-                    ));
-        }
+        $this->SSEPublisherService->emit("tasks-count", $responseArray->toArray(), $message->getUserId());
     }
 
 

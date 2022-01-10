@@ -2,6 +2,7 @@
 
 namespace App\Component\CommandBus\Command\Task;
 
+use App\Component\CommandBus\CommandBusBeforeHandle;
 use Doctrine\Common\Collections\ArrayCollection;
 use App\Classes\Helper;
 use App\Component\CommandBus\AbstractCommand;

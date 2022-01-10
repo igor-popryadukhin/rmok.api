@@ -39,7 +39,7 @@ class ScenarioCreate extends AbstractCommand implements CommandBusHandleInterfac
         );
 
         $scenario->setName($input->getParameter("name"));
-        $scenario->setScenario($this->purifier->purify($input->getParameter("scenario")));
+        $scenario->setContent($this->purifier->purify($input->getParameter("scenario")));
 
         $this->getEntityManager()->persist($scenario);
         $this->getEntityManager()->flush();

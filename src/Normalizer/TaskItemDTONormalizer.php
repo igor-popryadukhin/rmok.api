@@ -51,6 +51,7 @@ class TaskItemDTONormalizer implements ContextAwareNormalizerInterface
                 "first_name" => $object->getContactFirstName(),
                 "last_name" => $object->getContactLastName(),
                 "middle_name" => $object->getContactMiddleName(),
+                "full_name" => $object->getContactFullName(),
             ];
 
             $normalized["contact"]["status"] = null;
@@ -64,11 +65,11 @@ class TaskItemDTONormalizer implements ContextAwareNormalizerInterface
         }
 
         if  ($object->getPlannedFor() instanceof DateTime) {
-            $normalized["planned_for"] = $object->getPlannedFor()->getTimestamp();
+            $normalized["planned_for"] = $object->getPlannedFor();
         }
 
         if  ($object->getCreatedAt() instanceof DateTime) {
-            $normalized["created_at"] = $object->getCreatedAt()->getTimestamp();
+            $normalized["created_at"] = $object->getCreatedAt();
         }
 
         return $normalized;

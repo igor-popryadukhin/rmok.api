@@ -2,8 +2,6 @@
 
 namespace App\Component\CommandBus\Command\Task;
 
-use DateTime;
-use HTMLPurifier;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\CommandBusValidator;
@@ -12,7 +10,8 @@ use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
 use App\Exception\Http\InternalServerError;
 use App\Exception\Http\NotFoundException;
-use App\Validator\Constraints\Unixtime;
+use App\Service\SSEPublisherService;
+use HTMLPurifier;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -24,14 +23,60 @@ class TaskCreate extends AbstractCommand implements
 {
     use ComputePendingCountTrait;
 
-    private HTMLPurifier $purifier;
+    /**
+     * @param \HTMLPurifier                    $purifier
+     * @param \App\Service\SSEPublisherService $SSEPublisherServices
+     */
+    public function __construct(
+        private HTMLPurifier        $purifier,
+        private SSEPublisherService $SSEPublisherServices
+    )
+    {
+    }
 
     /**
-     * @param \HTMLPurifier $purifier
+     * @param InputInterface $input
+     *
+     * @throws \App\Exception\Http\BadRequestException
      */
-    public function __construct(HTMLPurifier $purifier)
+    public function validate(InputInterface $input)
     {
-        $this->purifier = $purifier;
+        $violations = $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    "fields" => [
+                        "planned_for" => [
+                            new Assert\Required()
+                        ],
+                        "contact_id" => [
+                            new Assert\Optional([
+                                new Assert\Positive()
+                            ])
+                        ],
+                        "performer_id" => [
+                            new Assert\Optional([
+                                new Assert\Positive()
+                            ])
+                        ],
+                        "type" => [
+                            new Assert\Optional([
+                                new Assert\Choice([
+                                    "choices" => ["call", "task", "meeting", "letter", "other"],
+                                    "multiple" => false
+                                ])
+                            ])
+                        ],
+                        "description" => [
+                            new Assert\Optional()
+                        ],
+                    ]
+                ])
+            );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
     }
 
     /**
@@ -64,7 +109,7 @@ class TaskCreate extends AbstractCommand implements
         } else if ($contact instanceof Entity\Contact) {
             // Исполнитель
             $performer = $contact->getOwner();
-        }else {
+        } else {
             $performer = $this->getUser();
         }
 
@@ -73,8 +118,10 @@ class TaskCreate extends AbstractCommand implements
             $this->getUser()    // Автор
         );
 
-        $plannedFor = new DateTime("now", $performer->getTimezone());
-        $plannedFor->setTimestamp($input->getParameter("planned_for"));
+        $plannedFor = new \DateTime(
+            $input->getParameter("planned_for"),
+            new \DateTimeZone($performer->getTimezone()->getName())
+        );
         $task->setPlannedFor($plannedFor);
 
         $task->setDescription($this->purifier->purify($input->getParameter("description", "")));
@@ -90,54 +137,11 @@ class TaskCreate extends AbstractCommand implements
 
         $this->getEntityManager()->flush();
 
+        $this->SSEPublisherServices->emit("tasks-changed", [], $task->getOwner()->getId(), true);
+
         $output->write([
             "id" => $task->getId()
         ]);
-    }
-
-    /**
-     * @param InputInterface $input
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
-    {
-        $violations = $this->validator
-            ->validate(
-                $input->getParameters(),
-                new Assert\Collection([
-                    "fields" => [
-                        "planned_for" => [
-                            new Unixtime()
-                        ],
-                        "contact_id" => [
-                            new Assert\Optional([
-                                new Assert\Positive()
-                            ])
-                        ],
-                        "performer_id" => [
-                            new Assert\Optional([
-                                new Assert\Positive()
-                            ])
-                        ],
-                        "type" => [
-                            new Assert\Optional([
-                                new Assert\Choice([
-                                    "choices" => ["call", "task", "meeting", "letter", "other"],
-                                    "multiple" => false
-                                ])
-                            ])
-                        ],
-                        "description" => [
-                            new Assert\Optional()
-                        ],
-                    ]
-                ])
-            );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
 }

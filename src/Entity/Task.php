@@ -183,13 +183,10 @@ class Task implements OrganizationFilterableInterface, OwnerInterface
     }
 
     /**
-     * @return DateTime|integer
+     * @return DateTime|null
      */
-    public function getPlannedFor($timestamp = false)
+    public function getPlannedFor(): ?DateTime
     {
-        if ($timestamp and $this->planned_for instanceof DateTime) {
-            return $this->planned_for->getTimestamp();
-        }
         return $this->planned_for;
     }
 
@@ -261,13 +258,10 @@ class Task implements OrganizationFilterableInterface, OwnerInterface
     }
 
     /**
-     * @return DateTime|integer
+     * @return DateTime|null
      */
-    public function getUpdatedAt(bool $timestamp = false)
+    public function getUpdatedAt(): ?DateTime
     {
-        if ($timestamp and $this->updated_at instanceof DateTime) {
-            return $this->updated_at->getTimestamp();
-        }
         return $this->updated_at;
     }
 

@@ -34,11 +34,11 @@ class TaskNormalizer implements ContextAwareNormalizerInterface
         $normalized = [
             "id" => $object->getId(),
             "type" => $object->getType(),
-            "planned_for" => $object->getPlannedFor(true),
+            "planned_for" => $object->getPlannedFor(),
             "description" => $object->getDescription(),
             "state" => $object->getState(),
-            "created_at" => $object->getCreatedAt(true),
-            "updated_at" => $object->getUpdatedAt(true)
+            "created_at" => $object->getCreatedAt(),
+            "updated_at" => $object->getUpdatedAt()
         ];
 
         if ($object->getContact() instanceof Contact) {
@@ -49,7 +49,7 @@ class TaskNormalizer implements ContextAwareNormalizerInterface
                     "last_name" => $object->getContact()->getLastName(),
                     "middle_name" => $object->getContact()->getMiddleName(),
                     "city" => $object->getContact()->getCity(),
-                    "created_at" => $object->getContact()->getCreatedAt(true),
+                    "created_at" => $object->getContact()->getCreatedAt(),
                 ];
 
                 $normalized["contact"]["last_status"] = null;

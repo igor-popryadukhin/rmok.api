@@ -54,7 +54,7 @@ class ScenarioEdit extends AbstractCommand implements CommandBusHandleInterface,
         }
 
         $scenario->setName($input->getParameter("name", $scenario->getName()));
-        $scenario->setScenario($this->purifier->purify($input->getParameter("scenario",$scenario->getScenario())));
+        $scenario->setContent($this->purifier->purify($input->getParameter("scenario",$scenario->getContent())));
 
         $updateDate = new DateTime("now", $this->getUser()->getTimezone());
         $scenario->setUpdatedAt($updateDate);

@@ -285,7 +285,8 @@ class ProjectController extends AbstractController
      * @param int                                              $project_id
      * @param Request                                          $request
      * @param CommandBus                                       $commandBus
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBuss
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param \App\Repository\ProjectRepository                $projectRepository
      *
      * @return Response
      */

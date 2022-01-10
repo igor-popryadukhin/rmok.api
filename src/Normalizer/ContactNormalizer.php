@@ -10,6 +10,7 @@ use App\Entity\ContactHistory;
 use App\Entity\ContactPhone;
 use App\Entity\ContactTag;
 use App\Entity\Project;
+use App\Entity\Scenario;
 use App\Entity\Status;
 use App\Entity\StatusGroup;
 use App\Entity\User;
@@ -70,8 +71,8 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
             "region" => $object->getRegion(),
             "address" => $object->getAddress(),
             "notes" => $object->getNotes(),
-            "last_call_at" => $object->getLastCallAt(true), // Последний звонок (unixtime)
-            "created_at" => $object->getCreatedAt(true),
+            "last_call_at" => $object->getLastCallAt(), // Последний звонок (unixtime)
+            "created_at" => $object->getCreatedAt(),
             "tz" => $object->getTimezone()?->getName()
         ];
 
@@ -170,6 +171,18 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
                             ];
                         });
                 }
+            }
+        }
+
+        // Сценарий
+        if ($this->hasContextOption("scenario", $context)) {
+            $normalized["scenario"] = null;
+            if ($object->getScenario() instanceof Scenario) {
+                $normalized["scenario"] = [
+                  "id" => $object->getScenario()->getId(),
+                  "name" => $object->getScenario()->getName(),
+                  "content" => $object->getScenario()->getContent()
+                ];
             }
         }
 

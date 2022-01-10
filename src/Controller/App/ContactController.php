@@ -392,6 +392,7 @@ class ContactController extends AbstractController
             "last_status",
             "tags",
             "owner",
+            "scenario",
             "project" => [
                 "statuses",
                 "scenario"

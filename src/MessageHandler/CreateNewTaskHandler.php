@@ -82,7 +82,7 @@ class CreateNewTaskHandler implements MessageHandlerInterface
             $dts = sprintf("P%sH", 1);
         }
 
-        $plannedFor = new DateTime("now", $contact->getOwner()->getTimezone());
+        $plannedFor = new DateTime("now");
         $plannedFor->add(new DateInterval($dts));
         $task->setPlannedFor($plannedFor);
 

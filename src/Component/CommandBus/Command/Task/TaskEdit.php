@@ -2,8 +2,6 @@
 
 namespace App\Component\CommandBus\Command\Task;
 
-use DateTime;
-use HTMLPurifier;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\CommandBusValidator;
@@ -11,25 +9,30 @@ use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
 use App\Exception\Http\NotFoundException;
+use App\Service\SSEPublisherService;
 use App\Validator\Constraints\Unixtime;
+use DateTime;
+use HTMLPurifier;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Редактирует задачу.
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class TaskEdit extends AbstractCommand implements
     CommandBusHandleInterface,
     CommandBusValidator
 {
 
-    private HTMLPurifier $purifier;
-
     /**
-     * @param \HTMLPurifier $purifier
+     * @param \HTMLPurifier                    $purifier
+     * @param \App\Service\SSEPublisherService $SSEPublisherService
      */
-    public function __construct(HTMLPurifier $purifier)
+    public function __construct(
+        private HTMLPurifier        $purifier,
+        private SSEPublisherService $SSEPublisherService
+    )
     {
-        $this->purifier = $purifier;
     }
 
     /**
@@ -47,14 +50,15 @@ class TaskEdit extends AbstractCommand implements
             throw new NotFoundException("Task not found");
         }
 
-        $plannedFor = new DateTime("now", $task->getOwner()->getTimezone());
-        $plannedFor->setTimestamp($input->getParameter("planned_for"));
-        $task->setPlannedFor($plannedFor);
+        $task->setPlannedFor(new DateTime($input->getParameter("planned_for")));
 
         $task->setDescription($this->purifier->purify($input->getParameter("description", "")));
         $task->setType($input->getParameter("type", "task"));
 
         $this->getEntityManager()->flush();
+
+        $this->SSEPublisherService->emit("tasks-changed", [], $task->getOwner()->getId(), true);
+
     }
 
     /**
@@ -84,9 +88,7 @@ class TaskEdit extends AbstractCommand implements
                             ])
                         ],
                         "performer_id" => [
-                            new Assert\Optional([
-                                new Assert\Positive()
-                            ])
+                            new Assert\Optional()
                         ],
                         "type" => [
                             new Assert\Optional([

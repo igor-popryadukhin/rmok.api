@@ -18,7 +18,8 @@ class EntityTaskListener
     /**
      * EntityTaskListener constructor.
      *
-     * @param \App\Service\SSEPublisherService $SSEPublisherService
+     * @param \App\Service\SSEPublisherService                 $SSEPublisherService
+     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
      */
     public function __construct(
         private SSEPublisherService $SSEPublisherService,
@@ -32,19 +33,6 @@ class EntityTaskListener
      */
     public function postPersist(Entity\Task $task)
     {
-        $ownerId = $task->getOwner()->getId();
-        $authorId = $task->getAuthor()->getId();
-
-        if ($task->getOwner()->isOnline()) {
-            $this->sendSSE($authorId);
-        }
-
-        if ($ownerId !== $authorId) {
-            if ($task->getAuthor()->isOnline()) {
-                $this->sendSSE($authorId);
-            }
-        }
-
         // После создания задачи, вычисляю параметры очереди.
         $this->computeQueue($task);
     }

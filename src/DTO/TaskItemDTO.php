@@ -150,6 +150,23 @@ class TaskItemDTO
         return $this->contact_middle_name;
     }
 
+
+    /**
+     * @return string|null
+     */
+    public function getContactFullName(): ?string
+    {
+        $chunks = [];
+
+        if (!empty($this->contact_first_name)) { $chunks[] = $this->contact_first_name; }
+        if (!empty($this->contact_last_name)) { $chunks[] = $this->contact_last_name; }
+        if (!empty($this->contact_middle_name)) { $chunks[] = $this->contact_middle_name; }
+
+        return implode(" ", $chunks);
+    }
+
+
+
     /**
      * @return int|null
      */
