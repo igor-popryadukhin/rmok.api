@@ -28,6 +28,7 @@ class ProjectEdit extends AbstractCommand implements CommandBusHandleInterface, 
         $project = $projectRepository->find($input->getParameter("project_id"));
 
         $project->setName($input->getParameter("name", $project->getName()));
+        $project->setDescription($input->getParameter("description", $project->getDescription()));
         $project->setScenario($input->getParameter("scenario", $project->getScenario()));
 
         $this->getEntityManager()->flush();
@@ -52,6 +53,10 @@ class ProjectEdit extends AbstractCommand implements CommandBusHandleInterface, 
                         new Assert\Optional([
                             new Assert\Length(["min" => 1, "max" => 50])
                         ])
+                    ],
+
+                    "description" => [
+                        new Assert\Optional([])
                     ],
 
                     "scenario" => [

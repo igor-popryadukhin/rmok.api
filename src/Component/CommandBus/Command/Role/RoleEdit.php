@@ -36,7 +36,14 @@ class RoleEdit extends AbstractCommand implements
                     ],
 
                     "name" => [
-                        new Assert\Optional([])
+                        new Assert\Optional([
+                            new Assert\NotBlank([
+                                "message" => "Значение имени роли не должно быть пустым"
+                            ]),
+                            new Assert\Length([
+                                "max" => 255
+                            ])
+                        ])
                     ],
 
                     "permissions" => [

@@ -28,8 +28,6 @@ class ProjectCreate extends AbstractCommand implements CommandBusHandleInterface
             $this->getUser()->getOrganization()
         );
 
-        $project->setScenario($input->getParameter("scenario"));
-
         $this->getEntityManager()->persist($project);
         $this->getEntityManager()->flush();
 
@@ -51,13 +49,7 @@ class ProjectCreate extends AbstractCommand implements CommandBusHandleInterface
                 new Assert\Collection([
                     "name" => [
                         new Assert\NotBlank(),
-                        new Assert\Length(["min" => 1, "max" => 50])
-                    ],
-
-                    "scenario" => [
-                        new Assert\Optional([
-                            new Assert\Type(["type" => "string"])
-                        ])
+                        new Assert\Length(["min" => 1, "max" => 100])
                     ]
                 ])
             );

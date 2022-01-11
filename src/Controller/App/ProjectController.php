@@ -132,6 +132,10 @@ class ProjectController extends AbstractController
             $input->setParameter("name", $request->get("name"));
         }
 
+        if ($request->request->has("description")) {
+            $input->setParameter("description", $request->get("description"));
+        }
+
         if ($request->request->has("scenario")) {
             $input->setParameter("scenario", $request->get("scenario"));
         }
@@ -272,7 +276,7 @@ class ProjectController extends AbstractController
             ->handle()
             ->getData();
 
-        return $this->json($data);
+        return $this->json($data, 201);
     }
 
     /**
@@ -593,7 +597,7 @@ class ProjectController extends AbstractController
      * @Route(
      *     path="/statuses/{id}",
      *     requirements={"id": "\d+"},
-     *     methods={"PUT"}
+     *     methods={"PATCH"}
      * )
      * @param int                    $id
      * @param Request                $request
@@ -736,7 +740,7 @@ class ProjectController extends AbstractController
      * @Route(
      *     path="/statuses/groups/{id}",
      *     requirements={"id": "\d+"},
-     *     methods={"PUT"}
+     *     methods={"PATCH"}
      * )
      * @param int                    $id
      * @param Request                $request
@@ -772,7 +776,6 @@ class ProjectController extends AbstractController
      *
      * @Route(
      *     path="/statuses/groups/{group_id}",
-     *     requirements={"project_id": "\d+"},
      *     methods={"DELETE"}
      * )
      * @param int                    $group_id
