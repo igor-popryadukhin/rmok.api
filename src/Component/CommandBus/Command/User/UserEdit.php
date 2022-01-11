@@ -40,6 +40,7 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
     public function handle(InputInterface $input, OutputInterface $output)
     {
         $userRepository = $this->getRepository(Entity\User::class);
+        $tzRepository = $this->getRepository(Entity\TimeZone::class);
 
         $targetUser = $userRepository->find($input->getParameter("user_id"));
 
@@ -58,7 +59,13 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
         $targetUser->setMiddleName($input->getParameter("middle_name", $targetUser->getMiddleName()));
         $targetUser->setEmail($input->getParameter("email", $targetUser->getEmail()));
         $targetUser->setPhone($input->getParameter("phone", $targetUser->getPhone()));
-        $targetUser->setTimezone(new DateTimeZone($input->getParameter("tz", "Europe/Moscow")));
+
+        if ($input->hasParameter("tz")) {
+            $timeZone = $tzRepository->findOneBy(["name" => $input->getParameter("tz", "Europe/Moscow")]);
+            if ($timeZone instanceof Entity\TimeZone) {
+                $targetUser->setTimezone($timeZone);
+            }
+        }
 
         // идентификатор страны пользователя.
         if ($input->hasParameter("country_id")) {
