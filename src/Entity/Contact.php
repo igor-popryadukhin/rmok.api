@@ -132,14 +132,6 @@ class Contact implements
     private ?Project $project;
 
     /**
-     * Сценарий.
-     *
-     * @var Scenario|null
-     * @ORM\ManyToOne(targetEntity="Scenario")
-     */
-    private ?Scenario $scenario;
-
-    /**
      * @var DateTime
      * @ORM\Column(type="datetime")
      */
@@ -850,21 +842,5 @@ class Contact implements
     public function setUtcOffset(int $utc_offset): void
     {
         $this->utc_offset = $utc_offset;
-    }
-
-    /**
-     * @return \App\Entity\Scenario|null
-     */
-    public function getScenario(): ?Scenario
-    {
-        return $this->scenario;
-    }
-
-    /**
-     * @param \App\Entity\Scenario|null $scenario
-     */
-    public function setScenario(?Scenario $scenario): void
-    {
-        $this->scenario = $scenario;
     }
 }

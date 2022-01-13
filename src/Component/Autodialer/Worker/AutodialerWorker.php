@@ -342,9 +342,6 @@ class AutodialerWorker extends AbstractDaemonCommand
             /** @var Entity\AutodialerCall $call */
             $call = $callIterator->current();
 
-            // Устанавливаю сценарий контакту
-            $call->getContact()->setScenario($autodialer->getScenario());
-
             // Назначить проект если не назначен
             if (!$call->getContact()->getProject() instanceof Entity\Project) {
                 $call->getContact()->setProject($autodialer->getProject());

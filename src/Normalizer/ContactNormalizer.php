@@ -174,18 +174,6 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
             }
         }
 
-        // Сценарий
-        if ($this->hasContextOption("scenario", $context)) {
-            $normalized["scenario"] = null;
-            if ($object->getScenario() instanceof Scenario) {
-                $normalized["scenario"] = [
-                  "id" => $object->getScenario()->getId(),
-                  "name" => $object->getScenario()->getName(),
-                  "content" => $object->getScenario()->getContent()
-                ];
-            }
-        }
-
         // Телефоны
         if (in_array("phones", $context)) {
             $normalized["phones"] = [];
