@@ -10,7 +10,6 @@ use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
 use App\Exception\Http\NotFoundException;
-use App\Message\ComputeQueue;
 use App\Message\ContactComputeQueue;
 use App\Message\CreateNewTask;
 use App\Service\QueueStrategyCompute;
