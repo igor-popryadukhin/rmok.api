@@ -2,11 +2,16 @@
 
 namespace App\Repository;
 
+use App\Classes\NativePaginator;
 use App\Component\Autodialer\DBAL\CallStateProgressType;
+use App\DTO\AutodialerCallItem;
 use App\Entity\AutodialerCall;
 use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Criteria;
+use Doctrine\ORM\Query\Parameter;
+use Doctrine\ORM\Query\ResultSetMapping;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -31,6 +36,117 @@ class AutodialerCallRepository extends ServiceEntityRepository
         return new Paginator($this
             ->createQueryBuilder("ac")
             ->getQuery());
+    }
+
+    /**
+     * @param int $autodialerId
+     * @param int $offset
+     * @param int $limit
+     *
+     * @return \App\Classes\NativePaginator
+     */
+    public function fetch(
+        int $autodialerId,
+        int $offset = 0,
+        int $limit = 50,
+    ): NativePaginator
+    {
+        $paramsCollection = new ArrayCollection();
+        $whereCollection = [];
+
+        //<editor-fold desc="Параметры для выполнения запроса.">
+
+        //<editor-fold desc="Фильтрация по автодозвону">
+        $whereCollection[] = "ac.autodialer_id = :autodialer_id";
+        $paramsCollection->add(new Parameter("autodialer_id", $autodialerId, "integer"));
+        //</editor-fold>
+
+        //<editor-fold desc="Лимит/офсет">
+        $paramsCollection->add(new Parameter("offset", $offset, "integer"));
+        $paramsCollection->add(new Parameter("limit", $limit, "integer"));
+        //</editor-fold>
+
+        $whereCollection[] = "acr.id IN (SELECT MAX(id) FROM autodialers_calls_results WHERE call_id = ac.id) OR acr.id IS NULL";
+
+        //</editor-fold>
+
+        $where = "";
+        if (count($whereCollection) > 0) {
+            $where = join(" AND ", $whereCollection);
+        }
+
+        $fields = [
+            "id" => "ac.id as id",
+            "priority" => "ac.priority as priority",
+            "progress" => "ac.progress as progress",
+            "attempts_left" => "ac.attempts_left as attempts_left",
+            "is_calling" => "ac.is_calling as is_calling",
+
+            // Контакт
+            "contact_id" => "c.id as contact_id",
+            "contact_name" => "TRIM(CONCAT_WS(' ', c.last_name, c.first_name, c.middle_name)) as contact_name",
+
+            // Статус
+            "status_id" => "s.id as status_id",
+            "status_name" => "s.name as status_name",
+            "status_color" => "sg.color as status_color",
+
+            "last_call_at" => "ac.last_call_at as last_call_at",
+            "next_call_in_at" => "ac.next_call_in_at as next_call_in_at",
+            "created_at" => "ac.created_at as created_at",
+            // Результат
+            "external_status" => "acr.external_status as external_status",
+            "internal_status" => "acr.external_status as internal_status",
+        ];
+
+        $types = [
+            "id" => "integer",
+            "priority" => "integer",
+            "status_id" => "integer",
+            "contact_id" => "integer",
+            "contact_name" => "string",
+            "progress" => "call_state_progress",
+            "attempts_left" => "integer",
+            "is_calling" => "boolean",
+            "created_at" => "datetime",
+            "last_call_at" => "datetime",
+            "next_call_in_at" => "datetime",
+            "internal_status" => "dial_status",
+            "external_status" => "dial_status",
+        ];
+
+        //<editor-fold desc="SQL запрос">
+        $select = join(",", $fields);
+        $sql ="SELECT 
+            $select 
+         FROM autodialers_calls ac
+            LEFT JOIN autodialers_calls_results acr ON acr.call_id = ac.id 
+            LEFT JOIN contacts c ON ac.contact_id = c.id 
+            LEFT JOIN statuses s ON s.id = c.last_status_id
+            LEFT JOIN statuses_groups sg ON sg.id = s.group_id
+         WHERE $where 
+         LIMIT :offset, :limit";
+        //</editor-fold>
+
+        $rsm = new ResultSetMapping();
+
+        $index = 0;
+        foreach ($fields as $field => $value) {
+            $rsm->newObjectMappings[$field] = [
+                "fieldName" => $field,
+                "argIndex" => $index++,
+                "className" => AutodialerCallItem::class,
+                "objIndex" => 0
+            ];
+            $rsm->scalarMappings[$field] = $value;
+            $rsm->typeMappings[$field] = $types[$field] ?? "string";
+        }
+
+        $nq = $this->getEntityManager()
+            ->createNativeQuery($sql, $rsm)
+            ->setParameters($paramsCollection);
+
+        return new NativePaginator($nq);
     }
 
     /**

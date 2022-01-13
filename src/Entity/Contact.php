@@ -107,8 +107,7 @@ class Contact implements
      * Владелец контакта
      *
      * @var User|null
-     * @ORM\ManyToOne(targetEntity="User", inversedBy="contacts", fetch="EAGER")
-     * @ORM\Cache("NONSTRICT_READ_WRITE")
+     * @ORM\ManyToOne(targetEntity="User", inversedBy="contacts")
      */
     private ?User $owner;
 
@@ -127,7 +126,7 @@ class Contact implements
 
     /**
      * @var Project|null
-     * @ORM\ManyToOne(targetEntity="Project", fetch="EAGER")
+     * @ORM\ManyToOne(targetEntity="Project")
      */
     private ?Project $project;
 
@@ -139,7 +138,7 @@ class Contact implements
 
     /**
      * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="Organization")
      * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?Organization $organization;
@@ -179,7 +178,7 @@ class Contact implements
      * Последний установленный статус
      *
      * @var Status|null
-     * @ORM\ManyToOne(targetEntity="Status", fetch="EAGER")
+     * @ORM\ManyToOne(targetEntity="Status")
      */
     private ?Status $last_status = null;
 
@@ -213,7 +212,7 @@ class Contact implements
     /**
      * Очередь.
      *
-     * @ORM\OneToOne (targetEntity="ContactsQueue", mappedBy="contact", cascade={"persist", "remove"})
+     * @ORM\OneToOne (targetEntity="ContactsQueue", mappedBy="contact", cascade={"persist", "remove"}, fetch="EXTRA_LAZY")
      */
     private ?ContactsQueue $queue = null;
 

@@ -3,8 +3,9 @@
 namespace App\Component\CommandBus\Command\Autodialer;
 
 use App\Component\CommandBus as CommandBus;
+use App\DTO\AutodialerCallItem;
 use App\Entity as Entity;
-use Symfony\Component\{Serializer\Normalizer\NormalizerInterface, Validator\Constraints as Assert};
+use Symfony\Component\{Validator\Constraints as Assert};
 
 /**
  * Вызовы.
@@ -16,10 +17,6 @@ class AutodialerGetCalls extends CommandBus\AbstractCommand
     CommandBus\CommandBusHandleInterface,
     CommandBus\CommandBusValidator
 {
-    public function __construct(private NormalizerInterface $objectNormalizer)
-    {
-    }
-
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
      *
@@ -66,30 +63,58 @@ class AutodialerGetCalls extends CommandBus\AbstractCommand
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        $callsRepository = $this->getRepository(Entity\AutodialerCall::class);
+        $callsRepository = $this->getEntityManager()
+            ->getRepository(Entity\AutodialerCall::class);
 
-        $calls = $callsRepository->findBy([
-                "autodialer" => $input->getParameter("id")
-            ],
-            [
-                "is_calling" => "DESC"
-            ],
-                $input->getParameter("count", 30),
-                $input->getParameter("offset", 0)
+        $calls = $callsRepository
+            ->fetch(
+                autodialerId: $input->getParameter("id"),
+                offset: $input->getParameter("offset", 0),
+                limit: $input->getParameter("count", 30)
             );
-
-        $callsTotal = $callsRepository->count(["autodialer" => $input->getParameter("id")]);
-
-        $callsData = [];
-        foreach ($calls as $item) {
-            $callsData[] = $this->objectNormalizer->normalize($item);
-        }
 
         $output->write([
             "meta" => [
-                "count" => $callsTotal
+                "count" => $calls->count()
             ],
-            "data" => $callsData
+            "data" => array_map(fn($item) => $this->normalize($item), $calls->getQuery()->getResult())
         ]);
+    }
+
+    /**
+     * @param \App\DTO\AutodialerCallItem $item
+     *
+     * @return array
+     */
+    private function normalize (AutodialerCallItem $item): array
+    {
+        $normalized = [
+            "id" => $item->id,
+            "is_calling" => $item->is_calling,
+            "progress" => $item->progress,
+            "attempts_left" => $item->attempts_left,
+            "last_call_at" => $item->last_call_at,
+            "next_call_at" => $item->next_call_in_at,
+            "created_at" => $item->created_at,
+        ];
+
+        $normalized["last_status"] = null;
+        if ($item->status_id) {
+            $normalized["last_status"] = [
+              "id" => $item->status_id,
+              "name" => $item->status_name,
+              "color" => $item->status_color,
+            ];
+        }
+
+        $normalized["contact"] = null;
+        if ($item->contact_id) {
+            $normalized["contact"] = [
+                "id" => $item->contact_id,
+                "name" => $item->contact_name,
+            ];
+        }
+
+        return $normalized;
     }
 }
