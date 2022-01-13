@@ -247,14 +247,14 @@ class Contact implements
      *
      * @ORM\OneToMany(targetEntity=ContactMessenger::class, mappedBy="contact")
      */
-    private ArrayCollection $contactMessengers;
+    private Collection $contactMessengers;
 
     /**
      * Диалоги (Чаты)
      *
      * @ORM\OneToMany(targetEntity=Conversation::class, mappedBy="contact")
      */
-    private ArrayCollection $conversations;
+    private Collection $conversations;
 
     /**
      * @param \App\Entity\Organization $organization
