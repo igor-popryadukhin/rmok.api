@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\ContactRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
@@ -242,6 +243,20 @@ class Contact implements
     private int $utc_offset = 0;
 
     /**
+     * Мессенджеры
+     *
+     * @ORM\OneToMany(targetEntity=ContactMessenger::class, mappedBy="contact")
+     */
+    private ArrayCollection $contactMessengers;
+
+    /**
+     * Диалоги (Чаты)
+     *
+     * @ORM\OneToMany(targetEntity=Conversation::class, mappedBy="contact")
+     */
+    private ArrayCollection $conversations;
+
+    /**
      * @param \App\Entity\Organization $organization
      * @param \App\Entity\User         $owner
      */
@@ -260,6 +275,8 @@ class Contact implements
         $this->tags = new ArrayCollection();
         $this->last_statuses = new ArrayCollection();
         $this->created_at = new DateTime();
+        $this->contactMessengers = new ArrayCollection();
+        $this->conversations = new ArrayCollection();
     }
 
     /**
@@ -866,5 +883,70 @@ class Contact implements
     public function setScenario(?Scenario $scenario): void
     {
         $this->scenario = $scenario;
+    }
+
+    /**
+     * @return Collection
+     */
+    public function getContactMessengers(): Collection
+    {
+        return $this->contactMessengers;
+    }
+
+    /**
+     * @param ContactMessenger $contactMessenger
+     */
+    public function addContactMessenger(ContactMessenger $contactMessenger): void
+    {
+        if (!$this->contactMessengers->contains($contactMessenger)) {
+            $this->contactMessengers[] = $contactMessenger;
+            $contactMessenger->setContact($this);
+        }
+    }
+
+    /**
+     * @param ContactMessenger $contactMessenger
+     */
+    public function removeContactMessenger(ContactMessenger $contactMessenger): void
+    {
+        if ($this->contactMessengers->removeElement($contactMessenger)) {
+            // set the owning side to null (unless already changed)
+            if ($contactMessenger->getContact() === $this) {
+                $contactMessenger->setContact(null);
+            }
+        }
+    }
+
+    /**
+     * @return Collection
+     */
+    public function getConversations(): Collection
+    {
+        return $this->conversations;
+    }
+
+    /**
+     * @param Conversation $conversation
+     */
+    public function addConversation(Conversation $conversation): void
+    {
+        if (!$this->conversations->contains($conversation)) {
+            $this->conversations[] = $conversation;
+            $conversation->setContact($this);
+        }
+
+    }
+
+    /**
+     * @param Conversation $conversation
+     */
+    public function removeConversation(Conversation $conversation): void
+    {
+        if ($this->conversations->removeElement($conversation)) {
+            // set the owning side to null (unless already changed)
+            if ($conversation->getContact() === $this) {
+                $conversation->setContact(null);
+            }
+        }
     }
 }
