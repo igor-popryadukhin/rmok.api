@@ -6,6 +6,3 @@ require('dotenv').config({
 export const usersList = new Map<string, Record<string, any>>();
 
 import './app'
-import './rest'
-// import './ami'
-

@@ -20,12 +20,11 @@ pipelines:
               variables:
                 SSH_USER: $SSH_USER
                 SERVER: $SSH_SERVER
-                COMMAND: "cd ~/www/rmok.app/ && bash ./build-review.sh"
+                COMMAND: "cd ~/www/rmok.app/ && bash ./deploy.sh"
                 MODE: "command"
                 DEBUG: "true"
                 ENV_VARS: >-
-                  BRANCH=${BITBUCKET_BRANCH}
-                  COMMIT=${BITBUCKET_COMMIT}
+                  WS_ENV_REVIEW=${WS_ENV_REVIEW}
           after-script:
             # Перезапуск PHP-FPM / Перезапуск воркеров.
             - pipe: atlassian/ssh-run:0.4.0
