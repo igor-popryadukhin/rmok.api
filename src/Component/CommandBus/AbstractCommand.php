@@ -264,16 +264,12 @@ class AbstractCommand
     /**
      * Gets the repository for a class.
      *
-     * @param string                $className
+     * @param string $className
      *
-     * @psalm-param class-string<T> $className
-     *
-     * @return ObjectRepository
-     * @psalm-return ObjectRepository<T>
-     *
+     * @return \Doctrine\ORM\EntityRepository|\Doctrine\Persistence\ObjectRepository
      * @template T
      */
-    protected function getRepository(string $className): ObjectRepository
+    protected function getRepository(string $className)
     {
         return $this->getEntityManager()->getRepository($className);
     }
