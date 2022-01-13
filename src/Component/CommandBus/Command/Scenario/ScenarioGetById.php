@@ -36,16 +36,10 @@ class ScenarioGetById extends CommandBus\AbstractCommand
             throw new Http\NotFoundException("Scenario not found");
         }
 
-        if ($scenario->getOrganization() !== $this->getUser()->getOrganization()) {
-            throw new ForbiddenException(
-                "Вы не имеете доступ к сценарию",
-                "not_current_scenario"
-            );
-        }
-
         $output->write([
             "id" => $scenario->getId(),
             "name" => $scenario->getName(),
+            "description" => $scenario->getDescription(),
             "created_at" => $scenario->getCreatedAt()->format(\DateTime::ATOM),
             "scenario" => $scenario->getContent()
         ]);

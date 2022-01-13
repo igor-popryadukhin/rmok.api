@@ -31,7 +31,7 @@ class AutodialerOperator
      * Параметр автообзвона
      *
      * @var \App\Entity\Autodialer|null
-     * @ORM\ManyToOne(targetEntity="Autodialer")
+     * @ORM\ManyToOne(targetEntity="Autodialer",  inversedBy="operators")
      */
     private ?Autodialer $autodialer;
 

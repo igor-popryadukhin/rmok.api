@@ -111,13 +111,10 @@ class Project implements ProjectInterface, OrganizationFilterableInterface
     }
 
     /**
-     * @return DateTime|integer
+     * @return DateTime|null
      */
-    public function getCreatedAt($timestamp = false)
+    public function getCreatedAt(): ?DateTime
     {
-        if ($timestamp and $this->created_at instanceof DateTime) {
-            return $this->created_at->getTimestamp();
-        }
         return $this->created_at;
     }
 

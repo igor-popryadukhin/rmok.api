@@ -31,6 +31,11 @@ class AutodialerGetList extends CommandBus\AbstractCommand
                 $input->getParameters(),
                 new Assert\Collection([
                     "fields" => [
+                        "q" => [
+                            new Assert\Optional([
+                                new Assert\Type("string")
+                            ])
+                        ],
                         "offset" => [
                             new Assert\Optional([
                                 new Assert\PositiveOrZero()
@@ -86,27 +91,7 @@ class AutodialerGetList extends CommandBus\AbstractCommand
             "status" => $object->getStatus(),
             "mode" => $object->getMode(),
             "contacts_count" => $object->getContactsCount(),
-            "percentage_completed_calls" => $this->getCompletedCalls($object->getId(), $object->getContactsCount())
+            "percentage_completed_calls" => $object->getCompletedCasesPercentage()
         ];
-    }
-
-    /**
-     * Расчет процента завершённых звонков от кол-во контактов
-     *
-     * @param int $id
-     * @param int $count
-     *
-     * @return float|int
-     */
-    private function getCompletedCalls(int $id, int $count = 0): float|int
-    {
-        if (!$id || !$count) return 0;
-
-        $repository = $this->getRepository(AutodialerCall::class)->findBy([
-            "autodialer" => $id,
-            "progress" => CallStateProgressType::COMPLETE
-        ]);
-
-        return round((count($repository) / $count) * 100, 2);
     }
 }

@@ -23,17 +23,17 @@ final class AutodialerAddContactsHandler implements MessageHandlerInterface
 
 
     private array $transferCounter = [];
-    private int $usleep = 0;
-    private $lastWriteTime = 0;
-    private int $contactTransferCounter = 0;
+    private int $contactAddCounter = 0;
     private ?DateTime $currentDateTime = null;
 
     public function __construct(
-        private EntityManagerInterface  $entityManager,
-        private MessageBusInterface     $messageBus,
-        private Service\SSEPublisherService $SSEPublisher
+        private EntityManagerInterface       $entityManager,
+        private MessageBusInterface          $messageBus,
+        private Service\SSEPublisherService  $SSEPublisher,
+        private Service\AutodialerCalculator $autodialerCalculator
     )
-    {}
+    {
+    }
 
     /**
      * @param \App\Message\AutodialerAddContacts $message
@@ -42,7 +42,9 @@ final class AutodialerAddContactsHandler implements MessageHandlerInterface
      */
     public function __invoke(Message\AutodialerAddContacts $message)
     {
-        ini_set('memory_limit', '-1');
+        $memoryLimitOld = ini_get('memory_limit');
+        ini_set('memory_limit', '1024M');
+
         $autodialer = $this->entityManager->getRepository(Entity\Autodialer::class)
             ->find($message->getAutodialerId());
 
@@ -53,23 +55,12 @@ final class AutodialerAddContactsHandler implements MessageHandlerInterface
         try {
             $this->currentDateTime = new DateTime("now", new DateTimeZone("UTC"));
 
-            $this->SSEPublisher->emit("contacts-add-to-autodialer", [
-                "message" => "Поиск контактов",
-                "status" => "progress",
-            ], $message->getUserId(), false, $message->getTabID());
-
             $paginator = $this->entityManager
                 ->getRepository(Entity\Contact::class)
                 ->findContacts($message->getArguments());
 
             $total = $paginator->count();
 
-            $this->SSEPublisher->emit("contacts-add-to-autodialer", [
-                "message" => "Найдено $total",
-                "status" => "progress",
-            ], $message->getUserId(), false, $message->getTabID());
-
-            $position = 0;
             if ($total === 0) {
                 return;
             }
@@ -92,9 +83,6 @@ final class AutodialerAddContactsHandler implements MessageHandlerInterface
                     $contactIds = [];
                 }
 
-                // Отправляю информацию о процессе передачи клиенту.
-                $this->progress($position++, $total, $message->getUserId(), $message->getTabID());
-
                 $contactIterator->next();
 
                 unset($contact);
@@ -105,28 +93,24 @@ final class AutodialerAddContactsHandler implements MessageHandlerInterface
                 $this->addContactsToCall($contactIds, $message->getAutodialerId());
             }
 
-            // 100% = Прогресс
-            $this->progress($position, $total, $message->getUserId(), $message->getTabID());
-            sleep(1);
-            $this->SSEPublisher->emit("contacts-add-to-autodialer", [
-                "message" => "Процесс завершён успешно.",
-                "status" => "success",
-            ], $message->getUserId(), false, $message->getTabID());
 
-            // Пересчёт количества
-            $autodialer->setContactsCount($autodialer->getCalls()->count());
+            $autodialer = $this->entityManager->getRepository(Entity\Autodialer::class)->find($message->getAutodialerId());
+
+            $this->autodialerCalculator->calculate($autodialer);
+
+            $originator = $this->entityManager->getRepository(Entity\User::class)
+                ->find($message->getOriginatorId());
+
+            if ($originator instanceof Entity\User) {
+                $this->makeSystemNotification($originator, "Добавлены контакты в автодозвон");
+            }
 
             $this->entityManager->flush();
             $this->entityManager->clear();
 
             gc_collect_cycles();
+            ini_set("memory_limit", $memoryLimitOld);
         } catch (Exception $exception) {
-
-            $this->SSEPublisher->emit("contacts-add-to-autodialer", [
-                "message" => "Процесс завершился неудачей",
-                "status" => "failure",
-            ], $message->getUserId(), false, $message->getTabID());
-
             // UnrecoverableMessageHandlingException позволит избежать повторных попыток
             throw new UnrecoverableMessageHandlingException($exception->getMessage());
         }
@@ -147,7 +131,7 @@ final class AutodialerAddContactsHandler implements MessageHandlerInterface
 
         // Процесс назначения ответственных.
         while ($contactsIterator->valid()) {
-            $this->contactTransferCounter = $this->contactTransferCounter + 1;
+            $this->contactAddCounter = $this->contactAddCounter + 1;
 
             /** @var \App\Entity\Contact $contact */
             $contact = $contactsIterator->current();
@@ -182,44 +166,18 @@ final class AutodialerAddContactsHandler implements MessageHandlerInterface
             ]);
     }
 
-
     /**
-     * @param int         $position
-     * @param int         $total
-     * @param int         $user_id
-     * @param string|null $tabID
+     * @param \App\Entity\User $user
+     * @param string           $message
+     *
+     * @return void
      */
-    private function progress(int $position, int $total, int $user_id, ?string $tabID = null)
+    private function makeSystemNotification(Entity\User $user, string $message)
     {
-        if ($position == $total) {
-            $this->sendProgress($position, $total, 100, $user_id, $tabID);
-            return;
-        }
+        $notification = new Entity\Notification($user, $message);
+        $notification->setIcon("mdi-check-circle-outline");
 
-        $percent = round(($position * 100) / $total);
-        $timeInterval = round((microtime(true) - $this->lastWriteTime));
-        if ($timeInterval > 0.5) {
-            $this->lastWriteTime = microtime(true);
-            $this->sendProgress($position, $total, $percent, $user_id, $tabID);
-        }
-    }
-
-    /**
-     * @param      $position
-     * @param      $total
-     * @param      $percent
-     * @param      $user_id
-     * @param null $tabID
-     */
-    private function sendProgress($position, $total, $percent, $user_id, $tabID = null)
-    {
-        $this->SSEPublisher->emit("contacts-add-to-autodialer", [
-            "message" => "$position / $total",
-            "status" => "progress",
-            "total" => $total,
-            "position" => $position,
-            "percent" => $percent,
-        ], $user_id, false, $tabID);
+        $this->entityManager->persist($notification);
     }
 
     /**

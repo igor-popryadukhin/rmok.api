@@ -80,8 +80,7 @@ class AutodialerEdit extends CommandBus\AbstractCommand
                             ])
                         ],
                         "description" => [
-                            new Assert\Optional(),
-                            new Assert\Length(["min" => 1, "max" => 500])
+                            new Assert\Optional([])
                         ]
                     ]
                 ])

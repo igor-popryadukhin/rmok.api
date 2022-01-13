@@ -1,8 +1,8 @@
-import debug, {Debugger} from 'debug';
-import {createServer} from 'http';
-import {Server, Socket} from 'socket.io';
-import {$axios} from './axios';
-import {usersList} from './index';
+import debug, { Debugger } from 'debug';
+import { createServer } from 'http';
+import { Server, Socket } from 'socket.io';
+import { $axios } from './axios';
+import { usersList } from './index';
 
 const httpServer = createServer();
 const io = new Server(httpServer, {
@@ -46,7 +46,6 @@ io.on('connection', (socket: Socket) => {
 });
 
 httpServer.listen(process.env.WS_PORT || 4040);
-
 
 /**
  *

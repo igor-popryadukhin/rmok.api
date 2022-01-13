@@ -7,6 +7,7 @@ use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
+use App\Exception\Http\AccessDeniedException;
 use App\Exception\Http\InternalServerError;
 use App\Exception\Http\NotFoundException;
 use App\Service\SSEPublisherService;
@@ -27,8 +28,7 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
     public function __construct(
         private SSEPublisherService $SSEPublisher
     )
-    {
-    }
+    {}
 
     /**
      * @param InputInterface                                   $input
@@ -78,7 +78,6 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
             $targetUser->setCountry($country);
         }
 
-
         // Role
         if ($input->hasParameter("role_id")) {
             $role = $this->getRepository(Entity\Role::class)->find($input->getParameter("role_id"));
@@ -88,6 +87,22 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
             }
 
             $targetUser->setRole($role);
+        }
+
+        // Project
+        if ($input->hasParameter("project_id")) {
+            $project = $this->getRepository(Entity\Project::class)
+                ->find($input->getParameter("project_id"));
+
+            if (!$project instanceof Entity\Project) {
+                throw new InternalServerError("Project unavailable");
+            }
+
+            if (!$targetUser->getProjects()->contains($project)) {
+                throw new AccessDeniedException("Не является участником проекта");
+            }
+
+            $targetUser->setProject($project);
         }
 
         if ($input->hasParameter("permissions")) {
@@ -164,8 +179,13 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
             $targetUser->setPbxConfig($PBXConfig);
         }
 
+        // PBX Config
+        if ($input->hasParameter("schedule")) {
+            $targetUser->setSchedule($input->getParameter("schedule"));
+        }
+
         $this->getEntityManager()->flush();
-        $this->SSEPublisher->emit("profile-changed", [], $targetUser->getId());
+        $this->SSEPublisher->emit("profile-changed", [], $targetUser->getId(), true);
     }
 
     /**
@@ -210,6 +230,11 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
                     "project_ids" => [
                         new Assert\Optional([
                             new Assert\Type("array")
+                        ])
+                    ],
+                    "project_id" => [
+                        new Assert\Optional([
+                            new Assert\Positive()
                         ])
                     ],
                     "group_id" => [
@@ -380,6 +405,10 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
                                 "choices" => DateTimeZone::listIdentifiers()
                             ])
                         ])
+                    ],
+
+                    "schedule" => [
+                        new Assert\Optional()
                     ],
                 ])
             );

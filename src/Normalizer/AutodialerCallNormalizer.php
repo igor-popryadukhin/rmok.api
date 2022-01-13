@@ -34,6 +34,7 @@ class AutodialerCallNormalizer implements ContextAwareNormalizerInterface
     {
         return [
             "id" => $object->getId(),
+            "is_new" => $object->isNew(),
             "contact_name" => $object->getContact()->getFullName(),
             "contact" => [
                 "id" => $object->getContact()->getId(),

@@ -157,6 +157,8 @@ class SSEPublisherService
         $message->setType($type);
 
         $this->messageBus->dispatch($message);
+
+        unset($message);
     }
 
     /**
@@ -179,8 +181,7 @@ class SSEPublisherService
     )
     {
         $update = new Update($topics, json_encode($payload), $private, $id, $type);
-        try {
-            $this->hub->publish($update);
-        } catch (Exception $ignore) {}
+        $this->hub->publish($update);
+        unset($update);
     }
 }

@@ -13,7 +13,9 @@ use Doctrine\ORM\PersistentCollection;
  * Список контактов для автообзвона.
  *
  * @ORM\Entity(repositoryClass=AutodialerCallRepository::class)
- * @ORM\Table(name="autodialers_calls")
+ * @ORM\Table(name="autodialers_calls", uniqueConstraints={
+ *        @ORM\UniqueConstraint(columns={"autodialer_id", "contact_id"})
+ *    })
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
@@ -49,7 +51,6 @@ class AutodialerCall
      *
      * @var \App\Entity\Contact|null
      * @ORM\ManyToOne(targetEntity="Contact")
-     * @ORM\JoinColumn (unique=true, nullable=false)
      */
     private ?Contact $contact;
 
@@ -111,6 +112,14 @@ class AutodialerCall
      * @ORM\Column(type="boolean", options={"default": "0"})
      */
     private bool $is_calling = false;
+
+    /**
+     * Новый
+     *
+     * @var bool
+     * @ORM\Column(type="boolean", options={"default": "1"})
+     */
+    private bool $new = true;
 
     /**
      * @param \App\Entity\Autodialer $autodialer
@@ -289,5 +298,21 @@ class AutodialerCall
     public function setAttemptsLeft(int $attempts_left): void
     {
         $this->attempts_left = $attempts_left;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isNew(): bool
+    {
+        return $this->new;
+    }
+
+    /**
+     * @param bool $new
+     */
+    public function setNew(bool $new): void
+    {
+        $this->new = $new;
     }
 }

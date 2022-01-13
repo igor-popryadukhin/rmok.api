@@ -9,24 +9,13 @@ use DateTime;
  */
 class UserDTO
 {
-    /**
-     * @param int            $id
-     * @param string|null    $first_name
-     * @param string|null    $last_name
-     * @param string|null    $middle_name
-     * @param \DateTime|null $last_activity_at
-     * @param int|null       $project_id
-     * @param string|null    $project_name
-     * @param int|null       $group_id
-     * @param string|null    $group_name
-     * @param string|null    $dialer_state
-     * @param bool           $online
-     */
+
     public function __construct(
         private int       $id,
         private ?string   $first_name = null,
         private ?string   $last_name = null,
         private ?string   $middle_name = null,
+        private ?string   $login = null,
         private ?DateTime $last_activity_at = null,
         private ?int      $project_id = null,
         private ?string   $project_name = null,
@@ -123,5 +112,13 @@ class UserDTO
     public function isOnline(): bool
     {
         return $this->online;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getLogin(): ?string
+    {
+        return $this->login;
     }
 }

@@ -39,7 +39,10 @@ class ScenarioCreate extends AbstractCommand implements CommandBusHandleInterfac
         );
 
         $scenario->setName($input->getParameter("name"));
-        $scenario->setContent($this->purifier->purify($input->getParameter("scenario")));
+
+        if ($input->hasParameter("scenario")) {
+            $scenario->setContent($this->purifier->purify($input->getParameter("scenario")));
+        }
 
         $this->getEntityManager()->persist($scenario);
         $this->getEntityManager()->flush();
@@ -62,7 +65,7 @@ class ScenarioCreate extends AbstractCommand implements CommandBusHandleInterfac
                 new Assert\Collection([
                     "name" => [
                         new Assert\NotBlank(),
-                        new Assert\Length(["min" => 1, "max" => 50])
+                        new Assert\Length(["min" => 1, "max" => 100])
                     ],
 
                     "scenario" => [

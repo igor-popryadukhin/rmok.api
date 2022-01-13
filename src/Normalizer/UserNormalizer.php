@@ -81,6 +81,7 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "last_login" => $object->getLastLogin(true),
             "last_activity_at" => $object->getLastActivityAt(true),
             "schedule_available" => (bool)$object->getSchedule(),      // True = Расписание установлено
+            "schedule" => $object->getSchedule(),      // True = Расписание установлено
             "roles" => $object->getRoles(),
             "permissions" => $this->permissionsMapping($object)
         ];
@@ -96,7 +97,9 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             if ($object->getProject() instanceof Entity\Project) {
                 $normalized["project"] = [
                     "id" => $object->getProject()->getId(),
-                    "name" => $object->getProject()->getName()
+                    "name" => $object->getProject()->getName(),
+                    "description" => $object->getProject()->getDescription(),
+                    "created_at" => $object->getProject()->getCreatedAt()
                 ];
             }
         } catch (Exception $exception) {
@@ -111,7 +114,7 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
                     "id" => $project->getId(),
                     "name" => $project->getName(),
                     "description" => $project->getDescription(),
-                    "created_at" => $project->getCreatedAt(true)
+                    "created_at" => $project->getCreatedAt()
                 ];
             });
         }

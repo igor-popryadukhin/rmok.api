@@ -29,6 +29,7 @@ class UserDTONormalizer implements ContextAwareNormalizerInterface
           "last_name" =>  $object->getLastName(),
           "middle_name" =>  $object->getMiddleName(),
           "full_name" =>  $this->computedFullName($object),
+          "login" =>  $object->getLogin(),
           "abbreviation" =>  $this->computedAbbreviation($object),
           "dialer_state" =>  $object->getDialerState(),
           "online" =>  $object->isOnline(),

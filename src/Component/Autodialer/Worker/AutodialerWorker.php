@@ -11,6 +11,7 @@ use App\Entity as Entity;
 use App\Service as Service;
 use DateTime;
 use DateTimeZone;
+use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberUtil;
@@ -248,8 +249,8 @@ class AutodialerWorker extends AbstractDaemonCommand
         // Читаем AMI каждую секунду.
         $this->PHPAMIClient->process();
 
-        // Каждые 10 секунд запускается обзвон согласно параметрам автодозвона.
-        if (!(time() > $this->lastTimeOriginateCall + 10)) {
+        // Каждые 15 секунд запускается обзвон согласно параметрам автодозвона.
+        if (!(time() > $this->lastTimeOriginateCall + 15)) {
             return 0;
         }
         $this->lastTimeOriginateCall = time();
@@ -263,7 +264,7 @@ class AutodialerWorker extends AbstractDaemonCommand
         // Получаю число свободных операторов.
         $limit = $this->freeOperatorsCount();
 
-        if ($limit > 0 && $this->originateCount < $this->autodialer->getMaxCallsNumber()) {
+        if ($limit > 0 && ($this->originateCount < $this->autodialer->getMaxCallsNumber())) {
             $this->originateCalls($this->autodialer, $limit);
         }
 
@@ -341,11 +342,20 @@ class AutodialerWorker extends AbstractDaemonCommand
             /** @var Entity\AutodialerCall $call */
             $call = $callIterator->current();
 
+            // Устанавливаю сценарий контакту
+            $call->getContact()->setScenario($autodialer->getScenario());
+
+            // Назначить проект если не назначен
+            if (!$call->getContact()->getProject() instanceof Entity\Project) {
+                $call->getContact()->setProject($autodialer->getProject());
+            }
+
             if ($this->originateCall($call, $autodialer->getQueueName())) {
                 $this->originateCount++;
 
                 $call->setProgress(CallStateProgressType::PROCESS);
                 $call->setIsCalling(true);
+                $call->setNew(false); // Уже не новый.
                 $call->spendAttempt(); // Потратил попытку.
                 $call->setLastCallAt(new DateTime()); // Дата и время последнего вызова.
                 $call->setNextCallInAt(null); // Обнуляю дату и время следующего вызова.
@@ -627,7 +637,7 @@ class AutodialerWorker extends AbstractDaemonCommand
             ->emitToTopic(
                 topic: $topic,
                 payload: array_map(fn($e) => $e, $this->tableRows),
-                async: true,
+                async: false,
                 private: false,
                 id:null,
                 type: "autodialer-worker-stats"

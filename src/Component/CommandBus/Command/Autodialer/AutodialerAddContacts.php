@@ -40,7 +40,7 @@ class AutodialerAddContacts extends CommandBus\AbstractCommand
                         "autodialer_id" => [
                             new Assert\Positive()
                         ],
-                        "filter_contacts" => [
+                        "filter" => [
                             new Assert\Collection([
                                 "fields" => [
                                     "ids" => [
@@ -142,14 +142,11 @@ class AutodialerAddContacts extends CommandBus\AbstractCommand
             throw new Http\NotFoundException("Autodialer not found");
         }
 
-        $request = Request::createFromGlobals();
-        $tabID = null;
+        $arguments = $input->getParameter("filter", []);
 
-        if ($request->headers->has('tab-id')) {
-            $tabID = $request->headers->get('tab-id');
+        if (empty($arguments)) {
+            throw new Http\BadRequestException("Не верные параметры фильтра");
         }
-
-        $arguments = $input->getParameter("filter_contacts", []);
 
         if (isset($arguments["ids"]) && is_array($arguments["ids"]) && count($arguments["ids"]) > 0) {
             $arguments = [
@@ -161,8 +158,7 @@ class AutodialerAddContacts extends CommandBus\AbstractCommand
             ->dispatch(new Message\AutodialerAddContacts(
                 $arguments,
                 $input->getParameter("autodialer_id"),
-                $this->getUser()->getId(),
-                $tabID
+                $this->getUser()->getId()
             ));
     }
 }

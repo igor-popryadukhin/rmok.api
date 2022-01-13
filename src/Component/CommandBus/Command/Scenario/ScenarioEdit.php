@@ -46,18 +46,17 @@ class ScenarioEdit extends AbstractCommand implements CommandBusHandleInterface,
             throw new Http\NotFoundException("Scenario not found");
         }
 
-        if ($scenario->getOrganization() !== $this->getUser()->getOrganization()) {
-            throw new ForbiddenException(
-                "Вы не имеете доступ к сценарию",
-                "not_current_scenario"
-            );
+        $scenario->setName($input->getParameter("name"));
+
+        if ($input->hasParameter("scenario")) {
+            $scenario->setContent($this->purifier->purify($input->getParameter("scenario")));
         }
 
-        $scenario->setName($input->getParameter("name", $scenario->getName()));
-        $scenario->setContent($this->purifier->purify($input->getParameter("scenario",$scenario->getContent())));
+        if ($input->hasParameter("description")) {
+            $scenario->setContent($input->getParameter("description"));
+        }
 
-        $updateDate = new DateTime("now", $this->getUser()->getTimezone());
-        $scenario->setUpdatedAt($updateDate);
+        $scenario->setUpdatedAt(new DateTime());
 
         $this->getEntityManager()->flush();
     }
@@ -74,13 +73,18 @@ class ScenarioEdit extends AbstractCommand implements CommandBusHandleInterface,
                 $input->getParameters(),
                 new Assert\Collection([
                     "id" => [
-                        new Assert\NotBlank(),
+                        new Assert\Required(),
                         new Assert\Positive()
                     ],
+
                     "name" => [
                         new Assert\Optional([
-                            new Assert\Length(["min" => 1, "max" => 50])
+                            new Assert\Length(["min" => 1, "max" => 100])
                         ])
+                    ],
+
+                    "description" => [
+                        new Assert\Type(["type" => "string"])
                     ],
 
                     "scenario" => [

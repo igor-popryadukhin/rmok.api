@@ -13,6 +13,7 @@ use App\Component\Autodialer\DBAL\DialStatusType;
 use App\Component\Autodialer\Message\AMIOriginateEvent;
 use App\Component\Autodialer\OriginateHandlerInterface;
 use App\Entity as Entity;
+use App\Service\AutodialerCalculator;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
@@ -31,7 +32,8 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
      * @param \App\Service\SSEPublisherService     $SSEPublisherService
      */
     public function __construct(
-        private EntityManagerInterface $entityManager
+        private EntityManagerInterface $entityManager,
+        private AutodialerCalculator   $autodialerCalculator
     )
     {
         $this->originateHandler = new BusyHandler();
@@ -78,13 +80,13 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
                 // Дата и время последнего вызова.
                 $operator->setLastCallAt(new DateTime());
 
-                // Назначаю ответственного и проект.
+                // Назначаю ответственного
                 $call->getContact()->setOwner($user);
-                $call->getContact()->setProject($user->getProject());
             }
 
             // Учёт совершённых вызовов.
             $call->getAutodialer()->setCallCount($call->getAutodialer()->getCallCount() + 1);
+            $this->autodialerCalculator->calculate($call->getAutodialer());
 
             // Параметры
             $repeatCallSettings = $call->getAutodialer()->getRepeatCallsSettings();

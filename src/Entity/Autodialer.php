@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\DBAL\AutodialerProcessStatusType;
 use App\Repository\AutodialerParamsRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
@@ -38,7 +39,7 @@ class Autodialer
      * @var string|null
      * @ORM\Column(type="autodialer_process_status_type")
      */
-    private ?string $status;
+    private ?string $status = AutodialerProcessStatusType::READY;
 
     /**
      * @var Organization|null
@@ -50,6 +51,12 @@ class Autodialer
      * @ORM\OneToMany (targetEntity="AutodialerCall", mappedBy="autodialer", fetch="EXTRA_LAZY")
      */
     private ArrayCollection|PersistentCollection $calls;
+
+    /**
+     * @ORM\OneToMany(targetEntity="AutodialerOperator", mappedBy="autodialer", fetch="EXTRA_LAZY")
+     */
+    private ArrayCollection|PersistentCollection $operators;
+
 
     /**
      * Режим работы.
@@ -159,6 +166,7 @@ class Autodialer
         $this->project = $project;
         $this->calls = new ArrayCollection();
         $this->repeat_calls_settings = new ArrayCollection();
+        $this->operators = new ArrayCollection();
     }
 
     /**
@@ -411,5 +419,13 @@ class Autodialer
     public function setDescription(?string $description): void
     {
         $this->description = $description;
+    }
+
+    /**
+     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
+     */
+    public function getOperators(): ArrayCollection|PersistentCollection
+    {
+        return $this->operators;
     }
 }

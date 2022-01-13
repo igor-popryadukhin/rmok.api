@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 
 /**
- * @Route("/autodialer")
+ * @Route("/auto-dialers")
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
@@ -18,7 +18,6 @@ class AutodialerController extends AbstractController
 {
     /**
      * @Route(
-     *     path="/params",
      *     methods={"GET"}
      * )
      * @param \App\Component\CommandBus\CommandBus      $commandBus
@@ -38,7 +37,7 @@ class AutodialerController extends AbstractController
 
     /**
      * @Route(
-     *     path="/params/{id}",
+     *     path="/{id}",
      *     methods={"GET"}
      * )
      * @param int                                  $id
@@ -63,7 +62,7 @@ class AutodialerController extends AbstractController
 
     /**
      * @Route(
-     *     path="/params/{id}/calls",
+     *     path="/{id}/calls",
      *     methods={"GET"}
      * )
      * @param int                                       $id
@@ -92,7 +91,7 @@ class AutodialerController extends AbstractController
 
     /**
      * @Route(
-     *     path="/params/{id}/calls/{call_id}",
+     *     path="/{id}/calls/{call_id}",
      *     methods={"GET"}
      * )
      * @param int                                       $id
@@ -151,7 +150,7 @@ class AutodialerController extends AbstractController
 
     /**
      * @Route(
-     *     path="/params/{id}/stats/online",
+     *     path="/{id}/stats/online",
      *     methods={"GET"}
      * )
      * @param int                                       $id
@@ -179,7 +178,7 @@ class AutodialerController extends AbstractController
 
     /**
      * @Route(
-     *     path="/params/{id}/{state}",
+     *     path="/{id}/{state}",
      *     requirements={
      *     "id": "\d+",
      *     "state": "start|stop"
@@ -227,7 +226,6 @@ class AutodialerController extends AbstractController
      * Создаёт параметры "автообзвона".
      *
      * @Route(
-     *     path="/params",
      *     methods={"POST"}
      * )
      * @param \Symfony\Component\HttpFoundation\Request $request
@@ -332,6 +330,38 @@ class AutodialerController extends AbstractController
             ->handle();
 
         return new Response("", Response::HTTP_ACCEPTED);
+    }
+
+    /**
+     *
+     *
+     * @Route(
+     *     path="/{autodialer_id}/contacts",
+     *     methods={"DELETE"}
+     * )
+     * @param int                                       $autodialer_id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
+     *
+     * @return \Symfony\Component\HttpFoundation\Response
+     */
+    public function deleteContacts(
+        int        $autodialer_id,
+        Request    $request,
+        CommandBus $commandBus
+    ): Response
+    {
+        $input = new Input();
+        $input->setParameters($request->query->all());
+        $input->setParameter("autodialer_id", $autodialer_id);
+
+        $commandBus
+            ->get("AutodialerDeleteContacts")
+            ->setup($input)
+            ->validate()
+            ->handle();
+
+        return new Response("", Response::HTTP_OK);
     }
 
     /**

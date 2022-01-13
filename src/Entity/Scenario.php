@@ -38,6 +38,14 @@ class Scenario
     private ?string $name;
 
     /**
+     * Описание
+     *
+     * @var string|null
+     * @ORM\Column(type="text", nullable=true)
+     */
+    private ?string $description = null;
+
+    /**
      * Сценарий
      *
      * @var string|null
@@ -197,5 +205,21 @@ class Scenario
     public function setDeletedAt(?DateTime $deleted_at): void
     {
         $this->deleted_at = $deleted_at;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    /**
+     * @param string|null $description
+     */
+    public function setDescription(?string $description): void
+    {
+        $this->description = $description;
     }
 }

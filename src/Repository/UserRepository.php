@@ -47,6 +47,7 @@ class UserRepository extends ServiceEntityRepository
                     u.first_name, 
                     u.last_name, 
                     u.middle_name, 
+                    u.login, 
                     u.last_activity_at,
                     project.id, 
                     project.name,

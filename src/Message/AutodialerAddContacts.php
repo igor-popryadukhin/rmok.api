@@ -10,16 +10,14 @@ final class AutodialerAddContacts
 
 
     /**
-     * @param array       $arguments    Аргументы поиска контактов.
-     * @param int         $autodialerId Идентификатор автодозвона.
-     * @param int         $userId       Идентификатор пользователя для системного информирования.
-     * @param string|null $tabID        Уникальный идентификатор вкладки
+     * @param array $arguments    Аргументы поиска контактов.
+     * @param int   $autodialerId Идентификатор автодозвона.
+     * @param int   $originatorId Идентификатор пользователя для системного информирования.
      */
     public function __construct(
-        private array   $arguments,
-        private int     $autodialerId,
-        private int     $userId,
-        private ?string $tabID = null
+        private array $arguments,
+        private int   $autodialerId,
+        private int   $originatorId
     )
     {
     }
@@ -43,16 +41,8 @@ final class AutodialerAddContacts
     /**
      * @return int
      */
-    public function getUserId(): int
+    public function getOriginatorId(): int
     {
-        return $this->userId;
-    }
-
-    /**
-     * @return string|null
-     */
-    public function getTabID(): ?string
-    {
-        return $this->tabID;
+        return $this->originatorId;
     }
 }
