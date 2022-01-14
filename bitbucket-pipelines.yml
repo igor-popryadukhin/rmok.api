@@ -25,6 +25,7 @@ pipelines:
                 DEBUG: "true"
                 ENV_VARS: >-
                   WS_ENV_REVIEW=${WS_ENV_REVIEW}
+                  SSE_REVIEW_MERCURE_JWT_KEY=${SSE_REVIEW_MERCURE_JWT_KEY}
           after-script:
             # Перезапуск PHP-FPM / Перезапуск воркеров.
             - pipe: atlassian/ssh-run:0.4.0
