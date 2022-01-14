@@ -38,105 +38,6 @@ class ContactRepository extends ServiceEntityRepository
     }
 
     /**
-     * Выполняет поиск контактов по первичным ключам.
-     *
-     * @param array $ids
-     *
-     * @return \Doctrine\ORM\NativeQuery
-     */
-    public function findContactsByIds(array $ids): NativeQuery
-    {
-        $fields = [
-            "id" => "c.id as id",
-            "name" => "TRIM(CONCAT_WS(' ', c.last_name, c.first_name, c.middle_name)) as `name`",
-            // Владелец
-            "owner_id" => "u.id as owner_id",
-            "owner_first_name" => "u.first_name as owner_first_name",
-            "owner_last_name" => "u.last_name as owner_last_name",
-            "owner_middle_name" => "u.middle_name as owner_middle_name",
-            // Проект
-            "project_id" => "p.id as project_id",
-            "project_name" => "p.name as project_name",
-            // Статус
-            "status_id" => "s.id as status_id",
-            "status_name" => "s.name as status_name",
-            "status_color" => "sg.color as status_color",
-            // Теги и Телефоны
-            "tags" => "GROUP_CONCAT(DISTINCT ct.name SEPARATOR ', ') as tags",
-            "phones" => "GROUP_CONCAT(DISTINCT cp.raw SEPARATOR ', ') as phones",
-
-            "timezone" => "c.timezone as timezone",
-            "last_call_at" => "CONVERT_TZ(c.last_call_at, '+00:00', '+3:00') as last_call_at", // TODO: Динамически изменяемое значение.
-            "created_at" => "CONVERT_TZ(c.created_at, '+00:00', '+3:00') as created_at", // TODO: Динамически изменяемое значение.
-
-            // Дополнительная информация о контакте
-            "notes" => "c.notes as notes",
-            "region" => "c.region as region",
-            "city" => "c.city as city",
-            "address" => "c.address as address"
-        ];
-
-        $types = [
-            "id" => "integer",
-            "name" => "string",
-            "owner_id" => "integer",
-            "project_id" => "integer",
-            "created_at" => "datetime",
-            "last_call_at" => "datetime"
-        ];
-
-        $paramsCollection = new ArrayCollection();
-        $whereCollection = [];
-        $whereCollection[] = "c.deleted_at is null"; // Не удалённые контакты
-        $whereCollection[] = "c.organization_id = 1";
-
-        $tag_ids = join(",", $ids);
-        $whereCollection[] = "ctt.tag_id IN ($tag_ids)";
-
-        $where = "";
-        if (count($whereCollection) > 0) {
-            $where = "WHERE " . join(" AND ", $whereCollection);
-        }
-
-        //<editor-fold desc="SQL запрос">
-        $select = join(",", $fields);
-        $sql = "
-            SELECT $select
-            FROM contacts c
-                LEFT JOIN contacts_phones cp ON cp.contact_id = c.id
-                LEFT JOIN users u ON u.id = c.owner_id
-                LEFT JOIN contacts_to_tags ctt ON ctt.contact_id = c.id
-                LEFT JOIN contacts_tags ct ON ct.id = ctt.tag_id
-                LEFT JOIN tasks t ON t.contact_id = c.id
-                LEFT JOIN projects p ON p.id = c.project_id
-                LEFT JOIN statuses s ON s.id = c.last_status_id
-                LEFT JOIN statuses_groups sg ON sg.id = s.group_id
-            $where
-            GROUP BY c.id
-        ";
-        //</editor-fold>
-
-        $rsm = new ResultSetMapping();
-
-        $index = 0;
-        foreach ($fields as $field => $value) {
-            $rsm->newObjectMappings[$field] = [
-                "fieldName" => $field,
-                "argIndex" => $index++,
-                "className" => ContactItemDTO::class,
-                "objIndex" => 0
-            ];
-            $rsm->scalarMappings[$field] = $value;
-
-            $rsm->typeMappings[$field] = $types[$field] ?? "string";
-        }
-
-        return $this->getEntityManager()
-            ->createNativeQuery($sql, $rsm)
-            ->setParameters($paramsCollection);
-    }
-
-    /**
      * @param array $params
      *
      * @return \App\Classes\NativePaginator
@@ -296,6 +197,12 @@ class ContactRepository extends ServiceEntityRepository
             } else {
                 $whereCollection[] = "c.last_call_at IS NULL";
             }
+        }
+        //</editor-fold>
+
+        //<editor-fold desc="Только новые">
+        if (isset($params["only_new"]) && $params["only_new"]) {
+            $whereCollection[] = "c.last_call_at IS NULL";
         }
         //</editor-fold>
 

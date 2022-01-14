@@ -67,6 +67,9 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                                 new Assert\Type(["string"])
                             ])
                         ],
+                        "only_new" => [
+                            new Assert\Optional()
+                        ],
                         "task" => [
                             new Assert\Optional([
                                 new Assert\Choice([
@@ -220,17 +223,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         /** @var ContactRepository $contactRepository */
         $contactRepository = $this->getRepository(Entity\Contact::class);
 
-        try {
-            $paginator = $contactRepository->findContacts($input->getParameters());
-        } catch (Exception $e) {
-            $this->logger->critical($e->getMessage(), [
-                "code" => $e->getCode(),
-                "file" => $e->getFile(),
-                "line" => $e->getLine(),
-                "trace" => $e->getTrace()
-            ]);
-            throw new InternalServerError("Во время получения данных произошла ошибка");
-        }
+        $paginator = $contactRepository->findContacts($input->getParameters());
 
         $output->write([
             "meta" => [

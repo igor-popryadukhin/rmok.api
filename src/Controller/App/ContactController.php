@@ -81,20 +81,6 @@ class ContactController extends AbstractController
             $input->setParameter("owner_id", $this->getUser()->getId());
         }
 
-        // Только новые контакты
-        if ($request->get("only_new", false)) {
-            $data = $commandBus->get("ContactsGetListOfNew")
-                ->setup(new Input([
-                    "offset" => $request->get("offset", 0),
-                    "count" => $request->get("count", 50)
-                ]))
-                ->validate()
-                ->handle()
-                ->getData();
-
-            return $this->json($data);
-        }
-
         // Очередь лидов
         if ($request->get("queue", false)) {
             if (!$this->getUser()->getProject() instanceof Entity\Project) {
@@ -113,11 +99,6 @@ class ContactController extends AbstractController
 
             return $this->json($data);
         }
-
-//        $cacheKey = sha1(sprintf("uri=%s&user_id=%d", $request->getUri(), $this->getUser()->getId()));
-//        $contactsGetCacheCompute->setInput($input);
-//        $responseData = $asyncCache
-//            ->get($cacheKey, [$contactsGetCacheCompute, "compute"], 1);
 
         $responseData = $commandBus
             ->get("ContactGet")
