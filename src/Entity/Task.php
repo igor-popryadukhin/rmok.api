@@ -8,7 +8,9 @@ use App\Repository\TaskRepository;
 
 /**
  * @ORM\Entity(repositoryClass=TaskRepository::class)
- * @ORM\Table(name="tasks")
+ * @ORM\Table(name="tasks", indexes={
+ *     @ORM\Index(columns={"owner_id", "project_id", "planned_for", "state", "organization_id"})
+ *    }))
  */
 class Task implements OrganizationFilterableInterface, OwnerInterface
 {
@@ -36,6 +38,12 @@ class Task implements OrganizationFilterableInterface, OwnerInterface
      * @ORM\Column(type="datetime")
      */
     private ?DateTime $planned_for;
+
+    /**
+     * @var TimeZone|null
+     * @ORM\ManyToOne (targetEntity="TimeZone")
+     */
+    private ?TimeZone $timezone;
 
     /**
      * @var string|null
@@ -287,5 +295,21 @@ class Task implements OrganizationFilterableInterface, OwnerInterface
     public function setProject(?Project $project): void
     {
         $this->project = $project;
+    }
+
+    /**
+     * @return \App\Entity\TimeZone|null
+     */
+    public function getTimezone(): ?TimeZone
+    {
+        return $this->timezone;
+    }
+
+    /**
+     * @param \App\Entity\TimeZone|null $timezone
+     */
+    public function setTimezone(?TimeZone $timezone): void
+    {
+        $this->timezone = $timezone;
     }
 }
