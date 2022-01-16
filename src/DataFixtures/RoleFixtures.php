@@ -2,7 +2,7 @@
 
 namespace App\DataFixtures;
 
-use App\Entity\HandbookPermission;
+use App\Entity\SystemPermission;
 use App\Entity\Role;
 use App\Security\Voter\ContactVoter;
 use App\Security\Voter\UserManagementVoter;
@@ -65,7 +65,7 @@ class RoleFixtures extends Fixture
 
 
             foreach ($role_item['permissions'] as $permissions_name) {
-                $role->getKey()->add(new HandbookPermission($permissions_name, $role));
+                $role->getKey()->add(new SystemPermission($permissions_name, $role));
             }
 
             $this->setReference($role_item['reference'], $role);

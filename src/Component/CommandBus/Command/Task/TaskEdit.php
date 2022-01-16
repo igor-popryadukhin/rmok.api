@@ -52,6 +52,10 @@ class TaskEdit extends AbstractCommand implements
 
         $task->setPlannedFor(new DateTime($input->getParameter("planned_for")));
 
+        if ($task->getOwner() instanceof Entity\User) {
+            $task->setTimezone($task->getOwner()->getTimezone());
+        }
+
         $task->setDescription($this->purifier->purify($input->getParameter("description", "")));
         $task->setType($input->getParameter("type", "task"));
 

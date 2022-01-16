@@ -118,11 +118,11 @@ class TaskCreate extends AbstractCommand implements
             $this->getUser()    // Автор
         );
 
-        $plannedFor = new \DateTime(
-            $input->getParameter("planned_for"),
-            new \DateTimeZone($performer->getTimezone()->getName())
-        );
-        $task->setPlannedFor($plannedFor);
+        $task->setPlannedFor(new \DateTime($input->getParameter("planned_for")));
+
+        if ($task->getOwner() instanceof Entity\User) {
+            $task->setTimezone($task->getOwner()->getTimezone());
+        }
 
         $task->setDescription($this->purifier->purify($input->getParameter("description", "")));
         $task->setType($input->getParameter("type", "task"));

@@ -611,7 +611,7 @@ class AutodialerWorker extends AbstractDaemonCommand
 
         return $this->PBXManager->originate(
             exten: $exten,
-            channel: sprintf("Local/%s@to-mts/n", $call->getContact()->getPhones()->first()->getRaw()),
+            channel: sprintf("Local/%s@from-ami/n", $call->getContact()->getPhones()->first()->getRaw()),
             context: "to-operator", // TODO: Опционально
             priority: $call->getPriority() ?? 1,
             timeout: "30000", // TODO: Опционально

@@ -3,7 +3,7 @@
 namespace App\Controller\App;
 
 use App\Classes\AbstractController;
-use App\Repository\HandbookPermissionRepository;
+use App\Repository\SystemPermissionRepository;
 use App\Repository\TimeZoneRepository;
 use Psr\Cache\CacheItemInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -28,14 +28,14 @@ class HandbooksController extends AbstractController
      * )
      */
     public function all(
-        HandbookPermissionRepository $handbookPermissionRepository,
+        SystemPermissionRepository $SystemPermissionRepository,
         NormalizerInterface  $normalizer
     ): JsonResponse
     {
         return $this
             ->json($normalizer
                 ->normalize(
-                    $handbookPermissionRepository->findAll(),
+                    $SystemPermissionRepository->findAll(),
                     null,
                     [
                         "id",

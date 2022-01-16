@@ -1,5 +1,13 @@
 #!/usr/bin/env bash
 
+
+PHP_MAJOR_VERSION=$(php -r 'echo PHP_MAJOR_VERSION;')
+
+if [ $PHP_MAJOR_VERSION -lt 8 ]; then
+  echo "Version PHP 8 required"
+  exit
+fi
+
 php -v
 composer -v
 
@@ -12,51 +20,135 @@ php bin/app doctrine:cache:clear-query
 php bin/app doctrine:cache:clear-metadata
 php bin/console doctrine:schema:update --dump-sql --force
 
-# SUPERVISOR
-# =============================================================================
-sudo cp -rf ./messenger-worker.conf /etc/supervisor/conf.d/messenger-worker.conf
-sudo cp -rf ./services/ws/ws-worker.conf /etc/supervisor/conf.d/ws-worker.conf
+## ===== QUEUE =====================================================================
+QUEUE_WORKER_FILE=/etc/supervisor/conf.d/messenger-worker.conf
+QUEUE_WORKDIR="/home/user/www/rmok.app"
+
+sudo rm -f $QUEUE_WORKER_FILE
+
+echo "[program:messenger-consume]" | sudo tee $QUEUE_WORKER_FILE
+echo "directory=$QUEUE_WORKDIR" | sudo tee -a $QUEUE_WORKER_FILE
+echo "command=php bin/console messenger:consume async_high async_low --limit=100 --memory-limit=1024M --time-limit=3600" | sudo tee -a $QUEUE_WORKER_FILE
+echo "user=www-data" | sudo tee -a $QUEUE_WORKER_FILE
+echo "numprocs=2" | sudo tee -a $QUEUE_WORKER_FILE
+echo "startsecs=1" | sudo tee -a $QUEUE_WORKER_FILE
+echo "autostart=true" | sudo tee -a $QUEUE_WORKER_FILE
+echo "autorestart=true" | sudo tee -a $QUEUE_WORKER_FILE
+echo "process_name=%(program_name)s_%(process_num)02d" | sudo tee -a $QUEUE_WORKER_FILE
+echo "environment=MESSENGER_CONSUMER_NAME=%(program_name)s_%(process_num)02d" | sudo tee -a $QUEUE_WORKER_FILE
 
 sudo supervisorctl reread
 sudo supervisorctl update
-sudo supervisorctl restart messenger-consume:*
-sudo supervisorctl restart rmok-ws:*
+sudo supervisorctl stop messenger-consume:*
+sleep 3
+sudo supervisorctl start messenger-consume:*
+## ===== QUEUE =====================================================================
 
-# WS
-npm i --prefix ./services/ws
-echo $WS_ENV_REVIEW | base64 -di > ./services/ws/.env
-npm run build --prefix ./services/ws
 
-#SSE
-if [ ! -e "/usr/sbin/mercure" ]; then
+## ===== WS ========================================================================
+USER=user
+WS_WORKDIR="/home/user/www/rmok.ws"
+WS_WORKER_CONF=/etc/supervisor/conf.d/ws-worker.conf
+
+[ ! -d $WS_WORKDIR ] && mkdir -p $WS_WORKDIR
+
+rsync -rq --delete --exclude='node_modules' ./services/ws/* $WS_WORKDIR
+
+npm i --prefix $WS_WORKDIR
+
+sudo rm -f $WS_WORKDIR/.env
+
+echo "ENDPOINT_API=https://app.rmok.tech" | sudo tee -a "$WS_WORKDIR/.env"
+echo "WS_PORT=4080" | sudo tee -a "$WS_WORKDIR/.env"
+echo "HTTP_PORT=4081" | sudo tee -a "$WS_WORKDIR/.env"
+
+npm run build --prefix $WS_WORKDIR
+
+sudo rm -f $WS_WORKER_CONF
+
+echo "[program:rmok-ws]" | sudo tee $WS_WORKER_CONF
+echo "directory=$WS_WORKDIR" | sudo tee -a $WS_WORKER_CONF
+echo "command=node ./dist/index.js" | sudo tee -a $WS_WORKER_CONF
+echo "user=$USER" | sudo tee -a $WS_WORKER_CONF
+echo "numprocs=1" | sudo tee -a $WS_WORKER_CONF
+echo "startsecs=1" | sudo tee -a $WS_WORKER_CONF
+echo "autostart=true" | sudo tee -a $WS_WORKER_CONF
+echo "autorestart=true" | sudo tee -a $WS_WORKER_CONF
+
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl stop rmok-ws
+sleep 3
+sudo supervisorctl restart rmok-ws
+# ===== WS ========================================================================
+
+
+# ===== MERCURE ===================================================================
+USER=user
+MERCURE_WORKER_CONF=/etc/supervisor/conf.d/mercure.conf
+MERCURE_WORKDIR="/home/user/www/rmok.mercure"
+MERCURE="$MERCURE_WORKDIR/mercure"
+MERCURE_SERVER_NAME=":4400"
+MERCURE_PUBLISHER_JWT_KEY="27HshH810JJS93jJalOqey53dcbn8Drtjsw20JzxBdwosp5P"
+MERCURE_SUBSCRIBER_JWT_KEY="27HshH810JJS93jJalOqey53dcbn8Drtjsw20JzxBdwosp5P"
+MERCURE_EXTRA_DIRECTIVES="cors_origins https://rmok.tech anonymous 1 subscriptions 1"
+
+[ ! -d $MERCURE_WORKDIR ] && mkdir -p $MERCURE_WORKDIR
+
+# Загрузка бинарника mercure
+if [ ! -e $MERCURE ]; then
     wget https://github.com/dunglas/mercure/releases/download/v0.13.0/mercure_0.13.0_Linux_x86_64.tar.gz \
-      -O mercure.tar.gz
+      -O "$MERCURE_WORKDIR/mercure.tar.gz"
 
-    tar -zxvf mercure.tar.gz mercure
-    sudo cp -rf ./mercure /usr/sbin/mercure
-    sudo chmod +x /usr/sbin/mercure
+    tar -zxvf "$MERCURE_WORKDIR/mercure.tar.gz" --directory "$MERCURE_WORKDIR/"
+
+    sudo chmod +x "$MERCURE"
+
+    rm -f "$MERCURE_WORKDIR/mercure.tar.gz"
 fi
 
+sudo rm -f $MERCURE_WORKER_CONF
 
-if [ ! -e "/etc/mercure/mercure.yaml" ]; then
-  sudo mkdir -p /etc/mercure
-fi
-
-echo "127.0.0.1:3333" | sudo tee /etc/mercure/mercure.yaml
-
-# SUPERVISOR
-sudo rm -f /etc/supervisor/conf.d/mercure.conf
-
-echo "[program:mercure]" | sudo tee -a /etc/supervisor/conf.d/mercure.conf
-echo "command=/usr/sbin/mercure" | sudo tee -a /etc/supervisor/conf.d/mercure.conf
-echo "user=user" | sudo tee -a /etc/supervisor/conf.d/mercure.conf
-echo "numprocs=1" | sudo tee -a /etc/supervisor/conf.d/mercure.conf
-echo "startsecs=0" | sudo tee -a /etc/supervisor/conf.d/mercure.conf
-echo "autostart=true" | sudo tee -a /etc/supervisor/conf.d/mercure.conf
-echo "autorestart=true" | sudo tee -a /etc/supervisor/conf.d/mercure.conf
-echo "environment=MERCURE_PUBLISHER_JWT_KEY=$SSE_REVIEW_MERCURE_JWT_KEY,MERCURE_SUBSCRIBER_JWT_KEY=$SSE_REVIEW_MERCURE_JWT_KEY" \
-  | sudo tee -a /etc/supervisor/conf.d/mercure.conf
+echo "[program:mercure]" | sudo tee -a $MERCURE_WORKER_CONF
+echo "directory=$MERCURE_WORKDIR" | sudo tee -a $MERCURE_WORKER_CONF
+echo "command=$MERCURE run -config Caddyfile.dev" | sudo tee -a $MERCURE_WORKER_CONF
+echo "user=$USER" | sudo tee -a $MERCURE_WORKER_CONF
+echo "numprocs=1" | sudo tee -a $MERCURE_WORKER_CONF
+echo "startsecs=0" | sudo tee -a $MERCURE_WORKER_CONF
+echo "autostart=true" | sudo tee -a $MERCURE_WORKER_CONF
+echo "autorestart=true" | sudo tee -a $MERCURE_WORKER_CONF
+echo "environment="`
+  `"SERVER_NAME=\"${MERCURE_SERVER_NAME}\""`
+  `",MERCURE_PUBLISHER_JWT_KEY=\"${MERCURE_PUBLISHER_JWT_KEY}\""`
+  `",MERCURE_SUBSCRIBER_JWT_KEY=\"${MERCURE_SUBSCRIBER_JWT_KEY}\""`
+  `",MERCURE_EXTRA_DIRECTIVES=\"${MERCURE_EXTRA_DIRECTIVES}\"" | sudo tee -a $MERCURE_WORKER_CONF
 
 sudo supervisorctl reread
 sudo supervisorctl update
-sudo supervisorctl restart mercure
+sudo supervisorctl stop mercure
+sleep 3
+sudo supervisorctl start mercure
+# ===== MERCURE ===================================================================
+
+# ===== AUTODIALER ===================================================================
+AUTODIALER_WORKDIR="/home/user/www/rmok.app"
+AUTODIALER_WORKER_FILE=/etc/supervisor/conf.d/autodialer-worker.conf
+
+echo "[program:autodialer]" | sudo tee $AUTODIALER_WORKER_FILE
+echo "directory=$AUTODIALER_WORKDIR" | sudo tee -a $AUTODIALER_WORKER_FILE
+echo "command=php bin/console autodialer:process-manager" | sudo tee -a $AUTODIALER_WORKER_FILE
+echo "user=www-data" | sudo tee -a $AUTODIALER_WORKER_FILE
+echo "numprocs=1" | sudo tee -a $AUTODIALER_WORKER_FILE
+echo "startsecs=1" | sudo tee -a $AUTODIALER_WORKER_FILE
+echo "autostart=true" | sudo tee -a $AUTODIALER_WORKER_FILE
+echo "autorestart=true" | sudo tee -a $AUTODIALER_WORKER_FILE
+
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl stop autodialer
+sleep 5
+sudo supervisorctl start autodialer
+# ===== AUTODIALER ===================================================================
+
+
+sudo systemctl restart php8.0-fpm.service

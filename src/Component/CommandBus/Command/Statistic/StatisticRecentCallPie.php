@@ -148,7 +148,9 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
                 LEFT JOIN statuses_groups sg ON sg.id = s.group_id AND sg.organization_id = $organization_id
                 LEFT JOIN projects p ON p.id = ch.project_id AND p.organization_id = $organization_id
                 WHERE $where 
-                GROUP BY s.id, s.name, sg.color, p.name";
+                GROUP BY s.id, s.name, sg.color, p.name
+                ORDER BY sg.color
+                ";
 
         $pie = $this
             ->getEntityManager()

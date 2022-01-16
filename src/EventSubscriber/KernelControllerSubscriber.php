@@ -51,7 +51,7 @@ class KernelControllerSubscriber implements EventSubscriberInterface
     {
         $user = $this->security->getUser();
         if ($user instanceof Entity\User) {
-            if ($user->getTimezone() instanceof DateTimeZone) {
+            if ($user->getTimezone() instanceof Entity\TimeZone) {
                 // Устанавливаю часовой пояс по умолчанию, используемый всеми функциями
                 // даты / времени в скрипте.
                 date_default_timezone_set($user->getTimezone()->getName());

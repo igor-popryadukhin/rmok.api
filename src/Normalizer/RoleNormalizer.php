@@ -5,7 +5,7 @@ namespace App\Normalizer;
 
 
 use App\Entity as Entity;
-use App\Repository\HandbookPermissionRepository;
+use App\Repository\SystemPermissionRepository;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
@@ -19,10 +19,10 @@ class RoleNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
     /**
      * RoleNormalizer constructor.
      *
-     * @param \App\Repository\HandbookPermissionRepository $handbookPermissionRepository
+     * @param \App\Repository\SystemPermissionRepository $SystemPermissionRepository
      */
     public function __construct(
-        private HandbookPermissionRepository $handbookPermissionRepository
+        private SystemPermissionRepository $SystemPermissionRepository
     )
     {}
 
@@ -72,7 +72,7 @@ class RoleNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
     private function mapping(Entity\Role $role): array
     {
         // Справочник констант разрешений
-        $handbookPermissions = $this->handbookPermissionRepository->findAll();
+        $handbookPermissions = $this->SystemPermissionRepository->findAll();
 
         $rolePermissions = $role->getPermissions()
             ->map(function (Entity\RolePermission $permission) {

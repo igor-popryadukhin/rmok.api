@@ -2,14 +2,14 @@
 
 namespace App\Entity;
 
-use App\Repository\HandbookPermissionRepository;
+use App\Repository\SystemPermissionRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * @ORM\Entity(repositoryClass=HandbookPermissionRepository::class)
- * @ORM\Table(name="handbooks_permissions")
+ * @ORM\Entity(repositoryClass=SystemPermissionRepository::class)
+ * @ORM\Table(name="system_permissions")
  */
-class HandbookPermission
+class SystemPermission
 {
 
     /**

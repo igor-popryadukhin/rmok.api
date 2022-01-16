@@ -5,7 +5,7 @@ namespace App\Normalizer;
 
 
 use App\Entity as Entity;
-use App\Repository\HandbookPermissionRepository;
+use App\Repository\SystemPermissionRepository;
 use DateTime;
 use Doctrine\ORM\PersistentCollection;
 use Exception;
@@ -27,16 +27,12 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
     /**
      * RoleNormalizer constructor.
      *
-     * @param ObjectNormalizer                             $normalizer
-     * @param \App\Repository\HandbookPermissionRepository $handbookPermissionRepository
+     * @param \App\Repository\SystemPermissionRepository $systemPermissionRepository
      */
     public function __construct(
-        private ObjectNormalizer             $normalizer,
-        private HandbookPermissionRepository $handbookPermissionRepository
+        private SystemPermissionRepository $systemPermissionRepository
     )
     {
-        $this->normalizer = $normalizer;
-
         // RTC Параметры по умолчанию.
         $this->defaultRtcConfiguration = new stdClass();
         $this->defaultRtcConfiguration->bundle_policy = "balanced";
@@ -77,7 +73,6 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "busy" => $object->isBusy(),
             "contacts_count" => $object->getContactsCount(),
             "is_locked" => $object->getLockedAt() instanceof DateTime,
-            "tz" => $object->getTimezone(),
             "last_login" => $object->getLastLogin(true),
             "last_activity_at" => $object->getLastActivityAt(true),
             "schedule_available" => (bool)$object->getSchedule(),      // True = Расписание установлено
@@ -85,6 +80,18 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "roles" => $object->getRoles(),
             "permissions" => $this->permissionsMapping($object)
         ];
+
+        $normalized["tz"] = null;
+        if ($object->getTimezone() instanceof Entity\TimeZone) {
+            $normalized["tz"] = [
+                "id" => $object->getTimezone()->getId(),
+                "name" => $object->getTimezone()->getName(),
+                "name_local" => $object->getTimezone()->getNameLocal(),
+                "offset_string" => $object->getTimezone()->getOffsetString(),
+                "offset_summer" => $object->getTimezone()->getOffsetSummer(),
+                "offset_winter" => $object->getTimezone()->getOffsetWinter(),
+            ];
+        }
 
         $normalized["created_at"] = null;
         if ($object->getCreatedAt() instanceof DateTime) {
@@ -205,21 +212,20 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
      */
     private function permissionsMapping(Entity\User $user): array
     {
-        // Справочник констант разрешений
-        $handbookPermissions = $this->handbookPermissionRepository->findAll();
+        $systemPermissions = $this->systemPermissionRepository->findAll();
 
-        $rolePermissions = $user->getRole()->getPermissions()
-            ->map(function (Entity\RolePermission $permission) {
-                return $permission->getId();
-            });
+        $rolePermissions = array_map(
+            fn(Entity\RolePermission $permission) => $permission->getId(),
+            $user->getRole()->getPermissions()->toArray()
+        );
 
         $normalized = [];
 
-        foreach ($handbookPermissions as $handbookPermission) {
+        foreach ($systemPermissions as $systemPermission) {
             $normalized[] = [
-                "id" => $handbookPermission->getId(),
-                "name" => $handbookPermission->getName(),
-                "granted" => $rolePermissions->contains($handbookPermission->getId())
+                "id" => $systemPermission->getId(),
+                "name" => $systemPermission->getName(),
+                "granted" => in_array($systemPermission->getId(), $rolePermissions)
             ];
         }
 

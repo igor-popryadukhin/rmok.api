@@ -76,7 +76,12 @@ class StatisticsController extends AbstractController
         CommandBus $commandBus
     ): JsonResponse
     {
+
         $input = new Input($request->query->all());
+
+        if (!$this->isGranted("CONTACTS_VIEW_ALL")) {
+            $input->setParameter("owner_id", $this->getUser()->getId());
+        }
 
         // Доступные типы статистики.
         $commandsAvailable = [
