@@ -162,7 +162,8 @@ class AutodialerCallRepository extends ServiceEntityRepository
     {
         $qb = $this->createQueryBuilder("ac")
             ->leftJoin("ac.autodialer", "autodialer")
-            ->leftJoin("ac.contact", "contact");
+            ->leftJoin("ac.contact", "contact")
+            ->leftJoin("contact.timezone", "contact_timezone");
 
         $qb = $qb->andWhere($qb->expr()->in("ac.progress", ":progress") )
             ->setParameter("progress", [
@@ -187,6 +188,9 @@ class AutodialerCallRepository extends ServiceEntityRepository
                 ->andWhere("ac.next_call_in_at < :next_call_in_at or ac.next_call_in_at is null")
                 ->setParameter("next_call_in_at", $next_call_in_at);
         }
+
+        // Самые поздние
+        $qb = $qb->orderBy("contact_timezone.offset_summer", "DESC");
 
         $qb = $qb->setMaxResults($limit);
 

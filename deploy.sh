@@ -1,15 +1,23 @@
 #!/usr/bin/env bash
 
+[[ -z "${SYMFONY_ENV}" ]] && { echo "Требуется SYMFONY_ENV"; exit 126; }
+[[ -z "${WS_ENV}" ]] && { echo "Требуется WS_ENV"; exit 126; }
+[[ -z "${SSE_MERCURE_JWT_KEY}" ]] && { echo "Требуется SSE_MERCURE_JWT_KEY"; exit 126; }
+[[ -z "${SSE_MERCURE_EXTRA_DIRECTIVES}" ]] && { echo "Требуется SSE_MERCURE_EXTRA_DIRECTIVES"; exit 126; }
 
 PHP_MAJOR_VERSION=$(php -r 'echo PHP_MAJOR_VERSION;')
 
 if [ $PHP_MAJOR_VERSION -lt 8 ]; then
   echo "Version PHP 8 required"
-  exit
+  exit 2
 fi
 
 php -v
 composer -v
+
+ls -la
+
+echo $SYMFONY_ENV | base64 -di > ./.env.local
 
 composer symfony:dump-env prod
 composer install --ignore-platform-reqs
@@ -56,11 +64,7 @@ rsync -rq --delete --exclude='node_modules' ./services/ws/* $WS_WORKDIR
 
 npm i --prefix $WS_WORKDIR
 
-sudo rm -f $WS_WORKDIR/.env
-
-echo "ENDPOINT_API=https://app.rmok.tech" | sudo tee -a "$WS_WORKDIR/.env"
-echo "WS_PORT=4080" | sudo tee -a "$WS_WORKDIR/.env"
-echo "HTTP_PORT=4081" | sudo tee -a "$WS_WORKDIR/.env"
+echo $WS_ENV | base64 -di > "$WS_WORKDIR/.env"
 
 npm run build --prefix $WS_WORKDIR
 
@@ -71,7 +75,7 @@ echo "directory=$WS_WORKDIR" | sudo tee -a $WS_WORKER_CONF
 echo "command=node ./dist/index.js" | sudo tee -a $WS_WORKER_CONF
 echo "user=$USER" | sudo tee -a $WS_WORKER_CONF
 echo "numprocs=1" | sudo tee -a $WS_WORKER_CONF
-echo "startsecs=1" | sudo tee -a $WS_WORKER_CONF
+echo "startsecs=0" | sudo tee -a $WS_WORKER_CONF
 echo "autostart=true" | sudo tee -a $WS_WORKER_CONF
 echo "autorestart=true" | sudo tee -a $WS_WORKER_CONF
 
@@ -89,9 +93,9 @@ MERCURE_WORKER_CONF=/etc/supervisor/conf.d/mercure.conf
 MERCURE_WORKDIR="/home/user/www/rmok.mercure"
 MERCURE="$MERCURE_WORKDIR/mercure"
 MERCURE_SERVER_NAME=":4400"
-MERCURE_PUBLISHER_JWT_KEY="27HshH810JJS93jJalOqey53dcbn8Drtjsw20JzxBdwosp5P"
-MERCURE_SUBSCRIBER_JWT_KEY="27HshH810JJS93jJalOqey53dcbn8Drtjsw20JzxBdwosp5P"
-MERCURE_EXTRA_DIRECTIVES="cors_origins https://rmok.tech anonymous 1 subscriptions 1"
+MERCURE_PUBLISHER_JWT_KEY=$SSE_MERCURE_JWT_KEY
+MERCURE_SUBSCRIBER_JWT_KEY=$SSE_MERCURE_JWT_KEY
+MERCURE_EXTRA_DIRECTIVES=$SSE_MERCURE_EXTRA_DIRECTIVES
 
 [ ! -d $MERCURE_WORKDIR ] && mkdir -p $MERCURE_WORKDIR
 
@@ -139,7 +143,7 @@ echo "directory=$AUTODIALER_WORKDIR" | sudo tee -a $AUTODIALER_WORKER_FILE
 echo "command=php bin/console autodialer:process-manager" | sudo tee -a $AUTODIALER_WORKER_FILE
 echo "user=www-data" | sudo tee -a $AUTODIALER_WORKER_FILE
 echo "numprocs=1" | sudo tee -a $AUTODIALER_WORKER_FILE
-echo "startsecs=1" | sudo tee -a $AUTODIALER_WORKER_FILE
+echo "startsecs=0" | sudo tee -a $AUTODIALER_WORKER_FILE
 echo "autostart=true" | sudo tee -a $AUTODIALER_WORKER_FILE
 echo "autorestart=true" | sudo tee -a $AUTODIALER_WORKER_FILE
 
