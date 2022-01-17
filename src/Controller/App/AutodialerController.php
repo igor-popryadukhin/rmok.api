@@ -77,12 +77,12 @@ class AutodialerController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
+        $input = new Input($request->query->all());
+        $input->setParameter("id", $id);
+
         return $this->json($commandBus
             ->get("AutodialerGetCalls")
-            ->setup(new Input([
-                "id" => $id,
-                ...$request->query->all()
-            ]))
+            ->setup($input)
             ->validate()
             ->handle()
             ->getData());
