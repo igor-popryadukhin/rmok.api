@@ -31,7 +31,7 @@ echo "directory=$QUEUE_WORKDIR" | sudo tee -a $QUEUE_WORKER_FILE
 echo "command=php bin/console messenger:consume async_high async_low --limit=100 --memory-limit=1024M --time-limit=3600" | sudo tee -a $QUEUE_WORKER_FILE
 echo "user=www-data" | sudo tee -a $QUEUE_WORKER_FILE
 echo "numprocs=2" | sudo tee -a $QUEUE_WORKER_FILE
-echo "startsecs=1" | sudo tee -a $QUEUE_WORKER_FILE
+echo "startsecs=0" | sudo tee -a $QUEUE_WORKER_FILE
 echo "autostart=true" | sudo tee -a $QUEUE_WORKER_FILE
 echo "autorestart=true" | sudo tee -a $QUEUE_WORKER_FILE
 echo "process_name=%(program_name)s_%(process_num)02d" | sudo tee -a $QUEUE_WORKER_FILE
