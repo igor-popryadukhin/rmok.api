@@ -122,6 +122,22 @@ class AutodialerCall
     private bool $new = true;
 
     /**
+     * Содержит информацию, которая определяет чем закончилась последняя попытка вызова для "лида".
+     *
+     * @var string|null
+     * @ORM\Column(type="dial_status", nullable=true)
+     */
+    private ?string $last_external_status = null;
+
+    /**
+     * Содержит информацию, которая определяет чем закончилась последняя попытка вызова для "оператора".
+     *
+     * @var string|null
+     * @ORM\Column(type="dial_status", nullable=true)
+     */
+    private ?string $last_internal_status = null;
+
+    /**
      * @param \App\Entity\Autodialer $autodialer
      * @param \App\Entity\Contact    $contact
      */
@@ -315,4 +331,39 @@ class AutodialerCall
     {
         $this->new = $new;
     }
+
+    /**
+     * @return string|null
+     */
+    public function getLastExternalStatus(): ?string
+    {
+        return $this->last_external_status;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getLastInternalStatus(): ?string
+    {
+        return $this->last_internal_status;
+    }
+
+    /**
+     * @param string|null $last_external_status
+     */
+    public function setLastExternalStatus(?string $last_external_status): void
+    {
+        $this->last_external_status = $last_external_status;
+    }
+
+    /**
+     * @param string|null $last_internal_status
+     */
+    public function setLastInternalStatus(?string $last_internal_status): void
+    {
+        $this->last_internal_status = $last_internal_status;
+    }
+
+
+
 }

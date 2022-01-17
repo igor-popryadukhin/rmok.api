@@ -22,6 +22,8 @@ echo $SYMFONY_ENV | base64 -di > ./.env.local
 composer symfony:dump-env prod
 composer install --ignore-platform-reqs
 
+sudo chmod -R 777 /home/user/www/rmok.app/var
+
 php bin/console cache:clear
 php bin/app doctrine:cache:clear-result
 php bin/app doctrine:cache:clear-query

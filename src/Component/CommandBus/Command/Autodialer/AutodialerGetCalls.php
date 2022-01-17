@@ -34,6 +34,9 @@ class AutodialerGetCalls extends CommandBus\AbstractCommand
                             new Assert\Required(),
                             new Assert\Positive()
                         ],
+                        "only_callers" => [
+                            new Assert\Optional([])
+                        ],
                         "offset" => [
                             new Assert\Optional([
                                 new Assert\PositiveOrZero()
@@ -66,18 +69,21 @@ class AutodialerGetCalls extends CommandBus\AbstractCommand
         $callsRepository = $this->getEntityManager()
             ->getRepository(Entity\AutodialerCall::class);
 
-        $calls = $callsRepository
+        $paginator = $callsRepository
             ->fetch(
                 autodialerId: $input->getParameter("id"),
+                onlyCallers: $input->getParameter("only_callers"),
                 offset: $input->getParameter("offset", 0),
-                limit: $input->getParameter("count", 30)
+                limit: $input->getParameter("count", 50)
             );
+
+        $calls = array_map(fn($item) => $this->normalize($item), $paginator->getQuery()->getResult());
 
         $output->write([
             "meta" => [
-                "count" => $calls->count()
+                "count" => $paginator->count()
             ],
-            "data" => array_map(fn($item) => $this->normalize($item), $calls->getQuery()->getResult())
+            "data" => $calls
         ]);
     }
 
@@ -85,6 +91,7 @@ class AutodialerGetCalls extends CommandBus\AbstractCommand
      * @param \App\DTO\AutodialerCallItem $item
      *
      * @return array
+     * @throws \Exception
      */
     private function normalize (AutodialerCallItem $item): array
     {
@@ -96,6 +103,9 @@ class AutodialerGetCalls extends CommandBus\AbstractCommand
             "last_call_at" => $item->last_call_at,
             "next_call_at" => $item->next_call_in_at,
             "created_at" => $item->created_at,
+            "external_status" => $item->external_status,
+            "internal_status" => $item->internal_status,
+            "you_can_call" => false,
         ];
 
         $normalized["last_status"] = null;
@@ -112,7 +122,25 @@ class AutodialerGetCalls extends CommandBus\AbstractCommand
             $normalized["contact"] = [
                 "id" => $item->contact_id,
                 "name" => $item->contact_name,
+                "tz" => $item->contact_tz
             ];
+
+            if ($item->contact_tz) {
+                // Позднее время клиента!
+                $eveningContactDateTime = (new \DateTime("", new \DateTimeZone($item->contact_tz)))
+                    ->setTime(20, 0);
+                // Раннее время клиента
+                $morningContactDateTime = (new \DateTime("", new \DateTimeZone($item->contact_tz)))
+                    ->setTime(8, 0);
+
+                // Текущее время клиента!
+                $contactDateTime = new \DateTime("now", new \DateTimeZone($item->contact_tz));
+
+                if ($contactDateTime <= $eveningContactDateTime && $contactDateTime >= $morningContactDateTime) {
+                    // youCanCall
+                    $normalized["you_can_call"] = true;
+                }
+            }
         }
 
         return $normalized;

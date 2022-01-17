@@ -16,6 +16,7 @@ class AutodialerCallItem
         public ?bool      $is_calling,
         public ?int       $contact_id,
         public ?string    $contact_name,
+        public ?string    $contact_tz,
         public ?int       $status_id,
         public ?string    $status_name,
         public ?string    $status_color,

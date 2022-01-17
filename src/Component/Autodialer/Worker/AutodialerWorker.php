@@ -327,32 +327,41 @@ class AutodialerWorker extends AbstractDaemonCommand
     {
         // Вернёт необходимое количество элементов для совершения вызова.
         $callIterator = $this->getCallIterator(
-            autodialerId: $autodialer->getId(),
-            limit: $limit
+            autodialerId: $autodialer->getId()
         );
 
         $i = 0;
         while ($callIterator->valid()) {
-            $i++;
+            if ($i >= $limit) { break; }
+
             /** @var Entity\AutodialerCall $call */
             $call = $callIterator->current();
 
-            $lateLead = false;
+            $youCanCall = false;
             if (!is_null($call->getContact()->getTimezone())) {
                 $timeZoneName = $call->getContact()->getTimezone()->getName();
 
                 // Позднее время клиента!
-                $lateContactDateTime = (new \DateTime("", new \DateTimeZone($timeZoneName)))
+                $eveningContactDateTime = (new \DateTime("", new \DateTimeZone($timeZoneName)))
                     ->setTime(20, 0);
+                // Раннее время клиента
+                $morningContactDateTime = (new \DateTime("", new \DateTimeZone($timeZoneName)))
+                    ->setTime(8, 0);
 
                 // Текущее время клиента!
                 $contactDateTime = new \DateTime("now", new \DateTimeZone($timeZoneName));
 
-                if ($contactDateTime >= $lateContactDateTime) {
-                    $lateLead = true;
+                if ($contactDateTime <= $eveningContactDateTime && $contactDateTime >= $morningContactDateTime) {
+                    $youCanCall = true;
                 }
 
-                unset($lateContactDateTime, $contactDateTime, $timeZoneName);
+                unset(
+                    $morningContactDateTime,
+                    $eveningContactDateTime,
+                    $lateContactDateTime,
+                    $contactDateTime,
+                    $timeZoneName
+                );
             }
 
             // Назначить проект если не назначен
@@ -361,21 +370,18 @@ class AutodialerWorker extends AbstractDaemonCommand
                 $call->getContact()->setProject($autodialer->getProject());
             }
 
-            // Если поздний лид.
-            // Позднийм лидам звонить не нужно.
-            if ($lateLead) {
-                $nextCallAt = new DateTime("now");
-                $nextCallAt->setTime(10, 0);
-                $call->setNextCallInAt($nextCallAt);
-            } else if ($this->originateCall($call, $autodialer->getQueueName())) {
-                $this->originateCount++;
+            if ($youCanCall) {
+                if ($this->originateCall($call, $autodialer->getQueueName())) {
+                    $i++;
+                    $this->originateCount++;
 
-                $call->setProgress(CallStateProgressType::PROCESS);
-                $call->setIsCalling(true);
-                $call->setNew(false); // Уже не новый.
-                $call->spendAttempt(); // Потратил попытку.
-                $call->setLastCallAt(new DateTime()); // Дата и время последнего вызова.
-                $call->setNextCallInAt(null); // Обнуляю дату и время следующего вызова.
+                    $call->setProgress(CallStateProgressType::PROCESS);
+                    $call->setIsCalling(true);
+                    $call->setNew(false); // Уже не новый.
+                    $call->spendAttempt(); // Потратил попытку.
+                    $call->setLastCallAt(new DateTime()); // Дата и время последнего вызова.
+                    $call->setNextCallInAt(null); // Обнуляю дату и время следующего вызова.
+                }
             }
 
             $callIterator->next();
@@ -403,21 +409,18 @@ class AutodialerWorker extends AbstractDaemonCommand
      * Возвращает итератор сущностей "AutodialerCall"
      *
      * @param int $autodialerId Идентификатор автодозвона.
-     * @param int $limit Лимит
      *
      * @return iterable<Entity\AutodialerCall>
      * @throws \Exception
      */
     private function getCallIterator(
-        int $autodialerId,
-        int $limit
+        int $autodialerId
     ): iterable
     {
         return $this->entityManager
             ->getRepository(Entity\AutodialerCall::class)
             ->contactIterator(
                 autodialerId: $autodialerId,
-                limit: $limit,
                 next_call_in_at: new DateTime("now", new DateTimeZone("Europe/Moscow"))
             );
     }

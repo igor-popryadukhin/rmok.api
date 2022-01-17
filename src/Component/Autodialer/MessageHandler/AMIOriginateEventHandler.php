@@ -110,6 +110,9 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
             $callResult->setExternalStatus($message->get("external"));
             $callResult->setInternalStatus($message->get("internal"));
 
+            $call->setLastExternalStatus($message->get("external"));
+            $call->setLastInternalStatus($message->get("internal"));
+
             $this->entityManager->persist($callResult);
             $this->entityManager->flush();
             $this->entityManager->clear();

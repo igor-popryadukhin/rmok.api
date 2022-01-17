@@ -127,17 +127,17 @@ class ExceptionListener implements EventSubscriberInterface
     /**
      * @param ExceptionEvent $event
      * @param Throwable      $exception
+     *
+     * @return \Symfony\Component\HttpFoundation\JsonResponse
      */
     private function handleHttpNotFound(ExceptionEvent $event, Throwable $exception): JsonResponse
     {
-        if ($_SERVER['APP_ENV'] == "dev") {
-            $for_dev = [
-                "debug_message" => $exception->getMessage(),
-                "debug_file" => $exception->getFile(),
-                "debug_line" => $exception->getLine(),
-                "debug_stack_trace" => $exception->getTrace(),
-            ];
-        }
+        $for_dev = [
+            "debug_message" => $exception->getMessage(),
+            "debug_file" => $exception->getFile(),
+            "debug_line" => $exception->getLine(),
+            "debug_stack_trace" => $exception->getTrace(),
+        ];
 
         return new JsonResponse(array_merge([
             "error_code" => "http_not_found",
@@ -167,16 +167,12 @@ class ExceptionListener implements EventSubscriberInterface
      */
     private function handleException(ExceptionEvent $event, Throwable $exception): JsonResponse
     {
-        $for_dev = [];
-
-        if ($_SERVER['APP_ENV'] == "dev") {
-            $for_dev = [
-                "debug_message" => $exception->getMessage(),
-                "debug_file" => $exception->getFile(),
-                "debug_line" => $exception->getLine(),
-                "debug_stack_trace" => $exception->getTrace(),
-            ];
-        }
+        $for_dev = [
+            "debug_message" => $exception->getMessage(),
+            "debug_file" => $exception->getFile(),
+            "debug_line" => $exception->getLine(),
+            "debug_stack_trace" => $exception->getTrace(),
+        ];
 
         return new JsonResponse(array_merge([
             "error_code" => "unknown_error",

@@ -39,14 +39,16 @@ class AutodialerCallRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param int $autodialerId
-     * @param int $offset
-     * @param int $limit
+     * @param int       $autodialerId
+     * @param bool|null $onlyCallers
+     * @param int       $offset
+     * @param int       $limit
      *
      * @return \App\Classes\NativePaginator
      */
     public function fetch(
         int $autodialerId,
+        bool|null $onlyCallers = null,
         int $offset = 0,
         int $limit = 50,
     ): NativePaginator
@@ -61,12 +63,17 @@ class AutodialerCallRepository extends ServiceEntityRepository
         $paramsCollection->add(new Parameter("autodialer_id", $autodialerId, "integer"));
         //</editor-fold>
 
+        //<editor-fold desc="Только звонящие">
+        if (!is_null($onlyCallers)) {
+            $whereCollection[] = "ac.is_calling = :is_calling";
+            $paramsCollection->add(new Parameter("is_calling", $onlyCallers, "boolean"));
+        }
+        //</editor-fold>
+
         //<editor-fold desc="Лимит/офсет">
         $paramsCollection->add(new Parameter("offset", $offset, "integer"));
         $paramsCollection->add(new Parameter("limit", $limit, "integer"));
         //</editor-fold>
-
-        $whereCollection[] = "acr.id IN (SELECT MAX(id) FROM autodialers_calls_results WHERE call_id = ac.id) OR acr.id IS NULL";
 
         //</editor-fold>
 
@@ -85,6 +92,7 @@ class AutodialerCallRepository extends ServiceEntityRepository
             // Контакт
             "contact_id" => "c.id as contact_id",
             "contact_name" => "TRIM(CONCAT_WS(' ', c.last_name, c.first_name, c.middle_name)) as contact_name",
+            "contact_tz" => "tz.name as contact_tz",
 
             // Статус
             "status_id" => "s.id as status_id",
@@ -95,8 +103,8 @@ class AutodialerCallRepository extends ServiceEntityRepository
             "next_call_in_at" => "ac.next_call_in_at as next_call_in_at",
             "created_at" => "ac.created_at as created_at",
             // Результат
-            "external_status" => "acr.external_status as external_status",
-            "internal_status" => "acr.external_status as internal_status",
+            "external_status" => "ac.last_external_status as external_status", //"ac.external_status as external_status",
+            "internal_status" => "ac.last_internal_status as internal_status"//"ac.external_status as internal_status",
         ];
 
         $types = [
@@ -120,12 +128,14 @@ class AutodialerCallRepository extends ServiceEntityRepository
         $sql ="SELECT 
             $select 
          FROM autodialers_calls ac
-            LEFT JOIN autodialers_calls_results acr ON acr.call_id = ac.id 
             LEFT JOIN contacts c ON ac.contact_id = c.id 
+            LEFT JOIN time_zones tz ON tz.id = c.timezone_id 
             LEFT JOIN statuses s ON s.id = c.last_status_id
             LEFT JOIN statuses_groups sg ON sg.id = s.group_id
          WHERE $where 
-         LIMIT :offset, :limit";
+         ORDER BY ac.created_at DESC 
+         LIMIT :offset, :limit
+         ";
         //</editor-fold>
 
         $rsm = new ResultSetMapping();
@@ -156,7 +166,6 @@ class AutodialerCallRepository extends ServiceEntityRepository
      */
     public function contactIterator(
         int $autodialerId,
-        int $limit,
         ?DateTime $next_call_in_at = null
     ): iterable
     {
@@ -192,7 +201,7 @@ class AutodialerCallRepository extends ServiceEntityRepository
         // Самые поздние
         $qb = $qb->orderBy("contact_timezone.offset_summer", "DESC");
 
-        $qb = $qb->setMaxResults($limit);
+        // $qb = $qb->setMaxResults($limit);
 
         return $qb->getQuery()->toIterable();
     }
