@@ -39,7 +39,7 @@ class AutodialerOperator
      * Оператор.
      *
      * @var User|null
-     * @ORM\ManyToOne(targetEntity="User", inversedBy="contacts")
+     * @ORM\ManyToOne(targetEntity="User")
      * @ORM\JoinColumn (unique=true)
      */
     private ?User $user;
