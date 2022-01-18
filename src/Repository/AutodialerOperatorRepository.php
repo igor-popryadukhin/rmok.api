@@ -24,6 +24,37 @@ class AutodialerOperatorRepository extends ServiceEntityRepository
     }
 
     /**
+     *
+     * @param int $autodialerId
+     *
+     * @return int
+     */
+    public function onlineCount(int $autodialerId): int
+    {
+        $qb = $this->createQueryBuilder("ac");
+
+        $qb = $qb->select($qb->expr()->countDistinct("ac.id"));
+        $qb = $qb->leftJoin("ac.user", "user");
+
+        $qb = $qb->andWhere("ac.autodialer = :autodialer_id")
+            ->setParameter("autodialer_id", $autodialerId);
+
+        // Не исключён из списка.
+        $qb = $qb->andWhere("ac.excluded = :excluded")
+            ->setParameter("excluded", false);
+
+        // Все онлайн
+        $qb = $qb->andWhere("user.online = :online")
+            ->setParameter("online", true);
+
+        try {
+            return $qb->getQuery()->getSingleScalarResult();
+        } catch (NoResultException|NonUniqueResultException $e) {
+            return 0;
+        }
+    }
+
+    /**
      * Вернёт количество свободных операторов в указанном автодозвоне.
      *
      * @param int $autodialerId

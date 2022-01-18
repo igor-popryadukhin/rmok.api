@@ -2,9 +2,12 @@
 
 namespace App\Component\CommandBus\Command\Autodialer;
 
+use App\Component\Autodialer\DBAL\CallStateProgressType;
 use App\Component\CommandBus as CommandBus;
 use App\Entity as Entity;
 use App\Entity\AutodialerRepeatCallSettings;
+use App\Exception\Http\NotFoundException;
+use Doctrine\Common\Collections\Criteria;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -49,13 +52,28 @@ class AutodialerGetById extends CommandBus\AbstractCommand
      * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
+     * @throws \App\Exception\Http\NotFoundException
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $autodialer = $this->getRepository(Entity\Autodialer::class)
             ->find($input->getParameter("id"));
 
-        $output->write([
+        if (!$autodialer instanceof Entity\Autodialer) {
+            throw new NotFoundException("Autodialer not found");
+        }
+
+        $output->write($this->normalize($autodialer));
+    }
+
+    /**
+     * @param \App\Entity\Autodialer $autodialer
+     *
+     * @return array
+     */
+    private function normalize(Entity\Autodialer $autodialer)
+    {
+        $normalized = [
             "id" => $autodialer->getId(),
             "name" => $autodialer->getName(),
             "status" => $autodialer->getStatus(),
@@ -63,6 +81,7 @@ class AutodialerGetById extends CommandBus\AbstractCommand
             "pickup_timeout" => $autodialer->getPickupTimeout(),
             "max_calls_number" => $autodialer->getMaxCallsNumber(),
             "maximum_attempts" => $autodialer->getMaximumAttempts(),
+            "project" => null,
             "repeat_calls_settings_available_actions" => [
                 [
                     "name" => "Перезвонить не раньше",
@@ -84,7 +103,18 @@ class AutodialerGetById extends CommandBus\AbstractCommand
                 ];
             }),
             "queue_name" => $autodialer->getQueueName(),
-            "description" => $autodialer->getDescription()
-        ]);
+            "description" => $autodialer->getDescription(),
+            "summary" => []
+        ];
+
+        if ($autodialer->getProject() instanceof Entity\Project) {
+            $normalized["project"] = [
+              "id" => $autodialer->getProject()->getId(),
+              "name" => $autodialer->getProject()->getName(),
+              "description" => $autodialer->getProject()->getDescription(),
+            ];
+        }
+
+        return $normalized;
     }
 }

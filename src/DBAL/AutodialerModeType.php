@@ -49,11 +49,11 @@ class AutodialerModeType extends Type
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
-        return match ($value) {
-            "0" => self::PROGRESSIVE,
-            "1" => self::PREDICTIVE,
-            default => null,
-        };
+        switch ($value) {
+            case 1: return self::PREDICTIVE;
+            case 0:
+            default: return self::PROGRESSIVE;
+        }
     }
 
 
@@ -65,11 +65,11 @@ class AutodialerModeType extends Type
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform): int
     {
-        return match ($value) {
-            self::PROGRESSIVE => 0,
-            self::PREDICTIVE => 1,
-            default => 0
-        };
+        switch ($value) {
+            case self::PREDICTIVE: return 1;
+            case self::PROGRESSIVE:
+            default: return 0;
+        }
     }
 
     /**

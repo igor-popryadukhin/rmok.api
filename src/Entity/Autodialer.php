@@ -404,4 +404,12 @@ class Autodialer
     {
         return $this->operators;
     }
+
+    /**
+     * @param \App\Entity\Project|null $project
+     */
+    public function setProject(?Project $project): void
+    {
+        $this->project = $project;
+    }
 }

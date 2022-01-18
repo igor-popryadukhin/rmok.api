@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Component\CommandBus\Command\Autodialer;
+
+use App\Component\Autodialer\DBAL\CallStateProgressType;
+use App\Component\CommandBus as CommandBus;
+use App\Entity as Entity;
+use App\Exception\Http\NotFoundException;
+use Doctrine\Common\Collections\Criteria;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ */
+class AutodialerGetSummary extends CommandBus\AbstractCommand
+    implements
+    CommandBus\CommandBusHandleInterface,
+    CommandBus\CommandBusValidator
+{
+    /**
+     * @param \App\Component\CommandBus\Input\InputInterface $input
+     *
+     * @return void
+     * @throws \App\Exception\Http\BadRequestException
+     */
+    public function validate(CommandBus\Input\InputInterface $input)
+    {
+        $violations = $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    "fields" => [
+                        "id" => [
+                            new Assert\Required(),
+                            new Assert\Positive()
+                        ],
+                    ]
+                ])
+            );
+
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
+    }
+
+    /**
+     * @param \App\Component\CommandBus\Input\InputInterface   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
+     *
+     * @return void
+     * @throws \App\Exception\Http\NotFoundException
+     */
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
+    {
+        $autodialer = $this->getRepository(Entity\Autodialer::class)
+            ->find($input->getParameter("id"));
+
+        if (!$autodialer instanceof Entity\Autodialer) {
+            throw new NotFoundException("Autodialer not found");
+        }
+
+        $summary[] = [
+            "icon" => "mdi-contacts-outline",
+            "title" => "Всего контактов",
+            "color" => "#4caf50",
+            "value" => $autodialer->getCalls()->count()
+        ];
+
+        $summary[] = [
+            "icon" => "mdi-chart-arc",
+            "title" => "Совершено вызовов",
+            "color" => "#4caf50",
+            "value" => $autodialer->getCallCount()
+        ];
+
+        $operatorsCount = $autodialer->getOperators()
+            ->matching(Criteria::create()
+            ->andWhere(Criteria::expr()->eq("excluded", false)))
+            ->count();
+        $operatorsOnline = $this->getRepository(Entity\AutodialerOperator::class)
+            ->onlineCount($autodialer->getId());
+
+        $summary[] = [
+            "icon" => "mdi-account-tie",
+            "title" => "Операторы",
+            "color" => "#4caf50",
+            "value" => "$operatorsCount / $operatorsOnline"
+        ];
+
+
+        // Перерасчёт процента завершённых
+        $numberOfComplete = $autodialer->getCalls()
+            ->matching(Criteria::create()
+                ->andWhere(Criteria::expr()->eq("progress", CallStateProgressType::COMPLETE))
+            )->count();
+
+        $autodialer->setCompletedCasesPercentage(($numberOfComplete / $autodialer->getCalls()->count()) * 100);
+
+        $summary[] = [
+            "icon" => "mdi-percent-outline",
+            "title" => "Завершено",
+            "color" => "#4caf50",
+            "value" => $autodialer->getCompletedCasesPercentage()
+        ];
+
+        $this->getEntityManager()->flush();
+
+        $output->write($summary);
+    }
+}

@@ -304,6 +304,16 @@ class AutodialerWorker extends AbstractDaemonCommand
             sleep(1);
         }
 
+        $topic = sprintf("%s/autodialer/%d/messages", $this->sseSubscriberDomain, $this->autodialer->getId());
+        $this->SSEPublisherService
+            ->emitToTopic(
+                topic: $topic,
+                payload: [],
+                async: false,
+                private: false,
+                type: "autodialer-worker-stats"
+            );
+
         $this->autodialerLogger->info("Отключение от AMI");
         $this->PHPAMIClient->close();
 
@@ -640,11 +650,32 @@ class AutodialerWorker extends AbstractDaemonCommand
      */
     private function sendStatistic()
     {
+        $payload[] = [
+            "icon" => "mdi-phone-in-talk-outline",
+            "title" => "Разговаривают",
+            "color" => "#4caf50",
+            "value" => $this->tableRows["callers"]["value"]
+        ];
+
+        $payload[] = [
+            "icon" => "mdi-human-queue",
+            "title" => "Ожидают",
+            "color" => "#4caf50",
+            "value" => $this->tableRows["available"]["value"]
+        ];
+
+        $payload[] = [
+            "icon" => "mdi-phone-forward-outline",
+            "title" => "Набор",
+            "color" => "#4caf50",
+            "value" => $this->originateCount
+        ];
+
         $topic = sprintf("%s/autodialer/%d/messages", $this->sseSubscriberDomain, $this->autodialer->getId());
         $this->SSEPublisherService
             ->emitToTopic(
                 topic: $topic,
-                payload: array_map(fn($e) => $e, $this->tableRows),
+                payload: $payload,
                 async: false,
                 private: false,
                 type: "autodialer-worker-stats"

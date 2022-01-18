@@ -44,6 +44,11 @@ class AutodialerEdit extends CommandBus\AbstractCommand
                         "id" => [
                             new Assert\Positive()
                         ],
+                        "project_id" => [
+                            new Assert\Optional([
+                                new Assert\Positive()
+                            ])
+                        ],
                         "pickup_timeout" => [
                             new Assert\Optional([
                                 new Assert\Positive()
@@ -103,6 +108,13 @@ class AutodialerEdit extends CommandBus\AbstractCommand
 
         if (!$autodialer instanceof Entity\Autodialer) {
             throw new Http\NotFoundException("Params not found");
+        }
+
+        if ($input->hasParameter("project_id")) {
+            $project = $this->getRepository(Entity\Project::class)->find($input->getParameter("project_id"));
+            if ($project instanceof Entity\Project) {
+                $autodialer->setProject($project);
+            }
         }
 
         if ($input->hasParameter("pickup_timeout")) {
