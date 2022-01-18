@@ -654,7 +654,7 @@ class AutodialerWorker extends AbstractDaemonCommand
             "icon" => "mdi-phone-in-talk-outline",
             "title" => "Разговаривают",
             "color" => "#4caf50",
-            "value" => $this->tableRows["callers"]["value"]
+            "value" => $this->originateCount
         ];
 
         $payload[] = [
@@ -668,7 +668,7 @@ class AutodialerWorker extends AbstractDaemonCommand
             "icon" => "mdi-phone-forward-outline",
             "title" => "Набор",
             "color" => "#4caf50",
-            "value" => $this->originateCount
+            "value" => $this->tableRows["callers"]["value"]
         ];
 
         $topic = sprintf("%s/autodialer/%d/messages", $this->sseSubscriberDomain, $this->autodialer->getId());
