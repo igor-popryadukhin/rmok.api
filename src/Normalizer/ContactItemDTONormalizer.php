@@ -59,12 +59,12 @@ class ContactItemDTONormalizer implements ContextAwareNormalizerInterface
 
         $normalized["last_call_at"] = null;
         if ($object->getLastCallAt() instanceof DateTime) {
-            $normalized["last_call_at"] = $object->getLastCallAt()->getTimestamp();
+            $normalized["last_call_at"] = $object->getLastCallAt();
         }
 
         $normalized["created_at"] = null;
         if ($object->getCreatedAt() instanceof DateTime) {
-            $normalized["created_at"] = $object->getCreatedAt()->getTimestamp();
+            $normalized["created_at"] = $object->getCreatedAt();
         }
 
         return $normalized;

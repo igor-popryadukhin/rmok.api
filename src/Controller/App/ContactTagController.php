@@ -76,6 +76,13 @@ class ContactTagController extends AbstractController
                 "color"
             ]]);
 
+        if (count($tagsNormalized) > 0) {
+            array_unshift($tagsNormalized, [
+                "id" => 0,
+                "name" => "Без тега",
+                "color"=> "white"
+            ]);
+        }
 
         return $this->json([
             "meta" => [

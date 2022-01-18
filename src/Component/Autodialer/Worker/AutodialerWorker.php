@@ -374,11 +374,8 @@ class AutodialerWorker extends AbstractDaemonCommand
                 );
             }
 
-            // Назначить проект если не назначен
-            if (!$call->getContact()->getProject() instanceof Entity\Project) {
-                // Назначаю проект контакту
-                $call->getContact()->setProject($autodialer->getProject());
-            }
+            // Назначаю проект контакту.
+            $call->getContact()->setProject($autodialer->getProject());
 
             if ($youCanCall) {
                 if ($this->originateCall($call, $autodialer->getQueueName())) {
