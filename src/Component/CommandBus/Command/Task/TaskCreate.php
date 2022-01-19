@@ -138,6 +138,7 @@ class TaskCreate extends AbstractCommand implements
         $this->getEntityManager()->flush();
 
         $this->SSEPublisherServices->emit("tasks-changed", [], $task->getOwner()->getId(), true);
+        $this->SSEPublisherServices->emit("tasks-changed", [], $task->getAuthor()->getId(), true);
 
         $output->write([
             "id" => $task->getId()
