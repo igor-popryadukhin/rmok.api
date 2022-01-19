@@ -53,3 +53,5 @@ COPY ./docker/prod/php/fpm.ini /usr/local/etc/php/conf.d
 COPY ./docker/prod/php/apcu.ini /usr/local/etc/php/conf.d
 
 COPY . ./
+
+RUN composer install

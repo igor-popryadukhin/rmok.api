@@ -4,56 +4,93 @@ networks:
   symfony:
 
 volumes:
-  app:
   symfony_public:
-  symfony_var_cache_audio:
   sse_data:
   sse_config:
 
 services:
 
   app:
-    container_name: rmok.app
-    image: rmok/app:latest
+    container_name: rmok-prod.app
+    image: rmok-prod/app:latest
     restart: always
     build:
       context: .
       dockerfile: docker/prod/php/Dockerfile
     volumes:
-      - app:/www
-      - symfony_var_cache_audio:/www/var/cache/app/audio
       - symfony_public:/www/public
     networks:
       - symfony
     expose:
       - 9000
-    extra_hosts:
-      - "db:130.193.52.117" # Внешний IP Базы данных
     environment:
-      PHP_INI_SCAN_DIR: ":/usr/local/etc/php/custom.d"
-      TZ: "UTC"
+      TZ: "Europe/Moscow"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
 
-  app-consume:
-    container_name: rmok.app-consume
-    image: rmok/app:latest
+  app-consume-high:
+    container_name: rmok-prod.app-consume-high
+    image: rmok-prod/app:latest
     restart: always
-    entrypoint: ["bash", "docker/prod/php/message_script.sh"]
-    volumes:
-      - app:/www
+    entrypoint: ["sh", "docker/prod/php/message_async_high.sh"] ##
     networks:
       - symfony
-    extra_hosts:
-      - "db:130.193.52.117" # Внешний IP Базы данных
     depends_on:
       - app
+    environment:
+      TZ: "Europe/Moscow"
+      MESSENGER_CONSUMER_NAME: 'app-consume-high'
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
+
+  app-consume-low:
+    container_name: rmok-prod.app-consume-low
+    image: rmok-prod/app:latest
+    restart: always
+    entrypoint: [ "sh", "docker/prod/php/message_async_low.sh" ]
+    networks:
+      - symfony
+    depends_on:
+      - app
+    environment:
+      TZ: "Europe/Moscow"
+      MESSENGER_CONSUMER_NAME: 'app-consume-low'
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
+
+  app-auto-dialer:
+    container_name: rmok-prod.app-auto-dialer
+    image: rmok-prod/app:latest
+    restart: always
+    entrypoint: [ "sh", "docker/prod/php/auto-dialer.sh" ]
+    networks:
+      - symfony
+    depends_on:
+      - app
+    environment:
+      TZ: "Europe/Moscow"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
 
   nginx-app:
-    container_name: rmok.nginx-app
-    image: rmok/nginx-app:latest
+    container_name: rmok-prod.nginx-app
+    image: rmok-prod/nginx-app:latest
     build: docker/prod/nginx/app
     restart: always
     volumes:
-      - symfony_var_cache_audio:/www/var/cache/app/audio:ro
+      - symfony_public:/www/public
     ports:
       - "8801:80"
     depends_on:
@@ -63,13 +100,20 @@ services:
     networks:
       - symfony
     environment:
-      TZ: "UTC"
+      TZ: "Europe/Moscow"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
 
   nginx-open:
-    container_name: rmok.nginx-open
-    image: rmok/nginx-open:latest
+    container_name: rmok-prod.nginx-open
+    image: rmok-prod/nginx-open:latest
     build: docker/prod/nginx/open
     restart: always
+    volumes:
+      - symfony_public:/www/public
     ports:
       - "8802:80"
     depends_on:
@@ -79,25 +123,65 @@ services:
     networks:
       - symfony
     environment:
-      TZ: "UTC"
+      TZ: "Europe/Moscow"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
 
   redis:
-    container_name: rmok.redis
+    container_name: rmok-prod.redis
     image: redis:latest
     restart: always
     networks:
       - symfony
-    environment:
-      TZ: "UTC"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
 
-  sse:
-    container_name: rmok.sse
+  mercure:
+    container_name: rmok-prod.mercure
     image: dunglas/mercure:latest
     restart: always
-    env_file:
-      - docker/prod/sse/.env
+    environment:
+      TZ: "Europe/Moscow"
+      SERVER_NAME: ':80'
+      MERCURE_PUBLISHER_JWT_ALG: "HS512"
+      MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_PUBLISHER_JWT_KEY}
+      MERCURE_SUBSCRIBER_JWT_ALG: "HS512"
+      MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_SUBSCRIBER_JWT_KEY}
+      MERCURE_EXTRA_DIRECTIVES: |
+        anonymous 1
+        subscriptions 1
+        cors_origins "${MERCURE_CORS_ORIGINS}"
+
+    # Uncomment the following line to enable the development mode
+    #command: /usr/bin/caddy run -config /etc/caddy/Caddyfile.dev
     ports:
       - "8803:80"
     volumes:
       - sse_data:/data
       - sse_config:/config
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
+
+  ws:
+    container_name: rmok-prod.ws
+    image: rmok-prod/ws:latest
+    build:
+      context: ./services/ws
+      dockerfile: Dockerfile.prod
+    restart: always
+    ports:
+        - "8804:4040"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
