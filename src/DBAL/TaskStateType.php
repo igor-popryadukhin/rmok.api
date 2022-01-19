@@ -9,17 +9,19 @@ use Doctrine\DBAL\Types\Type;
 use InvalidArgumentException;
 
 /**
- * Class TaskStateType
  *
- * @package App\DBAL
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class TaskStateType extends Type
 {
 
     const TYPE_NAME = 'task_state_type';
 
-    const DONE = 'done';           // Вызов
-    const PENDING = 'pending';          // Задача
+    /** @var string Выполнено */
+    const DONE = 'done';
+
+    /** @var string В ожидании выполнения */
+    const PENDING = 'pending';
 
 
     /**
@@ -39,7 +41,7 @@ class TaskStateType extends Type
      *
      * @return mixed
      */
-    public function convertToPHPValue($value, AbstractPlatform $platform)
+    public function convertToPHPValue($value, AbstractPlatform $platform): mixed
     {
         switch ($value) {
             case 0:
@@ -54,11 +56,11 @@ class TaskStateType extends Type
      * @param mixed            $value
      * @param AbstractPlatform $platform
      *
-     * @return mixed
+     * @return int|null
      */
-    public function convertToDatabaseValue($value, AbstractPlatform $platform)
+    public function convertToDatabaseValue($value, AbstractPlatform $platform): ?int
     {
-        return self::convert($value);
+        return self::convertToDBValue($value);
     }
 
     /**
@@ -66,16 +68,13 @@ class TaskStateType extends Type
      *
      * @return int|null
      */
-    public static function convert(string $value)
+    public static function convertToDBValue(string $value): ?int
     {
-        switch ($value) {
-            case self::DONE:
-                return 1;
-            case self::PENDING:
-                return 0;
-            default:
-                throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available values [%s]", self::toArray(), implode(", ", self::toArray())));
-        }
+        return match ($value) {
+            self::DONE => 1,
+            self::PENDING => 0,
+            default => throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available values [%s]", self::toArray(), implode(", ", self::toArray()))),
+        };
     }
 
     /**
@@ -92,7 +91,7 @@ class TaskStateType extends Type
     /**
      * @return string
      */
-    public function getName()
+    public function getName(): string
     {
         return self::TYPE_NAME;
     }
@@ -102,7 +101,7 @@ class TaskStateType extends Type
      *
      * @return bool
      */
-    public function requiresSQLCommentHint(AbstractPlatform $platform)
+    public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;
     }

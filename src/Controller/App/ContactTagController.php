@@ -80,7 +80,7 @@ class ContactTagController extends AbstractController
             array_unshift($tagsNormalized, [
                 "id" => 0,
                 "name" => "Без тега",
-                "color"=> "white"
+                "color"=> "black"
             ]);
         }
 

@@ -48,11 +48,12 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
             $usersResult = $userRepository->findUsersByIds($input->getParameter("target_users"));
         } else {
 
-            $usersResult = $userRepository->getUsers(new ParamsGetUsers([
-                "q" => $input->getParameter("q", ""),
-                "user_group_id" => $input->getParameter("user_group_id", 0),
-                "project_id" => $input->getParameter("project_id", 0)
-            ]));
+            $usersResult = $userRepository
+                ->getUsers(
+                    q: $input->getParameter("q", null),
+                    project_id: $input->getParameter("project_id", 0),
+                    user_group_id: $input->getParameter("user_group_id", 0)
+                );
         }
 
         $usersResult->getQuery()->setFirstResult($input->getParameter("offset", 0));

@@ -2,14 +2,14 @@
 
 namespace App\Component\CommandBus\Command\Contact;
 
-use App\Classes\Helper;
 use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusBeforeHandle;
 use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
-use App\Message\TransferContacts;
+use App\DBAL\TaskStateType;
+use App\Entity as Entity;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -18,7 +18,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 class ContactTransfer
     extends AbstractCommand
-    implements CommandBusBeforeHandle, CommandBusHandleInterface, CommandBusValidator
+    implements CommandBusHandleInterface, CommandBusValidator
 {
     use MatchAgainst;
 
@@ -27,10 +27,10 @@ class ContactTransfer
     /**
      * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
      */
-    public function __construct(MessageBusInterface $messageBus)
-    {
-        $this->messageBus = $messageBus;
-    }
+    public function __construct(
+        private EntityManagerInterface $entityManager
+    )
+    {}
 
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
@@ -45,89 +45,15 @@ class ContactTransfer
                 $input->getParameters(),
                 new Assert\Collection([
                     "fields" => [
-                        "params" => [
-                            new Assert\Collection([
-                                "fields" => [
-                                    "ids" => [
-                                        new Assert\Optional([
-                                            new Assert\Type("array")
-                                        ])
-                                    ],
-
-                                    "owner_id" => [
-                                        new Assert\Optional([
-                                            new Assert\Positive()
-                                        ])
-                                    ],
-
-                                    "project_id" => [
-                                        new Assert\Optional([
-                                            new Assert\Positive()
-                                        ])
-                                    ],
-                                    "user_group_id" => [
-                                        new Assert\Optional([
-                                            new Assert\Positive()
-                                        ])
-                                    ],
-                                    "q" => [
-                                        new Assert\Optional([
-                                            new Assert\Type(["string"])
-                                        ])
-                                    ],
-                                    "task" => [
-                                        new Assert\Optional([
-                                            new Assert\Choice([
-                                                "multiple" => false,
-                                                "choices" => ["available", "unavailable", "overdue", "not_overdue"]
-                                            ])
-                                        ])
-                                    ],
-                                    "calling" => [
-                                        new Assert\Optional([
-                                            new Assert\Choice([
-                                                "choices" => ["yes", "no"],
-                                                "multiple" => false
-                                            ])
-                                        ])
-                                    ],
-                                    "last_call_at" => [
-                                        new Assert\Optional([
-                                            new Assert\Type(["string"])
-                                        ])
-                                    ],
-                                    "contact_created_at" => [
-                                        new Assert\Optional([
-                                            new Assert\Type(["string"])
-                                        ])
-                                    ],
-                                    "tag_ids" => [
-                                        new Assert\Optional([
-                                            new Assert\Type("array")
-                                        ])
-                                    ],
-                                    "status_ids" => [
-                                        new Assert\Optional([
-                                            new Assert\Type(["array"])
-                                        ])
-                                    ],
-                                    "utc_offset" => [
-                                        new Assert\Optional([
-                                            new Assert\Range([
-                                                "min" => -12,
-                                                "max" => 12
-                                            ])
-                                        ])
-                                    ],
-                                ]
-                            ])
+                        "contact_ids" => [
+                            new Assert\Required()
                         ],
                         "destination_user_ids" => [
-                            new Assert\Type(["array"])
+                            new Assert\Required()
                         ],
                         "destination_project_id" => [
                             new Assert\Optional([
-                                new Assert\PositiveOrZero()
+                                new Assert\Positive()
                             ])
                         ],
                     ]
@@ -140,60 +66,95 @@ class ContactTransfer
     }
 
     /**
-     * @param \App\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return void
-     * @throws \Exception
-     */
-    public function beforeHandle(InputInterface $input)
-    {
-        $params = $input->getParameter("params");
-
-        if (isset($params["q"])) {
-            if (preg_match("/^[0-9+]+/s", $params["q"])) {
-                // Если номер телефона
-                $params["q_by_phone"] = $params["q"];
-                unset($params["q"]);
-            } else {
-                $params["q_by_phone"] = $this->maEq($params["q"]);
-            }
-        }
-
-        if (isset($params["contact_created_at"])) {
-            $params["contact_created_at"] = Helper::unixtimeToDatePeriod($params["contact_created_at"]);
-        }
-
-        if (isset($params["calling"])) {
-            switch ($params["calling"]) {
-                case "yes":
-                    $params["calling"] = true;
-                    break;
-                case "no":
-                    $params["calling"] = false;
-            }
-        }
-
-        $input->setParameter("params", $params);
-    }
-
-    /**
      * @param InputInterface                                   $input
      * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
+     * @throws \Exception
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
-        // Передача контакта(ов) пользователю(ям).
-        $message = new TransferContacts(
-            $input->getParameter("params"),
-            $input->getParameter("destination_user_ids"),
-            $this->getUser()->getId()
+        // Идентификаторы пользователей
+        $destinationUserIds = $input->getParameter("destination_user_ids");
+        // Идентификаторы контактов
+        $contactIdsCount = count($input->getParameter("contact_ids"));
+
+
+        // Разделяю идентификаторы контактов на равные части
+        $contactIdsChunks = array_chunk(
+            $input->getParameter("contact_ids"),
+            (int)round($contactIdsCount / count($destinationUserIds))
         );
 
-        // Опционально установить новую дату создания контакта.
-        $message->setProjectId($input->getParameter("destination_project_id", 0));
+        $this->getEntityManager()->beginTransaction();
+        try {
+            foreach ($contactIdsChunks as $contactIds) {
+                $userId = array_shift($destinationUserIds);
 
-        $this->messageBus->dispatch($message);
+                $this->transferContacts($contactIds, $userId, $input->getParameter("destination_project_id"));
+                $this->transferOpenTasks($contactIds, $userId, $input->getParameter("destination_project_id"));
+            }
+
+            $this->getEntityManager()->commit();
+        } catch (\Exception $exception) {
+            $this->getEntityManager()->rollback();
+            throw $exception;
+        }
+    }
+
+    /**
+     * Передача контактов.
+     *
+     * @param array    $contactIds
+     * @param int      $userId
+     * @param int|null $projectId
+     *
+     * @return void
+     */
+    private function transferContacts(array $contactIds, int $userId, int|null $projectId = null)
+    {
+        $qb = $this->entityManager->createQueryBuilder()
+            ->update(Entity\Contact::class, "c");
+
+        $qb = $qb->set("c.owner", $userId);
+
+        if ($projectId) {
+            $qb = $qb->set("c.project", $projectId);
+        }
+
+        return $qb->andWhere($qb->expr()->in("c.id", ":ids"))
+            ->setParameter("ids", $contactIds)
+            ->getQuery()
+            ->execute();
+    }
+
+    /**
+     * Передача открытых задач.
+     *
+     * @param array    $contactIds
+     * @param int      $userId
+     * @param int|null $projectId
+     *
+     * @return float|int|mixed|string
+     */
+    private function transferOpenTasks(array $contactIds, int $userId, int|null $projectId = null): mixed
+    {
+        $qb = $this->entityManager->createQueryBuilder()
+            ->update(Entity\Task::class, "t");
+
+        $qb = $qb->set("t.owner", $userId);
+
+        if ($projectId) {
+            $qb = $qb->set("t.project", $projectId);
+        }
+
+        return $qb
+            ->andWhere("t.state = :state")
+            // Только открытые задачи
+            ->setParameter("state", TaskStateType::convertToDBValue(TaskStateType::PENDING))
+            ->andWhere($qb->expr()->in("t.contact", ":ids"))
+            ->setParameter("ids", $contactIds)
+            ->getQuery()
+            ->execute();
     }
 }

@@ -12,6 +12,7 @@ use DateTime;
 use DateTimeZone;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Cache;
 use Doctrine\ORM\NativeQuery;
 use Doctrine\ORM\Query\Parameter;
@@ -687,5 +688,21 @@ class ContactRepository extends ServiceEntityRepository
             $rsm->scalarMappings[$field] = $value;
             $rsm->typeMappings[$field] = $types[$field] ?? "string";
         }
+    }
+
+    /**
+     * @param \Doctrine\Common\Collections\Criteria $criteria
+     *
+     * @return iterable
+     * @throws \Doctrine\ORM\Query\QueryException
+     */
+    public function toIterable(Criteria $criteria): iterable
+    {
+        return $this
+            ->createQueryBuilder("c")
+            ->addCriteria($criteria)
+            ->getQuery()
+            ->disableResultCache()
+            ->toIterable();
     }
 }

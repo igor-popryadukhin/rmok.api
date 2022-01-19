@@ -49,7 +49,6 @@ framework:
     routing:
       # High
       'App\Message\DeleteContacts': async_high
-      'App\Message\TransferContacts': async_high
       'App\Message\AssignTagsForContacts': async_high
       'App\Message\ExportContact': async_high
       'App\Message\ImportContact': async_high

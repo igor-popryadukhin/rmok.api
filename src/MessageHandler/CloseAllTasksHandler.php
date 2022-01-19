@@ -35,13 +35,13 @@ class CloseAllTasksHandler implements MessageHandlerInterface
         $this->entityManager
             ->createQueryBuilder()
             ->update(Entity\Task::class, "t")
-            ->set("t.state", TaskStateType::convert("done"))
+            ->set("t.state", TaskStateType::convertToDBValue("done"))
             ->andWhere("t.contact = :contact_id")
             ->andWhere("t.state = :state")
             ->getQuery()
             ->execute([
                 "contact_id" => $message->getContactId(),
-                "state" => TaskStateType::convert("pending")
+                "state" => TaskStateType::convertToDBValue("pending")
             ]);
 
         $contact = $this->entityManager->getRepository(Entity\Contact::class)->find($message->getContactId());

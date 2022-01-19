@@ -383,6 +383,35 @@ class ContactController extends AbstractController
         return $this->json($contactsNormalized);
     }
 
+    /**
+     * @Route(
+     *     path="/{id}/tasks",
+     *     requirements={"id": "\d+"},
+     *     methods={"GET"}
+     * )
+     * @param int                                       $id
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \App\Component\CommandBus\CommandBus      $commandBus
+     *
+     * @return JsonResponse
+     */
+    public function getTasks(
+        int $id,
+        Request     $request,
+        CommandBus  $commandBus
+    ): JsonResponse
+    {
+        $input = new Input($request->query->all());
+        $input->setParameter("contact_id", $id);
+        return $this->json($commandBus
+            ->get("TaskGet")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData()
+        );
+    }
+
 
     /**
      * @Route(

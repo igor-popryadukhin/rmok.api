@@ -112,10 +112,10 @@ final class CalculateTaskPendingCountHandler implements MessageHandlerInterface
 
         if ($state == "done") {
             $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convert($state));
+                ->setParameter("state", TaskStateType::convertToDBValue($state));
         } else if ($state == "pending") {
             $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convert($state));
+                ->setParameter("state", TaskStateType::convertToDBValue($state));
         }
 
         if ($status_id > 0) {

@@ -4,7 +4,6 @@ namespace App\Repository;
 
 use App\DBAL\DialerStateType;
 use App\DBAL\UserModeType;
-use App\DTO\ParamsGetUsers;
 use App\Entity as Entity;
 use DateInterval;
 use DateTime;
@@ -35,11 +34,17 @@ class UserRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param ParamsGetUsers $params
+     * @param string|null $q
+     * @param int         $project_id
+     * @param int         $user_group_id
      *
      * @return Paginator
      */
-    public function getUsers (ParamsGetUsers $params): Paginator
+    public function getUsers (
+        string|null $q = null,
+        int $project_id = 0,
+        int $user_group_id = 0
+    ): Paginator
     {
         // Сразу на DTO
         $dto = "NEW App\DTO\UserDTO(
@@ -63,20 +68,20 @@ class UserRepository extends ServiceEntityRepository
             ->leftJoin("u.group", "user_group");
 
         // Полнотекстовый поиск (люблю эксперименты)
-        if (!empty($params->q)) {
+        if ($q) {
             $qb = $qb->andWhere("MATCH(u.first_name, u.last_name, u.middle_name, u.login) AGAINST(:q IN BOOLEAN MODE) > 1");
-            $qb = $qb->setParameter("q", "*$params->q*");
+            $qb = $qb->setParameter("q", "*$q*");
         }
 
-        // Фильтрация по проекту
-        if ($params->project_id > 0) {
+        // Фильтрация по текущему проекту
+        if ($project_id > 0) {
             $qb = $qb->andWhere("u.project = :project_id");
-            $qb = $qb->setParameter("project_id", $params->project_id);
+            $qb = $qb->setParameter("project_id", $project_id);
         }
 
-        if ($params->user_group_id > 0) {
+        if ($user_group_id > 0) {
             $qb = $qb->andWhere("u.group = :group_id");
-            $qb = $qb->setParameter("group_id", $params->user_group_id);
+            $qb = $qb->setParameter("group_id", $user_group_id);
         }
 
         // По умолчанию сортируем по дате последнего доступа к системе.

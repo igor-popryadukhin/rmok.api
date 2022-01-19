@@ -97,7 +97,7 @@ class TaskRepository extends ServiceEntityRepository
 
         if (!empty($state)) {
             $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convert($state));
+                ->setParameter("state", TaskStateType::convertToDBValue($state));
         }
 
         if (!empty($q)) {
@@ -162,10 +162,10 @@ class TaskRepository extends ServiceEntityRepository
 
         if ($state == "done") {
             $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convert($state));
+                ->setParameter("state", TaskStateType::convertToDBValue($state));
         } else if ($state == "pending") {
             $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convert($state));
+                ->setParameter("state", TaskStateType::convertToDBValue($state));
         }
 
         if ($status_id > 0) {
