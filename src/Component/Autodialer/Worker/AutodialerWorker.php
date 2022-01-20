@@ -245,8 +245,8 @@ class AutodialerWorker extends AbstractDaemonCommand
         // Читаем AMI каждую секунду.
         $this->PHPAMIClient->process();
 
-        // Каждые 5 секунд запускается обзвон согласно параметрам автодозвона.
-        if (!(time() > $this->lastTimeOriginateCall + 5)) {
+        // Каждые 15 секунд запускается обзвон согласно параметрам автодозвона.
+        if (!(time() > $this->lastTimeOriginateCall + 15)) {
             return 0;
         }
         $this->lastTimeOriginateCall = time();
