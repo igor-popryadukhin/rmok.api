@@ -619,10 +619,13 @@ class AutodialerWorker extends AbstractDaemonCommand
             "contact_name" => $call->getContact()->getFullName()
         ]);
 
+        $number = $call->getContact()->getPhones()->first()->getRaw();
+
         return $this->PBXManager->originate(
             exten: $exten,
-            channel: sprintf($this->input->getOption("originate-channel-format"), $call->getContact()->getPhones()->first()->getRaw()),
+            channel: sprintf($this->input->getOption("originate-channel-format"), $number),
             context: $this->input->getOption("originate-context"),
+            callerID: $number,
             priority: $call->getPriority() ?? 1,
             timeout: $call->getAutodialer()->getPickupTimeout() * 1000,
             variables: [

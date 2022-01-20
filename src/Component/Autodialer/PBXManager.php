@@ -30,6 +30,7 @@ class PBXManager
      * @param string      $exten
      * @param string      $channel
      * @param string      $context
+     * @param string      $callerID
      * @param string|null $actionID
      * @param int         $priority
      * @param bool        $async
@@ -44,6 +45,7 @@ class PBXManager
         string $exten,
         string $channel,
         string $context,
+        string $callerID,
         string $actionID = null,
         int $priority = 1,
         bool $async = true,
@@ -57,7 +59,7 @@ class PBXManager
             "Channel" => $channel,
             "Exten" => $exten,
             "Context" => $context,
-            "CallerID" => $exten,
+            "CallerID" => $callerID,
             "Priority" => $priority,
             "Async" => $async ? "true" : "false",
             "Timeout" => $timeout
