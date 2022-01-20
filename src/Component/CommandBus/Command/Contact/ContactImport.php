@@ -55,30 +55,30 @@ class ContactImport
      */
     public function validate(InputInterface $input)
     {
-        $violations = $this->validator
-            ->validate(
-                $input->getParameters(),
-                new Assert\Collection([
-                    "fields" => [
-                        "file" => [
-                            new Assert\File([
-                                "maxSize" => ini_get("upload_max_filesize"),
-                                "mimeTypes" => [
-                                    "application/vnd.ms-excel",
-                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                    "text/plain",
-                                    "text/csv"
-                                ]
-                            ])
-                        ],
-                    ]
-                ])
-            );
-
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
+//        $violations = $this->validator
+//            ->validate(
+//                $input->getParameters(),
+//                new Assert\Collection([
+//                    "fields" => [
+//                        "file" => [
+//                            new Assert\File([
+//                                "maxSize" => ini_get("upload_max_filesize"),
+//                                "mimeTypes" => [
+//                                    "application/vnd.ms-excel",
+//                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+//                                    "text/plain",
+//                                    "text/csv"
+//                                ]
+//                            ])
+//                        ],
+//                    ]
+//                ])
+//            );
+//
+//
+//        if (count($violations) > 0) {
+//            $this->throwBadRequest($violations);
+//        }
     }
 
     /**
