@@ -50,8 +50,8 @@ framework:
       # High
       'App\Message\DeleteContacts': async_high
       'App\Message\AssignTagsForContacts': async_high
-      'App\Message\ExportContact': async_high
-      'App\Message\ImportContact': async_high
+#      'App\Message\ExportContact': async_high
+#      'App\Message\ImportContact': async_high
       'App\Message\SetTimeZoneContact': async_high
       # Low
       'App\Component\Autodialer\Message\AMIOriginateEvent': async_low
