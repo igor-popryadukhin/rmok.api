@@ -12,11 +12,11 @@ use Doctrine\ORM\Mapping as ORM;
  * Диалоги (Чаты)
  *
  * @ORM\Entity(repositoryClass=ConversationRepository::class)
- * @ORM\Table(name="conversations", indexes={
+ * @ORM\Table(name="chat_conversations", indexes={
  *     @ORM\Index(columns={"created_at", "contact_id", "messenger_id"})
  *    })
  */
-class Conversation
+class ChatConversation
 {
     /**
      * @ORM\Id
@@ -37,12 +37,12 @@ class Conversation
      *
      * @ORM\ManyToOne(targetEntity=Messenger::class)
      */
-    private ?Messenger $messenger;
+    private ?ChatMessenger $messenger;
 
     /**
      * Множества сообщений диалога (чата)
      *
-     * @ORM\OneToMany(targetEntity=Message::class, mappedBy="conversation")
+     * @ORM\OneToMany(targetEntity=ChatMessage::class, mappedBy="conversation")
      */
     private ArrayCollection $messages;
 
@@ -82,23 +82,23 @@ class Conversation
     }
 
     /**
-     * @return Messenger|null
+     * @return ChatMessenger|null
      */
-    public function getMessenger(): ?Messenger
+    public function getMessenger(): ?ChatMessenger
     {
         return $this->messenger;
     }
 
     /**
-     * @param Messenger|null $messenger
+     * @param ChatMessenger|null $messenger
      */
-    public function setMessenger(?Messenger $messenger): void
+    public function setMessenger(?ChatMessenger $messenger): void
     {
         $this->messenger = $messenger;
     }
 
     /**
-     * @return Collection|Message[]
+     * @return Collection|ChatMessage[]
      */
     public function getMessages(): Collection
     {
@@ -106,11 +106,11 @@ class Conversation
     }
 
     /**
-     * @param Message $message
+     * @param ChatMessage $message
      *
      * @return $this
      */
-    public function addMessage(Message $message): self
+    public function addMessage(ChatMessage $message): self
     {
         if (!$this->messages->contains($message)) {
             $this->messages[] = $message;
@@ -121,11 +121,11 @@ class Conversation
     }
 
     /**
-     * @param Message $message
+     * @param ChatMessage $message
      *
      * @return $this
      */
-    public function removeMessage(Message $message): self
+    public function removeMessage(ChatMessage $message): self
     {
         if ($this->messages->removeElement($message)) {
             // set the owning side to null (unless already changed)

@@ -2,21 +2,21 @@
 
 namespace App\Repository;
 
-use App\Entity\Messenger;
+use App\Entity\ChatMessenger;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * @method Messenger|null find($id, $lockMode = null, $lockVersion = null)
- * @method Messenger|null findOneBy(array $criteria, array $orderBy = null)
- * @method Messenger[]    findAll()
- * @method Messenger[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
+ * @method ChatMessenger|null find($id, $lockMode = null, $lockVersion = null)
+ * @method ChatMessenger|null findOneBy(array $criteria, array $orderBy = null)
+ * @method ChatMessenger[]    findAll()
+ * @method ChatMessenger[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
 class MessengerRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, Messenger::class);
+        parent::__construct($registry, ChatMessenger::class);
     }
 
     // /**

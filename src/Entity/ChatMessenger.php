@@ -9,9 +9,9 @@ use Doctrine\ORM\Mapping as ORM;
  * Справочник мессенджеров (Telegram, WhatsApp etc)
  *
  * @ORM\Entity(repositoryClass=MessengerRepository::class)
- * @ORM\Table(name="messengers")
+ * @ORM\Table(name="chat_messengers")
  */
-class Messenger
+class ChatMessenger
 {
     /**
      * @ORM\Id

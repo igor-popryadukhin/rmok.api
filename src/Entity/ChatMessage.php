@@ -2,20 +2,21 @@
 
 namespace App\Entity;
 
+use App\DBAL\MessageDirectionType;
 use App\Repository\MessageRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Сообщения диалога
- *
  * @ORM\Entity(repositoryClass=MessageRepository::class)
- * @ORM\Table(name="messages", indexes={
+ * @ORM\Table(name="chat_messages", indexes={
  *     @ORM\Index(columns={"created_at", "user_id", "conversation_id"}),
  *     @ORM\Index(columns={"text"} , flags={"fulltext"})
  *    })
+ *
+ * @author Ruslan Saipov <saipov.r@robotkarl.com>
  */
-class Message
+class ChatMessage
 {
     /**
      * @ORM\Id
@@ -27,9 +28,9 @@ class Message
     /**
      * Диалог
      *
-     * @ORM\ManyToOne(targetEntity=Conversation::class)
+     * @ORM\ManyToOne(targetEntity=ChatConversation::class)
      */
-    private ?Conversation $conversation;
+    private ?ChatConversation $conversation;
 
     /**
      * Пользователь диалога
@@ -58,9 +59,9 @@ class Message
      * Возможные варианты outgoing или incoming
      *
      * @var string|null
-     * @ORM\Column(type="message_direction_type")
+     * @ORM\Column(type="message_direction_type", nullable=true)
      */
-    private ?string $direction = "outgoing";
+    private ?string $direction = null;
 
     /**
      * Статус сообщения.
@@ -70,10 +71,13 @@ class Message
      *  "read" - прочитано
      *
      * @var string|null
-     * @ORM\Column(type="message_status_type")
+     * @ORM\Column(type="message_status_type", nullable=true)
      */
-    private ?string $status = "sent";
+    private ?string $status = null;
 
+    /**
+     *
+     */
     public function __construct()
     {
          $this->created_at = new DateTime();
@@ -85,17 +89,17 @@ class Message
     }
 
     /**
-     * @return Conversation|null
+     * @return ChatConversation|null
      */
-    public function getConversation(): ?Conversation
+    public function getConversation(): ?ChatConversation
     {
         return $this->conversation;
     }
 
     /**
-     * @param Conversation|null $conversation
+     * @param ChatConversation|null $conversation
      */
-    public function setConversation(?Conversation $conversation): void
+    public function setConversation(?ChatConversation $conversation): void
     {
         $this->conversation = $conversation;
     }
