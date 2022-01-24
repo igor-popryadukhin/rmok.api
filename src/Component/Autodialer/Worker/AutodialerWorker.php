@@ -144,7 +144,7 @@ class AutodialerWorker extends AbstractDaemonCommand
                 "queue-time",
                 null,
                 InputOption::VALUE_OPTIONAL,
-                "Агент будет недоступен в течении (N сек.) времени (по умолчания 30 сек.)",
+                "Агент будет недоступен в течении (N сек.) времени после завершения диалога (по умолчания 30 сек.)",
                 30
             )->addOption(
                 "show-stats",
@@ -687,7 +687,7 @@ class AutodialerWorker extends AbstractDaemonCommand
      */
     private function sendStatistic()
     {
-
+        $topic = sprintf("%s/autodialer/%d/messages", $this->sseSubscriberDomain, $this->autodialer->getId());
         $payload[] = [
             "icon" => "mdi-glass-cocktail",
             "title" => "Свободные операторы",
@@ -695,7 +695,7 @@ class AutodialerWorker extends AbstractDaemonCommand
             "value" => $this->freeOperatorsCount()
         ];
 
-        $topic = sprintf("%s/autodialer/%d/messages", $this->sseSubscriberDomain, $this->autodialer->getId());
+        // Горячая сводка
         $this->SSEPublisherService
             ->emitToTopic(
                 topic: $topic,
@@ -705,14 +705,7 @@ class AutodialerWorker extends AbstractDaemonCommand
                 type: "autodialer-worker-stats"
             );
 
-//        uasort($this->agents, function ($a, $b) {
-//            if ($a["status"] == "not_inuse") {
-//                return -1;
-//            }
-//
-//            return 1;
-//        });
-
+        // Информация о состоянии агентов.
         $this->SSEPublisherService
             ->emitToTopic(
                 topic: $topic,
