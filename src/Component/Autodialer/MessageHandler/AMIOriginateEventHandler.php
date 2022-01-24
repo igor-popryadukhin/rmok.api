@@ -12,10 +12,12 @@ use App\Component\Autodialer\DBAL\CallStateProgressType;
 use App\Component\Autodialer\DBAL\DialStatusType;
 use App\Component\Autodialer\Message\AMIOriginateEvent;
 use App\Component\Autodialer\OriginateHandlerInterface;
+use App\DBAL\ContactHistoryType;
 use App\Entity as Entity;
 use App\Service\AutodialerCalculator;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
 /**
@@ -45,6 +47,7 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
             ->setNext(new NoAnswerHandler());
     }
 
+
     /**
      * @param \App\Component\Autodialer\Message\AMIOriginateEvent $message
      *
@@ -56,68 +59,86 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
         $call = $this->entityManager->getRepository(Entity\AutodialerCall::class)
             ->find($message->get("call_id"));
 
-        if ($call instanceof Entity\AutodialerCall) {
-            $external = $message->get("external");
-            $internal = $message->get("internal");
-
-            if ($message->has("operator") && $external === DialStatusType::ANSWER && $internal === DialStatusType::ANSWER) {
-                // Если оба абонента ответили.
-
-                // Нахожу пользователя системы по логину.
-                $user = $this->entityManager
-                    ->getRepository(Entity\User::class)
-                    ->findOneBy(["login" => $message->get("operator")]);
-
-                // Нахожу оператора в автодозвоне.
-                $operator = $this->entityManager
-                    ->getRepository(Entity\AutodialerOperator::class)
-                    ->findOneBy([
-                        "autodialer" => $call->getAutodialer(),
-                        "user" => $user
-                    ]);
-
-                // Увеличиваю количество звонков.
-                $operator->setCallCount($operator->getCallCount() + 1);
-                // Дата и время последнего вызова.
-                $operator->setLastCallAt(new DateTime());
-
-                // Назначаю ответственного
-                $call->getContact()->setOwner($user);
-            }
-
-            // Параметры
-            $repeatCallSettings = $call->getAutodialer()->getRepeatCallsSettings();
-
-            /** @var \App\Entity\AutodialerRepeatCallSettings $item */
-            foreach ($repeatCallSettings->getIterator() as $item) {
-                $this->originateHandler->handle($call, $item, $message);
-            }
-
-            if ($call->getAttemptsLeft() < 1) {
-                // Если попыток больше нет.
-                // Это позволит завершить какую либо работу над этим вызовом.
-                $call->setProgress(CallStateProgressType::COMPLETE);
-                // Устанавливаю дату и время следующего вызова в null, больше не пригодятся.
-                $call->setNextCallInAt(null);
-            }
-
-            // Учёт совершённых вызовов.
-            $call->getAutodialer()->setCallCount($call->getAutodialer()->getCallCount() + 1);
-            $this->autodialerCalculator->calculate($call->getAutodialer());
-
-            $call->setLastExternalStatus($message->get("external"));
-            $call->setLastInternalStatus($message->get("internal"));
-            $call->setIsCalling(false);
-            $call->setLastCallAt(new DateTime());
-
-            $callResult = new Entity\AutodialerCallResult($call);
-            $callResult->setExternalStatus($message->get("external"));
-            $callResult->setInternalStatus($message->get("internal"));
-            $callResult->setDetectedMachine($message->get("detected_machine", false));
-
-            $this->entityManager->persist($callResult);
-            $this->entityManager->flush();
-            $this->entityManager->clear();
+        if (!$call instanceof Entity\AutodialerCall) {
+            throw new UnrecoverableMessageHandlingException("Call not found");
         }
+
+        $external = $message->get("external");
+        $internal = $message->get("internal");
+
+        if ($message->has("operator") && $external === DialStatusType::ANSWER && $internal === DialStatusType::ANSWER) {
+            // Если оба абонента ответили.
+
+            // Нахожу пользователя системы по логину.
+            $user = $this->entityManager
+                ->getRepository(Entity\User::class)
+                ->findOneBy(["login" => $message->get("operator")]);
+
+            // Нахожу оператора в автодозвоне.
+            $operator = $this->entityManager
+                ->getRepository(Entity\AutodialerOperator::class)
+                ->findOneBy([
+                    "autodialer" => $call->getAutodialer(),
+                    "user" => $user
+                ]);
+
+            // Увеличиваю количество звонков.
+            $operator->setCallCount($operator->getCallCount() + 1);
+            // Дата и время последнего вызова.
+            $operator->setLastCallAt(new DateTime());
+
+            // Назначаю ответственного
+            $call->getContact()->setOwner($user);
+        } else {
+            $this->writeToHistory($message, $call);
+        }
+
+        // Параметры
+        $repeatCallSettings = $call->getAutodialer()->getCallsProcessingrules();
+
+        /** @var \App\Entity\AutodialerCallResultProcessingRule $item */
+        foreach ($repeatCallSettings->getIterator() as $item) {
+            $this->originateHandler->handle($call, $item, $message);
+        }
+
+        if ($call->getAttemptsLeft() < 1) {
+            // Если попыток больше нет.
+            // Это позволит завершить какую либо работу над этим вызовом.
+            $call->setProgress(CallStateProgressType::COMPLETE);
+            // Устанавливаю дату и время следующего вызова в null, больше не пригодятся.
+            $call->setNextCallInAt(null);
+        }
+
+        // Учёт совершённых вызовов.
+        $call->getAutodialer()->setCallCount($call->getAutodialer()->getCallCount() + 1);
+        $this->autodialerCalculator->calculate($call->getAutodialer());
+
+        $call->setLastExternalStatus($message->get("external"));
+        $call->setLastInternalStatus($message->get("internal"));
+        $call->setIsCalling(false);
+        $call->setLastCallAt(new DateTime());
+
+        $callResult = new Entity\AutodialerCallResult($call);
+        $callResult->setExternalStatus($message->get("external"));
+        $callResult->setInternalStatus($message->get("internal"));
+        $callResult->setDetectedMachine($message->get("detected_machine", false));
+
+        $this->entityManager->persist($callResult);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+    }
+
+    /**
+     * @param \App\Component\Autodialer\Message\AMIOriginateEvent $message
+     * @param \App\Entity\AutodialerCall                          $call
+     *
+     * @return void
+     */
+    private function writeToHistory(AMIOriginateEvent $message, Entity\AutodialerCall $call)
+    {
+        $contactHistory = new Entity\ContactHistory($call->getContact());
+        $contactHistory->setType(ContactHistoryType::CALL);
+
+        $this->entityManager->persist($contactHistory);
     }
 }

@@ -77,7 +77,7 @@ class AutodialerCreate extends CommandBus\AbstractCommand
         foreach ($statuses as $systemStatus) {
             $setting = new Entity\AutodialerRepeatCallSettings($autodialer, $systemStatus);
             $setting->setAction("call_back_via");
-            $autodialer->getRepeatCallsSettings()
+            $autodialer->getCallsProcessingrules()
                 ->add($setting);
         }
 

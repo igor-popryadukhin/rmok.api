@@ -27,15 +27,15 @@ abstract class AbstractOriginateHandler implements OriginateHandlerInterface
 
     /**
      * @param \App\Entity\AutodialerCall                          $call
-     * @param \App\Entity\AutodialerRepeatCallSettings            $settings
+     * @param \App\Entity\AutodialerCallResultProcessingRule      $settings
      * @param \App\Component\Autodialer\Message\AMIOriginateEvent $message
      *
      * @return void
      */
     public function handle(
-        Entity\AutodialerCall               $call,
-        Entity\AutodialerRepeatCallSettings $settings,
-        AMIOriginateEvent                   $message,
+        Entity\AutodialerCall                     $call,
+        Entity\AutodialerCallResultProcessingRule $settings,
+        AMIOriginateEvent                         $message,
     ): void
     {
         if ($this->nextHandler) {

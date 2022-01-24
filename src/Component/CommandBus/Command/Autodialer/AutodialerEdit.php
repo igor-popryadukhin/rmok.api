@@ -73,7 +73,7 @@ class AutodialerEdit extends CommandBus\AbstractCommand
                                 new Assert\Positive()
                             ])
                         ],
-                        "repeat_calls_settings" => [
+                        "calls_processing_rules" => [
                             new Assert\Optional()
                         ],
                         "queue_name" => [
@@ -141,15 +141,15 @@ class AutodialerEdit extends CommandBus\AbstractCommand
             $autodialer->setDescription($this->purifier->purify($input->getParameter("description")));
         }
 
-        if ($input->hasParameter("repeat_calls_settings")) {
+        if ($input->hasParameter("calls_processing_rules")) {
             // Нахожу все связанные элементы...
-            $callSettingsElements = $this->getEntityManager()->getRepository(Entity\AutodialerRepeatCallSettings::class)
+            $callSettingsElements = $this->getEntityManager()->getRepository(Entity\AutodialerCallResultProcessingRule::class)
                 ->findBy([
-                    "id" => array_map(fn($e) => $e["id"], $input->getParameter("repeat_calls_settings"))
+                    "id" => array_map(fn($e) => $e["id"], $input->getParameter("calls_processing_rules"))
                 ]);
 
             foreach ($callSettingsElements as $element) {
-                foreach ($input->getParameter("repeat_calls_settings") as $item) {
+                foreach ($input->getParameter("calls_processing_rules") as $item) {
                     if ($element->getId() === (int)$item["id"]) {
                         $element->setAction($item["action"]);
                         $element->setAttempts($item["attempts"]);

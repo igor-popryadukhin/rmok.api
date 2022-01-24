@@ -17,12 +17,12 @@ use DateTime;
 class AnswerMachineHandler extends AbstractOriginateHandler implements OriginateHandler
 {
     public function handle(
-        Entity\AutodialerCall               $call,
-        Entity\AutodialerRepeatCallSettings $settings,
-        AMIOriginateEvent                   $message,
+        Entity\AutodialerCall                     $call,
+        Entity\AutodialerCallResultProcessingRule $settings,
+        AMIOriginateEvent                         $message,
     ): void
     {
-        if ($message->get("detected_machine", false) && $settings->getSystemStatusCode()->getCode() === "no_answer") {
+        if ($message->get("detected_machine", false) && $settings->getStatusCode()->getCode() === "no_answer") {
             // Запланирую следующий вызов
             $call->setNextCallInAt(
                 (new DateTime())

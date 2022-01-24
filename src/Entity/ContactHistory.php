@@ -115,15 +115,6 @@ class ContactHistory implements OrganizationFilterableInterface
     private ?User $owner;
 
     /**
-     * Создатель записи (пользователь системы)
-     *
-     * @var User|null
-     * @ORM\ManyToOne(targetEntity="User")
-     * @ORM\Cache("READ_ONLY")
-     */
-    private ?User $creator;
-
-    /**
      * Группа владельца истории.
      *
      * @var UserGroup|null
@@ -190,7 +181,7 @@ class ContactHistory implements OrganizationFilterableInterface
      * @var string|null
      * @ORM\Column(type="string", length=36, nullable=true)
      */
-    private ?string $audio_recording_id;
+    private ?string $audio_recording_id = null;
 
     /**
      * Действие выполнено.
@@ -201,21 +192,18 @@ class ContactHistory implements OrganizationFilterableInterface
     private bool $executive_action = false;
 
     /**
-     * Флаг исполненного веб-хук.
-     * Что-бы не выполнять повторный вызов конечной точки.
-     * @deprecated В будущих обновлениях будет удалена.
-     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
-     */
-    private bool $executive_webhook = false;
-
-    /**
      * ContactHistory constructor.
      */
-    public function __construct()
+    public function __construct(Contact $contact)
     {
         $this->call_start_time = new DateTime();
         $this->call_end_time = new DateTime();
         $this->created_at = new DateTime();
+
+        $this->organization = $contact->getOrganization();
+        $this->project = $contact->getProject();
+        $this->owner = $contact->getOwner();
+        $this->user_group = $contact->getOwner()?->getGroup();
     }
 
     /**
@@ -227,27 +215,11 @@ class ContactHistory implements OrganizationFilterableInterface
     }
 
     /**
-     * @param int $id
-     */
-    public function setId(int $id): void
-    {
-        $this->id = $id;
-    }
-
-    /**
      * @return Contact|null
      */
     public function getContact(): ?Contact
     {
         return $this->contact;
-    }
-
-    /**
-     * @param Contact|null $contact
-     */
-    public function setContact(?Contact $contact): void
-    {
-        $this->contact = $contact;
     }
 
     /**
@@ -320,14 +292,6 @@ class ContactHistory implements OrganizationFilterableInterface
     public function getOwner(): ?User
     {
         return $this->owner;
-    }
-
-    /**
-     * @param User|null $owner
-     */
-    public function setOwner(?User $owner): void
-    {
-        $this->owner = $owner;
     }
 
     /**
@@ -528,30 +492,6 @@ class ContactHistory implements OrganizationFilterableInterface
     }
 
     /**
-     * @param Project|null $project
-     */
-    public function setProject(?Project $project): void
-    {
-        $this->project = $project;
-    }
-
-    /**
-     * @return User|null
-     */
-    public function getCreator(): ?User
-    {
-        return $this->creator;
-    }
-
-    /**
-     * @param User|null $creator
-     */
-    public function setCreator(?User $creator): void
-    {
-        $this->creator = $creator;
-    }
-
-    /**
      * @return bool
      */
     public function isExecutiveAction(): bool
@@ -568,37 +508,11 @@ class ContactHistory implements OrganizationFilterableInterface
     }
 
     /**
-     * @deprecated В будущих обновлениях будет удалена.
-     * @return bool
-     */
-    public function isExecutiveWebhook(): bool
-    {
-        return $this->executive_webhook;
-    }
-
-    /**
-     * @deprecated В будущих обновлениях будет удалена.
-     * @param bool $executive_webhook
-     */
-    public function setExecutiveWebhook(bool $executive_webhook): void
-    {
-        $this->executive_webhook = $executive_webhook;
-    }
-
-    /**
      * @return UserGroup|null
      */
     public function getUserGroup(): ?UserGroup
     {
         return $this->user_group;
-    }
-
-    /**
-     * @param UserGroup|null $user_group
-     */
-    public function setUserGroup(?UserGroup $user_group): void
-    {
-        $this->user_group = $user_group;
     }
 
 }

@@ -17,7 +17,7 @@ class ContactHistoryType extends Type
 
     const TYPE_NAME = 'contact_history_type';
 
-    const CHANGED_STATUS = 'changed_status';    // Changed status
+
     const COMMENT = 'comment';            // Comment
     const CALL = 'call';                // Call
     const MAIL = 'mail';                // Mail
@@ -30,8 +30,7 @@ class ContactHistoryType extends Type
         return [
             self::CALL,
             self::COMMENT,
-            self::MAIL,
-            self::CHANGED_STATUS
+            self::MAIL
         ];
     }
 
@@ -55,26 +54,10 @@ class ContactHistoryType extends Type
     public function convertToPHPValue($value, AbstractPlatform $platform)
     {
         switch ($value) {
-            case 1:
-            {
-                return self::COMMENT;
-            }
-            case 2:
-            {
-                return self::MAIL;
-            }
-            case 3:
-            {
-                return self::CALL;
-            }
-            case 4:
-            {
-                return self::CHANGED_STATUS;
-            }
-            default:
-            {
-                return null;
-            }
+            case 1:return self::COMMENT;
+            case 2:return self::MAIL;
+            case 3: return self::CALL;
+            default: return null;
         }
     }
 
@@ -92,26 +75,10 @@ class ContactHistoryType extends Type
     public static function convert($value)
     {
         switch ($value) {
-            case self::COMMENT:
-            {
-                return 1;
-            }
-            case self::MAIL:
-            {
-                return 2;
-            }
-            case self::CALL:
-            {
-                return 3;
-            }
-            case self::CHANGED_STATUS:
-            {
-                return 4;
-            }
-            default:
-            {
-                return null;
-            }
+            case self::COMMENT:return 1;
+            case self::MAIL:return 2;
+            case self::CALL:return 3;
+            default:return null;
         }
     }
 

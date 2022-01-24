@@ -13,8 +13,8 @@ interface OriginateHandlerInterface
     public function setNext(OriginateHandlerInterface $handler): OriginateHandlerInterface;
 
     public function handle(
-        Entity\AutodialerCall               $call,
-        Entity\AutodialerRepeatCallSettings $settings,
-        AMIOriginateEvent                   $message,
+        Entity\AutodialerCall                     $call,
+        Entity\AutodialerCallResultProcessingRule $settings,
+        AMIOriginateEvent                         $message,
     ): void;
 }

@@ -18,9 +18,9 @@ use DateTime;
 class LostHandler extends AbstractOriginateHandler implements OriginateHandler
 {
     public function handle(
-        Entity\AutodialerCall               $call,
-        Entity\AutodialerRepeatCallSettings $settings,
-        AMIOriginateEvent                   $message,
+        Entity\AutodialerCall                     $call,
+        Entity\AutodialerCallResultProcessingRule $settings,
+        AMIOriginateEvent                         $message,
     ): void
     {
         $external = $message->get("external");
@@ -29,7 +29,7 @@ class LostHandler extends AbstractOriginateHandler implements OriginateHandler
         if (
             $external === DialStatusType::ANSWER && // Внешний ответил
             $internal !== DialStatusType::ANSWER && // Внутренний нет
-            $settings->getSystemStatusCode()->getCode() === "lost" // Правило потерянного
+            $settings->getStatusCode()->getCode() === "lost" // Правило потерянного
         ) {
             // Устанавливаю время следующего вызова.
             $dateTime = (new DateTime())

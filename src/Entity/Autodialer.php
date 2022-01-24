@@ -131,9 +131,9 @@ class Autodialer
      * Настройки повторных вызовов.
      *
      * @var \Doctrine\ORM\PersistentCollection|\Doctrine\Common\Collections\ArrayCollection
-     * @ORM\OneToMany (targetEntity="AutodialerRepeatCallSettings", mappedBy="autodialer", cascade={"persist"})
+     * @ORM\OneToMany (targetEntity="AutodialerCallResultProcessingRule", mappedBy="autodialer", cascade={"persist"})
      */
-    private PersistentCollection|ArrayCollection $repeat_calls_settings;
+    private PersistentCollection|ArrayCollection $calls_processing_rules;
 
     /**
      * Имя очереди предназначено для взаимодействия с очередью AMI
@@ -157,7 +157,7 @@ class Autodialer
         $this->organization = $project->getOrganization();
         $this->project = $project;
         $this->calls = new ArrayCollection();
-        $this->repeat_calls_settings = new ArrayCollection();
+        $this->calls_processing_rules = new ArrayCollection();
         $this->operators = new ArrayCollection();
     }
 
@@ -260,9 +260,9 @@ class Autodialer
     /**
      * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
      */
-    public function getRepeatCallsSettings(): ArrayCollection|PersistentCollection
+    public function getCallsProcessingrules(): ArrayCollection|PersistentCollection
     {
-        return $this->repeat_calls_settings;
+        return $this->calls_processing_rules;
     }
 
     /**

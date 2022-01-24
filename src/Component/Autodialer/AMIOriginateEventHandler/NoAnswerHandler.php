@@ -18,14 +18,14 @@ use DateTime;
 class NoAnswerHandler extends AbstractOriginateHandler implements OriginateHandler
 {
     public function handle(
-        Entity\AutodialerCall               $call,
-        Entity\AutodialerRepeatCallSettings $settings,
-        AMIOriginateEvent                   $message,
+        Entity\AutodialerCall                     $call,
+        Entity\AutodialerCallResultProcessingRule $settings,
+        AMIOriginateEvent                         $message,
     ): void
     {
         $external = $message->get("external");
 
-        if ($external == DialStatusType::NOANSWER && $settings->getSystemStatusCode()->getCode() === "no_answer") {
+        if ($external == DialStatusType::NOANSWER && $settings->getStatusCode()->getCode() === "no_answer") {
             // Устанавливаю время следующего вызова.
             $dateTime = (new DateTime())
                 ->add(DateInterval::createFromDateString(sprintf("%d minutes", $settings->getInterval())));

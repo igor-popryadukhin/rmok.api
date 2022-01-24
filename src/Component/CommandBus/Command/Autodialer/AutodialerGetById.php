@@ -2,12 +2,9 @@
 
 namespace App\Component\CommandBus\Command\Autodialer;
 
-use App\Component\Autodialer\DBAL\CallStateProgressType;
 use App\Component\CommandBus as CommandBus;
 use App\Entity as Entity;
-use App\Entity\AutodialerRepeatCallSettings;
 use App\Exception\Http\NotFoundException;
-use Doctrine\Common\Collections\Criteria;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -82,7 +79,7 @@ class AutodialerGetById extends CommandBus\AbstractCommand
             "max_calls_number" => $autodialer->getMaxCallsNumber(),
             "maximum_attempts" => $autodialer->getMaximumAttempts(),
             "project" => null,
-            "repeat_calls_settings_available_actions" => [
+            "calls_processing_rules_actions" => [
                 [
                     "name" => "Перезвонить не раньше",
                     "value" => "call_back_not_earlier"
@@ -92,7 +89,7 @@ class AutodialerGetById extends CommandBus\AbstractCommand
                     "value" => "call_back_via"
                 ]
             ],
-            "repeat_calls_settings" => $autodialer->getRepeatCallsSettings()->map(function (AutodialerRepeatCallSettings $e) {
+            "calls_processing_rules" => $autodialer->getCallsProcessingrules()->map(function (Entity\AutodialerCallResultProcessingRule $e) {
                 return [
                     "id" => $e->getId(),
                     "action" => $e->getAction(),

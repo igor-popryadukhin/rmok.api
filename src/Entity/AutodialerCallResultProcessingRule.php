@@ -6,15 +6,14 @@ use App\Repository\AutodialerRepeatCallSettingsRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Парамеры повторных вызовов.
- *
+ * Правило обработки результатов вызова.
  *
  * @ORM\Entity(repositoryClass=AutodialerRepeatCallSettingsRepository::class)
- * @ORM\Table(name="autodialers_repeat_calls_settings",
+ * @ORM\Table(name="autodialers_calls_results_processiongs_rules",
  *      uniqueConstraints={@ORM\UniqueConstraint(columns={"autodialer_id", "system_status_code"})}
  * )
  */
-class AutodialerRepeatCallSettings
+class AutodialerCallResultProcessingRule
 {
 
     /**
@@ -104,9 +103,9 @@ class AutodialerRepeatCallSettings
     /**
      * @param int|null $attempts
      *
-     * @return AutodialerRepeatCallSettings
+     * @return AutodialerCallResultProcessingRule
      */
-    public function setAttempts(?int $attempts): AutodialerRepeatCallSettings
+    public function setAttempts(?int $attempts): self
     {
         $this->attempts = $attempts;
         return $this;
@@ -123,9 +122,9 @@ class AutodialerRepeatCallSettings
     /**
      * @param int|null $interval
      *
-     * @return AutodialerRepeatCallSettings
+     * @return AutodialerCallResultProcessingRule
      */
-    public function setInterval(?int $interval): AutodialerRepeatCallSettings
+    public function setInterval(?int $interval): self
     {
         $this->interval = $interval;
         return $this;
@@ -142,9 +141,9 @@ class AutodialerRepeatCallSettings
     /**
      * @param int|null $action
      *
-     * @return AutodialerRepeatCallSettings
+     * @return AutodialerCallResultProcessingRule
      */
-    public function setAction(?string $action): AutodialerRepeatCallSettings
+    public function setAction(?string $action): self
     {
         $this->action = $action;
         return $this;
@@ -153,7 +152,7 @@ class AutodialerRepeatCallSettings
     /**
      * @return \App\Entity\AutodialerSystemStatus|null
      */
-    public function getSystemStatusCode(): ?AutodialerSystemStatus
+    public function getSystemStatusCode()
     {
         return $this->system_status_code;
     }

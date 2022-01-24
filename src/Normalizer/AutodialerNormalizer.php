@@ -3,7 +3,7 @@
 namespace App\Normalizer;
 
 use App\Entity\Autodialer;
-use App\Entity\AutodialerRepeatCallSettings;
+use App\Entity\AutodialerCallResultProcessingRule;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**
@@ -38,14 +38,14 @@ class AutodialerNormalizer implements ContextAwareNormalizerInterface
             "name" => $object->getProject()->getName(),
             "status" => $object->getStatus(),
             "mode" => $object->getMode(),
-            "repeat_call_settings" => $object->getRepeatCallsSettings()->map(function (AutodialerRepeatCallSettings $e) {
+            "repeat_call_settings" => $object->getCallsProcessingrules()->map(function (AutodialerCallResultProcessingRule $e) {
                 return [
                     "id" => $e->getId(),
                     "action" => $e->getAction(),
                     "attempts" => $e->getAttempts(),
                     "interval" => $e->getInterval(),
-                    "status_code" => $e->getSystemStatusCode()->getCode(),
-                    "status_name" => $e->getSystemStatusCode()->getName(),
+                    "status_code" => $e->getStatusCode()->getCode(),
+                    "status_name" => $e->getStatusCode()->getName(),
                 ];
             }),
         ];

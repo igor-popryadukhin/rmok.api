@@ -18,14 +18,14 @@ use DateTime;
 class BusyHandler extends AbstractOriginateHandler implements OriginateHandler
 {
     public function handle(
-        Entity\AutodialerCall               $call,
-        Entity\AutodialerRepeatCallSettings $settings,
-        AMIOriginateEvent                   $message,
+        Entity\AutodialerCall                     $call,
+        Entity\AutodialerCallResultProcessingRule $settings,
+        AMIOriginateEvent                         $message,
     ): void
     {
         $external = $message->get("external");
 
-        if ($external === DialStatusType::BUSY && $settings->getSystemStatusCode()->getCode() === "busy") {
+        if ($external === DialStatusType::BUSY && $settings->getStatusCode()->getCode() === "busy") {
             // Устанавливаю время следующего вызова.
             $dateTime = (new DateTime())
                 ->add(DateInterval::createFromDateString(sprintf("%d minutes", $settings->getInterval())));

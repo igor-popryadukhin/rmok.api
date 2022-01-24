@@ -2,22 +2,22 @@
 
 namespace App\Repository;
 
-use App\Entity\AutodialerRepeatCallSettings;
+use App\Entity\AutodialerCallResultProcessingRule;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * @method AutodialerRepeatCallSettings|null find($id, $lockMode = null, $lockVersion = null)
- * @method AutodialerRepeatCallSettings|null findOneBy(array $criteria, array $orderBy = null)
- * @method AutodialerRepeatCallSettings[]    findAll()
- * @method AutodialerRepeatCallSettings[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
+ * @method AutodialerCallResultProcessingRule|null find($id, $lockMode = null, $lockVersion = null)
+ * @method AutodialerCallResultProcessingRule|null findOneBy(array $criteria, array $orderBy = null)
+ * @method AutodialerCallResultProcessingRule[]    findAll()
+ * @method AutodialerCallResultProcessingRule[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
 class AutodialerRepeatCallSettingsRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, AutodialerRepeatCallSettings::class);
+        parent::__construct($registry, AutodialerCallResultProcessingRule::class);
     }
 
     /**

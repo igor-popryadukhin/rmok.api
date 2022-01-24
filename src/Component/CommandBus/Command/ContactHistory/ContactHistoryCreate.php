@@ -63,12 +63,14 @@ class ContactHistoryCreate extends AbstractCommand implements
         $contact->setUsed(true); // Помечаю, факт использования
         $contact->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
 
-        $contactHistory = new Entity\ContactHistory();
+        $contactHistory = new Entity\ContactHistory(
+            contact: $contact
+        );
 
         // Session time
         if ($input->getParameter("type") == ContactHistoryType::CALL) {
             if (!$input->hasParameter("session_start_time") or !$input->hasParameter("session_end_time")) {
-                throw new BadRequestException("Falsch formulierte Anfrage");
+                throw new BadRequestException("Incorrectly worded request");
             }
             $sessionStartTime = new DateTime();
             $sessionStartTime->setTimestamp($input->getParameter("session_start_time"));
@@ -93,7 +95,6 @@ class ContactHistoryCreate extends AbstractCommand implements
             $callEndTime->setTimestamp($input->getParameter("end_timestamp", $callEndTime->getTimestamp()));
         }
 
-        $contactHistory->setContact($contact);
         $contactHistory->setCallStartTime($callStartTime);
         $contactHistory->setCallEndTime($callEndTime);
         $contactHistory->setType($input->getParameter("type"));
@@ -102,12 +103,7 @@ class ContactHistoryCreate extends AbstractCommand implements
         $contactHistory->setDirection($input->getParameter("direction"));
         $contactHistory->setTarget($input->getParameter("target"));
         $contactHistory->setComment($input->getParameter("comment"));
-        $contactHistory->setOwner($this->getUser()); // Владелец записи.
-        $contactHistory->setCreator($this->getUser()); // Создатель записи.
-        $contactHistory->setUserGroup($this->getUser()->getGroup());
         $contactHistory->setAudioRecordingId($input->getParameter("audio_record_id"));
-        $contactHistory->setOrganization($contact->getOrganization());
-        $contactHistory->setProject($contact->getProject()); // Устанавливаю проект контакта
 
         $this->getEntityManager()->persist($contactHistory);
         $this->getEntityManager()->flush();

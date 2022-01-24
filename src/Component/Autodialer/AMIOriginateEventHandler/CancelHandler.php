@@ -18,14 +18,14 @@ use DateTime;
 class CancelHandler extends AbstractOriginateHandler implements OriginateHandler
 {
     public function handle(
-        Entity\AutodialerCall               $call,
-        Entity\AutodialerRepeatCallSettings $settings,
-        AMIOriginateEvent                   $message,
+        Entity\AutodialerCall                     $call,
+        Entity\AutodialerCallResultProcessingRule $settings,
+        AMIOriginateEvent                         $message,
     ): void
     {
         $external = $message->get("external");
 
-        if ($external === DialStatusType::CANCEL && $settings->getSystemStatusCode()->getCode() === "rejected") {
+        if ($external === DialStatusType::CANCEL && $settings->getStatusCode()->getCode() === "rejected") {
             // Устанавливаю время следующего вызова.
             $dateTime = (new DateTime())
                 ->add(DateInterval::createFromDateString(sprintf("%d minutes", $settings->getInterval())));
