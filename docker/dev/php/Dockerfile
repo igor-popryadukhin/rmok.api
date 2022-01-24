@@ -18,6 +18,8 @@ RUN apk add --update --no-cache --virtual build-essentials \
     $PHPIZE_DEPS \
     && pecl install -o -f redis apcu \
     && install-php-extensions \
+      mbstring \
+      xml \
       redis \
       apcu \
       xdebug \

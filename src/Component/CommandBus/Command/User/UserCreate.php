@@ -43,7 +43,7 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
         $newUser->setMiddleName($input->getParameter("middle_name"));
         $newUser->setEmail($input->getParameter("email"));
         $newUser->setPhone($this->phoneNumberNormalize($input->getParameter("phone")));
-        $newUser->setStatus(UserStatusType::COFFEE_BREAK);
+        $newUser->setStatus(UserStatusType::AWAY);
         $newUser->setOrganization($this->getUser()->getOrganization());
 
         // Расписание по умолчанию Пн-Пт с 10:00 по 19:00

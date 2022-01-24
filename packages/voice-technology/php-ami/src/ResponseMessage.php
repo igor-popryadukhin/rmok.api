@@ -112,8 +112,8 @@ class ResponseMessage extends IncomingMessage
     public function isList()
     {
         return
-            stristr($this->getKey("EventList"), "start") !== false
-            || stristr($this->getMessage(), "follow") !== false;
+            mb_stristr(($this->getKey("EventList") ?? ""), "start") !== false
+            || mb_stristr(($this->getMessage() ?? ""), "follow") !== false;
     }
 
     /**

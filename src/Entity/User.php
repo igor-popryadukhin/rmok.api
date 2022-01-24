@@ -156,7 +156,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * @ORM\Column(type="user_status")
      */
-    private ?string $status = UserStatusType::COFFEE_BREAK;
+    private ?string $status = UserStatusType::AWAY;
 
     /**
      * @ORM\Column(type="user_mode", options={"default": "0"})

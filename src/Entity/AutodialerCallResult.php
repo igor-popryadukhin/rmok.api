@@ -65,6 +65,14 @@ class AutodialerCallResult
      */
     private ?bool $ratio_calculated = false;
 
+    /**
+     * Обнаружен автоответчик.
+     *
+     * @var bool|null
+     * @ORM\Column(type="boolean", options={"default": "0"})
+     */
+    private ?bool $detected_machine = false;
+
 
     /**
      * Дата и время создания записи
@@ -169,6 +177,22 @@ class AutodialerCallResult
     {
         $this->internal_status = $internal_status;
         return $this;
+    }
+
+    /**
+     * @return bool|null
+     */
+    public function getDetectedMachine(): ?bool
+    {
+        return $this->detected_machine;
+    }
+
+    /**
+     * @param bool|null $detected_machine
+     */
+    public function setDetectedMachine(?bool $detected_machine): void
+    {
+        $this->detected_machine = $detected_machine;
     }
 
 

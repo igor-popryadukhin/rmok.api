@@ -3,7 +3,6 @@
 namespace App\Component\Autodialer\AMIOriginateEventHandler;
 
 use App\Component\Autodialer\AbstractOriginateHandler;
-use App\Component\Autodialer\DBAL\DialStatusType;
 use App\Component\Autodialer\Message\AMIOriginateEvent;
 use App\Component\Autodialer\OriginateHandler;
 use App\Entity as Entity;
@@ -23,15 +22,12 @@ class AnswerMachineHandler extends AbstractOriginateHandler implements Originate
         AMIOriginateEvent                   $message,
     ): void
     {
-        $external = $message->get("external");
-
-        if ($external === DialStatusType::ANSWER_MACHINE && $settings->getSystemStatusCode()->getCode() === "no_answer") {
-            // Устанавливаю время следующего вызова.
-            $dateTime = (new DateTime())
-                ->add(DateInterval::createFromDateString(sprintf("%d minutes", $settings->getInterval())));
-
+        if ($message->get("detected_machine", false) && $settings->getSystemStatusCode()->getCode() === "no_answer") {
             // Запланирую следующий вызов
-            $call->setNextCallInAt($dateTime);
+            $call->setNextCallInAt(
+                (new DateTime())
+                    ->add(DateInterval::createFromDateString(sprintf("%d minutes", $settings->getInterval())))
+            );
         }
 
         parent::handle($call, $settings, $message);

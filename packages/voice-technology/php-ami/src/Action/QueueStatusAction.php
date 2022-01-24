@@ -10,7 +10,8 @@ class  QueueStatusAction extends ActionMessage
 {
 
     /**
-     * @param string $name
+     * @param string      $queue
+     * @param string|null $member
      *
      * @throws \PHPAMI\Exception\PHPAMIException
      */

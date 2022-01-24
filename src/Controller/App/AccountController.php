@@ -29,19 +29,14 @@ use Symfony\Component\{HttpFoundation\JsonResponse,
  */
 class AccountController extends AbstractController
 {
-    private EntityManagerInterface $em;
-
     /**
      * AuthorizationController constructor.
      *
-     * @param EntityManagerInterface $em
      * @param JWTTokenStorage        $JWTTokenStorage
      */
-    public function __construct(EntityManagerInterface $em, JWTTokenStorage $JWTTokenStorage)
+    public function __construct(JWTTokenStorage $JWTTokenStorage)
     {
         parent::__construct($JWTTokenStorage);
-
-        $this->em = $em;
     }
 
     /**
@@ -160,7 +155,7 @@ class AccountController extends AbstractController
     /**
      * @Route(
      *     path="/status/{status}",
-     *     requirements={"status": "^\w+"},
+     *     requirements={"status": "normal|dnd|away"},
      *     methods={"GET"}
      * )
      * @param string                           $status

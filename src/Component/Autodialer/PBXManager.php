@@ -186,6 +186,27 @@ class PBXManager
     }
 
 
+    /**
+     * @param string $queue
+     * @param string $interface
+     * @param bool   $paused
+     * @param string $reason
+     *
+     * @return void
+     * @throws \PHPAMI\Client\PHPAMIClientException
+     */
+    public function queuePauseMember(string $queue, string $interface, bool $paused, string $reason = ""): void
+    {
+        $this->PHPAMIClient->send(new Action\ActionMessage(
+            Action: "QueuePause",
+            Queue: $queue,
+            Interface: $interface,
+            Paused: $paused ? "true" : "false",
+            Reason: $reason
+        ));
+    }
+
+
     public function setLogger(LoggerInterface $logger = null)
     {
         $this->logger = $logger ?? new NullLogger();

@@ -10,8 +10,8 @@ volumes:
 services:
 
   app:
-    container_name: rmok.app
-    image: rmok/app:latest
+    container_name: rmok-dev.app
+    image: rmok-dev/app:latest
     restart: always
     build:
       context: .
@@ -28,7 +28,7 @@ services:
       - docker/dev/php/.env
     environment:
       TZ: "Europe/Moscow"
-      XDEBUG_CONFIG: "client_host=8.tcp.ngrok.io client_port=17180 mode=debug idekey=PHPSTORM"
+      XDEBUG_CONFIG: "client_host=6.tcp.ngrok.io client_port=15661 mode=debug idekey=PHPSTORM"
     logging:
       driver: "json-file"
       options:
@@ -36,8 +36,8 @@ services:
         max-file: "1"
 
   app-consume-high:
-    container_name: rmok.app-consume-high
-    image: rmok/app:latest
+    container_name: rmok-dev.app-consume-high
+    image: rmok-dev/app:latest
     restart: always
     entrypoint: ["sh", "docker/dev/php/message_async_high.sh"] ##
     volumes:
@@ -55,8 +55,8 @@ services:
         max-file: "1"
 
   app-consume-low:
-    container_name: rmok.app-consume-low
-    image: rmok/app:latest
+    container_name: rmok-dev.app-consume-low
+    image: rmok-dev/app:latest
     restart: always
     entrypoint: [ "sh", "docker/dev/php/message_async_low.sh" ]
     volumes:
@@ -75,8 +75,8 @@ services:
         max-file: "1"
 
   app-auto-dialer:
-    container_name: rmok.app-auto-dialer
-    image: rmok/app:latest
+    container_name: rmok-dev.app-auto-dialer
+    image: rmok-dev/app:latest
     restart: always
     entrypoint: [ "sh", "docker/dev/php/auto-dialer.sh" ]
     volumes:
@@ -94,7 +94,7 @@ services:
         max-file: "1"
 
   db:
-    container_name: rmok.db
+    container_name: rmok-dev.db
     image: library/mysql:8.0.23
     restart: always
     ports:
@@ -114,8 +114,8 @@ services:
         max-file: "1"
 
   nginx-app:
-    container_name: rmok.nginx-app
-    image: rmok/nginx-app:latest
+    container_name: rmok-dev.nginx-app
+    image: rmok-dev/nginx-app:latest
     build:
       context: docker/dev/nginx/app
       dockerfile: Dockerfile
@@ -137,8 +137,8 @@ services:
         max-file: "1"
 
   nginx-open:
-    container_name: rmok.nginx-open
-    image: rmok/nginx-open:latest
+    container_name: rmok-dev.nginx-open
+    image: rmok-dev/nginx-open:latest
     build: docker/dev/nginx/open
     restart: always
     ports:
@@ -158,7 +158,7 @@ services:
         max-file: "1"
 
   redis:
-    container_name: rmok.redis
+    container_name: rmok-dev.redis
     image: redis:latest
     restart: always
     networks:
@@ -170,7 +170,7 @@ services:
         max-file: "1"
 
   mercure:
-    container_name: rmok.mercure
+    container_name: rmok-dev.mercure
     image: dunglas/mercure:latest
     restart: always
     environment:
@@ -202,8 +202,8 @@ services:
         max-file: "1"
 
   ws:
-    container_name: rmok.ws
-    image: rmok/ws:latest
+    container_name: rmok-dev.ws
+    image: rmok-dev/ws:latest
     build:
       context: ./services/ws
       dockerfile: Dockerfile.dev

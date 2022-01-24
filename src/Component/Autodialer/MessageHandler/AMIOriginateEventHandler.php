@@ -60,8 +60,9 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
             $external = $message->get("external");
             $internal = $message->get("internal");
 
-            // Если оба абонента ответили.
             if ($message->has("operator") && $external === DialStatusType::ANSWER && $internal === DialStatusType::ANSWER) {
+                // Если оба абонента ответили.
+
                 // Нахожу пользователя системы по логину.
                 $user = $this->entityManager
                     ->getRepository(Entity\User::class)
@@ -84,10 +85,6 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
                 $call->getContact()->setOwner($user);
             }
 
-            // Учёт совершённых вызовов.
-            $call->getAutodialer()->setCallCount($call->getAutodialer()->getCallCount() + 1);
-            $this->autodialerCalculator->calculate($call->getAutodialer());
-
             // Параметры
             $repeatCallSettings = $call->getAutodialer()->getRepeatCallsSettings();
 
@@ -104,14 +101,19 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
                 $call->setNextCallInAt(null);
             }
 
+            // Учёт совершённых вызовов.
+            $call->getAutodialer()->setCallCount($call->getAutodialer()->getCallCount() + 1);
+            $this->autodialerCalculator->calculate($call->getAutodialer());
+
+            $call->setLastExternalStatus($message->get("external"));
+            $call->setLastInternalStatus($message->get("internal"));
             $call->setIsCalling(false);
+            $call->setLastCallAt(new DateTime());
 
             $callResult = new Entity\AutodialerCallResult($call);
             $callResult->setExternalStatus($message->get("external"));
             $callResult->setInternalStatus($message->get("internal"));
-
-            $call->setLastExternalStatus($message->get("external"));
-            $call->setLastInternalStatus($message->get("internal"));
+            $callResult->setDetectedMachine($message->get("detected_machine", false));
 
             $this->entityManager->persist($callResult);
             $this->entityManager->flush();

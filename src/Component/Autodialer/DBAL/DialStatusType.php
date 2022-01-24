@@ -19,19 +19,17 @@ class DialStatusType extends Type
     /** @var string Канал перегружен */
     const CONGESTION = "congestion";
     /** @var string На вызов не ответили */
-    const NOANSWER = "noanswer";
+    const NOANSWER = "no_answer";
     /** @var string Занят */
     const BUSY = "busy";
     /** @var string На вызов был получен ответ */
     const ANSWER = "answer";
-    /** @var string На вызов ответил автоответчик */
-    const ANSWER_MACHINE = "answer_machine";
     /** @var string Вызов отменен */
     const CANCEL = "cancel";
     /** @var string Занят */
-    const DONTCALL = "dontcall";
+    const DONTCALL = "dont_call";
     const TORTURE = "torture";
-    const INVALIDARGS = "invalidargs";
+    const INVALIDARGS = "invalid_args";
 
 
     /**
@@ -46,7 +44,6 @@ class DialStatusType extends Type
             self::NOANSWER,
             self::BUSY,
             self::ANSWER,
-            self::ANSWER_MACHINE,
             self::CANCEL,
             self::DONTCALL,
             self::TORTURE,
@@ -62,8 +59,6 @@ class DialStatusType extends Type
     public static function convertToString(mixed $value): ?string
     {
         switch ($value) {
-            case 0:
-                return self::NO_CALL;
             case 1:
                 return self::CHANUNAVAIL;
             case 2:
@@ -75,17 +70,16 @@ class DialStatusType extends Type
             case 5:
                 return self::ANSWER;
             case 6:
-                return self::ANSWER_MACHINE;
-            case 7:
                 return self::CANCEL;
-            case 8:
+            case 7:
                 return self::DONTCALL;
-            case 9:
+            case 8:
                 return self::TORTURE;
-            case 10:
+            case 9:
                 return self::INVALIDARGS;
+            case 0:
             default:
-                return null;
+                return self::NO_CALL;
         }
     }
 
@@ -130,8 +124,6 @@ class DialStatusType extends Type
     public static function convertToInt($value): ?int
     {
         switch ($value) {
-            case self::NO_CALL:
-                return 0;
             case self::CHANUNAVAIL:
                 return 1;
             case self::CONGESTION:
@@ -142,18 +134,17 @@ class DialStatusType extends Type
                 return 4;
             case self::ANSWER:
                 return 5;
-            case self::ANSWER_MACHINE:
-                return 6;
             case self::CANCEL:
-                return 7;
+                return 6;
             case self::DONTCALL:
-                return 8;
+                return 7;
             case self::TORTURE:
-                return 9;
+                return 8;
             case self::INVALIDARGS:
-                return 10;
+                return 9;
+            case self::NO_CALL:
             default:
-                return null;
+                return 0;
         }
     }
 
