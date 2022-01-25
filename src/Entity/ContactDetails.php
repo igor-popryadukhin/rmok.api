@@ -9,7 +9,9 @@ use App\Repository\ContactDetailsRepository;
  * Контактные данные.
  *
  * @ORM\Entity(repositoryClass=ContactDetailsRepository::class)
- * @ORM\Table(name="contacts_details")
+ * @ORM\Table(name="contacts_details", indexes={
+ *     @ORM\Index(columns={"contact_id", "type", "value"})
+ *    })
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */

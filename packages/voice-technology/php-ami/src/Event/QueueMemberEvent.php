@@ -26,6 +26,12 @@ class QueueMemberEvent extends EventMessage
     {
         return !!(int)$this->getKey("Paused");
     }
+
+    public function pausedReason(): string
+    {
+        return (string)$this->getKey("PausedReason");
+    }
+
     /**
      *
      * @return bool

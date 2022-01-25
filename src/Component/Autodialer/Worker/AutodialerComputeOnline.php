@@ -3,7 +3,6 @@
 namespace App\Component\Autodialer\Worker;
 
 use App\Component\Autodialer\AbstractDaemonCommand;
-use App\DBAL\UserModeType;
 use App\Entity as Entity;
 use App\Service\SSEPublisherService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -182,8 +181,7 @@ class AutodialerComputeOnline extends AbstractDaemonCommand
     {
         return $this->entityManager->getRepository(Entity\User::class)
             ->count([
-                "project" => $autodialer->getProject(),
-                "mode" => UserModeType::INCOMING_AUTODIALER
+                "project" => $autodialer->getProject()
             ]);
     }
 }

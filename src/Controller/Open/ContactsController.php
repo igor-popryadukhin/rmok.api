@@ -219,7 +219,7 @@ class ContactsController extends AbstractController
             $defaultPhone = ($iteration == 1) ? $contactPhone : $defaultPhone;
             $manager->persist($contactPhone);
         }
-        $contact->setDefaultPhone($defaultPhone);
+        $contact->setContactDetailsDefault($defaultPhone);
 
         // Теги
         if ($request->request->has("tags")) {

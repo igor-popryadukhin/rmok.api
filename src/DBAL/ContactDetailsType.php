@@ -91,6 +91,16 @@ class ContactDetailsType extends Type
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform): int
     {
+        return self::convertToDBValue($value);
+    }
+
+    /**
+     * @param $value
+     *
+     * @return int
+     */
+    public static function convertToDBValue($value): int
+    {
         return match ($value) {
             self::PHONE => 1,
             self::EMAIL => 2,

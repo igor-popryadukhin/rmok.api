@@ -5,12 +5,13 @@ namespace App\Component\CommandBus\Command\Autodialer;
 use App\Component\CommandBus as CommandBus;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Entity as Entity;
-use App\Exception\Http as Http;
-use App\Message as Message;
-use Symfony\Component\{HttpFoundation\Request, Messenger\MessageBusInterface, Validator\Constraints as Assert};
+use App\Exception\Http\NotFoundException;
+use Doctrine\Common\Collections\Criteria;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\{Validator\Constraints as Assert};
 
 /**
- * Добавляет контакты в автодозвон
+ * Добавляет контакты в автодозвон.
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
@@ -19,10 +20,18 @@ class AutodialerAddContacts extends CommandBus\AbstractCommand
     CommandBus\CommandBusHandleInterface,
     CommandBus\CommandBusValidator
 {
+    private \DateTime $currentDateTimeUTC;
+
+    /**
+     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
+     *
+     * @throws \Exception
+     */
     public function __construct(
-        private MessageBusInterface $messageBus
+        private EntityManagerInterface $entityManager
     )
     {
+        $this->currentDateTimeUTC = new \DateTime("now", new \DateTimeZone("UTC"));
     }
 
     /**
@@ -40,83 +49,13 @@ class AutodialerAddContacts extends CommandBus\AbstractCommand
                         "autodialer_id" => [
                             new Assert\Positive()
                         ],
-                        "filter" => [
-                            new Assert\Collection([
-                                "fields" => [
-                                    "ids" => [
-                                        new Assert\Optional([
-                                            new Assert\Type("array")
-                                        ])
-                                    ],
-
-                                    "owner_id" => [
-                                        new Assert\Optional([
-                                            new Assert\Positive()
-                                        ])
-                                    ],
-
-                                    "project_id" => [
-                                        new Assert\Optional([
-                                            new Assert\Positive()
-                                        ])
-                                    ],
-                                    "user_group_id" => [
-                                        new Assert\Optional([
-                                            new Assert\Positive()
-                                        ])
-                                    ],
-                                    "q" => [
-                                        new Assert\Optional([
-                                            new Assert\Type(["string"])
-                                        ])
-                                    ],
-                                    "task" => [
-                                        new Assert\Optional([
-                                            new Assert\Choice([
-                                                "multiple" => false,
-                                                "choices" => ["available", "unavailable", "overdue", "not_overdue"]
-                                            ])
-                                        ])
-                                    ],
-                                    "calling" => [
-                                        new Assert\Optional([
-                                            new Assert\Choice([
-                                                "choices" => ["yes", "no"],
-                                                "multiple" => false
-                                            ])
-                                        ])
-                                    ],
-                                    "last_call_at" => [
-                                        new Assert\Optional([
-                                            new Assert\Type(["string"])
-                                        ])
-                                    ],
-                                    "contact_created_at" => [
-                                        new Assert\Optional([
-                                            new Assert\Type(["string"])
-                                        ])
-                                    ],
-                                    "tag_ids" => [
-                                        new Assert\Optional([
-                                            new Assert\Type("array")
-                                        ])
-                                    ],
-                                    "status_ids" => [
-                                        new Assert\Optional([
-                                            new Assert\Type(["array"])
-                                        ])
-                                    ],
-                                    "utc_offset" => [
-                                        new Assert\Optional([
-                                            new Assert\Range([
-                                                "min" => -12,
-                                                "max" => 12
-                                            ])
-                                        ])
-                                    ],
-                                ]
+                        "contact_ids" => [
+                            new Assert\Required(),
+                            new Assert\Type("array"),
+                            new Assert\Count([
+                                "min" => 1
                             ])
-                        ],
+                        ]
                     ]
                 ])
             );
@@ -135,30 +74,88 @@ class AutodialerAddContacts extends CommandBus\AbstractCommand
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        $autodialer = $this->getRepository(Entity\Autodialer::class)
+
+        $autodialer = $this->entityManager->getRepository(Entity\Autodialer::class)
             ->find($input->getParameter("autodialer_id"));
 
         if (!$autodialer instanceof Entity\Autodialer) {
-            throw new Http\NotFoundException("Autodialer not found");
+            throw new NotFoundException("Autodialer not found");
         }
 
-        $arguments = $input->getParameter("filter", []);
+        $iterator = $this->entityManager
+            ->getRepository(Entity\Contact::class)
+            ->toIterable(Criteria::create()
+                ->andWhere(Criteria::expr()->in("id", $input->getParameter("contact_ids"))));
 
-        if (empty($arguments)) {
-            throw new Http\BadRequestException("Не верные параметры фильтра");
+        while ($iterator->valid()) {
+            /** @var \App\Entity\Contact $contact */
+            $contact = $iterator->current();
+
+            $this->insertIgnore(
+                $autodialer->getId(),
+                $contact->getId(),
+                $autodialer->getMaximumAttempts()
+            );
+
+            $iterator->next();
+
+            unset($contact);
         }
 
-        if (isset($arguments["ids"]) && is_array($arguments["ids"]) && count($arguments["ids"]) > 0) {
-            $arguments = [
-                "ids" => $arguments["ids"]
-            ];
-        }
+        $this->makeSystemNotification($this->getUser(), "Добавлены контакты в автодозвон");
+    }
 
-        $this->messageBus
-            ->dispatch(new Message\AutodialerAddContacts(
-                $arguments,
-                $input->getParameter("autodialer_id"),
-                $this->getUser()->getId()
-            ));
+
+    /**
+     * Добавляет новые контакты в автодозвон, игнорируя существующие контакты.
+     *
+     * @param int $autodialerId
+     * @param int $contactId
+     * @param int $attempts
+     *
+     * @return void
+     * @throws \Doctrine\DBAL\Exception
+     */
+    private function insertIgnore(
+        int $autodialerId,
+        int $contactId,
+        int $attempts
+    ): void
+    {
+        $sql = "insert ignore  into autodialers_calls (
+                    autodialer_id, 
+                    contact_id, 
+                    created_at, 
+                    attempts_left
+                ) 
+                values (
+                    :autodialer_id, 
+                    :contact_id, 
+                    :created_at, 
+                    :attempts_left
+                );";
+
+        $this->entityManager
+            ->getConnection()
+            ->executeQuery($sql, [
+                "autodialer_id" => $autodialerId,
+                "contact_id" => $contactId,
+                "created_at" => $this->currentDateTimeUTC?->format("Y-m-d H:i:s") ?? null,
+                "attempts_left" => $attempts,
+            ]);
+    }
+
+    /**
+     * @param \App\Entity\User $user
+     * @param string           $message
+     *
+     * @return void
+     */
+    private function makeSystemNotification(Entity\User $user, string $message)
+    {
+        $notification = new Entity\Notification($user, $message);
+        $notification->setIcon("mdi-check-circle-outline");
+
+        $this->entityManager->persist($notification);
     }
 }

@@ -359,7 +359,7 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
                 LEFT JOIN users u ON u.id = ch.creator_id
                 LEFT JOIN projects p ON p.id = ch.project_id
                 LEFT JOIN contacts c ON c.id = ch.contact_id
-                LEFT JOIN contacts_phones cp ON cp.contact_id = ch.contact_id
+                LEFT JOIN contacts_details cp ON cp.contact_id = ch.contact_id
                 LEFT JOIN contacts_to_tags ctt ON ctt.contact_id = ch.contact_id
                 LEFT JOIN contacts_tags ct ON ct.id = ctt.tag_id
                 LEFT JOIN statuses s ON s.id = ch.status_id

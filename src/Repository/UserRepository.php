@@ -3,7 +3,6 @@
 namespace App\Repository;
 
 use App\DBAL\DialerStateType;
-use App\DBAL\UserModeType;
 use App\Entity as Entity;
 use DateInterval;
 use DateTime;
@@ -279,7 +278,6 @@ class UserRepository extends ServiceEntityRepository
 //        $qb = $qb->andWhere("u.last_call_at < :last_call_at");
 
         $qb = $qb->setParameters([
-           "mode" => UserModeType::convertToDBValue(UserModeType::INCOMING_AUTODIALER),
            "dialer_state" => DialerStateType::convertToDBValue(DialerStateType::NOT_INUSE),
 //           "last_call_at" => (new DateTime())->sub(\DateInterval::createFromDateString($notEarlier)),
         ]);

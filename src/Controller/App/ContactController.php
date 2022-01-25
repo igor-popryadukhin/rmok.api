@@ -9,7 +9,6 @@ use App\DBAL\ContactDetailsType;
 use App\DBAL\LogActionType;
 use App\Entity as Entity;
 use App\Entity\Contact;
-use App\Entity\ContactTag;
 use App\Entity\UserGroup;
 use App\Exception\Http as Http;
 use App\Message\CloseAllTasks;
@@ -18,16 +17,17 @@ use App\Repository\ContactTagRepository;
 use App\Service\LibPhoneNumber;
 use App\Validator\PropertyValidator\Constraints\ContactScheme;
 use App\Validator\PropertyValidator\PropertyValidator;
+use Doctrine\Common\Collections\Criteria;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\PhoneNumberFormat;
+use libphonenumber\PhoneNumberUtil;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class ContactController
@@ -203,19 +203,20 @@ class ContactController extends AbstractController
      *     requirements={"id": "\d+"},
      *     methods={"GET"}
      * )
-     * @param int                 $id
-     * @param ContactRepository   $contactRepository
-     * @param NormalizerInterface $normalizer
+     * @param int                                  $id
+     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
+     * @param ContactRepository                    $contactRepository
+     * @param NormalizerInterface                  $normalizer
      *
      * @return JsonResponse
-     * @throws \App\Exception\Http\ForbiddenException
      * @throws \App\Exception\Http\NotFoundException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getById(
-        int $id,
-        ContactRepository $contactRepository,
-        NormalizerInterface $normalizer
+        int                    $id,
+        EntityManagerInterface $entityManager,
+        ContactRepository      $contactRepository,
+        NormalizerInterface    $normalizer
     ): JsonResponse
     {
         $contact = $contactRepository->find($id);
@@ -224,8 +225,24 @@ class ContactController extends AbstractController
             throw new Http\NotFoundException("If the error persists, contact your service representative.", "contact_not_found");
         }
 
+        if (is_null($contact->getContactDetailsDefault())) {
+            /*
+             * Назначаю номер телефона по умолчанию если не установлен.
+             */
+            $contact->setContactDetailsDefault(
+                $contact->getContactDetails()
+                    ->matching(Criteria::create()
+                        ->andWhere(Criteria::expr()
+                            ->eq("type", ContactDetailsType::PHONE))
+                    )->first()
+            );
+
+            $entityManager->flush();
+        }
+
         $contactsNormalized = $normalizer->normalize($contact, null, [
             "contact_details",
+            "contact_details_default",
             "last_status",
             "tags",
             "owner",
@@ -281,9 +298,10 @@ class ContactController extends AbstractController
      * @param \Doctrine\ORM\EntityManagerInterface $entityManager
      *
      * @return JsonResponse
-     * @throws \Doctrine\ORM\NonUniqueResultException
      * @throws \App\Exception\Http\BadRequestException
+     * @throws \Doctrine\ORM\NonUniqueResultException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @throws \libphonenumber\NumberParseException
      */
     public function getByPhoneNumber(
         string                 $number,
@@ -293,14 +311,17 @@ class ContactController extends AbstractController
         EntityManagerInterface $entityManager
     ): JsonResponse
     {
-        if (!$libPhoneNumber->validate($number)) {
+        $phoneNumber = PhoneNumberUtil::getInstance()->parse($number, "RU");
+
+        if (!PhoneNumberUtil::getInstance()->isValidNumber($phoneNumber)) {
             throw new Http\BadRequestException("The phone number is incorrect");
         }
-        $phoneNumber = $libPhoneNumber->parsePhoneNumber($number);
-        $phoneUtils = $libPhoneNumber->getPhoneUtil();
 
         $contact = $contactRepository
-            ->findByPhoneNumber($phoneUtils->format($phoneNumber, PhoneNumberFormat::E164));
+            ->findByPhoneNumber(PhoneNumberUtil::getInstance()
+                ->format($phoneNumber, PhoneNumberFormat::E164),
+                $this->getUser()->getId()
+            );
 
         if (!$contact instanceof Contact) {
             $contact = new Contact($this->getUser());
@@ -308,7 +329,7 @@ class ContactController extends AbstractController
             $contactDetails = new Entity\ContactDetails(
                 $contact,
                 ContactDetailsType::PHONE,
-                $phoneUtils->format($phoneNumber, PhoneNumberFormat::E164)
+                PhoneNumberUtil::getInstance()->format($phoneNumber, PhoneNumberFormat::E164)
             );
             $contactDetails->setLabel("Персональный");
 
@@ -321,6 +342,7 @@ class ContactController extends AbstractController
 
         return $this->json($normalizer->normalize($contact, null, [
             "contact_details",
+            "contact_details_default",
             "last_status",
             "tags",
             "owner",

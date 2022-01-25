@@ -5,7 +5,6 @@ namespace App\Entity;
 use App\Repository\ContactRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Collection;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
@@ -44,6 +43,14 @@ class Contact implements
      * )
      */
     private ArrayCollection|PersistentCollection $contact_details;
+
+    /**
+     * Телефон по умолчанию.
+     *
+     * @var \App\Entity\ContactDetails|null
+     * @ORM\ManyToOne (targetEntity="ContactDetails")
+     */
+    private ?ContactDetails $contact_details_default = null;
 
     /**
      * @var string|null
@@ -211,16 +218,6 @@ class Contact implements
      * @ORM\Column(type="datetime", nullable=true)
      */
     private ?DateTime $queue_last_computed = null;
-
-    /**
-     * Смещение часового пояса UTC+/-{tz_offset}, в часах.
-     * Например при UTC+0300 $tz_offset = 3
-     *          при UTC-1200 $tz_offset = -12
-     *          и т.д.
-     *
-     * @ORM\Column(type="smallint", options={"default": 0})
-     */
-    private int $utc_offset = 0;
 
     /**
      * @param \App\Entity\User $owner
@@ -756,26 +753,26 @@ class Contact implements
     }
 
     /**
-     * @return int
-     */
-    public function getUtcOffset(): ?int
-    {
-        return $this->utc_offset;
-    }
-
-    /**
-     * @param int $utc_offset
-     */
-    public function setUtcOffset(int $utc_offset): void
-    {
-        $this->utc_offset = $utc_offset;
-    }
-
-    /**
      * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
      */
     public function getContactDetails(): ArrayCollection|PersistentCollection
     {
         return $this->contact_details;
+    }
+
+    /**
+     * @return \App\Entity\ContactDetails|null
+     */
+    public function getContactDetailsDefault(): ?ContactDetails
+    {
+        return $this->contact_details_default;
+    }
+
+    /**
+     * @param \App\Entity\ContactDetails|null $contact_details_default
+     */
+    public function setContactDetailsDefault(?ContactDetails $contact_details_default): void
+    {
+        $this->contact_details_default = $contact_details_default;
     }
 }

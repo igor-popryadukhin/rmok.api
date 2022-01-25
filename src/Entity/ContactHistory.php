@@ -28,7 +28,6 @@ class ContactHistory implements OrganizationFilterableInterface
      *
      * @var Contact|null
      * @ORM\ManyToOne(targetEntity="Contact", inversedBy="history", cascade={"persist"}, fetch="EAGER")
-     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?Contact $contact;
 
@@ -196,6 +195,8 @@ class ContactHistory implements OrganizationFilterableInterface
      */
     public function __construct(Contact $contact)
     {
+        $this->contact = $contact;
+
         $this->call_start_time = new DateTime();
         $this->call_end_time = new DateTime();
         $this->created_at = new DateTime();

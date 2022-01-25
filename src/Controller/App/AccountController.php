@@ -6,20 +6,23 @@ namespace App\Controller\App;
 
 use App\Classes\AbstractController;
 use App\Component\{CommandBus\CommandBus, CommandBus\Input\Input};
-use App\DBAL\{LogActionType, UserModeType};
+use App\DBAL\{LogActionType};
 use App\Entity as Entity;
 use App\Exception\Http as Http;
 use App\Repository\{StatsActivityRepository};
 use App\Security\Open\JWTTokenStorage;
+use App\Service\PHPAMIClientService;
 use App\Service\SSEPublisherService;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPAMI\Action\QueuePauseAction;
 use Symfony\Component\{HttpFoundation\JsonResponse,
     HttpFoundation\Request,
     HttpFoundation\Response,
     Routing\Annotation\Route,
     Serializer\Exception\ExceptionInterface,
-    Serializer\Normalizer\NormalizerInterface};
+    Serializer\Normalizer\NormalizerInterface
+};
 
 /**
  * Class AccountController
@@ -156,92 +159,91 @@ class AccountController extends AbstractController
      * @Route(
      *     path="/status/{status}",
      *     requirements={"status": "normal|dnd|away"},
-     *     methods={"GET"}
+     *     methods={"PUT"}
      * )
      * @param string                           $status
      * @param EntityManagerInterface           $entityManager
      * @param \App\Service\SSEPublisherService $SSEPublisher
+     * @param \App\Service\PHPAMIClientService $PHPAMIClientService
      *
      * @return Response
+     * @throws \PHPAMI\Client\PHPAMIClientException
      */
     public function setStatus(
         string                 $status,
         EntityManagerInterface $entityManager,
-        SSEPublisherService $SSEPublisher
+        SSEPublisherService    $SSEPublisher,
+        PHPAMIClientService    $PHPAMIClientService
     ): Response
     {
         $currentUser = $this->getUser();
         $currentUser->setStatus($status);
 
-        $entityManager->flush();
+        if (is_null($currentUser->getPbxConfig())) {
+            return $this->json([
+                "message" => "success"
+            ], Response::HTTP_OK);
+        }
 
+        $interface = sprintf("PJSIP/%s", $currentUser->getPbxConfig()->getLogin());
+        $PHPAMIClientService->open();
+        if ($status === "dnd") {
+            $PHPAMIClientService->send(new QueuePauseAction(
+                interface: $interface,
+                paused: true,
+                reason: "dnd"
+            ));
+        } else {
+            $PHPAMIClientService->send(new QueuePauseAction(
+                interface: $interface,
+                paused: false
+            ));
+        }
+        $PHPAMIClientService->close();
+
+
+        $entityManager->flush();
         $SSEPublisher->emit("profile-changed", [], $currentUser->getId(), true);
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
 
     /**
-     * Устанавливает режим работы аккаунта.
-     *
      * @Route(
-     *     path="/mode/{mode}",
-     *     requirements={"mode": "incoming_autodialer|normal"},
-     *     methods={"GET"}
+     *     path="/dnd/{status}",
+     *     requirements={"status": "true|false"},
+     *     methods={"PUT"}
      * )
-     * @param string                           $mode
-     * @param EntityManagerInterface           $entityManager
-     * @param \App\Service\SSEPublisherService $SSEPublisher
+     * @param string                                    $status
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     * @param \App\Service\PHPAMIClientService          $PHPAMIClientService
      *
      * @return Response
-     * @throws \App\Exception\Http\NotFoundException
+     * @throws \PHPAMI\Client\PHPAMIClientException
      */
-    public function mode(
-        string                 $mode,
-        EntityManagerInterface $entityManager,
-        SSEPublisherService $SSEPublisher
+    public function setDNDStatus(
+        string              $status,
+        Request             $request,
+        PHPAMIClientService $PHPAMIClientService
     ): Response
     {
         $currentUser = $this->getUser();
-        $currentUser->setMode($mode);
 
-        if (!$currentUser->getProject() instanceof Entity\Project) {
-            throw new Http\NotFoundException("Error");
+        if ($currentUser->getPbxConfig() instanceof Entity\UserPBXConfig) {
+            $interface = sprintf("PJSIP/%s", $currentUser->getPbxConfig()->getLogin());
+
+            $PHPAMIClientService->open();
+            $PHPAMIClientService->send(new QueuePauseAction(
+                interface: $interface,
+                paused: filter_var($status, FILTER_VALIDATE_BOOLEAN),
+                reason: $request->get("reason")
+            ));
+            $PHPAMIClientService->close();
         }
 
-        $autoDialerParams = $entityManager
-            ->getRepository(Entity\Autodialer::class)
-            ->findOneBy([
-                "project" => $currentUser->getProject()->getId()
-            ]);
-
-        if (!$autoDialerParams instanceof Entity\Autodialer) {
-            throw new Http\NotFoundException("Error");
-        }
-
-        switch ($mode) {
-            case UserModeType::NORMAL:
-            {
-                $journal = new Entity\AutodialerJournal($autoDialerParams, $currentUser, "Покидает линию");
-                break;
-            }
-            case UserModeType::INCOMING_AUTODIALER:
-            {
-                $journal = new Entity\AutodialerJournal($autoDialerParams, $currentUser, "Выходит на линию");
-                break;
-            }
-        }
-
-        if ($journal instanceof Entity\AutodialerJournal) {
-            $entityManager->persist($journal);
-        }
-
-
-        $entityManager->flush();
-
-        $SSEPublisher->emitAdministration("account-mode-change", [], true);
-        $SSEPublisher->emitAdministration("autodialer-journal-change", [], true);
-
-        return new Response("", Response::HTTP_NO_CONTENT);
+        return $this->json([
+            "message" => "success"
+        ], Response::HTTP_OK);
     }
 
     /**

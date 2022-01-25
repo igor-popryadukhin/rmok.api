@@ -104,13 +104,25 @@ class ContactNormalizer implements ContextAwareNormalizerInterface
         if (in_array("contact_details", $context)) {
             $normalized["contact_details"] = $object->getContactDetails()
                 ->map(function (Entity\ContactDetails $element) {
-                return [
-                    "id" => $element->getId(),
-                    "value" => $element->getValue(),
-                    "type" => $element->getType(),
-                    "label" => $element->getLabel()
+                    return [
+                        "id" => $element->getId(),
+                        "value" => $element->getValue(),
+                        "type" => $element->getType(),
+                        "label" => $element->getLabel()
+                    ];
+                });
+        }
+
+        // Номер по умолчанию
+        if (in_array("contact_details_default", $context)) {
+            if ($object->getContactDetailsDefault() instanceof Entity\ContactDetails) {
+                $normalized["contact_details_default"] = [
+                    "id" => $object->getContactDetailsDefault()->getId(),
+                    "value" => $object->getContactDetailsDefault()->getValue(),
+                    "type" => $object->getContactDetailsDefault()->getType(),
+                    "label" => $object->getContactDetailsDefault()->getLabel()
                 ];
-            });
+            }
         }
 
         // Последний установленный статус
