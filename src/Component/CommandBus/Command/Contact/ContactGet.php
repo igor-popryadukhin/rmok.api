@@ -9,13 +9,10 @@ use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
-use App\Exception\Http\InternalServerError;
 use App\Repository\ContactRepository;
 use DateInterval;
 use DatePeriod;
 use DateTime;
-use Exception;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -24,16 +21,6 @@ use Symfony\Component\Validator\Constraints as Assert;
 class ContactGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
 {
     use MatchAgainst;
-
-    private LoggerInterface $logger;
-
-    /**
-     * @param \Psr\Log\LoggerInterface $logger
-     */
-    public function __construct(LoggerInterface $logger)
-    {
-        $this->logger = $logger;
-    }
 
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
@@ -93,10 +80,10 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                         ],
                         "contact_created_at" => [
                             new Assert\Optional([
-                                new Assert\Type([
-                                    "message" => "Требуется массив дат в формате",
-                                    "type" => "array"
-                                ]),
+                                new Assert\Regex([
+                                    "pattern" => "/^\d{2}\.\d{2}\.\d{4}\|\d{2}\.\d{2}\.\d{4}/s",
+                                    "message" => "Не верный формат даты",
+                                ])
                             ])
                         ],
                         "tag_ids" => [
@@ -172,28 +159,22 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         }
 
         if ($input->hasParameter("contact_created_at")) {
-            $createdAtInput = $input->getParameter("contact_created_at");
-            if (is_array($createdAtInput) && count($createdAtInput) > 1) {
-                $date1 = new DateTime($createdAtInput[0]);
-                $date2 = new DateTime($createdAtInput[1]);
+            $createdAtInput = explode("|", $input->getParameter("contact_created_at"));
 
-                if ($date1 > $date2) {
-                    $date2->setTime(0,0);
-                    $date1->setTime(23,59,59);
-                    $input->setParameter("contact_created_at",new DatePeriod($date2, new DateInterval("P1D"), $date1));
-                } else {
-                    $date1->setTime(0,0);
-                    $date2->setTime(23,59,59);
-                    $input->setParameter("contact_created_at",new DatePeriod($date1, new DateInterval("P1D"), $date2));
-                }
-            } elseif (is_array($createdAtInput) && count($createdAtInput) === 1) {
-                $date1 = new DateTime($createdAtInput[0]);
-                $date2 = new DateTime($createdAtInput[0]);
+            $date1 = DateTime::createFromFormat("d.m.Y", $createdAtInput[0]);
+            $date2 = DateTime::createFromFormat("d.m.Y", $createdAtInput[1]);
 
-                $date1->setTime(0,0);
-                $date2->setTime(23,59,59);
-                $input->setParameter("contact_created_at",new DatePeriod($date1, new DateInterval("P1D"), $date2));
-            }
+            $date1->setTime(0, 0, 0);
+            $date2->setTime(23, 59, 59);
+
+            $input->setParameter(
+                "contact_created_at",
+                new DatePeriod(
+                    $date1,
+                    new DateInterval("P1D"),
+                    $date2
+                )
+            );
         }
 
         if ($input->hasParameter("calling")) {
