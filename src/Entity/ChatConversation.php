@@ -35,7 +35,7 @@ class ChatConversation
     /**
      * Тип мессенджера
      *
-     * @ORM\ManyToOne(targetEntity=Messenger::class)
+     * @ORM\ManyToOne(targetEntity=ChatMessenger::class)
      */
     private ?ChatMessenger $messenger;
 

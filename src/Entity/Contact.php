@@ -32,29 +32,18 @@ class Contact implements
     private ?int $id;
 
     /**
+     * Контактные данные.
+     *
      * @var ArrayCollection|PersistentCollection
      * @ORM\OneToMany(
-     *     targetEntity="ContactPhone",
+     *     targetEntity="ContactDetails",
      *     mappedBy="contact",
      *     orphanRemoval=true,
      *     cascade={"ALL"},
      *     fetch="EXTRA_LAZY"
      * )
      */
-    private $phones;
-
-    /**
-     * @var ContactPhone|null
-     * @ORM\OneToOne(targetEntity="ContactPhone", fetch="EXTRA_LAZY")
-     * @ORM\JoinColumn (name="default_phone_id", referencedColumnName="id", onDelete="SET NULL")
-     */
-    private ?ContactPhone $default_phone = null;
-
-    /**
-     * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="ContactEmail", mappedBy="contact", cascade={"ALL"}, fetch="EXTRA_LAZY")
-     */
-    private $emails;
+    private ArrayCollection|PersistentCollection $contact_details;
 
     /**
      * @var string|null
@@ -234,26 +223,19 @@ class Contact implements
     private int $utc_offset = 0;
 
     /**
-     * @param \App\Entity\Organization $organization
-     * @param \App\Entity\User         $owner
+     * @param \App\Entity\User $owner
      */
-    public function __construct(
-        Organization $organization,
-        User         $owner
-    )
+    public function __construct(User $owner)
     {
-        $this->organization = $organization;
+        $this->organization = $owner->getOrganization();
         $this->owner = $owner;
 
-        $this->phones = new ArrayCollection();
-        $this->emails = new ArrayCollection();
+        $this->contact_details = new ArrayCollection();
         $this->history = new ArrayCollection();
         $this->tasks = new ArrayCollection();
         $this->tags = new ArrayCollection();
         $this->last_statuses = new ArrayCollection();
         $this->created_at = new DateTime();
-        $this->contactMessengers = new ArrayCollection();
-        $this->conversations = new ArrayCollection();
     }
 
     /**
@@ -262,38 +244,6 @@ class Contact implements
     public function getId(): ?int
     {
         return $this->id;
-    }
-
-    /**
-     * @return ArrayCollection|PersistentCollection
-     */
-    public function getPhones()
-    {
-        return $this->phones;
-    }
-
-    /**
-     * @param ArrayCollection|PersistentCollection $phones
-     */
-    public function setPhones($phones): void
-    {
-        $this->phones = $phones;
-    }
-
-    /**
-     * @return ArrayCollection|PersistentCollection
-     */
-    public function getEmails()
-    {
-        return $this->emails;
-    }
-
-    /**
-     * @param ArrayCollection|PersistentCollection $emails
-     */
-    public function setEmails($emails): void
-    {
-        $this->emails = $emails;
     }
 
     /**
@@ -371,15 +321,6 @@ class Contact implements
             return $name;
         }
 
-
-        if ($this->default_phone instanceof ContactPhone) {
-            return $this->default_phone->getInternational();
-        }
-
-        $phoneFirst = $this->getPhones()->first();
-        if ($phoneFirst instanceof ContactPhone) {
-            return $phoneFirst->getInternational();
-        }
 
         return "Без имени";
     }
@@ -518,22 +459,6 @@ class Contact implements
     public function setOrganization(?Organization $organization): void
     {
         $this->organization = $organization;
-    }
-
-    /**
-     * @return ContactPhone|null
-     */
-    public function getDefaultPhone()
-    {
-        return $this->default_phone;
-    }
-
-    /**
-     * @param ContactPhone|null $default_phone
-     */
-    public function setDefaultPhone(?ContactPhone $default_phone): void
-    {
-        $this->default_phone = $default_phone;
     }
 
     /**
@@ -844,5 +769,13 @@ class Contact implements
     public function setUtcOffset(int $utc_offset): void
     {
         $this->utc_offset = $utc_offset;
+    }
+
+    /**
+     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
+     */
+    public function getContactDetails(): ArrayCollection|PersistentCollection
+    {
+        return $this->contact_details;
     }
 }

@@ -4,7 +4,6 @@
 namespace App\Command;
 
 use App\Entity\Contact;
-use App\Entity\ContactPhone;
 use App\Entity\PhoneNumbersPlan;
 use App\Service\TimeZoneByPhone;
 use Doctrine\ORM\EntityManagerInterface;

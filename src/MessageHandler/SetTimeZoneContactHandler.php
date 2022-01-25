@@ -4,11 +4,11 @@
 namespace App\MessageHandler;
 
 
+use App\Entity as Entity;
+use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\NumberParseException;
 use App\Classes\Helper;
-use App\Entity\Contact;
-use App\Entity\ContactPhone;
 use App\Exception\Http\BadRequestException;
 use App\Message\SetTimeZoneContact;
 use App\Service\TimeZoneByPhone;
@@ -65,15 +65,23 @@ class SetTimeZoneContactHandler implements MessageHandlerInterface
         $collector = [];
         while ($contactIterator->valid()) {
 
+            /** @var \App\Entity\Contact $contact */
             $contact = $contactIterator->current();
             $collector[] = $contact;
 
             $phoneNumber = null;
-            $phoneFirst = $contact->getPhones()->first();
+            $phoneFirst = $contact->getContactDetails()
+                ->matching(Criteria::create()
+                    ->andWhere(Criteria::expr()->eq("type", "phone")))
+            ->first();
 
-            if ($phoneFirst instanceof ContactPhone) {
-                $phoneNumber = $phoneFirst->getRaw();
+
+            // TODO: Сделать проверки
+            if (!$phoneFirst instanceof Entity\ContactDetails) {
+                return null;
             }
+
+            $phoneNumber = $phoneFirst->getValue();
 
             try {
                 if ($phoneNumber) {
@@ -106,7 +114,7 @@ class SetTimeZoneContactHandler implements MessageHandlerInterface
     {
         return $this->entityManager->createQueryBuilder()
             ->select("c")
-            ->from(Contact::class, "c")
+            ->from(Entity\Contact::class, "c")
             ->where("c.timezone IS NULL")
             ->getQuery()
             ->toIterable();

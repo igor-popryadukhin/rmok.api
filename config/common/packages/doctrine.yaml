@@ -25,6 +25,7 @@ doctrine:
       call_state_progress: App\Component\Autodialer\DBAL\CallStateProgressType
       ad_reason: App\Component\Autodialer\DBAL\ADReasonType
       dial_status: App\Component\Autodialer\DBAL\DialStatusType
+      contact_details_type: App\DBAL\ContactDetailsType
       # Override default
       datetime: App\DBAL\UTCDateTimeType
       datetimetz: App\DBAL\UTCDateTimeType

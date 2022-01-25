@@ -46,10 +46,7 @@ class ContactCreate extends AbstractCommand implements CommandBusHandleInterface
     {
         $contactTagRepository = $this->getRepository(Entity\ContactTag::class);
 
-        $contact = new Entity\Contact(
-            $this->getUser()->getOrganization(),
-            $this->getUser()
-        );
+        $contact = new Entity\Contact($this->getUser());
         $contact->setFirstName($input->getParameter("first_name"));
         $contact->setLastName($input->getParameter("last_name"));
         $contact->setMiddleName($input->getParameter("middle_name"));

@@ -11,8 +11,6 @@ use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use App\Classes\AbstractController;
 use App\Entity\Contact;
-use App\Entity\ContactEmail;
-use App\Entity\ContactPhone;
 use App\Entity\ContactTag;
 use App\Entity\Project;
 use App\Entity\User;

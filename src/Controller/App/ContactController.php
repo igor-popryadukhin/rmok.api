@@ -5,16 +5,14 @@ namespace App\Controller\App;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
+use App\DBAL\ContactDetailsType;
 use App\DBAL\LogActionType;
 use App\Entity as Entity;
 use App\Entity\Contact;
-use App\Entity\ContactEmail;
-use App\Entity\ContactPhone;
 use App\Entity\ContactTag;
 use App\Entity\UserGroup;
 use App\Exception\Http as Http;
 use App\Message\CloseAllTasks;
-use App\Repository\ContactPhoneRepository;
 use App\Repository\ContactRepository;
 use App\Repository\ContactTagRepository;
 use App\Service\LibPhoneNumber;
@@ -181,94 +179,7 @@ class ContactController extends AbstractController
             $contact->setRegion($request->get("region", $contact->getRegion()));
             $contact->setAddress($request->get("address", $contact->getRegion()));
 
-            // Emails
-            $emails = $request->get("emails", []);
-
-            if (count($emails) > 0) {
-                foreach ($contact->getEmails() as $value) {
-                    $manager->remove($value);
-                }
-                $manager->flush();
-            }
-
-            foreach ($emails as $item) {
-
-                $contactEmail = new ContactEmail();
-                $contactEmail->setValue($item["value"]);
-                $contactEmail->setLabel($item["label"]);
-                $contactEmail->setContact($contact);
-
-                $manager->persist($contactEmail);
-            }
-
-            // Phones
-            $phones = $request->get("phones", []);
-            if (count($phones) > 0) {
-                foreach ($contact->getPhones() as $value) {
-                    $manager->remove($value);
-                }
-                $contact->setDefaultPhone(null);
-                $manager->flush();
-            }
-
-            $country_code = "RU"; // TODO: Region code optional
-            foreach ($phones as $item) {
-                $number = $libPhoneNumber->parsePhoneNumber($item["value"], $country_code);
-
-                $contactPhone = new ContactPhone($contact);
-                $contactPhone->setRaw($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::E164));
-                $contactPhone->setCountryCode($country_code);
-                $contactPhone->setCountryCallingCode($number->getCountryCode());
-                $contactPhone->setInternational($libPhoneNumber->getPhoneUtil()->format($number, PhoneNumberFormat::INTERNATIONAL));
-                $contactPhone->setLabel(empty(!$item["label"]) ? $item["label"] : null);
-
-                $manager->persist($contactPhone);
-            }
-
-            // Tags
-            $tags = $request->get("tags", []);
-
-            if (count($tags) > 0) {
-                $isRemovedTag = false;
-                foreach ($contact->getTags() as $value) {
-                    $contact->removeTags($value);
-                    $isRemovedTag = true;
-                }
-                if ($isRemovedTag) {
-                    $manager->flush();
-                }
-            } else {
-                $contact->getTags()->clear();
-            }
-
-            foreach ($tags as $item) {
-                if (!isset($item["id"]) || $item["id"] <= 0) {
-
-                    // Проверка на уникальность. UNIQ в entity не добавить т.к. в разных
-                    // организациях могут быть одинаковые имена.
-                    if ($contactTagRepository->findOneBy(["name" => $item["name"]])) {
-                        throw new Http\UnprocessableEntity("Tag \"{$item["name"]}\" not unique", "tag_not_unique");
-                    }
-
-                    // При обновлении контакта могут быть созданы новые контакты
-                    $tags = new ContactTag();
-                    $tags->setName($item["name"]);
-                    $tags->setColor($item["color"]);
-                    $tags->setOrganization($this->getUser()->getOrganization());
-                    $manager->persist($tags);
-                    $contact->addTags($tags);
-                } else {
-                    // Привязка существующих тегов
-                    $tags = $contactTagRepository->find($item["id"]);
-                    if ($tags) {
-                        if ($tags instanceof ContactTag) {
-                            $tags->setColor($item["color"]);
-                            $manager->persist($tags);
-                            $contact->addTags($tags);
-                        }
-                    }
-                }
-            }
+            // TODO: Допилить изменение контакта
 
             $manager->persist($contact);
             $manager->flush();
@@ -285,59 +196,6 @@ class ContactController extends AbstractController
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
-
-
-    /**
-     * @Route(
-     *     path="/{contact_id}/phone/{phone_number_id}/default",
-     *     requirements={"contact_id": "\d+", "phone_number_id": "\d+"},
-     *     methods={"PATCH"}
-     * )
-     * @param int                    $contact_id
-     * @param int                    $phone_number_id
-     * @param Request                $request
-     * @param ContactRepository      $contactRepository
-     * @param ContactPhoneRepository $contactPhoneRepository
-     * @param EntityManagerInterface $manager
-     * @param TranslatorInterface    $translator
-     *
-     * @return Response
-     * @throws Http\NotFoundException
-     */
-    public function setDefaultPhoneNumber(
-        int $contact_id,
-        int $phone_number_id,
-        Request $request,
-        ContactRepository $contactRepository,
-        ContactPhoneRepository $contactPhoneRepository,
-        EntityManagerInterface $manager,
-        TranslatorInterface $translator
-    ): Response
-    {
-        $contact = $contactRepository->find($contact_id);
-
-        if (!$contact instanceof Contact) {
-            throw new Http\NotFoundException($translator->trans("Contact not found.", [], null, $request->getLocale()), "contact_not_found");
-        }
-
-        $contactPhone = $contactPhoneRepository->find($phone_number_id);
-
-        if (!$contactPhone instanceof ContactPhone) {
-            throw new Http\NotFoundException($translator->trans("The phone number was not found.", [], null, $request->getLocale()), "phone_number_not_found");
-        }
-
-        $contact->setDefaultPhone($contactPhone);
-
-        $manager->flush();
-
-        $this->logInfo(LogActionType::CONTACT_SETDEFAULTPHONENUMBER, [
-            "contact_id" => $contact_id,
-            "phone_number_id" => $phone_number_id
-        ]);
-
-        return new Response("", Response::HTTP_NO_CONTENT);
-    }
-
 
     /**
      * @Route(
@@ -367,9 +225,7 @@ class ContactController extends AbstractController
         }
 
         $contactsNormalized = $normalizer->normalize($contact, null, [
-            "phones",
-            "default_phone",
-            "emails",
+            "contact_details",
             "last_status",
             "tags",
             "owner",
@@ -447,17 +303,16 @@ class ContactController extends AbstractController
             ->findByPhoneNumber($phoneUtils->format($phoneNumber, PhoneNumberFormat::E164));
 
         if (!$contact instanceof Contact) {
-            $contact = new Contact($this->getUser()->getOrganization(), $this->getUser());
+            $contact = new Contact($this->getUser());
 
-            $contactPhoneNumber = new ContactPhone($contact);
-            $contactPhoneNumber->setLabel("Персональный");
-            $contactPhoneNumber->setRaw($phoneUtils->format($phoneNumber, PhoneNumberFormat::E164));
-            $contactPhoneNumber->setInternational($phoneUtils->format($phoneNumber, PhoneNumberFormat::INTERNATIONAL));
-            $contactPhoneNumber->setCountryCode("RU");
-            $contactPhoneNumber->setCountryCallingCode($phoneNumber->getCountryCode());
+            $contactDetails = new Entity\ContactDetails(
+                $contact,
+                ContactDetailsType::PHONE,
+                $phoneUtils->format($phoneNumber, PhoneNumberFormat::E164)
+            );
+            $contactDetails->setLabel("Персональный");
 
-            $contact->getPhones()->add($contactPhoneNumber);
-            $contact->setDefaultPhone($contactPhoneNumber);
+            $contact->getContactDetails()->add($contactDetails);
             $contact->setProject($this->getUser()->getProject());
 
             $entityManager->persist($contact);
@@ -465,9 +320,7 @@ class ContactController extends AbstractController
         }
 
         return $this->json($normalizer->normalize($contact, null, [
-            "phones",
-            "default_phone",
-            "emails",
+            "contact_details",
             "last_status",
             "tags",
             "owner",

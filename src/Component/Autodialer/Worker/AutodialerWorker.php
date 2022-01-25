@@ -11,6 +11,7 @@ use App\Entity as Entity;
 use App\Service as Service;
 use DateTime;
 use DateTimeZone;
+use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberUtil;
@@ -649,7 +650,15 @@ class AutodialerWorker extends AbstractDaemonCommand
             "contact_name" => $call->getContact()->getFullName()
         ]);
 
-        $number = $call->getContact()->getPhones()->first()->getRaw();
+        // TODO: Сделать проверки
+        $criteria = Criteria::create()
+            ->andWhere(Criteria::expr()->eq("type", "phone"));
+        $number = $call->getContact()
+            ->getContactDetails()
+            ->matching($criteria)
+            ->first()?->getValue();
+
+        unset($criteria);
 
         return $this->PBXManager->originate(
             exten: $exten,

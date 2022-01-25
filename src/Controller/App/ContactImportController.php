@@ -35,14 +35,11 @@ class ContactImportController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
-        $commandBus
+        return $this->json($commandBus
             ->get("ContactImport")
             ->setup(new Input([
                 "file" => $request->files->get("file")
-            ]))
-            ->validate()
-            ->handle();
-
-        return new Response("", Response::HTTP_ACCEPTED);
+            ]))->validate()
+            ->handle()->getData(), Response::HTTP_OK);
     }
 }
