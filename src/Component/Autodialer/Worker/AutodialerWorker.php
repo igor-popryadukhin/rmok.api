@@ -463,7 +463,7 @@ class AutodialerWorker extends AbstractDaemonCommand
     {
         return $this->entityManager
             ->getRepository(Entity\AutodialerCall::class)
-            ->contactIterator(
+            ->callIterator(
                 autodialerId: $autodialerId,
                 next_call_in_at: new DateTime("now", new DateTimeZone("Europe/Moscow"))
             );

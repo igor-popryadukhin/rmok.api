@@ -6,7 +6,6 @@ use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
 use App\DBAL\ContactDetailsType;
-use App\DBAL\LogActionType;
 use App\Entity as Entity;
 use App\Entity\Contact;
 use App\Entity\UserGroup;
@@ -15,7 +14,6 @@ use App\Message\CloseAllTasks;
 use App\Repository\ContactRepository;
 use App\Repository\ContactTagRepository;
 use App\Service\LibPhoneNumber;
-use App\Validator\PropertyValidator\Constraints\ContactScheme;
 use App\Validator\PropertyValidator\PropertyValidator;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\DBAL\ConnectionException;
@@ -140,59 +138,27 @@ class ContactController extends AbstractController
      *     path="/{contact_id}",
      *     methods={"PATCH"}
      * )
-     * @param int                    $contact_id
-     * @param Request                $request
-     * @param EntityManagerInterface $manager
-     * @param ContactRepository      $contactRepository
-     * @param LibPhoneNumber         $libPhoneNumber
-     * @param PropertyValidator      $propertyValidator
-     * @param ContactTagRepository   $contactTagRepository
+     * @param int                                  $contact_id
+     * @param Request                              $request
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
-     * @throws Http\BadRequestException
-     * @throws Http\UnprocessableEntity
-     * @throws Http\ConflictException|ConnectionException
      */
     public function patchContacts(
         int $contact_id,
         Request $request,
-        EntityManagerInterface $manager,
-        ContactRepository $contactRepository,
-        LibPhoneNumber $libPhoneNumber,
-        PropertyValidator $propertyValidator,
-        ContactTagRepository $contactTagRepository
+        CommandBus $commandBus
     ): Response
     {
-        $propertyValidator->validate($request->request->all(), ContactScheme::class);
+        $input = new Input();
+        $input->setParameters($request->request->all());
+        $input->setParameter("id", $contact_id);
 
-        // start transaction
-        $manager->getConnection()->beginTransaction();
-
-        try {
-            $contact = $contactRepository->find($contact_id);
-
-            $contact->setFirstName($request->get("first_name", $contact->getFirstName()));
-            $contact->setLastName($request->get("last_name", $contact->getLastName()));
-            $contact->setMiddleName($request->get("middle_name", $contact->getMiddleName()));
-            $contact->setNotes($request->get("notes", $contact->getNotes()));
-            $contact->setCity($request->get("city", $contact->getCity()));
-            $contact->setRegion($request->get("region", $contact->getRegion()));
-            $contact->setAddress($request->get("address", $contact->getRegion()));
-
-            // TODO: Допилить изменение контакта
-
-            $manager->persist($contact);
-            $manager->flush();
-            $manager->getConnection()->commit();
-
-            $this->logInfo(LogActionType::CONTACT_PATCHCONTACTS, [
-                "id" => $contact_id
-            ]);
-
-        } catch (ConnectionException $e) {
-            $manager->getConnection()->rollBack();
-            throw new Http\ConflictException("Contact update error", "update_contacts_error");
-        }
+        $commandBus
+            ->get("ContactEdit")
+            ->setup($input)
+            ->validate()
+            ->handle();
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
@@ -294,7 +260,6 @@ class ContactController extends AbstractController
      * @param string                               $number
      * @param ContactRepository                    $contactRepository
      * @param NormalizerInterface                  $normalizer
-     * @param LibPhoneNumber                       $libPhoneNumber
      * @param \Doctrine\ORM\EntityManagerInterface $entityManager
      *
      * @return JsonResponse
@@ -307,7 +272,6 @@ class ContactController extends AbstractController
         string                 $number,
         ContactRepository      $contactRepository,
         NormalizerInterface    $normalizer,
-        LibPhoneNumber         $libPhoneNumber,
         EntityManagerInterface $entityManager
     ): JsonResponse
     {

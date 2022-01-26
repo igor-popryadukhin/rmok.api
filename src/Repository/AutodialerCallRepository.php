@@ -160,11 +160,12 @@ class AutodialerCallRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param int $limit Устанавливает максимальное количество результатов для получения («предел»).
+     * @param int            $autodialerId
+     * @param \DateTime|null $next_call_in_at
      *
      * @return iterable<AutodialerCall>
      */
-    public function contactIterator(
+    public function callIterator(
         int $autodialerId,
         ?DateTime $next_call_in_at = null
     ): iterable
