@@ -190,7 +190,7 @@ class AutodialerWorker extends AbstractDaemonCommand
 
         // Белый список
         $this->PHPAMIClient->send(new Action\EventsAction("on"));
-        $this->PHPAMIClient->send(new Action\FilterAction("AMDSTATUS|CALL_ID|OPERATOR_ID|DialBegin|DialEnd|OriginateResponse|Hangup|QueueSummary|QueueParams|QueueMember|QueueEntry|QueueStatusComplete|AgentCalled"));
+        $this->PHPAMIClient->send(new Action\FilterAction("AMDSTATUS|CALL_ID|OPERATOR_ID|DialBegin|DialState|DialEnd|OriginateResponse|Hangup|QueueSummary|QueueParams|QueueMember|QueueEntry|QueueStatusComplete|AgentCalled"));
 
         // Чёрный список
         $this->PHPAMIClient->send(new Action\FilterAction("!Event: TestEvent"));
@@ -481,18 +481,35 @@ class AutodialerWorker extends AbstractDaemonCommand
      */
     public function onAMIClientEvent(AMIEvent\EventMessage $event)
     {
-        // Ловлю сообщение маркер начала сбора данных вызова.
-        if ($event->getKey("Variable") === "CALL_ID" && is_int($event->getKey("Value"))) {
-            $this->eventStack[$event->getKey("UniqueID")]["call_id"] = $event->getKey("Value");
-            $this->eventStack[$event->getKey("UniqueID")]["external"] = DialStatusType::NO_CALL;
-            $this->eventStack[$event->getKey("UniqueID")]["internal"] = DialStatusType::NO_CALL;
-            $this->eventStack[$event->getKey("UniqueID")]["detected_machine"] = false;
+        $chn = explode(";", $event->getKey("Channel") ?? "");
+        $channel = null;
+        if (count($chn) > 0) {
+            $channel = $chn[0];
         }
 
-        $linkedId = $event->getKey("Linkedid"); // Идентификатор для группировки сообщений.
+        if (is_null($channel)) {
+            return;
+        }
+
+        // Ловлю сообщение маркер начала сбора данных вызова.
+        if ($event->getKey("Variable") === "CALL_ID") {
+            $uniqueID = md5(sprintf("%s-%s", $event->getKey("LinkedID"), $channel));
+
+            $this->eventStack[$uniqueID]["call_id"] = $event->getKey("Value");
+            $this->eventStack[$uniqueID]["external"] = DialStatusType::NO_CALL;
+            $this->eventStack[$uniqueID]["internal"] = DialStatusType::NO_CALL;
+            $this->eventStack[$uniqueID]["detected_machine"] = false;
+        }
+
+        // Идентификатор для группировки сообщений.
+        $linkedId = md5(sprintf("%s-%s", $event->getKey("LinkedID"), $channel));
 
         // Если обрабатываемое сообщение относится к списку не обработанных сообщений.
         if (key_exists($linkedId, $this->eventStack)) {
+
+            $this->getLogger()->debug("Chunk: $linkedId", [
+                "raw" => $event->getRawContent()
+            ]);
 
             // Если набор номера завершён.
             if ($event->getName() === "AgentCalled") {
