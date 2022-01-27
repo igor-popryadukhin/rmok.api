@@ -115,6 +115,7 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
 
         $call->setLastExternalStatus($message->get("external"));
         $call->setLastInternalStatus($message->get("internal"));
+        $call->setDetectedMachine($message->get("detected_machine", false));
         $call->setIsCalling(false);
         $call->setLastCallAt(new DateTime());
 

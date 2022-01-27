@@ -138,6 +138,14 @@ class AutodialerCall
     private ?string $last_internal_status = null;
 
     /**
+     * Обнаружен автоответчик.
+     *
+     * @var bool|null
+     * @ORM\Column(type="boolean", options={"default": "0"})
+     */
+    private ?bool $detected_machine = false;
+
+    /**
      * @param \App\Entity\Autodialer $autodialer
      * @param \App\Entity\Contact    $contact
      */
@@ -364,6 +372,21 @@ class AutodialerCall
         $this->last_internal_status = $last_internal_status;
     }
 
+    /**
+     * @return bool|null
+     */
+    public function getDetectedMachine(): ?bool
+    {
+        return $this->detected_machine;
+    }
+
+    /**
+     * @param bool|null $detected_machine
+     */
+    public function setDetectedMachine(?bool $detected_machine): void
+    {
+        $this->detected_machine = $detected_machine;
+    }
 
 
 }

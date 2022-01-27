@@ -386,6 +386,7 @@ class AutodialerWorker extends AbstractDaemonCommand
 
             $youCanCall = false;
             if (!is_null($call->getContact()->getTimezone())) {
+                // Временная зона клиента
                 $timeZoneName = $call->getContact()->getTimezone()->getName();
 
                 // Позднее время клиента!
@@ -492,7 +493,6 @@ class AutodialerWorker extends AbstractDaemonCommand
 
         // Если обрабатываемое сообщение относится к списку не обработанных сообщений.
         if (key_exists($linkedId, $this->eventStack)) {
-            $this->getLogger()->debug("\n\n".$event->getRawContent() );
 
             // Если набор номера завершён.
             if ($event->getName() === "AgentCalled") {
@@ -645,7 +645,7 @@ class AutodialerWorker extends AbstractDaemonCommand
             "contact_name" => $call->getContact()->getFullName()
         ]);
 
-        // TODO: Сделать проверки
+        // TODO: На данный момент не учитывается наличие другого номера
         $criteria = Criteria::create()
             ->andWhere(Criteria::expr()->eq("type", "phone"));
         $number = $call->getContact()
@@ -654,6 +654,10 @@ class AutodialerWorker extends AbstractDaemonCommand
             ->first()?->getValue();
 
         unset($criteria);
+
+        if (is_null($number)) {
+            return false;
+        }
 
         return $this->PBXManager->originate(
             exten: $exten,
