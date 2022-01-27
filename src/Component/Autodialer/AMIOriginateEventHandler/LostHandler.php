@@ -29,7 +29,7 @@ class LostHandler extends AbstractOriginateHandler implements OriginateHandler
         if (
             $external === DialStatusType::ANSWER && // Внешний ответил
             $internal !== DialStatusType::ANSWER && // Внутренний нет
-            $settings->getStatusCode()->getCode() === "lost" // Правило потерянного
+            $settings->getSystemStatusCode()->getCode() === "lost" // Правило потерянного
         ) {
             // Устанавливаю время следующего вызова.
             $dateTime = (new DateTime())

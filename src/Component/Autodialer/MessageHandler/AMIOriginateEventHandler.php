@@ -90,7 +90,7 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
             // Назначаю ответственного
             $call->getContact()->setOwner($user);
         } else {
-            $this->writeToHistory($message, $call);
+          //  $this->writeToHistory($message, $call);
         }
 
         // Параметры

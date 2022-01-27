@@ -25,7 +25,7 @@ class CancelHandler extends AbstractOriginateHandler implements OriginateHandler
     {
         $external = $message->get("external");
 
-        if ($external === DialStatusType::CANCEL && $settings->getStatusCode()->getCode() === "rejected") {
+        if ($external === DialStatusType::CANCEL && $settings->getSystemStatusCode()->getCode() === "rejected") {
             // Устанавливаю время следующего вызова.
             $dateTime = (new DateTime())
                 ->add(DateInterval::createFromDateString(sprintf("%d minutes", $settings->getInterval())));

@@ -25,7 +25,7 @@ class BusyHandler extends AbstractOriginateHandler implements OriginateHandler
     {
         $external = $message->get("external");
 
-        if ($external === DialStatusType::BUSY && $settings->getStatusCode()->getCode() === "busy") {
+        if ($external === DialStatusType::BUSY && $settings->getSystemStatusCode()->getCode() === "busy") {
             // Устанавливаю время следующего вызова.
             $dateTime = (new DateTime())
                 ->add(DateInterval::createFromDateString(sprintf("%d minutes", $settings->getInterval())));

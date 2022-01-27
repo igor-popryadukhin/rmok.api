@@ -337,11 +337,7 @@ class ContactRepository extends ServiceEntityRepository
      * @return \App\Entity\Contact|null
      * @throws \Doctrine\ORM\NonUniqueResultException
      */
-    public function findByPhoneNumber(
-        string $phone,
-        ?int $owner_id = null,
-        ?int $project_id = null
-    ): Contact|null
+    public function findByPhoneNumber(string $phone): Contact|null
     {
         $qb = $this->createQueryBuilder("c")
             ->leftJoin("c.contact_details", "contact_details");
@@ -349,16 +345,6 @@ class ContactRepository extends ServiceEntityRepository
         $qb = $qb->andWhere("(contact_details.value = :phone and contact_details.type = :type)") // 1 = phone number type
             ->setParameter("phone",  $phone)
             ->setParameter("type",  ContactDetailsType::convertToDBValue(ContactDetailsType::PHONE));
-
-        if ($owner_id) {
-            $qb = $qb->andWhere("c.owner = :owner_id")
-                ->setParameter("owner_id",  $owner_id);
-        }
-
-        if ($project_id) {
-            $qb = $qb->andWhere("c.project = :project_id")
-                ->setParameter("phone",  $phone);
-        }
 
         $qb = $qb->orderBy("c.last_call_at", "DESC");
 

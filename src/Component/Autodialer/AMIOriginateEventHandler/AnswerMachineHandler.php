@@ -22,7 +22,7 @@ class AnswerMachineHandler extends AbstractOriginateHandler implements Originate
         AMIOriginateEvent                         $message,
     ): void
     {
-        if ($message->get("detected_machine", false) && $settings->getStatusCode()->getCode() === "no_answer") {
+        if ($message->get("detected_machine", false) && $settings->getSystemStatusCode()->getCode() === "no_answer") {
             // Запланирую следующий вызов
             $call->setNextCallInAt(
                 (new DateTime())

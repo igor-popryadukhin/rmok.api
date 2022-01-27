@@ -284,7 +284,6 @@ class ContactController extends AbstractController
         $contact = $contactRepository
             ->findByPhoneNumber(PhoneNumberUtil::getInstance()
                 ->format($phoneNumber, PhoneNumberFormat::E164),
-                $this->getUser()->getId()
             );
 
         if (!$contact instanceof Contact) {
