@@ -53,6 +53,14 @@ class Contact implements
     private ?ContactDetails $contact_details_default = null;
 
     /**
+     * Канал для чата по умолчанию
+     *
+     * @var \App\Entity\ContactDetails|null
+     * @ORM\ManyToOne (targetEntity="ContactDetails")
+     */
+    private ?ContactDetails $default_chat_channel = null;
+
+    /**
      * @var string|null
      * @ORM\Column(type="string", nullable=true)
      */
@@ -146,7 +154,6 @@ class Contact implements
      * @ORM\Column(type="boolean", options={"default": 0})
      */
     private ?bool $used = false;
-
 
     /**
      * @var string|null
@@ -774,5 +781,21 @@ class Contact implements
     public function setContactDetailsDefault(?ContactDetails $contact_details_default): void
     {
         $this->contact_details_default = $contact_details_default;
+    }
+
+    /**
+     * @return \App\Entity\ContactDetails|null
+     */
+    public function getDefaultChatChannel(): ?ContactDetails
+    {
+        return $this->default_chat_channel;
+    }
+
+    /**
+     * @param \App\Entity\ContactDetails|null $default_chat_channel
+     */
+    public function setDefaultChatChannel(?ContactDetails $default_chat_channel): void
+    {
+        $this->default_chat_channel = $default_chat_channel;
     }
 }

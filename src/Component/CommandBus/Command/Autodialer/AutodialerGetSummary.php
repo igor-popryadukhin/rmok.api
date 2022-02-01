@@ -18,6 +18,8 @@ class AutodialerGetSummary extends CommandBus\AbstractCommand
     CommandBus\CommandBusHandleInterface,
     CommandBus\CommandBusValidator
 {
+    private array $summary = [];
+
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
      *
@@ -61,14 +63,14 @@ class AutodialerGetSummary extends CommandBus\AbstractCommand
             throw new NotFoundException("Autodialer not found");
         }
 
-        $summary[] = [
+        $this->summary[] = [
             "icon" => "mdi-contacts-outline",
             "title" => "Всего контактов",
             "color" => "#4caf50",
             "value" => $autodialer->getCalls()->count()
         ];
 
-        $summary[] = [
+        $this->summary[] = [
             "icon" => "mdi-chart-arc",
             "title" => "Совершено вызовов",
             "color" => "#4caf50",
@@ -82,7 +84,7 @@ class AutodialerGetSummary extends CommandBus\AbstractCommand
         $operatorsOnline = $this->getRepository(Entity\AutodialerOperator::class)
             ->onlineCount($autodialer->getId());
 
-        $summary[] = [
+        $this->summary[] = [
             "icon" => "mdi-account-tie",
             "title" => "Операторы",
             "color" => "#4caf50",
@@ -98,15 +100,58 @@ class AutodialerGetSummary extends CommandBus\AbstractCommand
 
         $autodialer->setCompletedCasesPercentage(($numberOfComplete / $autodialer->getCalls()->count()) * 100);
 
-        $summary[] = [
+        $this->summary[] = [
             "icon" => "mdi-percent-outline",
             "title" => "Завершено",
             "color" => "#4caf50",
             "value" => $autodialer->getCompletedCasesPercentage()
         ];
 
+        $this->summaryCalled($autodialer->getId());
+
         $this->getEntityManager()->flush();
 
-        $output->write($summary);
+        $output->write($this->summary);
+    }
+
+    private function summaryCalled(int $autodialer_id)
+    {
+        $count = $this->getEntityManager()
+            ->getConnection()
+            ->executeQuery(<<<SQL
+                SELECT 
+                    COUNT(*) 
+                FROM autodialers_calls 
+                WHERE autodialer_id = :autodialer_id 
+                  AND last_external_status = 5 
+                  AND last_internal_status = 5 
+SQL,
+                [
+                    "autodialer_id" => $autodialer_id
+                ])->fetchOne();
+
+        $this->summary[] = [
+            "icon" => "mdi-chart-donut",
+            "title" => "Дозвонились",
+            "color" => "#4caf50",
+            "value" => "$count (0%)"
+        ];
+    }
+
+    private function getCalled(int $autodialer_id)
+    {
+        $count = $this->getEntityManager()
+            ->getConnection()
+            ->executeQuery(<<<SQL
+                SELECT 
+                    COUNT(*) 
+                FROM autodialers_calls 
+                WHERE autodialer_id = :autodialer_id 
+                  AND last_external_status = 5 
+                  AND last_internal_status = 5 
+SQL,
+                [
+                    "autodialer_id" => $autodialer_id
+                ])->fetchOne();
     }
 }

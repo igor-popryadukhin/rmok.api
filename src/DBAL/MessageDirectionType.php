@@ -48,11 +48,7 @@ class MessageDirectionType extends Type
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
-        return match ($value) {
-            "0" => self::OUTGOING,
-            "1" => self::INCOMING,
-            default => null,
-        };
+        return self::convert($value, "php");
     }
 
 
@@ -64,11 +60,36 @@ class MessageDirectionType extends Type
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform): int
     {
-        return match ($value) {
-            self::OUTGOING => 0,
-            self::INCOMING => 1,
-            default => 0
-        };
+        return self::convert($value, "db");
+    }
+
+    /**
+     * @param        $value
+     * @param string $to
+     *
+     * @return int|string|null
+     */
+    public static function convert($value, string $to): int|string|null
+    {
+        switch ($to) {
+            case "db": {
+                return match ($value) {
+                    self::OUTGOING => 0,
+                    self::INCOMING => 1,
+                    default => null
+                };
+            }
+
+            case "php": {
+                return match ($value) {
+                    0 => self::OUTGOING,
+                    1 => self::INCOMING,
+                    default => null,
+                };
+            }
+            default: throw new \InvalidArgumentException("The \"to\" argument only accepts the following db|php values");
+        }
+
     }
 
     /**

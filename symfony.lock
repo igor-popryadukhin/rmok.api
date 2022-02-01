@@ -150,6 +150,9 @@
     "guzzlehttp/psr7": {
         "version": "1.7.0"
     },
+    "infobip/infobip-api-php-client": {
+        "version": "3.1.0"
+    },
     "laminas/laminas-code": {
         "version": "3.4.1"
     },
@@ -665,6 +668,9 @@
     },
     "twig/twig": {
         "version": "v3.3.2"
+    },
+    "twilio/sdk": {
+        "version": "6.33.1"
     },
     "voice-technology/php-ami": {
         "version": "dev-master"

@@ -2,15 +2,14 @@
 
 namespace App\Entity;
 
-use App\DBAL\MessageDirectionType;
-use App\Repository\MessageRepository;
+use App\Repository\ChatMessageRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * @ORM\Entity(repositoryClass=MessageRepository::class)
+ * @ORM\Entity(repositoryClass=ChatMessageRepository::class)
  * @ORM\Table(name="chat_messages", indexes={
- *     @ORM\Index(columns={"created_at", "user_id", "conversation_id"}),
+ *     @ORM\Index(columns={"organization_id", "owner_id", "contact_id"}),
  *     @ORM\Index(columns={"text"} , flags={"fulltext"})
  *    })
  *
@@ -26,33 +25,39 @@ class ChatMessage
     private ?int $id;
 
     /**
-     * Диалог
-     *
-     * @ORM\ManyToOne(targetEntity=ChatConversation::class)
+     * @var Organization|null
+     * @ORM\ManyToOne(targetEntity="Organization")
+     * @ORM\Cache("READ_ONLY")
      */
-    private ?ChatConversation $conversation;
+    private ?Organization $organization;
 
     /**
-     * Пользователь диалога
+     * Мессенджер
+     *
+     * @ORM\ManyToOne(targetEntity="ChatMessenger")
+     */
+    private ?ChatMessenger $messenger;
+
+    /**
+     * Владелец сообщения
      *
      * @ORM\ManyToOne(targetEntity="User")
      */
-    private ?User $user;
+    private ?User $owner;
 
     /**
-     * Сообщение
+     * Контакт
+     *
+     * @ORM\ManyToOne(targetEntity="Contact")
+     */
+    private ?Contact $contact;
+
+    /**
+     * Контент
      *
      * @ORM\Column(type="text", nullable=true)
      */
     private ?string $text = null;
-
-    /**
-     * Дата и время создания записи.
-     *
-     * @var DateTime|null
-     * @ORM\Column(type="datetime")
-     */
-    private ?DateTime $created_at;
 
     /**
      * Направление сообщения.
@@ -76,11 +81,49 @@ class ChatMessage
     private ?string $status = null;
 
     /**
+     * Состояние просмотра
      *
+     * @var string|null
+     * @ORM\Column(type="boolean", options={"viewed": 1})
      */
-    public function __construct()
+    private ?bool $viewed = true;
+
+    /**
+     * Дата и время создания записи.
+     *
+     * @var DateTime|null
+     * @ORM\Column(type="datetime")
+     */
+    private ?DateTime $created_at;
+
+    /**
+     * Дата и время обновления
+     *
+     * @var DateTime|null
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private ?DateTime $updated_at = null;
+
+    /**
+     * @param \App\Entity\ChatMessenger $messenger
+     * @param \App\Entity\Contact       $contact
+     * @param \App\Entity\User          $owner
+     * @param string                    $direction
+     */
+    public function __construct(
+        ChatMessenger $messenger,
+        Contact       $contact,
+        User          $owner,
+        string        $direction
+    )
     {
-         $this->created_at = new DateTime();
+        $this->messenger = $messenger;
+        $this->contact = $contact;
+        $this->owner = $owner;
+        $this->organization = $contact->getOrganization();
+        $this->direction = $direction;
+
+        $this->created_at = new DateTime();
     }
 
     public function getId(): ?int
@@ -89,35 +132,35 @@ class ChatMessage
     }
 
     /**
-     * @return ChatConversation|null
+     * @return \App\Entity\Organization|null
      */
-    public function getConversation(): ?ChatConversation
+    public function getOrganization(): ?Organization
     {
-        return $this->conversation;
+        return $this->organization;
     }
 
     /**
-     * @param ChatConversation|null $conversation
+     * @return \App\Entity\ChatMessenger|null
      */
-    public function setConversation(?ChatConversation $conversation): void
+    public function getMessenger(): ?ChatMessenger
     {
-        $this->conversation = $conversation;
+        return $this->messenger;
     }
 
     /**
-     * @return User|null
+     * @return \App\Entity\User|null
      */
-    public function getUser(): ?User
+    public function getOwner(): ?User
     {
-        return $this->user;
+        return $this->owner;
     }
 
     /**
-     * @param User|null $user
+     * @return \App\Entity\Contact|null
      */
-    public function setUser(?User $user): void
+    public function getContact(): ?Contact
     {
-        $this->user = $user;
+        return $this->contact;
     }
 
     /**
@@ -137,14 +180,6 @@ class ChatMessage
     }
 
     /**
-     * @return DateTime|null
-     */
-    public function getCreatedAt(): ?DateTime
-    {
-        return $this->created_at;
-    }
-
-    /**
      * @return string|null
      */
     public function getDirection(): ?string
@@ -153,11 +188,35 @@ class ChatMessage
     }
 
     /**
-     * @param string|null $direction
+     * @return string|null
      */
-    public function setDirection(?string $direction): void
+    public function getViewed(): ?string
     {
-        $this->direction = $direction;
+        return $this->viewed;
+    }
+
+    /**
+     * @param string|null $viewed
+     */
+    public function setViewed(?string $viewed): void
+    {
+        $this->viewed = $viewed;
+    }
+
+    /**
+     * @return \DateTime|null
+     */
+    public function getUpdatedAt(): ?DateTime
+    {
+        return $this->updated_at;
+    }
+
+    /**
+     * @param \DateTime|null $updated_at
+     */
+    public function setUpdatedAt(?DateTime $updated_at): void
+    {
+        $this->updated_at = $updated_at;
     }
 
     /**
@@ -175,4 +234,14 @@ class ChatMessage
     {
         $this->status = $status;
     }
+
+    /**
+     * @return \DateTime|null
+     */
+    public function getCreatedAt(): ?DateTime
+    {
+        return $this->created_at;
+    }
+
+
 }

@@ -49,6 +49,7 @@
         "symfony/validator": "5.3.*",
         "symfony/workflow": "5.3.*",
         "symfony/yaml": "5.3.*",
+        "twilio/sdk": "^6.33",
         "voice-technology/php-ami": "dev-master",
         "voice-technology/symfony-daemonizable-command": "dev-master",
         "web-token/jwt-framework": "^2.2"

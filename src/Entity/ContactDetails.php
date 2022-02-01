@@ -57,6 +57,13 @@ class ContactDetails
     private ?Contact $contact;
 
     /**
+     * Мессенджер
+     *
+     * @ORM\ManyToOne(targetEntity="ChatMessenger")
+     */
+    private ?ChatMessenger $messenger;
+
+    /**
      * @param \App\Entity\Contact $contact
      * @param string              $type
      * @param string              $value
@@ -134,6 +141,22 @@ class ContactDetails
     public function getLabel(): ?string
     {
         return $this->label;
+    }
+
+    /**
+     * @return \App\Entity\ChatMessenger|null
+     */
+    public function getMessenger(): ?ChatMessenger
+    {
+        return $this->messenger;
+    }
+
+    /**
+     * @param \App\Entity\ChatMessenger|null $messenger
+     */
+    public function setMessenger(?ChatMessenger $messenger): void
+    {
+        $this->messenger = $messenger;
     }
 
 }

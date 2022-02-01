@@ -50,12 +50,7 @@ class MessageStatusType extends Type
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
-        return match ($value) {
-            "0" => self::SENT,
-            "1" => self::DELIVERED,
-            "2" => self::READ,
-            default => null,
-        };
+        return self::convert($value, "php");
     }
 
 
@@ -67,12 +62,38 @@ class MessageStatusType extends Type
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform): int
     {
-        return match ($value) {
-            self::SENT => 0,
-            self::DELIVERED => 1,
-            self::READ => 2,
-            default => 0
-        };
+        return self::convert($value, "db");
+    }
+
+    /**
+     * @param        $value
+     * @param string $to
+     *
+     * @return int|string|null
+     */
+    public static function convert($value, string $to): int|string|null
+    {
+        switch ($to) {
+            case "db": {
+                return match ($value) {
+                    self::SENT => 0,
+                    self::DELIVERED => 1,
+                    self::READ => 2,
+                    default => 0
+                };
+            }
+
+            case "php": {
+                return match ($value) {
+                    0 => self::SENT,
+                    1 => self::DELIVERED,
+                    2 => self::READ,
+                    default => null,
+                };
+            }
+            default: throw new \InvalidArgumentException("The \"to\" argument only accepts the following db|php values");
+        }
+
     }
 
     /**
