@@ -2,16 +2,18 @@
 
 namespace App\Component\Autodialer\MessageHandler;
 
-use App\Component\Autodialer\AMIOriginateEventHandler\AnswerAnswerHandler;
-use App\Component\Autodialer\AMIOriginateEventHandler\AnswerMachineHandler;
-use App\Component\Autodialer\AMIOriginateEventHandler\BusyHandler;
-use App\Component\Autodialer\AMIOriginateEventHandler\CancelHandler;
-use App\Component\Autodialer\AMIOriginateEventHandler\LostHandler;
-use App\Component\Autodialer\AMIOriginateEventHandler\NoAnswerHandler;
-use App\Component\Autodialer\DBAL\CallStateProgressType;
-use App\Component\Autodialer\DBAL\DialStatusType;
-use App\Component\Autodialer\Message\AMIOriginateEvent;
-use App\Component\Autodialer\OriginateHandlerInterface;
+use App\Component\{Autodialer\AMIOriginateEventHandler\AnswerAnswerHandler,
+    Autodialer\AMIOriginateEventHandler\AnswerMachineHandler,
+    Autodialer\AMIOriginateEventHandler\BusyHandler,
+    Autodialer\AMIOriginateEventHandler\CancelHandler,
+    Autodialer\AMIOriginateEventHandler\LostHandler,
+    Autodialer\AMIOriginateEventHandler\NoAnswerHandler,
+    Autodialer\DBAL\CallStateProgressType,
+    Autodialer\DBAL\DialStatusType,
+    Autodialer\Message\AMIOriginateEvent,
+    Autodialer\OriginateHandlerInterface};
+use App\DBAL\ContactCallDirectionType;
+use App\DBAL\ContactCallOriginatorType;
 use App\DBAL\ContactHistoryType;
 use App\Entity as Entity;
 use App\Service\AutodialerCalculator;
@@ -90,7 +92,7 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
             // Назначаю ответственного
             $call->getContact()->setOwner($user);
         } else {
-          //  $this->writeToHistory($message, $call);
+            $this->writeToHistory($message, $call);
         }
 
         // Параметры
@@ -134,11 +136,26 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
      * @param \App\Entity\AutodialerCall                          $call
      *
      * @return void
+     * @throws \Exception
      */
-    private function writeToHistory(AMIOriginateEvent $message, Entity\AutodialerCall $call)
+    private function writeToHistory(AMIOriginateEvent $message, Entity\AutodialerCall $call): void
     {
         $contactHistory = new Entity\ContactHistory($call->getContact());
         $contactHistory->setType(ContactHistoryType::CALL);
+        $contactHistory->setOriginator(ContactCallOriginatorType::LOCAL);
+        $contactHistory->setCause(null);
+        $contactHistory->setDirection(ContactCallDirectionType::OUTGOING);
+        $contactHistory->setTarget($call->getContact()?->getContactDetailsDefault()?->getValue() ?? "");
+        $contactHistory->setOwner(null);
+        $contactHistory->setAutodialer($call->getAutodialer());
+
+        if ($message->has("call_start_time") && $message->has("call_end_time")) {
+            $contactHistory->setCallStartTime(new DateTime($message->get("call_start_time")));
+            $contactHistory->setCallEndTime(new DateTime($message->get("call_end_time")));
+
+            $contactHistory->setSessionStartTime($contactHistory->getCallStartTime());
+            $contactHistory->setSessionEndTime($contactHistory->getCallEndTime());
+        }
 
         $this->entityManager->persist($contactHistory);
     }

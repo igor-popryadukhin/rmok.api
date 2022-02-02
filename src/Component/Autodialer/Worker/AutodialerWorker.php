@@ -476,15 +476,16 @@ class AutodialerWorker extends AbstractDaemonCommand
      *
      * @param \PHPAMI\Event\EventMessage $event
      *
-     * @return void
      * @ignore
      */
     public function onAMIClientEvent(AMIEvent\EventMessage $event)
     {
-        $chn = explode(";", $event->getKey("Channel") ?? "");
+        // Паттерн позволяющий извлечь название канала
+        $pattern = "/^Local\/\+\d{11}@from-ami-\d+/s";
+        $matches = [];
         $channel = null;
-        if (count($chn) > 0) {
-            $channel = $chn[0];
+        if (preg_match($pattern, $event->getKey("Channel") ?? "", $matches)) {
+            $channel = $matches[0];
         }
 
         if (is_null($channel)) {
@@ -499,6 +500,7 @@ class AutodialerWorker extends AbstractDaemonCommand
             $this->eventStack[$uniqueID]["external"] = DialStatusType::NO_CALL;
             $this->eventStack[$uniqueID]["internal"] = DialStatusType::NO_CALL;
             $this->eventStack[$uniqueID]["detected_machine"] = false;
+            $this->eventStack[$uniqueID]["call_start_time"] = (new DateTime())->format(\DateTimeInterface::ATOM);
         }
 
         // Идентификатор для группировки сообщений.
@@ -507,9 +509,7 @@ class AutodialerWorker extends AbstractDaemonCommand
         // Если обрабатываемое сообщение относится к списку не обработанных сообщений.
         if (key_exists($linkedId, $this->eventStack)) {
 
-            $this->getLogger()->debug("Chunk: $linkedId", [
-                "raw" => $event->getRawContent()
-            ]);
+            $this->autodialerLogger->debug("Chunk: $linkedId", $event->getKeys());
 
             // Если набор номера завершён.
             if ($event->getName() === "AgentCalled") {
@@ -541,6 +541,8 @@ class AutodialerWorker extends AbstractDaemonCommand
             if ($event->getName() === "Hangup") {
                 $this->autodialerLogger->debug("Package complete.", $this->eventStack[$linkedId]);
                 $this->originateCount--;
+
+                $this->eventStack[$linkedId]["call_end_time"] = (new DateTime())->format(\DateTimeInterface::ATOM);
 
                 $this->messageBus->dispatch(new AMIOriginateEvent($this->eventStack[$linkedId]));
 

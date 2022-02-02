@@ -144,7 +144,6 @@ class Contact implements
     /**
      * @var Organization|null
      * @ORM\ManyToOne(targetEntity="Organization")
-     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?Organization $organization;
 
@@ -452,7 +451,7 @@ class Contact implements
     /**
      * @return Organization|null
      */
-    public function getOrganization(): ?Organization
+    public function getOrganization()
     {
         return $this->organization;
     }

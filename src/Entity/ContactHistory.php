@@ -127,7 +127,7 @@ class ContactHistory implements OrganizationFilterableInterface
      * @ORM\ManyToOne(targetEntity="Organization")
      * @ORM\Cache("READ_ONLY")
      */
-    private ?Organization $organization;
+    private ?Organization $organization = null;
 
     /**
      * @var Project|null
@@ -189,6 +189,13 @@ class ContactHistory implements OrganizationFilterableInterface
      * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
      */
     private bool $executive_action = false;
+
+    /**
+     * Автодозвон.
+     * @var \App\Entity\Autodialer|null
+     * @ORM\ManyToOne(targetEntity="Autodialer")
+     */
+    private ?Autodialer $autodialer;
 
     /**
      * ContactHistory constructor.
@@ -301,14 +308,6 @@ class ContactHistory implements OrganizationFilterableInterface
     public function getOrganization(): ?Organization
     {
         return $this->organization;
-    }
-
-    /**
-     * @param Organization|null $organization
-     */
-    public function setOrganization(?Organization $organization): void
-    {
-        $this->organization = $organization;
     }
 
     /**
@@ -514,6 +513,30 @@ class ContactHistory implements OrganizationFilterableInterface
     public function getUserGroup(): ?UserGroup
     {
         return $this->user_group;
+    }
+
+    /**
+     * @param \App\Entity\User|null $owner
+     */
+    public function setOwner(?User $owner): void
+    {
+        $this->owner = $owner;
+    }
+
+    /**
+     * @return \App\Entity\Autodialer|null
+     */
+    public function getAutodialer(): ?Autodialer
+    {
+        return $this->autodialer;
+    }
+
+    /**
+     * @param \App\Entity\Autodialer|null $autodialer
+     */
+    public function setAutodialer(?Autodialer $autodialer): void
+    {
+        $this->autodialer = $autodialer;
     }
 
 }

@@ -2,8 +2,6 @@
 
 namespace App\Controller\App;
 
-use Doctrine\Common\Collections\Criteria;
-use SplFileInfo;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
@@ -11,17 +9,17 @@ use App\Entity\Contact;
 use App\Entity\ContactHistory;
 use App\Exception\Http as Http;
 use App\Exception\Http\NotFoundException;
-use App\Message\SSEPublisher;
 use App\Repository\ContactHistoryRepository;
 use App\Repository\ContactRepository;
 use App\Service\SSEPublisherService;
+use Doctrine\Common\Collections\Criteria;
+use SplFileInfo;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -50,7 +48,7 @@ class ContactHistoryController extends AbstractController
      * @throws \App\Exception\Http\NotFoundException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
-    public function getHistoryById(
+    public function getHistoryByContactId(
         int $contact_id,
         Request $request,
         ContactRepository $contactRepository,
@@ -72,7 +70,12 @@ class ContactHistoryController extends AbstractController
                 ->setFirstResult($request->get("offset", 0))
                 ->setMaxResults($request->get("count", 50)));
 
-        $contactHistoriesNormalized = $normalizer->normalize($collection->toArray(), null, ["status", "transform", "contact"]);
+        $contactHistoriesNormalized = $normalizer->normalize($collection->toArray(), null, [
+            "autodialer",
+            "status",
+            "transform",
+            "contact"
+        ]);
 
         return $this->json([
             "meta" => [

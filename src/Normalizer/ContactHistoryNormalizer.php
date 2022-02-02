@@ -50,21 +50,6 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface
             "created_at" => $object->getCreatedAt()
         ];
 
-
-        // Создатель исторической записи
-//        $normalized["creator"] = null;
-//        try {
-//            if ($object->getCreator() instanceof Entity\User) {
-//                $normalized["creator"]["id"] = $object->getCreator()->getId();
-//                $normalized["creator"]["first_name"] = $object->getCreator()->getFirstName();
-//                $normalized["creator"]["last_name"] = $object->getCreator()->getLastName();
-//                $normalized["creator"]["middle_name"] = $object->getCreator()->getMiddleName();
-//                $normalized["creator"]["is_deleted"] = $object->getCreator()->isDeletedAt();
-//            }
-//        } catch (Exception $exception) {
-//            $normalized["creator"] = null;
-//        }
-
         $normalized["owner"] = null;
         try {
             $owner = $object->getOwner();
@@ -132,6 +117,18 @@ class ContactHistoryNormalizer implements ContextAwareNormalizerInterface
                 }
             } catch (Exception $exception) {
                 $normalized["contact"] = null;
+            }
+        }
+
+        // Проект
+        if ($this->hasContextOption("autodialer")) {
+            $autodialer = $object->getAutodialer();
+
+            $normalized["autodialer"] = null;
+            if ($autodialer instanceof Entity\Autodialer) {
+                $normalized["autodialer"]["id"] = $autodialer->getId();
+                $normalized["autodialer"]["name"] = $autodialer->getName();
+                $normalized["autodialer"]["description"] = $autodialer->getDescription();
             }
         }
 

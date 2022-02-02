@@ -24,9 +24,9 @@ monolog:
       id: App\Service\LoggerDBHandler
 
     sip:
-      channels: ["sip"]
+      channels: [ "sip" ]
       type: rotating_file
-      path:  '%kernel.logs_dir%/sip/sip.log'
+      path: '%kernel.logs_dir%/sip/sip.log'
       formatter: monolog.formatter.sip
       max_files: 7
 

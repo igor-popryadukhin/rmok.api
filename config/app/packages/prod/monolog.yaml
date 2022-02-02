@@ -1,5 +1,5 @@
 monolog:
-  channels: ["db", "sip"]
+  channels: ["db", "sip", "autodialer"]
   handlers:
     main:
       type: fingers_crossed
@@ -16,12 +16,22 @@ monolog:
       process_psr_3_messages: false
       channels: [ "!event", "!doctrine" ]
     db:
-      channels: [ "db" ]
+      channels: ["db"]
       type: service
       id: App\Service\LoggerDBHandler
+
     sip:
       channels: [ "sip" ]
       type: rotating_file
       path: '%kernel.logs_dir%/sip/sip.log'
       formatter: monolog.formatter.sip
       max_files: 7
+
+    autodialer:
+      type: rotating_file
+      channels: ["autodialer"]
+      level: info
+      path: '%kernel.logs_dir%/autodialer/%kernel.environment%.log'
+      max_files: 90
+
+

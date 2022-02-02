@@ -62,8 +62,8 @@ class EntityContactHistoryListener
         if ($contactHistory->getType() === ContactHistoryType::CALL) {
             try {
                 // Сохраняю статистику звонка.
-                $this->speakingTime($contactHistory); // Время в разговоре
-                $this->hearsBeeps($contactHistory); // Время прослушивания гудков
+//                $this->speakingTime($contactHistory); // Время в разговоре
+//                $this->hearsBeeps($contactHistory); // Время прослушивания гудков
             } catch (Exception $exception) {
                 $this->logger->critical($exception->getMessage(), [
                     "code" => $exception->getCode(),
