@@ -664,15 +664,20 @@ class AutodialerWorker extends AbstractDaemonCommand
             "contact_name" => $call->getContact()->getFullName()
         ]);
 
-        // TODO: На данный момент не учитывается наличие другого номера
-        $criteria = Criteria::create()
-            ->andWhere(Criteria::expr()->eq("type", "phone"));
-        $number = $call->getContact()
-            ->getContactDetails()
-            ->matching($criteria)
-            ->first()?->getValue();
+        if (!$call->getContact()->getContactDetailsDefault() instanceof Entity\ContactDetails) {
+            // TODO: На данный момент не учитывается наличие другого номера
+            $details = $call->getContact()
+                ->getContactDetails()
+                ->matching(Criteria::create()
+                    ->andWhere(Criteria::expr()
+                        ->eq("type", "phone"))
+                )->first();
 
-        unset($criteria);
+            // Номер по умолчанию, если нет.
+            $call->getContact()->setContactDetailsDefault($details);
+        }
+
+        $number = $call->getContact()?->getContactDetailsDefault()?->getValue();
 
         if (is_null($number)) {
             return false;

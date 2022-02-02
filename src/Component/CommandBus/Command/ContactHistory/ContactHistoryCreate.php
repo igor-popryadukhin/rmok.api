@@ -66,6 +66,9 @@ class ContactHistoryCreate extends AbstractCommand implements
         $contactHistory = new Entity\ContactHistory(
             contact: $contact
         );
+        $contactHistory->setOwner($this->getUser());
+        $contactHistory->setProject($this->getUser()->getProject());
+        $contactHistory->setUserGroup($this->getUser()->getGroup());
 
         // Session time
         if ($input->getParameter("type") == ContactHistoryType::CALL) {

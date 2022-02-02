@@ -539,4 +539,20 @@ class ContactHistory implements OrganizationFilterableInterface
         $this->autodialer = $autodialer;
     }
 
+    /**
+     * @param \App\Entity\Project|null $project
+     */
+    public function setProject(?Project $project): void
+    {
+        $this->project = $project;
+    }
+
+    /**
+     * @param \App\Entity\UserGroup|null $user_group
+     */
+    public function setUserGroup(?UserGroup $user_group): void
+    {
+        $this->user_group = $user_group;
+    }
+
 }
