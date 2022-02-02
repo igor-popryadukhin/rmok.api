@@ -416,7 +416,13 @@ class AutodialerWorker extends AbstractDaemonCommand
             $call->getContact()->setProject($autodialer->getProject());
 
             if ($youCanCall) {
-                if ($this->originateCall($call, $autodialer->getQueueName())) {
+
+                // Если у контакта уже есть статус, не звоним и завершаем
+                if (!is_null($call->getContact()->getLastStatus())) {
+                    $call->setProgress(CallStateProgressType::COMPLETE);
+                    $call->setIsCalling(false);
+                    $call->setNextCallInAt(null); // Обнуляю
+                } elseif ($this->originateCall($call, $autodialer->getQueueName())) {
                     $i++;
                     $this->originateCount++;
 
