@@ -120,6 +120,7 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
         $call->setDetectedMachine($message->get("detected_machine", false));
         $call->setIsCalling(false);
         $call->setLastCallAt(new DateTime());
+        $call->getContact()->setLastCallAt(new DateTime());
 
         $callResult = new Entity\AutodialerCallResult($call);
         $callResult->setExternalStatus($message->get("external"));
