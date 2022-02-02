@@ -356,7 +356,7 @@ final class MakeReportRecentCallHandler implements MessageHandlerInterface
             SELECT $select
             FROM (SELECT MAX(ch_sq.id) AS ch_id FROM contacts_history ch_sq WHERE (ch_sq.organization_id = $organization_id $only_project) GROUP BY ch_sq.contact_id) maxch 
                 JOIN contacts_history ch ON maxch.ch_id = ch.id 
-                LEFT JOIN users u ON u.id = ch.creator_id
+                LEFT JOIN users u ON u.id = ch.owner_id
                 LEFT JOIN projects p ON p.id = ch.project_id
                 LEFT JOIN contacts c ON c.id = ch.contact_id
                 LEFT JOIN contacts_details cp ON cp.contact_id = ch.contact_id

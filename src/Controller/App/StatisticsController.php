@@ -18,7 +18,6 @@ use App\Entity as Entity;
 use App\Exception\Http as Http;
 use App\Repository\StatsActivityRepository;
 use App\Security\Open\JWTTokenStorage;
-use App\Service\Statistic;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;

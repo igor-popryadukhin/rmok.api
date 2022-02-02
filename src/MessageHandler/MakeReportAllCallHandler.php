@@ -352,7 +352,7 @@ final class MakeReportAllCallHandler implements MessageHandlerInterface
         $sql = "
             SELECT $select
             FROM contacts_history ch
-                LEFT JOIN users u ON u.id = ch.creator_id
+                LEFT JOIN users u ON u.id = ch.owner_id
                 LEFT JOIN projects p ON p.id = ch.project_id
                 LEFT JOIN contacts c ON c.id = ch.contact_id
                 LEFT JOIN contacts_details cp ON cp.contact_id = ch.contact_id

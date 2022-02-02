@@ -154,12 +154,6 @@ services:
   src.service.time_zone_by_phone:
     class: App\Service\TimeZoneByPhone
 
-
-  # Статистика
-  src.service.statistic:
-    class: App\Service\Statistic
-    public: true
-
   # Логирование действий
   Monolog\Processor\WebProcessor:
     tags:

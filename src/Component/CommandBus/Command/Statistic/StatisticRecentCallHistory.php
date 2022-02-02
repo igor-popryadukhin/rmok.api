@@ -185,7 +185,7 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
                    CONCAT(u.first_name,  ' ', u.last_name, ' ', u.middle_name) as `manager_full_name`
             FROM (SELECT MAX(ch_sq.id) AS ch_id FROM contacts_history ch_sq WHERE (ch_sq.organization_id = 1 $only_project) GROUP BY ch_sq.contact_id) maxch 
                 JOIN contacts_history ch ON maxch.ch_id = ch.id 
-                LEFT JOIN users u ON u.id = ch.creator_id
+                LEFT JOIN users u ON u.id = ch.owner_id
                 LEFT JOIN contacts c ON c.id = ch.contact_id
                 LEFT JOIN contacts_to_tags ctt ON ctt.contact_id = ch.contact_id
                 LEFT JOIN statuses s ON s.id = ch.status_id
