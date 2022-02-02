@@ -31,5 +31,7 @@ $docker_compose exec app php bin/console doctrine:schema:update --dump-sql --for
 
 $docker_compose exec app php bin/console messenger:stop-workers
 
+$docker_compose exec app chmod 777 -R var
+
 rm $DOCKER_COMPOSE_ENV_FILE
 
