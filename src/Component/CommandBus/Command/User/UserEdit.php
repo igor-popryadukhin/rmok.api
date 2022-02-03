@@ -36,6 +36,7 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
      *
      * @throws \App\Exception\Http\InternalServerError
      * @throws \App\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\AccessDeniedException
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {

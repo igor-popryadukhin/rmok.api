@@ -14,9 +14,7 @@ use App\Exception\Http\{ConflictException, InternalServerError};
 use Doctrine\DBAL\Exception\DriverException;
 use Exception;
 use libphonenumber\{PhoneNumberFormat, PhoneNumberUtil};
-use Symfony\Component\Validator\{Constraints as Assert,
-    ConstraintViolationListInterface,
-    Context\ExecutionContextInterface};
+use Symfony\Component\Validator\{Constraints as Assert, Context\ExecutionContextInterface};
 
 /**
  * Создаёт нового пользователя.
@@ -25,6 +23,90 @@ use Symfony\Component\Validator\{Constraints as Assert,
  */
 class UserCreate extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
+    /**
+     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
+     *
+     * @param InputInterface $input
+     *
+     * @throws \App\Exception\Http\BadRequestException
+     */
+    public function validate(InputInterface $input)
+    {
+        $violations = $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    "first_name" => [
+                        new Assert\Optional([
+                            new Assert\NotBlank(["message" => "Please enter your name"]),
+                            new Assert\Length(["max" => 255])
+                        ])
+                    ],
+
+                    "last_name" => [
+                        new Assert\Optional([
+                            new Assert\NotBlank(["message" => "Please enter your last name"]),
+                            new Assert\Length(["max" => 255])
+                        ])
+                    ],
+
+                    "middle_name" => [
+                        new Assert\Optional([
+                            new Assert\Length(["max" => 255])
+                        ])
+                    ],
+
+                    "login" => [
+                        new Assert\Optional([
+                            new Assert\NotBlank(["message" => "Come up with a login"]),
+                            new Assert\Length(["max" => 255]),
+                            new Assert\Regex("/^[A-z0-9-_.@]+$/")
+                        ])
+                    ],
+
+                    "password" => [
+                        new Assert\Optional([
+                            new Assert\NotBlank(),
+                            new Assert\NotCompromisedPassword()
+                        ])
+                    ],
+
+                    "role_id" => [
+                        new Assert\Required(),
+                        new Assert\Positive()
+                    ],
+
+                    "group_id" => [
+                        new Assert\Optional([
+                            new Assert\Positive()
+                        ])
+                    ],
+
+                    "country_id" => [
+                        new Assert\Optional([
+                            new Assert\Positive()
+                        ])
+                    ],
+
+                    "phone" => [
+                        new Assert\Optional([
+                            new CustomAssert\PhoneNumber()
+                        ])
+                    ],
+
+                    "email" => [
+                        new Assert\Optional([
+                            new Assert\Email()
+                        ])
+                    ],
+                ])
+            );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
+    }
+
     /**
      * @param InputInterface                                   $input
      * @param \App\Component\CommandBus\Output\OutputInterface $output
@@ -66,7 +148,7 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
             $country = $this->getRepository(Entity\Country::class)
                 ->find($input->getParameter("country_id"));
 
-            if (!$country instanceof Entity\Country) {
+            if (is_null($country)) {
                 throw new InternalServerError("The selected country is not available");
             }
 
@@ -76,6 +158,10 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
         // Роль
         $role = $this->getRepository(Entity\Role::class)
             ->find($input->getParameter("role_id"));
+
+        if (is_null($role)) {
+            throw new InternalServerError("The selected role is not available");
+        }
 
         if (!$role instanceof Entity\Role) {
             throw new InternalServerError("Role unavailable");
@@ -99,153 +185,6 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
         $output->write([
             "id" => $newUser->getId()
         ]);
-    }
-
-    /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
-     *
-     * @param InputInterface $input
-     * @return ConstraintViolationListInterface
-     */
-    public function validate(InputInterface $input): ConstraintViolationListInterface
-    {
-        return $this->validator
-            ->validate(
-                $input->getParameters(),
-                new Assert\Collection([
-                    "first_name" => [
-                        new Assert\Optional([
-                            new Assert\NotBlank(["message" => "Please enter your name"]),
-                            new Assert\Length(["max" => 255])
-                        ])
-                    ],
-                    "last_name" => [
-                        new Assert\Optional([
-                            new Assert\NotBlank(["message" => "Please enter your last name"]),
-                            new Assert\Length(["max" => 255])
-                        ])
-                    ],
-                    "middle_name" => [
-                        new Assert\Optional([
-                            new Assert\Length(["max" => 255])
-                        ])
-                    ],
-                    "login" => [
-                        new Assert\Optional([
-                            new Assert\NotBlank(["message" => "Come up with a username"]),
-                            new Assert\Length(["max" => 255]),
-                            new Assert\Regex("/^[A-z0-9-_.@]+$/"),
-                            new Assert\Callback([
-                                "callback" => [$this, "uniqueLogin"]
-                            ])
-                        ])
-                    ],
-                    "password" => [
-                        new Assert\Optional([
-                            new Assert\NotBlank(),
-                            new Assert\NotCompromisedPassword()
-                        ])
-                    ],
-                    "role_id" => [
-                        new Assert\NotBlank(),
-                        new Assert\Positive()
-                    ],
-                    "project_ids" => [
-                        new Assert\Optional([
-                            new Assert\Type("array")
-                        ])
-                    ],
-                    "group_id" => [
-                        new Assert\Optional([
-                            new Assert\Positive()
-                        ])
-                    ],
-                    "country_id" => [
-                        new Assert\Optional([
-                            new Assert\Positive()
-                        ])
-                    ],
-                    "phone" => [
-                        new Assert\Optional([
-                            new CustomAssert\PhoneNumber(),
-                            new Assert\Callback([
-                                "callback" => [$this, "uniquePhone"]
-                            ])
-                        ])
-                    ],
-                    "email" => [
-                        new Assert\Optional([
-                            new Assert\Email(),
-                            new Assert\Callback([
-                                "callback" => [$this, "uniqueEmail"]
-                            ])
-                        ])
-                    ],
-                ])
-            );
-    }
-
-    /**
-     * @param                                                                $value
-     * @param \Symfony\Component\Validator\Context\ExecutionContextInterface $context
-     */
-    public function uniqueLogin($value, ExecutionContextInterface $context)
-    {
-
-        $found = $this->getEntityManager()
-                ->getRepository(Entity\User::class)
-                ->count([
-                    "login" => $value
-                ]) > 0;
-
-        if ($found) {
-            $context
-                ->buildViolation("Sorry, but this login is already taken")
-                ->addViolation();
-        }
-    }
-
-    /**
-     * @param                                                                $value
-     * @param \Symfony\Component\Validator\Context\ExecutionContextInterface $context
-     *
-     * @return void
-     */
-    public function uniqueEmail($value, ExecutionContextInterface $context)
-    {
-        $found = $this->getEntityManager()
-                ->getRepository(Entity\User::class)
-                ->count([
-                    "email" => $value
-                ]) > 0;
-
-        if ($found) {
-            $context
-                ->buildViolation("Sorry, but this email is already taken")
-                ->addViolation();
-        }
-    }
-
-    /**
-     * @param                                                                $value
-     * @param \Symfony\Component\Validator\Context\ExecutionContextInterface $context
-     *
-     * @return void
-     */
-    public function uniquePhone($value, ExecutionContextInterface $context)
-    {
-
-        $found = $this->getEntityManager()
-                ->getRepository(Entity\User::class)
-                ->count([
-                    "phone" => $value
-                ]) > 0;
-
-        if ($found) {
-            $context
-                ->buildViolation("Sorry, but this phone number is already taken")
-                ->addViolation();
-        }
     }
 
     /**

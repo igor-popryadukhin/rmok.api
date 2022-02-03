@@ -290,6 +290,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         $this->tasks = new ArrayCollection();
         $this->sessions = new ArrayCollection();
         $this->permissions = new ArrayCollection();
+        $this->projects = new ArrayCollection();
     }
 
     /**

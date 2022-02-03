@@ -4,12 +4,18 @@ namespace App\Component\CommandBus\Command\User;
 
 use DateTimeZone;
 use App\Assert as CustomAssert;
-use App\Component\CommandBus\{AbstractCommand, CommandBusHandleInterface, Input\InputInterface, Output\OutputInterface};
+use App\Component\CommandBus\{
+    AbstractCommand,
+    CommandBusHandleInterface,
+    Input\InputInterface,
+    Output\OutputInterface
+};
 use App\Entity as Entity;
 use Symfony\{Component\Validator\Constraints as Assert,
     Component\Validator\ConstraintViolation,
     Component\Validator\Context\ExecutionContextInterface,
-    Contracts\Translation\TranslatorInterface};
+    Contracts\Translation\TranslatorInterface
+};
 
 /**$messageSuccessMap
  * Выполняет валидацию данных создания и редактирования пользователя
@@ -49,20 +55,23 @@ class UserCreateValidation extends AbstractCommand implements CommandBusHandleIn
                             new Assert\Length(["max" => 255])
                         ])
                     ],
+
                     "last_name" => [
                         new Assert\Optional([
                             new Assert\NotBlank(["message" => "Please enter your last name"]),
                             new Assert\Length(["max" => 255])
                         ])
                     ],
+
                     "middle_name" => [
                         new Assert\Optional([
                             new Assert\Length(["max" => 255])
                         ])
                     ],
+
                     "login" => [
                         new Assert\Optional([
-                            new Assert\NotBlank(["message" => "Come up with a username"]),
+                            new Assert\NotBlank(["message" => "Come up with a login"]),
                             new Assert\Length(["max" => 255]),
                             new Assert\Regex("/^[A-z0-9-_.@]+$/"),
                             new Assert\Callback([
@@ -70,27 +79,38 @@ class UserCreateValidation extends AbstractCommand implements CommandBusHandleIn
                             ])
                         ])
                     ],
+
                     "password" => [
                         new Assert\Optional([
                             new Assert\NotBlank(),
                             new Assert\NotCompromisedPassword()
                         ])
                     ],
+
+                    "project_id" => [
+                        new Assert\Optional([
+                            new Assert\Type("integer")
+                        ])
+                    ],
+
                     "project_ids" => [
                         new Assert\Optional([
                             new Assert\Type("array")
                         ])
                     ],
+
                     "group_id" => [
                         new Assert\Optional([
                             new Assert\Positive()
                         ])
                     ],
+
                     "country_id" => [
                         new Assert\Optional([
                             new Assert\Positive()
                         ])
                     ],
+
                     "phone" => [
                         new Assert\Optional([
                             new CustomAssert\PhoneNumber(),
@@ -99,6 +119,7 @@ class UserCreateValidation extends AbstractCommand implements CommandBusHandleIn
                             ])
                         ])
                     ],
+
                     "email" => [
                         new Assert\Optional([
                             new Assert\Email(),
@@ -107,11 +128,15 @@ class UserCreateValidation extends AbstractCommand implements CommandBusHandleIn
                             ])
                         ])
                     ],
+
                     "role_id" => [
                         new Assert\Optional([
-                            new Assert\Positive(["message" => "Choose a role"])
+                            new Assert\NotNull(["message" => "Role required"]),
+                            new Assert\Type("integer"),
+                            new Assert\Callback([$this, "roleExists"])
                         ])
                     ],
+
                     "pbx_configuration" => [
                         new Assert\Optional([
                             new Assert\Collection([
@@ -247,6 +272,7 @@ class UserCreateValidation extends AbstractCommand implements CommandBusHandleIn
                             ])
                         ])
                     ],
+
                     "tz" => [
                         new Assert\Optional([
                             new Assert\Choice([
@@ -281,7 +307,7 @@ class UserCreateValidation extends AbstractCommand implements CommandBusHandleIn
             if (!$found) {
                 $success[] = [
                     "property_name" => "[$name]",
-                    "value" => $value,
+                    "value" => $input->getParameter($name),
                     "message" => $this->translator->trans($this->successfulMessagesMap[$name] ?? "The value is filled in correctly"),
                     "status" => "success"
                 ];
@@ -296,14 +322,13 @@ class UserCreateValidation extends AbstractCommand implements CommandBusHandleIn
      */
     public function uniqueLogin($value, ExecutionContextInterface $context)
     {
-
         $found = $this->getEntityManager()
-                ->getRepository(Entity\User::class)
-                ->findOneBy([
-                    "login" => $value
-                ]) > 0;
+            ->getRepository(Entity\User::class)
+            ->findOneBy([
+                "login" => $value
+            ]);
 
-        if ($found) {
+        if (!is_null($found)) {
             $context
                 ->buildViolation("Sorry, but this login is already taken")
                 ->addViolation();
@@ -319,10 +344,10 @@ class UserCreateValidation extends AbstractCommand implements CommandBusHandleIn
     public function uniqueEmail($value, ExecutionContextInterface $context)
     {
         $found = $this->getEntityManager()
-                ->getRepository(Entity\User::class)
-                ->findOneBy([
-                    "email" => $value
-                ]);
+            ->getRepository(Entity\User::class)
+            ->findOneBy([
+                "email" => $value
+            ]);
 
         if ($found) {
             $context
@@ -350,6 +375,34 @@ class UserCreateValidation extends AbstractCommand implements CommandBusHandleIn
             $context
                 ->buildViolation("Sorry, but this phone number is already taken")
                 ->addViolation();
+        }
+    }
+
+    /**
+     * @param                                                                $value
+     * @param \Symfony\Component\Validator\Context\ExecutionContextInterface $context
+     *
+     * @return void
+     */
+    public function roleExists($value, ExecutionContextInterface $context): void
+    {
+        $build = function () use ($context) {
+            $context
+                ->buildViolation("Role not exists!")
+                ->addViolation();
+        };
+
+        if (gettype($value) !== "integer") {
+            $build();
+            return;
+        }
+
+        $found = $this->getEntityManager()
+            ->getRepository(Entity\Role::class)
+            ->find($value);
+
+        if (is_null($found)) {
+            $build();
         }
     }
 }

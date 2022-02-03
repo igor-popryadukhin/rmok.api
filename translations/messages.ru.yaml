@@ -235,9 +235,11 @@ Sorry, login is busy: Извините, логин занят
 Username available: Логин свободен
 Please enter your name: Пожалуйста укажите имя
 Please enter your last name: Пожалуйста укажите фамилию
-Come up with a username: Придумайте имя пользователя
+Come up with a login: Придумайте логин
+Sorry, but this login is already taken: Извините, но этот логин уже занят
 Invalid phone number format: Недопустимый формат номера
 Choose a role: Выберите роль
+Role required: Требуется роль
 Sorry, but this username is already taken: К сожалению, логин занят
 Sorry, but this phone number is already taken: К сожалению, номер телефона занят
 Sorry, but this email is already taken: К сожалению, адрес электронной почты занят
