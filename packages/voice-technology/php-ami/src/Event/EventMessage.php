@@ -13,9 +13,9 @@ class EventMessage extends IncomingMessage
     /**
      * Returns key 'Event'.
      *
-     * @return string
+     * @return string|null
      */
-    public function getName(): string
+    public function getName(): ?string
     {
         return $this->getKey("Event");
     }
