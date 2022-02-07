@@ -177,6 +177,7 @@ class ContactController extends AbstractController
      * @return JsonResponse
      * @throws \App\Exception\Http\NotFoundException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @throws \libphonenumber\NumberParseException
      */
     public function getById(
         int                    $id,
@@ -204,6 +205,28 @@ class ContactController extends AbstractController
             );
 
             $entityManager->flush();
+        }
+
+        // Если у контакта нет timezone, то назначаем ее на основе номера тел.
+        if (is_null($contact->getTimezone())) {
+            // Номер по дефолту
+            $number = $contact->getContactDetailsDefault()->getValue();
+
+            $phoneNumber = PhoneNumberUtil::getInstance()->parse($number, "RU");
+
+            if (!PhoneNumberUtil::getInstance()->isValidNumber($phoneNumber)) {
+                throw new Http\BadRequestException("The phone number is incorrect");
+            }
+
+            $plan = $entityManager
+                ->getRepository(Entity\PhoneNumbersPlan::class)
+                ->getTimeZoneByPhones($phoneNumber->getNationalNumber());
+
+            if (!is_null($plan) && $plan->getTimezone() instanceof Entity\TimeZone) {
+                $contact->setTimeZone($plan->getTimezone());
+            }
+            $entityManager->flush();
+            unset($plan);
         }
 
         $contactsNormalized = $normalizer->normalize($contact, null, [
