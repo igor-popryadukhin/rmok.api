@@ -6,39 +6,40 @@ use Doctrine\ORM\Mapping as ORM;
 use App\Repository\ContactLastStatusRepository;
 
 /**
+ * Последний статус контакта.
+ *
  * @ORM\Entity(repositoryClass=ContactLastStatusRepository::class)
  * @ORM\Table(name="contacts_last_statuses",
- *      uniqueConstraints={@ORM\UniqueConstraint(columns={"contact_id", "owner_id", "project_id"})}
+ *      uniqueConstraints={@ORM\UniqueConstraint(columns={"contact_id", "project_id"})}
  * )
  */
 class ContactLastStatus
 {
     /**
-     * @var Contact|null
+     * Контакт.
+     *
+     * @var Contact
      * @ORM\Id
      * @ORM\ManyToOne(targetEntity="Contact", inversedBy="last_statuses")
      */
-    private ?Contact $contact;
+    private Contact $contact;
 
     /**
-     * @var User|null
-     * @ORM\Id
-     * @ORM\ManyToOne(targetEntity="User")
-     */
-    private ?User $owner;
-
-    /**
-     * @var Project|null
+     * Проект.
+     *
+     * @var Project
      * @ORM\Id
      * @ORM\ManyToOne(targetEntity="Project")
      */
-    private ?Project $project;
+    private Project $project;
 
     /**
-     * @var Status|null
+     * Статус.
+     *
+     * @var Status
      * @ORM\ManyToOne(targetEntity="Status")
      */
-    private ?Status $status;
+    private Status $status;
 
     /**
      * @param Contact $contact
@@ -46,74 +47,41 @@ class ContactLastStatus
      * @param Project $project
      * @param Status  $status
      */
-    public function __construct(Contact $contact, User $owner, Project $project, Status $status)
+    public function __construct(Contact $contact, Project $project, Status $status)
     {
         $this->contact = $contact;
-        $this->owner = $owner;
         $this->project = $project;
         $this->status = $status;
     }
 
     /**
-     * @return Contact|null
+     * @return \App\Entity\Contact
      */
-    public function getContact(): ?Contact
+    public function getContact(): Contact
     {
         return $this->contact;
     }
 
     /**
-     * @param Contact|null $contact
+     * @return \App\Entity\Project
      */
-    public function setContact(?Contact $contact): void
-    {
-        $this->contact = $contact;
-    }
-
-    /**
-     * @return User|null
-     */
-    public function getOwner(): ?User
-    {
-        return $this->owner;
-    }
-
-    /**
-     * @param User|null $owner
-     */
-    public function setOwner(?User $owner): void
-    {
-        $this->owner = $owner;
-    }
-
-    /**
-     * @return Project|null
-     */
-    public function getProject(): ?Project
+    public function getProject(): Project
     {
         return $this->project;
     }
 
     /**
-     * @param Project|null $project
+     * @return \App\Entity\Status
      */
-    public function setProject(?Project $project): void
-    {
-        $this->project = $project;
-    }
-
-    /**
-     * @return Status|null
-     */
-    public function getStatus(): ?Status
+    public function getStatus(): Status
     {
         return $this->status;
     }
 
     /**
-     * @param Status|null $status
+     * @param \App\Entity\Status $status
      */
-    public function setStatus(?Status $status): void
+    public function setStatus(Status $status): void
     {
         $this->status = $status;
     }

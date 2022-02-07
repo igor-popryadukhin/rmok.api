@@ -67,7 +67,7 @@ class ContactHistoryCreate extends AbstractCommand implements
             contact: $contact
         );
         $contactHistory->setOwner($this->getUser());
-        $contactHistory->setProject($this->getUser()->getProject());
+        $contactHistory->setProject($contact->getProject());
         $contactHistory->setUserGroup($this->getUser()->getGroup());
 
         // Session time

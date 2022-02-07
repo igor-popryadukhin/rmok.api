@@ -3,14 +3,10 @@
 
 namespace App\EventListener;
 
-use DateTime;
-use Doctrine\ORM\EntityManagerInterface;
-use Exception;
-use Psr\Log\LoggerInterface;
-use App\DBAL\ContactHistoryType;
-use App\DBAL\StatsActivityType;
 use App\Entity as Entity;
-use App\Service\WebHookService;
+use Doctrine\Common\Collections\Criteria;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Security\Core\Security;
 
@@ -53,25 +49,15 @@ class EntityContactHistoryListener
 
 
     /**
+     * Срабатывает при вызове EntityManager::persist().
+     * Так же срабатывает для всех каскадных ассоциаций.
+     *
      * @param Entity\ContactHistory $contactHistory
      *
      */
     public function prePersist(Entity\ContactHistory $contactHistory)
     {
-
-        if ($contactHistory->getType() === ContactHistoryType::CALL) {
-            try {
-                // Сохраняю статистику звонка.
-//                $this->speakingTime($contactHistory); // Время в разговоре
-//                $this->hearsBeeps($contactHistory); // Время прослушивания гудков
-            } catch (Exception $exception) {
-                $this->logger->critical($exception->getMessage(), [
-                    "code" => $exception->getCode(),
-                    "file" => $exception->getFile(),
-                    "line" => $exception->getLine()
-                ]);
-            }
-        }
+        // TODO: Срабатывает при вызове EntityManager::persist().
     }
 
     /**
@@ -91,106 +77,139 @@ class EntityContactHistoryListener
     }
 
     /**
-     * Данный метод будет вызываться каждый раз, когда изменяется сущность.
-     *
+     * Событие postUpdate происходит после операций обновления базы данных до данных объекта.
      * @param Entity\ContactHistory $contactHistory
      */
-    public function postUpdate(Entity\ContactHistory $contactHistory)
+    public function postUpdate(Entity\ContactHistory $contactHistory): void
     {
-        // TODO: Реализуй обработку события!
-    }
+        /*
+         * Данный механизм позволяет установить последний
+         * установленный статус контакту на основе исторической записи.
+         */
 
-    /**
-     * Будет выполняться каждый раз, перед обновлением сущности ContactHistory
-     *
-     * @param Entity\ContactHistory $contactHistory
-     */
-    public function preUpdate (Entity\ContactHistory $contactHistory)
-    {
+        // Нахожу последнюю историческую запись контакта в проекте.
+        $contactHistoryLast = $contactHistory
+            ->getContact()
+            ->getHistory()
+            ->matching(Criteria::create()
+                ->andWhere(Criteria::expr()
+                    ->eq("project", $contactHistory->getContact()->getProject()))
+            )->last();
 
-    }
+        if ($contactHistoryLast instanceof Entity\ContactHistory) {
+            $lastStatus = $this->entityManager->getRepository(Entity\ContactLastStatus::class)
+                ->findOneBy([
+                    "contact" => $contactHistoryLast->getContact()->getId(),
+                    "project" => $contactHistoryLast->getProject()->getId()
+                ]);
 
-    /**
-     * @param Entity\ContactHistory $contactHistory
-     */
-    private function callWebhook (Entity\ContactHistory $contactHistory)
-    {
-        try {
-            $contact = $contactHistory->getContact();
-            $url = $contact->getProject()->getOrganization()->getWebHookFirst();
-
-            // На случай если конечная точка не установлена
-            if (!empty($url)) {
-                $data =
-                    [
-                        'type' => $contactHistory->getType(),
-                        'lead' => [
-                            'external_id' => $contact->getExternalId()
-                        ],
-                        'call' => [
-                            'session_start_time' => $contactHistory->getSessionStartTime(), //->getTimestamp(),
-                            'session_end_time' => $contactHistory->getSessionEndTime(),   //->getTimestamp(),
-                            'start_time' => $contactHistory->getCallStartTime(),    //->getTimestamp(),
-                            'end_time' => $contactHistory->getCallEndTime(),      //->getTimestamp(),
-                            'direction' => $contactHistory->getDirection(),
-                            'status' => $contactHistory->getStatus()->getName(),
-                            'comment' => $contactHistory->getComment()
-                        ]
-                    ];
-
-                $whService = new WebHookService();
-                $whService->sendContactHistory($url, $data);
+            if (!is_null($lastStatus)) {
+                // Последний статус был найден и нам остаётся лишь обновить статус
+                $lastStatus->setStatus($contactHistoryLast->getStatus());
+            } else {
+                // Последний статус не был найден, поэтому создаю новый.
+                $lastStatus = new Entity\ContactLastStatus(
+                    $contactHistoryLast->getContact(),
+                    $contactHistoryLast->getProject(),
+                    $contactHistoryLast->getStatus()
+                );
+                $this->entityManager->persist($lastStatus);
+                $this->entityManager->flush();
             }
-        } catch (Exception $exception) {
-            $this->logger->critical($exception->getMessage(), $data);
         }
     }
 
     /**
-     * Сохранить статистику разговора в базу данных
+     * PreUpdate вызывается внутри EntityManager::flush()метода, прямо перед оператором SQL UPDATE.
      *
      * @param Entity\ContactHistory $contactHistory
      */
-    private function speakingTime(Entity\ContactHistory $contactHistory)
+    public function preUpdate(Entity\ContactHistory $contactHistory): void
     {
-        if (($contactHistory->getCallStartTime() instanceof DateTime) and ($contactHistory->getCallEndTime() instanceof DateTime)) {
-            $stats_activity = new Entity\StatsActivity();
-            $stats_activity->setOrganization($contactHistory->getOwner()->getOrganization());
-            $stats_activity->setUser($contactHistory->getOwner());
-            $stats_activity->setGroup($contactHistory->getOwner()->getGroup());
-            $stats_activity->setProject($contactHistory->getOwner()->getProject());
-            $stats_activity->setName(StatsActivityType::SPEAKING_TIME);
-            $stats_activity->setStartActionAt($contactHistory->getCallStartTime());
-            $stats_activity->setEndActionAt($contactHistory->getCallEndTime());
-
-            $this->entityManager->persist($stats_activity);
-        }
+        // TODO: PreUpdate вызывается внутри EntityManager::flush()метода, прямо перед оператором SQL UPDATE.
     }
 
-    /**
-     * Сохранить статистику прослушивания гудков в базу данных
-     *
-     * @param Entity\ContactHistory $contactHistory
-     */
-    private function hearsBeeps(Entity\ContactHistory $contactHistory)
-    {
-        if ($contactHistory->getCallStartTime() instanceof DateTime) {
-            // Если есть время разговора, запишем его как точку завершения гудков
-            $endActionAt = $contactHistory->getCallStartTime();
-        } else {
-            // Или время завершения всей сессии будет завершающим отрезком.
-            $endActionAt = $contactHistory->getSessionEndTime();
-        }
-
-        $stats_activity = new Entity\StatsActivity();
-        $stats_activity->setOrganization($contactHistory->getOwner()->getOrganization());
-        $stats_activity->setUser($contactHistory->getOwner());
-        $stats_activity->setGroup($contactHistory->getOwner()->getGroup());
-        $stats_activity->setProject($contactHistory->getOwner()->getProject());
-        $stats_activity->setName(StatsActivityType::HEARS_BEEPS);
-        $stats_activity->setStartActionAt($contactHistory->getSessionStartTime());
-        $stats_activity->setEndActionAt($endActionAt); // Обрати внимание, что сюда нужно писать время когда клиент снял трубку!
-
-        $this->entityManager->persist($stats_activity);
-    }
+//    /**
+//     * @param Entity\ContactHistory $contactHistory
+//     */
+//    private function callWebhook(Entity\ContactHistory $contactHistory)
+//    {
+//        try {
+//            $contact = $contactHistory->getContact();
+//            $url = $contact->getProject()->getOrganization()->getWebHookFirst();
+//
+//            // На случай если конечная точка не установлена
+//            if (!empty($url)) {
+//                $data =
+//                    [
+//                        'type' => $contactHistory->getType(),
+//                        'lead' => [
+//                            'external_id' => $contact->getExternalId()
+//                        ],
+//                        'call' => [
+//                            'session_start_time' => $contactHistory->getSessionStartTime(), //->getTimestamp(),
+//                            'session_end_time' => $contactHistory->getSessionEndTime(),   //->getTimestamp(),
+//                            'start_time' => $contactHistory->getCallStartTime(),    //->getTimestamp(),
+//                            'end_time' => $contactHistory->getCallEndTime(),      //->getTimestamp(),
+//                            'direction' => $contactHistory->getDirection(),
+//                            'status' => $contactHistory->getStatus()->getName(),
+//                            'comment' => $contactHistory->getComment()
+//                        ]
+//                    ];
+//
+//                $whService = new WebHookService();
+//                $whService->sendContactHistory($url, $data);
+//            }
+//        } catch (Exception $exception) {
+//            $this->logger->critical($exception->getMessage(), $data);
+//        }
+//    }
+//
+//    /**
+//     * Сохранить статистику разговора в базу данных
+//     *
+//     * @param Entity\ContactHistory $contactHistory
+//     */
+//    private function speakingTime(Entity\ContactHistory $contactHistory)
+//    {
+//        if (($contactHistory->getCallStartTime() instanceof DateTime) and ($contactHistory->getCallEndTime() instanceof DateTime)) {
+//            $stats_activity = new Entity\StatsActivity();
+//            $stats_activity->setOrganization($contactHistory->getOwner()->getOrganization());
+//            $stats_activity->setUser($contactHistory->getOwner());
+//            $stats_activity->setGroup($contactHistory->getOwner()->getGroup());
+//            $stats_activity->setProject($contactHistory->getOwner()->getProject());
+//            $stats_activity->setName(StatsActivityType::SPEAKING_TIME);
+//            $stats_activity->setStartActionAt($contactHistory->getCallStartTime());
+//            $stats_activity->setEndActionAt($contactHistory->getCallEndTime());
+//
+//            $this->entityManager->persist($stats_activity);
+//        }
+//    }
+//
+//    /**
+//     * Сохранить статистику прослушивания гудков в базу данных
+//     *
+//     * @param Entity\ContactHistory $contactHistory
+//     */
+//    private function hearsBeeps(Entity\ContactHistory $contactHistory)
+//    {
+//        if ($contactHistory->getCallStartTime() instanceof DateTime) {
+//            // Если есть время разговора, запишем его как точку завершения гудков
+//            $endActionAt = $contactHistory->getCallStartTime();
+//        } else {
+//            // Или время завершения всей сессии будет завершающим отрезком.
+//            $endActionAt = $contactHistory->getSessionEndTime();
+//        }
+//
+//        $stats_activity = new Entity\StatsActivity();
+//        $stats_activity->setOrganization($contactHistory->getOwner()->getOrganization());
+//        $stats_activity->setUser($contactHistory->getOwner());
+//        $stats_activity->setGroup($contactHistory->getOwner()->getGroup());
+//        $stats_activity->setProject($contactHistory->getOwner()->getProject());
+//        $stats_activity->setName(StatsActivityType::HEARS_BEEPS);
+//        $stats_activity->setStartActionAt($contactHistory->getSessionStartTime());
+//        $stats_activity->setEndActionAt($endActionAt); // Обрати внимание, что сюда нужно писать время когда клиент снял трубку!
+//
+//        $this->entityManager->persist($stats_activity);
+//    }
 }
