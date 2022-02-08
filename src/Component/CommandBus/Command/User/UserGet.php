@@ -91,7 +91,7 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
                 q: $input->getParameter("q", null),
                 project_id: $input->getParameter("project_id", 0),
                 offset: $input->getParameter("offset", 0),
-                count: $input->getParameter("count", 0)
+                count: $input->getParameter("count", 100)
             );
 
         $output->write([

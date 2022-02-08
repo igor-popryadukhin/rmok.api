@@ -35,12 +35,9 @@ class UserGroup implements OrganizationFilterableInterface
     /**
      * @var ArrayCollection|PersistentCollection
      * @ORM\ManyToMany (targetEntity="User", inversedBy="groups", fetch="EXTRA_LAZY")
-     * @ORM\JoinTable(name="users_to_groups",
-     *  joinColumns={@ORM\JoinColumn(name="group_id", referencedColumnName="id")},
-     *  inverseJoinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id")}
-     *  )
+     * @ORM\JoinTable(name="users_to_groups")
      */
-    private $users;
+    private PersistentCollection|ArrayCollection $users;
 
 
     /**

@@ -304,7 +304,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
      */
-    public function getGroups()
+    public function getGroups(): ArrayCollection|PersistentCollection
     {
         return $this->groups;
     }

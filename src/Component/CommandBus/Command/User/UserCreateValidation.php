@@ -93,9 +93,9 @@ class UserCreateValidation extends AbstractCommand implements CommandBusHandleIn
                         ])
                     ],
 
-                    "group_id" => [
+                    "group_ids" => [
                         new Assert\Optional([
-                            new Assert\Positive()
+                            new Assert\Type("array")
                         ])
                     ],
 

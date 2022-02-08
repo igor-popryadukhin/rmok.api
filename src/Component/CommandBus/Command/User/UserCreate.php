@@ -11,6 +11,7 @@ use App\Component\CommandBus\{AbstractCommand,
 use App\DBAL\UserStatusType;
 use App\Entity as Entity;
 use App\Exception\Http\{ConflictException, InternalServerError};
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Exception\DriverException;
 use Exception;
 use libphonenumber\{PhoneNumberFormat, PhoneNumberUtil};
@@ -76,9 +77,9 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
                         new Assert\Positive()
                     ],
 
-                    "group_id" => [
+                    "group_ids" => [
                         new Assert\Optional([
-                            new Assert\Positive()
+                            new Assert\Type("array")
                         ])
                     ],
 
@@ -132,16 +133,21 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
         $newUser->setSchedule(json_decode('[{"day": 1, "time": "10:00"}, {"day": 1, "time": "11:00"}, {"day": 1, "time": "12:00"}, {"day": 1, "time": "13:00"}, {"day": 1, "time": "14:00"}, {"day": 1, "time": "15:00"}, {"day": 1, "time": "16:00"}, {"day": 1, "time": "17:00"}, {"day": 1, "time": "18:00"}, {"day": 1, "time": "19:00"}, {"day": 2, "time": "10:00"}, {"day": 2, "time": "11:00"}, {"day": 2, "time": "12:00"}, {"day": 2, "time": "13:00"}, {"day": 2, "time": "14:00"}, {"day": 2, "time": "15:00"}, {"day": 2, "time": "16:00"}, {"day": 2, "time": "17:00"}, {"day": 2, "time": "18:00"}, {"day": 2, "time": "19:00"}, {"day": 3, "time": "10:00"}, {"day": 3, "time": "11:00"}, {"day": 3, "time": "12:00"}, {"day": 3, "time": "13:00"}, {"day": 3, "time": "14:00"}, {"day": 3, "time": "15:00"}, {"day": 3, "time": "16:00"}, {"day": 3, "time": "17:00"}, {"day": 3, "time": "18:00"}, {"day": 3, "time": "19:00"}, {"day": 4, "time": "10:00"}, {"day": 4, "time": "11:00"}, {"day": 4, "time": "12:00"}, {"day": 4, "time": "13:00"}, {"day": 4, "time": "14:00"}, {"day": 4, "time": "15:00"}, {"day": 4, "time": "16:00"}, {"day": 4, "time": "17:00"}, {"day": 4, "time": "18:00"}, {"day": 4, "time": "19:00"}, {"day": 5, "time": "10:00"}, {"day": 5, "time": "11:00"}, {"day": 5, "time": "12:00"}, {"day": 5, "time": "13:00"}, {"day": 5, "time": "14:00"}, {"day": 5, "time": "15:00"}, {"day": 5, "time": "16:00"}, {"day": 5, "time": "17:00"}, {"day": 5, "time": "18:00"}, {"day": 5, "time": "19:00"}]'));
         
         // Группа
-        if ($input->hasParameter("group_id")) {
-            $userGroup = $this->getRepository(Entity\UserGroup::class)
-                ->find($input->getParameter("group_id"));
+        if ($input->hasParameter("group_ids")) {
+            $groupCollection = new ArrayCollection($this->getRepository(Entity\UserGroup::class)
+                ->findBy([
+                    "id" => $input->getParameter("group_ids")
+                ]));
 
-            if (!$userGroup instanceof Entity\UserGroup) {
-                throw new InternalServerError("The selected group is not available");
-            }
-
-            if (!$newUser->getGroups()->contains($userGroup)) {
-                $newUser->getGroups()->add($userGroup);
+            /**
+             * Создаю новые связи групп с пользователем
+             * @var \App\Entity\UserGroup $group
+             */
+            foreach ($groupCollection as $group) {
+                if (!$newUser->getGroups()->contains($group)) {
+                    $group->getUsers()->add($newUser);
+                    $newUser->getGroups()->add($group);
+                }
             }
         }
 
