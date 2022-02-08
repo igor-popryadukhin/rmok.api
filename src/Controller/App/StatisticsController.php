@@ -78,9 +78,9 @@ class StatisticsController extends AbstractController
 
         $input = new Input($request->query->all());
 
-        if (!$this->isGranted("CONTACTS_VIEW_ALL")) {
-            $input->setParameter("owner_id", $this->getUser()->getId());
-        }
+//        if (!$this->isGranted("CONTACTS_VIEW_ALL")) {
+//            $input->setParameter("owner_id", $this->getUser()->getId());
+//        }
 
         // Доступные типы статистики.
         $commandsAvailable = [
@@ -127,15 +127,15 @@ class StatisticsController extends AbstractController
             $input->setParameters($request->query->all());
         } else if ($this->isGranted("ROLE_TEAM_LEADER"))  {
             // Если только руководитель группы
-
-            if (!$this->getUser()->getGroup() instanceof Entity\UserGroup) {
-                throw new Http\ForbiddenException("To access the list, you need to join the group.");
-            }
-
-            $input->setParameters($request->query->all());
-
-            // Переопределяю user_group_id = <id группы текущего пользователя>
-            $input->setParameter("user_group_id", $this->getUser()->getGroup()->getId());
+//            TODO: Исправить!
+//            if (!$this->getUser()->getGroups() instanceof Entity\UserGroup) {
+//                throw new Http\ForbiddenException("To access the list, you need to join the group.");
+//            }
+//
+//            $input->setParameters($request->query->all());
+//
+//            // Переопределяю user_group_id = <id группы текущего пользователя>
+//            $input->setParameter("user_group_id", $this->getUser()->getGroups()->getId());
         } else {
             // Если только оператор
 
@@ -155,78 +155,6 @@ class StatisticsController extends AbstractController
             ->validate()
             ->handle()
             ->getData());
-    }
-
-
-    /**
-     * @Route(
-     *     path="/call-count",
-     *     methods={"GET"}
-     *   )
-     * @param Request   $request
-     * @param Statistic $statistic
-     *
-     * @return JsonResponse
-     * @throws Exception
-     */
-    public function callCount(
-        Request $request,
-        Statistic $statistic
-    ): JsonResponse
-    {
-        if ($request->query->has("date_period")) {
-            $period = Helper::unixtimeToDatePeriod($request->get("date_period"));
-        } else {
-            $period = Helper::periodOfTheCurrentDay(); // Период текущего дня.
-        }
-
-        $user_ids = [];
-        if ($request->query->has("user_ids")) {
-            $user_ids = Functions::explode(",", $request->get("user_ids"), PHP_INT_MAX, ["trim", "intval"]);
-        }
-
-        $group_ids = [];
-        if ($request->query->has("group_ids")) {
-            $group_ids = Functions::explode(",", $request->get("group_ids"), PHP_INT_MAX, ["trim", "intval"]);
-        }
-
-        $project_id = $request->get("project_id", 0);
-
-        $tag_ids = [];
-        if ($request->query->has("tag_ids")) {
-            $tag_ids_str = $request->get("tag_ids", false);
-            if ($tag_ids_str) {
-                $tag_ids = Functions::explode(",", $request->get("tag_ids", ""), PHP_INT_MAX, ["trim", "intval"]);
-            }
-        }
-
-        $contactHistoryResult = $statistic->bars([
-            "user_ids" => $user_ids,
-            "group_ids" => $group_ids,
-            "project_id" => $project_id,
-            "tag_ids" => $tag_ids,
-            "period" => $period,
-        ]);
-
-        // Простенький нормализатор.
-        $contactHistoryResult = array_map(function ($item) {
-            // Преобразование строкового значение в тип integer
-            $item["total"] = (integer)$item["total"];
-            return $item;
-        }, $contactHistoryResult);
-
-        $contactHistoryResult = array_filter($contactHistoryResult, function ($e) {
-            return $e["id"];
-        });
-
-        $contactHistoryResult = array_values($contactHistoryResult);
-
-        return $this->json([
-            "meta" => [
-                "type" => "array"
-            ],
-            "data" => $contactHistoryResult
-        ]);
     }
 
     /**
@@ -255,15 +183,15 @@ class StatisticsController extends AbstractController
             $input->setParameters($request->query->all());
         } else if ($this->isGranted("ROLE_TEAM_LEADER"))  {
             // Если только руководитель группы
-
-            if (!$this->getUser()->getGroup() instanceof Entity\UserGroup) {
-                throw new Http\ForbiddenException("To access the list, you need to join the group.");
-            }
-
-            $input->setParameters($request->query->all());
-
-            // Переопределяю user_group_id = <id группы текущего пользователя>
-            $input->setParameter("user_group_id", $this->getUser()->getGroup()->getId());
+//          TODO: Исправить!
+//            if (!$this->getUser()->getGroups() instanceof Entity\UserGroup) {
+//                throw new Http\ForbiddenException("To access the list, you need to join the group.");
+//            }
+//
+//            $input->setParameters($request->query->all());
+//
+//            // Переопределяю user_group_id = <id группы текущего пользователя>
+//            $input->setParameter("user_group_id", $this->getUser()->getGroups()->getId());
         } else {
             // Если только оператор
 

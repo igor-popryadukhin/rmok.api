@@ -110,10 +110,9 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     private DateTime $created_at;
 
     /**
-     * @var UserGroup|null
-     * @ORM\ManyToOne(targetEntity="UserGroup", inversedBy="users", fetch="EXTRA_LAZY")
+     * @ORM\ManyToMany (targetEntity="UserGroup", mappedBy="users", fetch="EXTRA_LAZY")
      */
-    private ?UserGroup $group = null;
+    private ArrayCollection|PersistentCollection $groups;
 
     /**
      * @ORM\OneToOne(targetEntity="UserPBXConfig", mappedBy="user", cascade={"ALL"}, fetch="EXTRA_LAZY")
@@ -291,6 +290,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         $this->sessions = new ArrayCollection();
         $this->permissions = new ArrayCollection();
         $this->projects = new ArrayCollection();
+        $this->groups = new ArrayCollection();
     }
 
     /**
@@ -302,19 +302,11 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     }
 
     /**
-     * @return UserGroup|null
+     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
      */
-    public function getGroup()
+    public function getGroups()
     {
-        return $this->group;
-    }
-
-    /**
-     * @param UserGroup|null $group
-     */
-    public function setGroup(?UserGroup $group): void
-    {
-        $this->group = $group;
+        return $this->groups;
     }
 
     /**

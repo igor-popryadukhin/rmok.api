@@ -186,14 +186,6 @@ class Contact implements
     private ?Status $last_status = null;
 
     /**
-     * Коллекция установленных последних статусов.
-     *
-     * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany (targetEntity="ContactLastStatus", mappedBy="contact")
-     */
-    private $last_statuses;
-
-    /**
      * Теги контактов
      *
      * @var ArrayCollection|PersistentCollection
@@ -237,7 +229,6 @@ class Contact implements
         $this->history = new ArrayCollection();
         $this->tasks = new ArrayCollection();
         $this->tags = new ArrayCollection();
-        $this->last_statuses = new ArrayCollection();
         $this->created_at = new DateTime();
     }
 
@@ -655,52 +646,6 @@ class Contact implements
     public function setTimezone(TimeZone $timezone)
     {
         $this->timezone = $timezone;
-    }
-
-    /**
-     * @return ArrayCollection|PersistentCollection
-     */
-    public function getLastStatuses()
-    {
-        return $this->last_statuses;
-    }
-
-    /**
-     * Проверяет, содержится ли запись в коллекции.
-     *
-     * @param ContactLastStatus $contactLastStatus
-     *
-     * @return bool
-     */
-    public function containsLastStatuses(ContactLastStatus $contactLastStatus): bool
-    {
-        $compareEntityKey = function ($entity1, $entity2) {
-            return $entity1->getId() == $entity2->getId();
-        };
-
-        $predicate = function ($index, ContactLastStatus $element) use ($contactLastStatus, $compareEntityKey) {
-            return
-                $compareEntityKey($element->getContact(), $contactLastStatus->getContact()) and
-                $compareEntityKey($element->getProject(), $contactLastStatus->getProject()) and
-                $compareEntityKey($element->getOwner(), $contactLastStatus->getOwner());
-        };
-
-        return $this->getLastStatuses()->exists($predicate);
-    }
-
-    /**
-     * Возвращает объект класса ContactLastStatus если таковой имеется.
-     *
-     * @return ContactLastStatus|null
-     */
-    public function getOwnLastStatus()
-    {
-        $criteria = Criteria::create()
-            ->andWhere(Criteria::expr()->eq("contact", $this))
-            ->andWhere(Criteria::expr()->eq("owner", $this->getOwner()))
-            ->andWhere(Criteria::expr()->eq("project", $this->getProject()));
-
-        return $this->getLastStatuses()->matching($criteria)->first();
     }
 
     /**

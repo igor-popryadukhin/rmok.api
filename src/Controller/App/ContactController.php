@@ -57,12 +57,13 @@ class ContactController extends AbstractController
             $input->setParameters($request->query->all());
         } else if ($this->isGranted("CONTACTS_VIEW_ONLY_GROUP")) {
             // Если руководитель группы, устанавливаю параметр user_group_id
-            if (!$this->getUser()->getGroup() instanceof UserGroup) {
-                throw new Http\ForbiddenException("To access the list, you need to join the group.");
-            }
-
-            $input->setParameters($request->query->all());
-            $input->setParameter("user_group_id", $this->getUser()->getGroup()->getId());
+            // TODO: Исправить!
+//            if (!$this->getUser()->getGroups() instanceof UserGroup) {
+//                throw new Http\ForbiddenException("To access the list, you need to join the group.");
+//            }
+//
+//            $input->setParameters($request->query->all());
+//            $input->setParameter("user_group_id", $this->getUser()->getGroups()->getId());
         } else {
 
             if (!$this->getUser()->getProject() instanceof Entity\Project) {

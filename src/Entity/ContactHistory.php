@@ -114,15 +114,6 @@ class ContactHistory implements OrganizationFilterableInterface
     private ?User $owner;
 
     /**
-     * Группа владельца истории.
-     *
-     * @var UserGroup|null
-     * @ORM\ManyToOne(targetEntity="UserGroup")
-     * @ORM\Cache("READ_ONLY")
-     */
-    private ?UserGroup $user_group;
-
-    /**
      * @var Organization|null
      * @ORM\ManyToOne(targetEntity="Organization")
      * @ORM\Cache("READ_ONLY")
@@ -211,7 +202,6 @@ class ContactHistory implements OrganizationFilterableInterface
         $this->organization = $contact->getOrganization();
         $this->project = $contact->getProject();
         $this->owner = $contact->getOwner();
-        $this->user_group = $contact->getOwner()?->getGroup();
     }
 
     /**
@@ -393,13 +383,10 @@ class ContactHistory implements OrganizationFilterableInterface
     /**
      * @param bool $timestamp
      *
-     * @return DateTime|integer
+     * @return \DateTime|null
      */
-    public function getCreatedAt(bool $timestamp = false)
+    public function getCreatedAt(bool $timestamp = false): ?DateTime
     {
-        if ($timestamp and $this->created_at instanceof DateTime) {
-            return $this->created_at->getTimestamp();
-        }
         return $this->created_at;
     }
 
@@ -508,14 +495,6 @@ class ContactHistory implements OrganizationFilterableInterface
     }
 
     /**
-     * @return UserGroup|null
-     */
-    public function getUserGroup(): ?UserGroup
-    {
-        return $this->user_group;
-    }
-
-    /**
      * @param \App\Entity\User|null $owner
      */
     public function setOwner(?User $owner): void
@@ -545,14 +524,6 @@ class ContactHistory implements OrganizationFilterableInterface
     public function setProject(?Project $project): void
     {
         $this->project = $project;
-    }
-
-    /**
-     * @param \App\Entity\UserGroup|null $user_group
-     */
-    public function setUserGroup(?UserGroup $user_group): void
-    {
-        $this->user_group = $user_group;
     }
 
 }

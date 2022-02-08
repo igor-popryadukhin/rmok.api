@@ -34,7 +34,11 @@ class UserGroup implements OrganizationFilterableInterface
 
     /**
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="User", mappedBy="group", fetch="EXTRA_LAZY")
+     * @ORM\ManyToMany (targetEntity="User", inversedBy="groups", fetch="EXTRA_LAZY")
+     * @ORM\JoinTable(name="users_to_groups",
+     *  joinColumns={@ORM\JoinColumn(name="group_id", referencedColumnName="id")},
+     *  inverseJoinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id")}
+     *  )
      */
     private $users;
 
@@ -107,5 +111,13 @@ class UserGroup implements OrganizationFilterableInterface
     public function setOrganization(?Organization $organization): void
     {
         $this->organization = $organization;
+    }
+
+    /**
+     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
+     */
+    public function getUsers(): ArrayCollection|PersistentCollection
+    {
+        return $this->users;
     }
 }

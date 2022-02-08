@@ -35,36 +35,32 @@ class UserRepository extends ServiceEntityRepository
     /**
      * @param string|null $q
      * @param int         $project_id
-     * @param int         $user_group_id
+     * @param int         $offset
+     * @param int         $count
      *
      * @return Paginator
      */
-    public function getUsers (
+    public function fetch(
         string|null $q = null,
-        int $project_id = 0,
-        int $user_group_id = 0
+        int         $project_id = 0,
+        int         $offset = 0,
+        int         $count = 0
     ): Paginator
     {
-        // Сразу на DTO
-        $dto = "NEW App\DTO\UserDTO(
-                    u.id, 
-                    u.first_name, 
-                    u.last_name, 
-                    u.middle_name, 
-                    u.login, 
-                    u.last_activity_at,
-                    project.id, 
-                    project.name,
-                    user_group.id,
-                    user_group.name,
-                    u.dialer_state,
-                    u.online
-                )";
 
         $qb = $this->createQueryBuilder("u")
-            ->select($dto)
-            ->leftJoin("u.project", "project")
-            ->leftJoin("u.group", "user_group");
+            ->select("u.id")
+            ->addSelect("u.first_name")
+            ->addSelect("u.last_name")
+            ->addSelect("u.middle_name")
+            ->addSelect("u.login")
+            ->addSelect("u.userpic")
+            ->addSelect("u.online")
+            ->addSelect("u.last_activity_at")
+            ->addSelect("u.status")
+            ->addSelect("project.id as project_id")
+            ->addSelect("project.name as project_name")
+            ->leftJoin("u.project", "project");
 
         // Полнотекстовый поиск (люблю эксперименты)
         if ($q) {
@@ -78,18 +74,14 @@ class UserRepository extends ServiceEntityRepository
             $qb = $qb->setParameter("project_id", $project_id);
         }
 
-        if ($user_group_id > 0) {
-            $qb = $qb->andWhere("u.group = :group_id");
-            $qb = $qb->setParameter("group_id", $user_group_id);
-        }
-
         // По умолчанию сортируем по дате последнего доступа к системе.
         $qb = $qb->addOrderBy("u.last_activity_at", "DESC");
 
-        $paginator = new Paginator($qb->getQuery());
-        $paginator->setUseOutputWalkers(false);
+        $qb = $qb->setFirstResult($offset);
+        $qb = $qb->setMaxResults($count);
 
-        return $paginator;
+        return (new Paginator($qb->getQuery()))
+            ->setUseOutputWalkers(false);
     }
 
     /**
@@ -99,7 +91,7 @@ class UserRepository extends ServiceEntityRepository
      *
      * @return int
      */
-    public function getOnlineCount (): int
+    public function getOnlineCount(): int
     {
         $qb = $this->createQueryBuilder("u");
         $qb = $qb->select($qb->expr()->count("u.id"));
@@ -114,7 +106,7 @@ class UserRepository extends ServiceEntityRepository
             return $qb->getQuery()
                 ->enableResultCache(600)
                 ->getSingleScalarResult();
-        } catch (NoResultException | NonUniqueResultException $e) {
+        } catch (NoResultException|NonUniqueResultException $e) {
             return 0;
         }
     }
@@ -143,8 +135,9 @@ class UserRepository extends ServiceEntityRepository
      * </code>
      *
      * @param array $params
-     * @deprecated
+     *
      * @return Paginator
+     * @deprecated
      */
     public function findUsers(array $params = []): Paginator
     {
@@ -278,7 +271,7 @@ class UserRepository extends ServiceEntityRepository
 //        $qb = $qb->andWhere("u.last_call_at < :last_call_at");
 
         $qb = $qb->setParameters([
-           "dialer_state" => DialerStateType::convertToDBValue(DialerStateType::NOT_INUSE),
+            "dialer_state" => DialerStateType::convertToDBValue(DialerStateType::NOT_INUSE),
 //           "last_call_at" => (new DateTime())->sub(\DateInterval::createFromDateString($notEarlier)),
         ]);
 

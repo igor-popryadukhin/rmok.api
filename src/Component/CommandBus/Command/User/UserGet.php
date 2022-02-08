@@ -1,14 +1,12 @@
 <?php
 
 namespace App\Component\CommandBus\Command\User;
-use App\Classes\Functions;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusBeforeHandle;
 use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
-use App\DTO\ParamsGetUsers;
 use App\Entity as Entity;
 use App\Repository\UserRepository;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -20,48 +18,6 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 class UserGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusBeforeHandle, CommandBusValidator
 {
-    /**
-     * @param InputInterface $input
-     *
-     * @return void
-     */
-    public function beforeHandle(InputInterface $input)
-    {
-        if ($input->hasParameter("fields")) {
-            $input->setParameter("fields", Functions::explode(",", $input->getParameter("fields"), 1000, ["trim"]));
-        }
-    }
-
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @return void
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
-    {
-        /** @var UserRepository $userRepository */
-        $userRepository = $this->getRepository(Entity\User::class);
-
-        if ($input->hasParameter("target_users")) {
-            // Если хотим загрузить только выбранных пользователей
-            $usersResult = $userRepository->findUsersByIds($input->getParameter("target_users"));
-        } else {
-
-            $usersResult = $userRepository
-                ->getUsers(
-                    q: $input->getParameter("q", null),
-                    project_id: $input->getParameter("project_id", 0),
-                    user_group_id: $input->getParameter("user_group_id", 0)
-                );
-        }
-
-        $usersResult->getQuery()->setFirstResult($input->getParameter("offset", 0));
-        $usersResult->getQuery()->setMaxResults($input->getParameter("count", 100));
-
-        $output->write($usersResult);
-    }
-
 
     /**
      * @param InputInterface $input
@@ -107,5 +63,83 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
         if (count($violations) > 0) {
             $this->throwBadRequest($violations);
         }
+    }
+
+    /**
+     * @param InputInterface $input
+     *
+     * @return void
+     */
+    public function beforeHandle(InputInterface $input): void
+    {
+        // TODO: Handle before
+    }
+
+    /**
+     * @param \App\Component\CommandBus\Input\InputInterface   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
+     *
+     * @return void
+     */
+    public function handle(InputInterface $input, OutputInterface $output): void
+    {
+        /** @var UserRepository $userRepository */
+        $userRepository = $this->getRepository(Entity\User::class);
+
+        $paginator = $userRepository
+            ->fetch(
+                q: $input->getParameter("q", null),
+                project_id: $input->getParameter("project_id", 0),
+                offset: $input->getParameter("offset", 0),
+                count: $input->getParameter("count", 0)
+            );
+
+        $output->write([
+            "meta" => [
+                "count" => $paginator->count()
+            ],
+            "data" => array_map(fn($item) => $this->normalize($item), $paginator->getQuery()->getArrayResult())
+        ]);
+    }
+
+
+    /**
+     * @param array $item
+     *
+     * @return array
+     */
+    private function normalize(array $item): array
+    {
+        $normalized = [
+            "id" => $item["id"],
+            "first_name" => $item["first_name"],
+            "last_name" => $item["last_name"],
+            "middle_name" => $item["middle_name"],
+            "login" => $item["login"],
+            "last_activity_at" => $item["last_activity_at"],
+            "online" => $item["online"],
+        ];
+
+        $normalized["project"] = null;
+        if ($item["project_id"]) {
+            $normalized["project"] = [
+                "id" => $item["project_id"],
+                "name" => $item["project_name"],
+            ];
+        }
+
+        $normalized["abbreviation"] = join("", [
+            mb_substr($item["last_name"], 0, 1),
+            mb_substr($item["first_name"], 0, 1)
+        ]);
+
+        $normalized["full_name"] = join(" ", [
+            $item["last_name"],
+            $item["first_name"],
+            $item["middle_name"],
+        ]);
+
+
+        return $normalized;
     }
 }

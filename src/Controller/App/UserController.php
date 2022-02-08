@@ -35,48 +35,23 @@ class UserController extends AbstractController
 {
     /**
      * @Route(methods={"GET"})
-     * @param Request                                                      $request
-     * @param CommandBus                                                   $commandBus
-     * @param \Symfony\Component\Serializer\Normalizer\NormalizerInterface $normalizer
-     * @param \App\Repository\UserRepository                               $userRepository
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \App\Exception\Http\ForbiddenException
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getUsers(
         Request             $request,
-        CommandBus          $commandBus,
-        NormalizerInterface $normalizer,
-        UserRepository      $userRepository
+        CommandBus          $commandBus
     ): JsonResponse
     {
         $input = new Input($request->query->all());
 
-        // Для руководителей групп, пользователи своей группы.
-        if ($this->isGranted("ROLE_TEAM_LEADER")) {
-            if (!$this->getUser()->getGroup() instanceof Entity\UserGroup) {
-                throw new Http\ForbiddenException("To access the list, you need to join the group.");
-            }
-            // Для руководителя группы переопределить данный параметр.
-            $input->setParameter("user_group_id", $this->getUser()->getGroup()->getId());
-        }
-
-        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
-        $paginator = $commandBus->get("UserGet")
+        return $this->json($commandBus->get("UserGet")
             ->setup($input)
             ->validate()
             ->handle()
-            ->getData();
-
-        return $this->json([
-            "meta" => [
-                "type" => "array",
-                "count" => $paginator->count(),
-                "users_online" => $userRepository->getOnlineCount()
-            ],
-            "data" => $normalizer->normalize($paginator->getQuery()->getResult())
-        ]);
+            ->getData());
     }
 
 

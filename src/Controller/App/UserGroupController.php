@@ -104,7 +104,7 @@ class UserGroupController extends AbstractController
             }
 
             $group->setTeamLeader($userTarget);
-            $userTarget->setGroup($group);
+            // $userTarget->setGroups($group);
         }
 
         $validator->validateEntity($group);
@@ -162,7 +162,7 @@ class UserGroupController extends AbstractController
             }
 
             $group->setTeamLeader($userTarget);
-            $userTarget->setGroup($group);
+            // $userTarget->setGroups($group);
 
         } else {
 
@@ -170,7 +170,7 @@ class UserGroupController extends AbstractController
                 $userTarget = $userRepository->find($group->getTeamLeader());
 
                 if ($userTarget instanceof User) {
-                    $userTarget->setGroup(null);
+//                    $userTarget->setGroups(null);
                 }
             }
 

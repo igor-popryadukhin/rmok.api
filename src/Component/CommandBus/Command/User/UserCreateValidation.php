@@ -2,20 +2,14 @@
 
 namespace App\Component\CommandBus\Command\User;
 
-use DateTimeZone;
 use App\Assert as CustomAssert;
-use App\Component\CommandBus\{
-    AbstractCommand,
-    CommandBusHandleInterface,
-    Input\InputInterface,
-    Output\OutputInterface
-};
+use App\Component\CommandBus\{AbstractCommand, CommandBusHandleInterface, Input\InputInterface, Output\OutputInterface};
 use App\Entity as Entity;
+use DateTimeZone;
 use Symfony\{Component\Validator\Constraints as Assert,
     Component\Validator\ConstraintViolation,
     Component\Validator\Context\ExecutionContextInterface,
-    Contracts\Translation\TranslatorInterface
-};
+    Contracts\Translation\TranslatorInterface};
 
 /**$messageSuccessMap
  * Выполняет валидацию данных создания и редактирования пользователя

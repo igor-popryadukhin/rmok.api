@@ -145,17 +145,7 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
         }
 
         // Группа
-        $normalized["group"] = null;
-        try {
-            if ($object->getGroup() instanceof Entity\UserGroup) {
-                $normalized["group"] = [
-                    "id" => $object->getGroup()->getId(),
-                    "name" => $object->getGroup()->getName()
-                ];
-            }
-        } catch (Exception $exception) {
-            $normalized["group"] = null;
-        }
+        $normalized["groups"] = $object->getGroups()->toArray();
 
         // Роль
         if ($object->getRole() instanceof Entity\Role) {

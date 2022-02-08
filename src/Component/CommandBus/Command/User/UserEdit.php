@@ -125,7 +125,12 @@ class UserEdit extends AbstractCommand implements CommandBusHandleInterface, Com
         // Группа
         if ($input->hasParameter("group_id")) {
             $group = $this->getRepository(Entity\UserGroup::class)->find($input->getParameter("group_id"));
-            $targetUser->setGroup($group);
+
+            if (!is_null($group)) {
+                if (!$targetUser->getGroups()->contains($group)) {
+                    $targetUser->getGroups()->add($group);
+                }
+            }
         }
 
         // Страна

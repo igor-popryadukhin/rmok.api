@@ -271,10 +271,6 @@ class AccountController extends AbstractController
             $stateActivity->setProject($this->getUser()->getProject());
         }
 
-        if ($this->getUser()->getGroup() instanceof Entity\UserGroup) {
-            $stateActivity->setGroup($this->getUser()->getGroup());
-        }
-
         $stateActivity->setName($request->get("name"));
         $stateActivity->setStartActionAt(new DateTime());
 

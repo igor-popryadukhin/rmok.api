@@ -14,7 +14,7 @@ use App\Exception\Http\{ConflictException, InternalServerError};
 use Doctrine\DBAL\Exception\DriverException;
 use Exception;
 use libphonenumber\{PhoneNumberFormat, PhoneNumberUtil};
-use Symfony\Component\Validator\{Constraints as Assert, Context\ExecutionContextInterface};
+use Symfony\Component\Validator\{Constraints as Assert};
 
 /**
  * Создаёт нового пользователя.
@@ -140,7 +140,9 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
                 throw new InternalServerError("The selected group is not available");
             }
 
-            $newUser->setGroup($userGroup);
+            if (!$newUser->getGroups()->contains($userGroup)) {
+                $newUser->getGroups()->add($userGroup);
+            }
         }
 
         // Страна

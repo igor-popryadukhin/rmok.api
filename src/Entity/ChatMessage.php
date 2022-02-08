@@ -83,8 +83,8 @@ class ChatMessage
     /**
      * Состояние просмотра
      *
-     * @var string|null
-     * @ORM\Column(type="boolean", options={"viewed": 1})
+     * @var bool|null
+     * @ORM\Column(type="boolean", options={"default": 1})
      */
     private ?bool $viewed = true;
 

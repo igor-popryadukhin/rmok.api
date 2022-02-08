@@ -6,9 +6,6 @@ namespace App\EventListener;
 use App\Entity as Entity;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Log\LoggerInterface;
-use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Security\Core\Security;
 
 /**
  * Слушатель
@@ -20,60 +17,30 @@ use Symfony\Component\Security\Core\Security;
 class EntityContactHistoryListener
 {
 
-    protected Security $security;
-    private ?Entity\Status $oldStatus = null;
     private EntityManagerInterface $entityManager;
-    private LoggerInterface $logger;
-    private MessageBusInterface $messageBus;
 
     /**
      * ContactHistoryListener constructor.
      *
      * @param EntityManagerInterface $entityManager
-     * @param Security               $security
-     * @param LoggerInterface        $logger
-     * @param MessageBusInterface    $messageBus
      */
     public function __construct(
-        EntityManagerInterface $entityManager,
-        Security               $security,
-        LoggerInterface        $logger,
-        MessageBusInterface    $messageBus
+        EntityManagerInterface $entityManager
     )
     {
         $this->entityManager = $entityManager;
-        $this->security = $security;
-        $this->logger = $logger;
-        $this->messageBus = $messageBus;
     }
 
-
     /**
-     * Срабатывает при вызове EntityManager::persist().
-     * Так же срабатывает для всех каскадных ассоциаций.
+     * Событие postPersist происходит для сущности после того, как сущность стала постоянной.
+     * Оно будет вызываться после операций вставки в базу данных.
+     * Сгенерированные значения первичного ключа доступны в событии postPersist.
      *
-     * @param Entity\ContactHistory $contactHistory
-     *
+     * @param \App\Entity\ContactHistory $contactHistory
      */
-    public function prePersist(Entity\ContactHistory $contactHistory)
+    public function postPersist(Entity\ContactHistory $contactHistory): void
     {
-        // TODO: Срабатывает при вызове EntityManager::persist().
-    }
-
-    /**
-     * @param Entity\ContactHistory $entity
-     */
-    public function postPersist(Entity\ContactHistory $entity)
-    {
-        // TODO: Реализуй обработку события!
-    }
-
-    /**
-     * @param Entity\ContactHistory $entity
-     */
-    public function postLoad(Entity\ContactHistory $entity)
-    {
-        $this->oldStatus = $entity->getStatus();
+        $this->contactHistorySynchronize($contactHistory);
     }
 
     /**
@@ -82,10 +49,21 @@ class EntityContactHistoryListener
      */
     public function postUpdate(Entity\ContactHistory $contactHistory): void
     {
-        /*
-         * Данный механизм позволяет установить последний
-         * установленный статус контакту на основе исторической записи.
-         */
+        $this->contactHistorySynchronize($contactHistory);
+    }
+
+    /**
+     *
+     * @param \App\Entity\ContactHistory $contactHistory
+     *
+     * @return void
+     */
+    private function contactHistorySynchronize (Entity\ContactHistory $contactHistory): void
+    {
+        // Для дальнейшей работы требуется проект.
+        if (is_null($contactHistory->getContact()->getProject())) {
+            return;
+        }
 
         // Нахожу последнюю историческую запись контакта в проекте.
         $contactHistoryLast = $contactHistory
@@ -97,36 +75,36 @@ class EntityContactHistoryListener
             )->last();
 
         if ($contactHistoryLast instanceof Entity\ContactHistory) {
-            $lastStatus = $this->entityManager->getRepository(Entity\ContactLastStatus::class)
+            $recentCall = $this->entityManager->getRepository(Entity\ContactHistoryRecentCall::class)
                 ->findOneBy([
                     "contact" => $contactHistoryLast->getContact()->getId(),
                     "project" => $contactHistoryLast->getProject()->getId()
                 ]);
 
-            if (!is_null($lastStatus)) {
-                // Последний статус был найден и нам остаётся лишь обновить статус
-                $lastStatus->setStatus($contactHistoryLast->getStatus());
-            } else {
-                // Последний статус не был найден, поэтому создаю новый.
-                $lastStatus = new Entity\ContactLastStatus(
-                    $contactHistoryLast->getContact(),
-                    $contactHistoryLast->getProject(),
-                    $contactHistoryLast->getStatus()
+            if (is_null($recentCall)) {
+                $recentCall = new Entity\ContactHistoryRecentCall(
+                    project: $contactHistoryLast->getProject(),
+                    contact: $contactHistoryLast->getContact()
                 );
-                $this->entityManager->persist($lastStatus);
-                $this->entityManager->flush();
             }
-        }
-    }
 
-    /**
-     * PreUpdate вызывается внутри EntityManager::flush()метода, прямо перед оператором SQL UPDATE.
-     *
-     * @param Entity\ContactHistory $contactHistory
-     */
-    public function preUpdate(Entity\ContactHistory $contactHistory): void
-    {
-        // TODO: PreUpdate вызывается внутри EntityManager::flush()метода, прямо перед оператором SQL UPDATE.
+            $recentCall->setOwner($contactHistoryLast->getOwner());
+            $recentCall->setStatus($contactHistoryLast->getStatus());
+            $recentCall->setAudioRecordId($contactHistoryLast->getAudioRecordingId());
+            $recentCall->setSessionStartTime($contactHistoryLast->getSessionStartTime());
+            $recentCall->setSessionEndTime($contactHistoryLast->getSessionEndTime());
+            $recentCall->setCallStartTime($contactHistoryLast->getCallStartTime());
+            $recentCall->setCallEndTime($contactHistoryLast->getCallEndTime());
+            $recentCall->setComment($contactHistoryLast->getComment());
+            $recentCall->setCreatedAt($contactHistoryLast->getCreatedAt());
+            $recentCall->setUpdatedAt(new \DateTime());
+
+            if (!$this->entityManager->contains($recentCall)) {
+                $this->entityManager->persist($recentCall);
+            }
+
+            $this->entityManager->flush();
+        }
     }
 
 //    /**
@@ -212,4 +190,6 @@ class EntityContactHistoryListener
 //
 //        $this->entityManager->persist($stats_activity);
 //    }
+
+
 }
