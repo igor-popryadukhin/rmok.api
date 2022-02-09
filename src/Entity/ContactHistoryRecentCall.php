@@ -6,6 +6,7 @@ use App\Repository\ContactHistoryRecentCallRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
+ * Результат последнего вызова.
  *
  * @ORM\Entity(repositoryClass=ContactHistoryRecentCallRepository::class)
  * @ORM\Table(name="contacts_history_recent_calls", uniqueConstraints={
@@ -43,13 +44,6 @@ class ContactHistoryRecentCall
      * @ORM\ManyToOne(targetEntity="User")
      */
     private ?User $owner;
-
-    /**
-     * Группа.
-     *
-     * @ORM\ManyToOne(targetEntity="User")
-     */
-    private ?UserGroup $group;
 
     /**
      * Статус
@@ -310,21 +304,5 @@ class ContactHistoryRecentCall
     public function setOwner(?User $owner): void
     {
         $this->owner = $owner;
-    }
-
-    /**
-     * @return \App\Entity\UserGroup|null
-     */
-    public function getGroup(): ?UserGroup
-    {
-        return $this->group;
-    }
-
-    /**
-     * @param \App\Entity\UserGroup|null $group
-     */
-    public function setGroup(?UserGroup $group): void
-    {
-        $this->group = $group;
     }
 }
