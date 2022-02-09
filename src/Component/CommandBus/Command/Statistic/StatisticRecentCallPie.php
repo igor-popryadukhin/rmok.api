@@ -127,6 +127,7 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
                 project_id: $input->getParameter("project_id", 0),
                 owner_id: $input->getParameter("owner_id", 0),
                 user_group_id: $input->getParameter("user_group_id", 0),
+                status_ids: $input->getParameter("status_ids", []),
                 tag_ids: $input->getParameter("tag_ids", [])
             );
 

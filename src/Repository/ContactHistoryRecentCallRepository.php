@@ -29,6 +29,7 @@ class ContactHistoryRecentCallRepository extends ServiceEntityRepository
      * @param int         $user_group_id
      * @param int         $offset
      * @param int         $count
+     * @param array       $status_ids
      * @param array       $tag_ids
      * @param array       $order_by
      *
@@ -41,6 +42,7 @@ class ContactHistoryRecentCallRepository extends ServiceEntityRepository
         int         $user_group_id = 0,
         int         $offset = 0,
         int         $count = 100,
+        array       $status_ids = [],
         array       $tag_ids = [],
         array       $order_by = []
     ): Paginator
@@ -134,6 +136,27 @@ class ContactHistoryRecentCallRepository extends ServiceEntityRepository
 
         }
 
+        if (count($status_ids) > 0) {
+            if (in_array(0, $tag_ids)) {
+                unset($status_ids[array_search(0, $status_ids)]);
+                if (count($status_ids) > 0) {
+                    // Со статусами и без статусов
+                    $qb = $qb
+                        ->andWhere($qb->expr()->in("src.status", ":status_ids"))
+                        ->orWhere($qb->expr()->isNull("src.status"))
+                        ->setParameter("status_ids", $status_ids);
+                } else {
+                    // Без статусов
+                    $qb = $qb->andWhere($qb->expr()->isNull("src.status"));
+                }
+            } else {
+                // Со статусами
+                $qb = $qb
+                    ->andWhere($qb->expr()->in("src.status", ":status_ids"))
+                    ->setParameter("status_ids", $status_ids);
+            }
+        }
+
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
@@ -152,6 +175,7 @@ class ContactHistoryRecentCallRepository extends ServiceEntityRepository
      * @param int         $project_id
      * @param int         $owner_id
      * @param int         $user_group_id
+     * @param array       $status_ids
      * @param array       $tag_ids
      *
      * @return array
@@ -161,6 +185,7 @@ class ContactHistoryRecentCallRepository extends ServiceEntityRepository
         int         $project_id = 0,
         int         $owner_id = 0,
         int         $user_group_id = 0,
+        array       $status_ids = [],
         array       $tag_ids = []
     ): array
     {
@@ -237,6 +262,27 @@ class ContactHistoryRecentCallRepository extends ServiceEntityRepository
                     ->setParameter("tag_ids", $tag_ids);
             }
 
+        }
+
+        if (count($status_ids) > 0) {
+            if (in_array(0, $tag_ids)) {
+                unset($status_ids[array_search(0, $status_ids)]);
+                if (count($status_ids) > 0) {
+                    // Со статусами и без статусов
+                    $qb = $qb
+                        ->andWhere($qb->expr()->in("src.status", ":status_ids"))
+                        ->orWhere($qb->expr()->isNull("src.status"))
+                        ->setParameter("status_ids", $status_ids);
+                } else {
+                    // Без статусов
+                    $qb = $qb->andWhere($qb->expr()->isNull("src.status"));
+                }
+            } else {
+                // Со статусами
+                $qb = $qb
+                    ->andWhere($qb->expr()->in("src.status", ":status_ids"))
+                    ->setParameter("status_ids", $status_ids);
+            }
         }
 
 

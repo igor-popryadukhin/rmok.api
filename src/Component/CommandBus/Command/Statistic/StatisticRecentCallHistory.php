@@ -65,6 +65,7 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
                 user_group_id: $input->getParameter("user_group_id", 0),
                 offset: $input->getParameter("offset", 0),
                 count: $input->getParameter("count", 100),
+                status_ids: $input->getParameter("status_ids", []),
                 tag_ids: $input->getParameter("tag_ids", []),
                 order_by: [
                     "src.id" => "DESC"
