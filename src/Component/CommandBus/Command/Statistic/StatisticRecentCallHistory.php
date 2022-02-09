@@ -94,10 +94,6 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
                 "id" => $item["contact_id"],
                 "name" => $item["contact_full_name"],
             ],
-            "owner" => [
-                "id" => $item["owner_id"],
-                "name" => $item["owner_full_name"],
-            ],
             "project" => [
                 "id" => $item["project_id"],
                 "name" => $item["project_name"],
@@ -120,6 +116,18 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
                 "%02d:%02d:%02d",
                 ($seconds / 3600), ($seconds / 60 % 60), $seconds % 60
             );
+        }
+
+        if ($item["owner_id"]) {
+            $normalized["owner"] = [
+                "id" => $item["owner_id"],
+                "name" => $item["owner_full_name"]
+            ];
+        } else {
+            $normalized["owner"] = [
+                "id" => 0,
+                "name" => "Робот обзвонщик"
+            ];
         }
 
         if ($item["session_start_time"] && $item["session_end_time"]) {
