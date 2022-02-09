@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
 
 /**
- * Список контактов для автообзвона.
+ * Список контактов для автодозвона.
  *
  * @ORM\Entity(repositoryClass=AutodialerCallRepository::class)
  * @ORM\Table(name="autodialers_calls", uniqueConstraints={
@@ -112,14 +112,6 @@ class AutodialerCall
      * @ORM\Column(type="boolean", options={"default": "0"})
      */
     private bool $is_calling = false;
-
-    /**
-     * Новый
-     *
-     * @var bool
-     * @ORM\Column(type="boolean", options={"default": "1"})
-     */
-    private bool $new = true;
 
     /**
      * Содержит информацию, которая определяет чем закончилась последняя попытка вызова для "лида".
@@ -322,22 +314,6 @@ class AutodialerCall
     public function setAttemptsLeft(int $attempts_left): void
     {
         $this->attempts_left = $attempts_left;
-    }
-
-    /**
-     * @return bool
-     */
-    public function isNew(): bool
-    {
-        return $this->new;
-    }
-
-    /**
-     * @param bool $new
-     */
-    public function setNew(bool $new): void
-    {
-        $this->new = $new;
     }
 
     /**

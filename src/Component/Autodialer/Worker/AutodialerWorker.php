@@ -428,7 +428,6 @@ class AutodialerWorker extends AbstractDaemonCommand
 
                     $call->setProgress(CallStateProgressType::PROCESS);
                     $call->setIsCalling(true);
-                    $call->setNew(false); // Уже не новый.
                     $call->spendAttempt(); // Потратил попытку.
                     $call->setLastCallAt(new DateTime()); // Дата и время последнего вызова.
                     $call->setNextCallInAt(null); // Обнуляю дату и время следующего вызова.
@@ -436,10 +435,9 @@ class AutodialerWorker extends AbstractDaemonCommand
             }
 
             $callIterator->next();
-
-            // Что бы не было коллизий при генерации UniqueID на астериске.
-            usleep(5000);
         }
+
+        $this->entityManager->flush();
 
         unset($callIterator);
     }
