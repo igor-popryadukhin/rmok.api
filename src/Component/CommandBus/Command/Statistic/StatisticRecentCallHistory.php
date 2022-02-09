@@ -127,7 +127,7 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
             $normalized["session_end_time"] = $item["session_end_time"];
         }
 
-        $normalized["status"] = [];
+        $normalized["status"] = null;
         if ($item["status_id"]) {
             $normalized["status"] = [
                 "id" => $item["status_id"],

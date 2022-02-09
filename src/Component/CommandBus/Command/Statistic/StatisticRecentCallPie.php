@@ -136,9 +136,9 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
         $pieColors = [];
 
         foreach ($pie as $item) {
-            $pieLabels[] = sprintf("%s - %d (%s)", $item["status_name"], $item["total"], $item["project_name"]);
+            $pieLabels[] = sprintf("%s - %d (%s)", $item["status_name"] ?? "Без результата", $item["total"], $item["project_name"]);
             $pieSeries[] = (integer)$item["total"];
-            $pieColors[] = $item["status_color"];
+            $pieColors[] = $item["status_color"] ?? "#eceff1";
         }
 
         $output->write([
