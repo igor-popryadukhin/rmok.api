@@ -37,7 +37,7 @@ class ContactHistory implements OrganizationFilterableInterface
      * @var DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?DateTime $session_start_time;
+    private ?DateTime $session_start_time = null;
 
     /**
      * Сессия, время завершения после того как все вызовы завершены.
@@ -45,7 +45,7 @@ class ContactHistory implements OrganizationFilterableInterface
      * @var DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?DateTime $session_end_time;
+    private ?DateTime $session_end_time = null;
 
     /**
      * Время начала звонка, непосредственно разговор.
@@ -53,7 +53,7 @@ class ContactHistory implements OrganizationFilterableInterface
      * @var DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?DateTime $call_start_time;
+    private ?DateTime $call_start_time = null;
 
     /**
      * Время завершения звонка, непосредственно разговор.
@@ -61,7 +61,7 @@ class ContactHistory implements OrganizationFilterableInterface
      * @var DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?DateTime $call_end_time;
+    private ?DateTime $call_end_time = null;
 
     /**
      * Направление звонка
@@ -78,7 +78,7 @@ class ContactHistory implements OrganizationFilterableInterface
      * @var string|null
      * @ORM\Column(type="contact_call_originator_type", nullable=true)
      */
-    private ?string $originator;
+    private ?string $originator = null;
 
     /**
      * Причина
@@ -95,14 +95,14 @@ class ContactHistory implements OrganizationFilterableInterface
      *
      * @ORM\Column(type="string", nullable=true)
      */
-    private ?string $target;
+    private ?string $target = null;
 
     /**
      * Комментарий
      *
      * @ORM\Column(type="text", nullable=true)
      */
-    private ?string $comment;
+    private ?string $comment = null;
 
     /**
      * Владелец истории (пользователь системы)
@@ -140,14 +140,14 @@ class ContactHistory implements OrganizationFilterableInterface
      *
      * @ORM\Column(type="string", length=100, nullable=true)
      */
-    private ?string $status_result;
+    private ?string $status_result = null;
 
     /**
      * Цвет статуса (Цвет задаётся на этапе создания статусов в проекте)
      *
      * @ORM\Column(type="string", length=9, nullable=true)
      */
-    private ?string $status_color;
+    private ?string $status_color = null;
 
     /**
      * Тип исторической записи
@@ -186,7 +186,7 @@ class ContactHistory implements OrganizationFilterableInterface
      * @var \App\Entity\Autodialer|null
      * @ORM\ManyToOne(targetEntity="Autodialer")
      */
-    private ?Autodialer $autodialer;
+    private ?Autodialer $autodialer = null;
 
     /**
      * ContactHistory constructor.
@@ -303,7 +303,7 @@ class ContactHistory implements OrganizationFilterableInterface
     /**
      * @return string|null
      */
-    public function getComment(): ?string
+    public function getComment()
     {
         return $this->comment;
     }
