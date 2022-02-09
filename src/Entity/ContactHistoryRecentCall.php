@@ -50,12 +50,12 @@ class ContactHistoryRecentCall
      *
      * @ORM\ManyToOne(targetEntity="Status")
      */
-    private ?Status $status;
+    private ?Status $status = null;
 
     /**
      * @ORM\Column(type="text", nullable=true)
      */
-    private ?string $comment;
+    private ?string $comment = null;
 
     /**
      * Идентификатор аудиозаписи.
@@ -70,7 +70,7 @@ class ContactHistoryRecentCall
      * @var \DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?\DateTime $session_start_time;
+    private ?\DateTime $session_start_time = null;
 
     /**
      * Сессия, время завершения после того как все вызовы завершены.
@@ -78,7 +78,7 @@ class ContactHistoryRecentCall
      * @var \DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?\DateTime $session_end_time;
+    private ?\DateTime $session_end_time = null;
 
     /**
      * Время начала звонка, непосредственно разговор.
@@ -86,7 +86,7 @@ class ContactHistoryRecentCall
      * @var \DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?\DateTime $call_start_time;
+    private ?\DateTime $call_start_time = null;
 
     /**
      * Время завершения звонка, непосредственно разговор.
@@ -94,7 +94,7 @@ class ContactHistoryRecentCall
      * @var \DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?\DateTime $call_end_time;
+    private ?\DateTime $call_end_time = null;
 
     /**
      * Дата и время создания записи.
@@ -102,7 +102,7 @@ class ContactHistoryRecentCall
      * @var \DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?\DateTime $created_at;
+    private ?\DateTime $created_at = null;
 
     /**
      * Дата и время изменения записи.
@@ -110,7 +110,7 @@ class ContactHistoryRecentCall
      * @var \DateTime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private ?\DateTime $updated_at;
+    private ?\DateTime $updated_at = null;
 
     /**
      * @param \App\Entity\Project $project
