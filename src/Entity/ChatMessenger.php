@@ -30,11 +30,18 @@ class ChatMessenger
     private ?string $name;
 
     /**
-     * Название мессенджера
+     * Иконка мессенджера
      *
      * @ORM\Column(type="string", length=255, nullable=true)
      */
     private ?string $icon;
+
+    /**
+     * Названия роута для перехода
+     *
+     * @ORM\Column(type="string", length=255, nullable=true)
+     */
+    private ?string $route_to;
 
     public function getId(): ?int
     {
@@ -71,5 +78,21 @@ class ChatMessenger
     public function setIcon(?string $icon): void
     {
         $this->icon = $icon;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getRouteTo(): ?string
+    {
+        return $this->route_to;
+    }
+
+    /**
+     * @param string|null $route_to
+     */
+    public function setRouteTo(?string $route_to): void
+    {
+        $this->route_to = $route_to;
     }
 }
