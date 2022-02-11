@@ -113,7 +113,7 @@ final class ExportContactHandler implements MessageHandlerInterface
 
         $paginator = $this->entityManager
             ->getRepository(Entity\Contact::class)
-            ->findContacts($message->getParams());
+            ->fetch($message->getParams());
 
         $total = $paginator->count();
         $iterator = $paginator->getQuery()->toIterable();

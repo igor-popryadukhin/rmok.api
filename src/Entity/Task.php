@@ -9,7 +9,9 @@ use App\Repository\TaskRepository;
 /**
  * @ORM\Entity(repositoryClass=TaskRepository::class)
  * @ORM\Table(name="tasks", indexes={
- *     @ORM\Index(columns={"owner_id", "project_id", "planned_for", "state", "organization_id"})
+ *     @ORM\Index(columns={"owner_id", "project_id", "planned_for", "state", "organization_id"}),
+ *     @ORM\Index(columns={"organization_id", "state", "planned_for", "created_at"}),
+ *     @ORM\Index(columns={"organization_id", "planned_for", "created_at"})
  *    }))
  */
 class Task implements OrganizationFilterableInterface, OwnerInterface

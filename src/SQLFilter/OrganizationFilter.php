@@ -37,7 +37,8 @@ class OrganizationFilter extends SQLFilter
             throw new LogicException("Further logic assumes that the parameter must be!");
         }
 
-        return sprintf('%s.organization_id = %s', $targetTableAlias, $this->getParameter("organization_id"));
+        $val = (int)str_replace('\'', '', $this->getParameter("organization_id"));
+        return sprintf('%s.organization_id = %s', $targetTableAlias, $val);
     }
 
 }

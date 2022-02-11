@@ -14,6 +14,7 @@ use DateInterval;
 use DatePeriod;
 use DateTime;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * Вернёт список контактов
@@ -65,7 +66,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                                 ])
                             ])
                         ],
-                        "calling" => [
+                        "called" => [
                             new Assert\Optional([
                                 new Assert\Choice([
                                     "choices" => ["yes", "no"],
@@ -146,10 +147,10 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
      * @return void
      * @throws \Exception
      */
-    public function beforeHandle(InputInterface $input)
+    public function beforeHandle(InputInterface $input): void
     {
         if ($input->hasParameter("q")) {
-            if (preg_match("/^[0-9+]+/s", $input->getParameter("q"))) {
+            if (preg_match("/^[\d+]+/s", $input->getParameter("q"))) {
                 // Если номер телефона
                 $input->setParameter("q_by_phone", $input->getParameter("q"));
                 $input->removeParameter("q");
@@ -177,13 +178,13 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
             );
         }
 
-        if ($input->hasParameter("calling")) {
-            switch ($input->getParameter("calling")) {
+        if ($input->hasParameter("called")) {
+            switch ($input->getParameter("called")) {
                 case "yes":
-                    $input->setParameter("calling", true);
+                    $input->setParameter("called", true);
                     break;
                 case "no":
-                    $input->setParameter("calling", false);
+                    $input->setParameter("called", false);
             }
         }
 
@@ -204,13 +205,102 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         /** @var ContactRepository $contactRepository */
         $contactRepository = $this->getRepository(Entity\Contact::class);
 
-        $paginator = $contactRepository->findContacts($input->getParameters());
+        $order_by = match ($input->getParameter("order_by")) {
+            // По имени контакта
+            "contact_name" => [
+                "c.first_name" => $input->getParameter("order_direction"),
+                "c.last_name" => $input->getParameter("order_direction"),
+                "c.middle_name" => $input->getParameter("order_direction"),
+            ],
+            // По проекту
+            "project" => ["project.id" => $input->getParameter("order_direction")],
+            // По дате последнего вызова
+            "last_call_at" => ["c.last_call_at" => $input->getParameter("order_direction")],
+            // По дате создания
+            "created_at" => ["c.id" => $input->getParameter("order_direction")],
+            default => ["c.id" => "DESC"]
+        };
+
+        $paginator = $contactRepository->fetch(
+            project_id: $input->getParameter("project_id", 0),
+            group_id: $input->getParameter("user_group_id", 0),
+            owner_id: $input->getParameter("owner_id", 0),
+            status_ids: $input->getParameter("status_ids", []),
+            tag_ids: $input->getParameter("tag_ids", []),
+            timezone_id: $input->getParameter("timezone_id", 0),
+            created_at: $input->getParameter("contact_created_at"),
+            called: $input->getParameter("called"),
+            task: $input->getParameter("task"),
+            offset: $input->getParameter("offset", 0),
+            count: $input->getParameter("count", 100),
+            order_by: $order_by,
+        );
 
         $output->write([
             "meta" => [
-                "count" => $paginator->count(true, 120)
+                "count" => $paginator->count()
             ],
-            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
+            "data" => array_map(fn($item) => $this->normalize($item), $paginator->getQuery()->getArrayResult())
         ]);
+    }
+
+    /**
+     * @param array $item
+     *
+     * @return array
+     */
+    private function normalize(array $item): array
+    {
+        $normalized = [
+            "id" => (integer)$item["id"],
+            "first_name" => $item["first_name"],
+            "last_name" => $item["last_name"],
+            "middle_name" => $item["middle_name"],
+            "last_call_at" => $item["last_call_at"],
+            "created_at" => $item["created_at"],
+        ];
+
+        $normalized["full_name"] = trim(join(" ", [
+                $item["last_name"],
+                $item["first_name"],
+                $item["middle_name"],
+            ]));
+        if (empty($normalized["full_name"])) {
+            $normalized["full_name"] = "БЕЗ ИМЕНИ";
+        }
+
+        $normalized["status"] = null;
+        if ($item["status_id"]) {
+            $normalized["status"] = [
+                "id" => $item["status_id"],
+                "name" => $item["status_name"],
+                "color" => $item["status_color"],
+            ];
+        }
+
+        $normalized["project"] = null;
+        if ($item["project_id"]) {
+            $normalized["project"] = [
+                "id" => $item["project_id"],
+                "name" => $item["project_name"],
+            ];
+        }
+
+        $normalized["owner"] = null;
+        if ($item["owner_id"]) {
+            $normalized["owner"] = [
+                "id" => (integer)$item["owner_id"],
+                "first_name" => $item["owner_first_name"],
+                "last_name" => $item["owner_last_name"],
+                "middle_name" => $item["owner_middle_name"],
+                "full_name" => join(" ", [
+                    $item["owner_last_name"],
+                    $item["owner_first_name"],
+                    $item["owner_middle_name"],
+                ])
+            ];
+        }
+
+        return $normalized;
     }
 }

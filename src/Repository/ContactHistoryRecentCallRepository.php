@@ -137,7 +137,7 @@ class ContactHistoryRecentCallRepository extends ServiceEntityRepository
         }
 
         if (count($status_ids) > 0) {
-            if (in_array(0, $tag_ids)) {
+            if (in_array(0, $status_ids)) {
                 unset($status_ids[array_search(0, $status_ids)]);
                 if (count($status_ids) > 0) {
                     // Со статусами и без статусов

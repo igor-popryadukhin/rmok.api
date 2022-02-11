@@ -111,7 +111,7 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
     private function normalize(array $item): array
     {
         $normalized = [
-            "id" => $item["id"],
+            "id" => (integer)$item["id"],
             "first_name" => $item["first_name"],
             "last_name" => $item["last_name"],
             "middle_name" => $item["middle_name"],
@@ -123,7 +123,7 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
         $normalized["project"] = null;
         if ($item["project_id"]) {
             $normalized["project"] = [
-                "id" => $item["project_id"],
+                "id" => (integer)$item["project_id"],
                 "name" => $item["project_name"],
             ];
         }
