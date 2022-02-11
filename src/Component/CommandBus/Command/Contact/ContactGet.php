@@ -150,13 +150,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
     public function beforeHandle(InputInterface $input): void
     {
         if ($input->hasParameter("q")) {
-            if (preg_match("/^[\d+]+/s", $input->getParameter("q"))) {
-                // Если номер телефона
-                $input->setParameter("q_by_phone", $input->getParameter("q"));
-                $input->removeParameter("q");
-            } else {
-                $input->setParameter("q", $this->maEq($input->getParameter("q")));
-            }
+            $input->setParameter("q", $this->maEq($input->getParameter("q")));
         }
 
         if ($input->hasParameter("contact_created_at")) {
@@ -222,6 +216,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         };
 
         $paginator = $contactRepository->fetch(
+            q: $input->getParameter("q"),
             project_id: $input->getParameter("project_id", 0),
             group_id: $input->getParameter("user_group_id", 0),
             owner_id: $input->getParameter("owner_id", 0),

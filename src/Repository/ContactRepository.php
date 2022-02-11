@@ -39,6 +39,7 @@ class ContactRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param string|null      $q
      * @param int              $project_id
      * @param int              $group_id
      * @param int              $owner_id
@@ -50,10 +51,12 @@ class ContactRepository extends ServiceEntityRepository
      * @param string|null      $task
      * @param int              $offset
      * @param int              $count
+     * @param array            $order_by
      *
      * @return \Doctrine\ORM\Tools\Pagination\Paginator
      */
     public function fetch(
+        string|null $q = null,
         int $project_id = 0,
         int $group_id = 0,
         int $owner_id = 0,
@@ -91,6 +94,12 @@ class ContactRepository extends ServiceEntityRepository
         $qb = $qb->leftJoin("c.owner", "owner");
         $qb = $qb->leftJoin("c.last_status", "status");
         $qb = $qb->leftJoin("status.group", "status_group");
+
+        // Проект
+        if (!is_null($q)) {
+            $qb = $qb->andWhere("MATCH(c.first_name, c.last_name, c.middle_name) AGAINST(:q IN BOOLEAN MODE) > 1");
+            $qb = $qb->setParameter("q", "$q");
+        }
 
         // Проект
         if ($project_id > 0) {

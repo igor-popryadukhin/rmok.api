@@ -17,7 +17,7 @@ trait MatchAgainst
         // Before "БЕЛИКОВ ДЕН" after "+БЕЛИКОВ* +ДЕН*"
         $worlds = preg_split("/\s+/s", $q);
         $worlds = array_map(function (string $s) {
-            return "+" . trim($s) . "*";
+            return "+*" . trim($s) . "*";
         }, $worlds);
 
         return join(" ", $worlds);
