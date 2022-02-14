@@ -55,6 +55,8 @@ class ContactHistoryRecentCallRepository extends ServiceEntityRepository
             ->addSelect("src.call_end_time")
             ->addSelect("src.session_start_time")
             ->addSelect("src.session_end_time")
+            ->addSelect("TIMEDIFF(src.call_end_time, src.call_start_time) as call_duration")
+            ->addSelect("TIMEDIFF(src.session_end_time, src.session_start_time) as session_duration")
             ->addSelect("src.created_at");
 
         $qb = $qb->leftJoin("src.project", "project")

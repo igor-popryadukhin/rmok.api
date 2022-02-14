@@ -51,6 +51,17 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
      */
     public function handle(InputInterface $input, OutputInterface $output): void
     {
+        $order_by = match ($input->getParameter("order_by")) {
+          "created_at" => ["src.id" => $input->getParameter("order_direction")], // По дате совершения вызова
+          "contact" => ["contact_full_name" => $input->getParameter("order_direction")], // По контакту
+          "result" => ["status.id" => $input->getParameter("order_direction")], // По результату
+          "comment" => ["src.comment" => $input->getParameter("order_direction")], // По комментарию
+          "call_duration" => ["call_duration" => $input->getParameter("order_direction")], // По длительности вызова
+          "session_duration" => ["session_duration" => $input->getParameter("order_direction")], // По длительности сессии
+          "manager" => ["owner.id" => $input->getParameter("order_direction")], // По менеджеру
+            default => ["src.id" => "DESC"]
+        };
+
         $paginator = $this->getEntityManager()
             ->getRepository(Entity\ContactHistoryRecentCall::class)
             ->fetch(
@@ -67,9 +78,7 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
                 count: $input->getParameter("count", 100),
                 status_ids: $input->getParameter("status_ids", []),
                 tag_ids: $input->getParameter("tag_ids", []),
-                order_by: [
-                    "src.id" => "DESC"
-                ]
+                order_by: $order_by
             );
 
         $output->write([
