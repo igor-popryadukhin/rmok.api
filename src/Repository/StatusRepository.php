@@ -25,21 +25,30 @@ class StatusRepository extends ServiceEntityRepository
     }
 
     /**
-     * Поиск статусов.
      *
-     * @param string $name Наименование статуса
-     * @param int    $project_id Идентификатор проекта
+     * @param string|null $name       Наименование статуса
+     * @param int         $project_id Идентификатор проекта
      *
-     * @return Status[] Returns an array of Status objects
+     * @return array
      */
-    public function search(
-        string $name = "",
-        int $project_id = 0
+    public function fetch(
+        string|null $name = null,
+        int         $project_id = 0
     ): array
     {
         $qb = $this->createQueryBuilder("s");
+        $qb = $qb->select("s.id as id");
+        $qb = $qb->addSelect("s.name as name");
+        $qb = $qb->addSelect("g.color as color");
+        $qb = $qb->addSelect("g.id as group_id");
+        $qb = $qb->addSelect("g.name as group_name");
+        $qb = $qb->addSelect("project.id as project_id");
+        $qb = $qb->addSelect("project.name as project_name");
 
-        if (!empty($name)) {
+        $qb = $qb->leftJoin("s.group", "g");
+        $qb = $qb->leftJoin("s.project", "project");
+
+        if (!is_null($name)) {
             $qb = $qb
                 ->andWhere($qb->expr()->like("s.name", ":name"))
                 ->setParameter("name", "%$name%");
@@ -52,8 +61,7 @@ class StatusRepository extends ServiceEntityRepository
         }
 
         return $qb->getQuery()
-            ->setLifetime(30 * 86400) // 30 * 86400 = 30 суток
-            ->getResult();
+            ->getArrayResult();
     }
 
 }

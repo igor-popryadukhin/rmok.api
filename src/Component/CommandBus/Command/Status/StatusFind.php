@@ -60,39 +60,32 @@ class StatusFind extends AbstractCommand
         /** @var Repository\StatusRepository $statusRepository */
         $statusRepository = $this->getRepository(Entity\Status::class);
 
-        $args = [];
-        if ($input->hasParameter("project_id")) {
-            $args["project_id"] = $input->getParameter("project_id");
-        }
-
-        if ($input->hasParameter("q")) {
-            $args["name"] = $input->getParameter("q");
-        }
-
-        $statuses = $statusRepository->search(...$args);
+        $statuses = $statusRepository->fetch(
+            name: $input->getParameter("q"),
+            project_id: $input->getParameter("project_id", 0)
+        );
 
         $output->write(array_map([$this, "normalize"], $statuses));
     }
 
     /**
-     * @param \App\Entity\Status $status
+     * @param array $item
      *
      * @return array
      */
-    public function normalize (Entity\Status $status): array
+    public function normalize (array $item): array
     {
         return [
-            "id" => $status->getId(),
-            "name" => $status->getName(),
-            "color" => $status->getGroup()->getColor(),
+            "id" => $item["id"],
+            "name" => $item["name"],
+            "color" => $item["color"],
             "project" => [
-                "id" => $status->getProject()->getId(),
-                "name" => $status->getProject()->getName()
+                "id" => intval($item["project_id"]),
+                "name" => $item["project_name"]
             ],
             "group" => [
-                "id" => $status->getGroup()->getId(),
-                "name" => $status->getGroup()->getName(),
-                "color" => $status->getGroup()->getColor()
+                "id" => $item["group_id"],
+                "name" => $item["group_name"]
             ]
         ];
     }
