@@ -49,9 +49,9 @@ class ContactHistoryController extends AbstractController
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getHistoryByContactId(
-        int $contact_id,
-        Request $request,
-        ContactRepository $contactRepository,
+        int                 $contact_id,
+        Request             $request,
+        ContactRepository   $contactRepository,
         NormalizerInterface $normalizer
     ): JsonResponse
     {
@@ -121,7 +121,7 @@ class ContactHistoryController extends AbstractController
                 ->handle()
                 ->getData();
 
-            return  $this->json($normalizer->normalize($data, null, [
+            return $this->json($normalizer->normalize($data, null, [
                 "status",
                 "project",
                 "owner"
@@ -222,12 +222,11 @@ class ContactHistoryController extends AbstractController
      * Возвращает бинарные данные аудиозаписи.
      *
      * @Route(
-     *     path="/contacts/history/{history_id}/audio",
-     *     requirements={"history_id": "\d+"},
+     *     path="/contacts/history/audio/{audio_record_id}",
+     *     requirements={"history_id": "\w+"},
      *     methods={"GET"}
      * )
-     * @param int                                               $history_id
-     * @param ContactHistoryRepository                          $contactHistoryRepository
+     * @param string                                            $audio_record_id
      * @param \Symfony\Contracts\HttpClient\HttpClientInterface $client
      *
      * @return \Symfony\Component\HttpFoundation\BinaryFileResponse
@@ -238,20 +237,10 @@ class ContactHistoryController extends AbstractController
      * @throws \Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface
      */
     public function getAudioRecord(
-        int                      $history_id,
-        ContactHistoryRepository $contactHistoryRepository,
+        string                   $audio_record_id,
         HttpClientInterface      $client
     ): BinaryFileResponse
     {
-        set_time_limit(180);
-        $contactHistory = $contactHistoryRepository->find($history_id);
-
-        if (!$contactHistory instanceof ContactHistory) {
-            throw new Http\NotFoundException("Audio file not found.");
-        }
-
-        $audio_record_id = $contactHistory->getAudioRecordingId();
-
         $response = $client->request(
             "GET",
             "https://api.prod.rk-env.ru/callrecording/v1/bycallid/$audio_record_id?api_key=3f8ddc70-d01e-11eb-ba60-19cc747a7e82",

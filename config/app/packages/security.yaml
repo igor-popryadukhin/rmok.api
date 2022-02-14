@@ -20,7 +20,7 @@ security:
 
     # Отдаём файлы без авторизации
     contacts_history_audio_file:
-      pattern: ^/contacts/history/(\d+)/audio
+      pattern: ^/contacts/history/audio/\w+
       security: false
 
     main:
