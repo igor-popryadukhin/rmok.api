@@ -49,6 +49,8 @@ class ChatIntegrationSessionDelete extends CommandBus\AbstractCommand
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-
+            // Запрос к сервису АПИ на выход из сессии
+            // Генерируем новое значение поля session_name
+            // Устанавливаем поле session_status в inactive
     }
 }

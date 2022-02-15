@@ -2,6 +2,7 @@
 
 namespace App\Component\CommandBus\Command\Chat;
 
+use App\Exception\Http as Http;
 use App\Component\CommandBus as CommandBus;
 use App\Entity as Entity;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -49,6 +50,16 @@ class ChatIntegrationSessionCreate extends CommandBus\AbstractCommand
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
+        $messengerIntegration = $this
+            ->getRepository(Entity\ChatMessengerIntegration::class)
+            ->find($input->getParameter("id"));
+
+        if (!$messengerIntegration instanceof Entity\ChatMessengerIntegration) {
+            throw new Http\InternalServerError("The messenger integration params is not available");
+        }
+
+        // Запрос к сервису АПИ. Если получены параметры, то отправляем их на клиент.
+        // QR-CODE или статус успешности для смс кода
 
 
     }
