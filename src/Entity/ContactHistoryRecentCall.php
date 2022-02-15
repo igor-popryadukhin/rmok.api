@@ -11,7 +11,9 @@ use Doctrine\ORM\Mapping as ORM;
  * @ORM\Entity(repositoryClass=ContactHistoryRecentCallRepository::class)
  * @ORM\Table(name="contacts_history_recent_calls", uniqueConstraints={
  *        @ORM\UniqueConstraint(columns={"project_id", "contact_id"})
- *    })
+ *    }, indexes={
+ *     @ORM\Index(columns={"created_at"})
+ * })
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */

@@ -10,7 +10,9 @@ use App\Repository\ContactHistoryRepository;
  * @ORM\Entity(repositoryClass=ContactHistoryRepository::class)
  * @ORM\Table(name="contacts_history", indexes={
  *     @ORM\Index(columns={"organization_id", "contact_id", "project_id"}),
- *     @ORM\Index(columns={"organization_id", "contact_id", "project_id", "created_at"})
+ *     @ORM\Index(columns={"organization_id", "contact_id", "project_id", "created_at"}),
+ *     @ORM\Index(columns={"created_at"}),
+ *     @ORM\Index(columns={"missed"})
  * })
  */
 class ContactHistory implements OrganizationFilterableInterface
@@ -71,6 +73,14 @@ class ContactHistory implements OrganizationFilterableInterface
      * @ORM\Column(type="contact_call_direction_type", nullable=true)
      */
     private ?string $direction;
+
+    /**
+     * Пропущенный
+     *
+     * @var bool
+     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
+     */
+    private ?bool $missed = false;
 
     /**
      * Подробнее в классе App\DBAL\ContactCallOriginatorType
@@ -250,6 +260,22 @@ class ContactHistory implements OrganizationFilterableInterface
     public function setDirection(?string $direction): void
     {
         $this->direction = $direction;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isMissed(): bool
+    {
+        return (bool)$this->missed;
+    }
+
+    /**
+     * @param bool $missed
+     */
+    public function setMissed(bool $missed): void
+    {
+        $this->missed = $missed;
     }
 
     /**

@@ -49,20 +49,7 @@ class ContactCallDirectionType extends Type
      */
     public function convertToPHPValue($value, AbstractPlatform $platform)
     {
-        switch ($value) {
-            case 1:
-            {
-                return self::INCOMING;
-            }
-            case 2:
-            {
-                return self::OUTGOING;
-            }
-            default:
-            {
-                return null;
-            }
-        }
+        return self::convert($value, "php");
     }
 
     /**
@@ -73,20 +60,36 @@ class ContactCallDirectionType extends Type
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform)
     {
-        switch ($value) {
-            case self::INCOMING:
-            {
-                return 1;
+        return self::convert($value, "db");
+    }
+
+    /**
+     * @param        $value
+     * @param string $to
+     *
+     * @return int|string|null
+     */
+    public static function convert($value, string $to): int|string|null
+    {
+        switch ($to) {
+            case "db": {
+                return match ($value) {
+                    self::INCOMING => 1,
+                    self::OUTGOING => 2,
+                    default => null
+                };
             }
-            case self::OUTGOING:
-            {
-                return 2;
+
+            case "php": {
+                return match ($value) {
+                    1 => self::INCOMING,
+                    2 => self::OUTGOING,
+                    default => null,
+                };
             }
-            default:
-            {
-                return null;
-            }
+            default: throw new \InvalidArgumentException("The \"to\" argument only accepts the following db|php values");
         }
+
     }
 
     /**
