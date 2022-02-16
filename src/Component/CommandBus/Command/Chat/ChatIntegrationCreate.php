@@ -38,6 +38,7 @@ class ChatIntegrationCreate extends CommandBus\AbstractCommand
                             new Assert\Positive()
                         ],
                         "phone" => [
+                            new Assert\Required(),
                             new Assert\Type("string"),
                             new Assert\Callback([
                                 "callback" => function ($object, ExecutionContextInterface $context) {

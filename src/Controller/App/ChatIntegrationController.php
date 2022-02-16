@@ -10,7 +10,6 @@ use App\Repository\ChatMessengerRepository;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
@@ -41,7 +40,7 @@ class ChatIntegrationController extends AbstractController
     }
 
     /**
-     * Получаем доступные параметры для интеграции
+     * Получаем параметры для интеграции
      *
      * @Route(
      *     path="/integrations/{id}",
@@ -49,7 +48,7 @@ class ChatIntegrationController extends AbstractController
      *     methods={"GET"}
      * )
      *
-     * @param string                             $id
+     * @param int                                $id
      * @param ChatMessengerIntegrationRepository $chatMessengerIntegrationRepository
      *
      * @return Response
@@ -60,7 +59,9 @@ class ChatIntegrationController extends AbstractController
     ): Response
     {
 
-        $params = $chatMessengerIntegrationRepository->find($id);
+        $params = $chatMessengerIntegrationRepository->findOneBy([
+            "messenger" => $id
+        ]);
 
         return $this->json($params);
     }
@@ -115,7 +116,7 @@ class ChatIntegrationController extends AbstractController
     ): Response
     {
         $input = new Input($request->request->all());
-        $input->setParameter("id", $id);
+        $input->setParameter("messengers_id", $id);
 
         $commandBus
             ->get("ChatIntegrationEdit")

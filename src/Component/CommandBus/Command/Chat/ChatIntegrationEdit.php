@@ -32,7 +32,7 @@ class ChatIntegrationEdit extends CommandBus\AbstractCommand
                 $input->getParameters(),
                 new Assert\Collection([
                     "fields" => [
-                        "id" => [
+                        "messengers_id" => [
                             new Assert\Required(),
                             new Assert\Positive()
                         ],
@@ -95,7 +95,9 @@ class ChatIntegrationEdit extends CommandBus\AbstractCommand
     {
         $messengerIntegration = $this
             ->getRepository(Entity\ChatMessengerIntegration::class)
-            ->find($input->getParameter("id"));
+            ->findOneBy([
+                "messenger" => $input->getParameter("messengers_id")
+            ]);
 
         if (!$messengerIntegration instanceof Entity\ChatMessengerIntegration) {
             throw new Http\InternalServerError("The messenger integration params is not available");
