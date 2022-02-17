@@ -134,7 +134,12 @@ class ContactEdit
                                 ])
                             ]
                         ])
-                    ]
+                    ],
+                    "dialog_status" => [
+                        new Assert\Optional([
+                            new Assert\Type("bool")
+                        ])
+                    ],
                 ])
             );
 
@@ -169,6 +174,10 @@ class ContactEdit
                 ->find($input->getParameter("default_phone_id"));
 
             $contact->setContactDetailsDefault($contactDetails);
+        }
+
+        if ($input->hasParameter("dialog_status")) {
+                $contact->setDialogStatus($input->getParameter("dialog_status", (bool)0));
         }
 
         $this->entityManager->flush();

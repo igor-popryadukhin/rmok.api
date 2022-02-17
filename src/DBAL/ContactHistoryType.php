@@ -20,8 +20,9 @@ class ContactHistoryType extends Type
 
     const COMMENT = 'comment';            // Comment
     const CALL = 'call';                // Call
-    const MAIL = 'mail';                // Mail
-
+    const MAIL = 'mail';
+    const DIALOG_CLOSE = 'dialog_close'; // Тип истории "диалог закрыли"
+    const DIALOG_OPEN = 'dialog_open';   // Тип истории "диалог открыли"
     /**
      * @return string[]
      */
@@ -30,7 +31,9 @@ class ContactHistoryType extends Type
         return [
             self::CALL,
             self::COMMENT,
-            self::MAIL
+            self::MAIL,
+            self::DIALOG_CLOSE,
+            self::DIALOG_OPEN
         ];
     }
 
@@ -57,6 +60,8 @@ class ContactHistoryType extends Type
             case 1:return self::COMMENT;
             case 2:return self::MAIL;
             case 3: return self::CALL;
+            case 4: return self::DIALOG_CLOSE;
+            case 5: return self::DIALOG_OPEN;
             default: return null;
         }
     }
@@ -78,6 +83,8 @@ class ContactHistoryType extends Type
             case self::COMMENT:return 1;
             case self::MAIL:return 2;
             case self::CALL:return 3;
+            case self::DIALOG_CLOSE:return 4;
+            case self::DIALOG_OPEN:return 5;
             default:return null;
         }
     }
