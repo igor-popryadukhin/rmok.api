@@ -10,7 +10,7 @@ security:
       security: false
 
     callback:
-      pattern: ^/callback
+      pattern: ^/webhook
       security: false
 
 

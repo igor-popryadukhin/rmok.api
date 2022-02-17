@@ -3,27 +3,23 @@
 namespace App\Controller\App;
 
 use App\Classes\AbstractController;
-use App\Entity\Notification;
-use App\Message\SystemNotification;
 use App\Service\SSEPublisherService;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 
 /**
- * Class ContactController
  *
- * @package App\Controller\App
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class CallbackController extends AbstractController
+class WebHookController extends AbstractController
 {
 
     /**
      *
      * @Route(
-     *     path="/callback/madeline",
-     *     methods={"POST", "PUT"}
+     *     path="/webhook/ms.telegram",
+     *     methods={"POST"}
      * )
      * @param Request                          $request
      * @param \App\Service\SSEPublisherService $SSEPublisherService
@@ -35,7 +31,6 @@ class CallbackController extends AbstractController
         SSEPublisherService $SSEPublisherService
     ): Response
     {
-        $SSEPublisherService->emit("madeline", $request->request->all(), 19);
-        return new Response("", Response::HTTP_NO_CONTENT);
+        return new Response("OK", Response::HTTP_NO_CONTENT);
     }
 }
