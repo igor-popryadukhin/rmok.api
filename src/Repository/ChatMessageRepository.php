@@ -20,48 +20,39 @@ class ChatMessageRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param int $organization_id
      * @param int $contact_id
      * @param int $offset
-     * @param int $limit
+     * @param int $count
      *
-     * @return void
-     * @throws \Doctrine\DBAL\Exception
+     * @return array
      */
     public function fetch(
-        int $organization_id,
         int $contact_id,
         int $offset = 0,
-        int $limit = 50
-    )
+        int $count = 50
+    ): array
     {
-        return $this->getEntityManager()
-            ->getConnection()
-            ->fetchAllAssociative(<<<SQL
-SELECT *
-FROM (
-         SELECT msg.id                                                         as id,
-                msg.text                                                       as text,
-                msg.direction                                                  as direction,
-                msg.status                                                     as status,
-                msg.created_at                                                 as created_at,
-                msg.updated_at                                                 as updated_at,
-                TRIM(CONCAT_WS(' ', u.last_name, u.first_name, u.middle_name)) as owner_name,
-                TRIM(CONCAT_WS(' ', c.last_name, c.first_name, c.middle_name)) as contact_name
-         FROM chat_messages msg
-                  LEFT JOIN users u ON u.id = msg.owner_id
-                  LEFT JOIN contacts c ON c.id = msg.contact_id
-         WHERE msg.organization_id = :organization_id
-           AND msg.contact_id = :contact_id
-         ORDER BY msg.id DESC
-         LIMIT $limit OFFSET $offset
-     ) t
-ORDER BY id ASC
-SQL,
-                [
-                    "organization_id" => $organization_id,
-                    "contact_id" => $contact_id
-                ]);
+        $qb = $this->createQueryBuilder("cm");
+        $qb = $qb->select("cm.id as id");
+        $qb = $qb->addSelect("cm.text as text");
+        $qb = $qb->addSelect("cm.out as out");
+        $qb = $qb->addSelect("cm.status as status");
+        $qb = $qb->addSelect("TRIM(CONCAT_WS(' ', owner.last_name, owner.first_name, owner.middle_name)) as owner_name");
+        $qb = $qb->addSelect("TRIM(CONCAT_WS(' ', contact.last_name, contact.first_name, contact.middle_name)) as contact_name");
+        $qb = $qb->addSelect("cm.created_at as created_at");
+
+        $qb = $qb->leftJoin("cm.owner", "owner");
+        $qb = $qb->leftJoin("cm.contact", "contact");
+
+        $qb = $qb->andWhere("cm.contact = :contact_id")
+            ->setParameter("contact_id", $contact_id);
+
+        $qb = $qb->orderBy("cm.id", "DESC");
+
+        $qb = $qb->setFirstResult($offset);
+        $qb = $qb->setMaxResults($count);
+
+        return $qb->getQuery()->getArrayResult();
     }
 
 }

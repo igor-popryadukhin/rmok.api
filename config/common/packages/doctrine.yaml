@@ -30,7 +30,6 @@ doctrine:
       datetimetz: App\DBAL\UTCDateTimeType
       array_collection: App\DBAL\ArrayCollectionType
       # Chat message
-      message_direction_type: App\DBAL\MessageDirectionType
       message_status_type: App\DBAL\MessageStatusType
       chat_session_status_type: App\DBAL\ChatMessengerSessionType
     mapping_types:

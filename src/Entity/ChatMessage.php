@@ -11,6 +11,8 @@ use Doctrine\ORM\Mapping as ORM;
  * @ORM\Table(name="chat_messages", indexes={
  *     @ORM\Index(columns={"organization_id", "owner_id", "contact_id"}),
  *     @ORM\Index(columns={"text"} , flags={"fulltext"})
+ *    }, uniqueConstraints={
+ *        @ORM\UniqueConstraint(columns={"messenger_id", "external_id"})
  *    })
  *
  * @author Ruslan Saipov <saipov.r@robotkarl.com>
@@ -23,6 +25,15 @@ class ChatMessage
      * @ORM\Column(type="integer")
      */
     private ?int $id;
+
+    /**
+     * Внешний ID сообщения
+     * external_id = md5(12345)
+     * external_id = md5(DF01_external_id)
+     *
+     * @ORM\Column(type="string", nullable=true, length=32)
+     */
+    private ?string $external_id = null;
 
     /**
      * @var Organization|null
@@ -60,13 +71,13 @@ class ChatMessage
     private ?string $text = null;
 
     /**
-     * Направление сообщения.
-     * Возможные варианты outgoing или incoming
+     * true  = исходящее
+     * false = входящее
      *
-     * @var string|null
-     * @ORM\Column(type="message_direction_type", nullable=true)
+     * @var bool|null
+     * @ORM\Column(name="`out`", type="boolean", nullable=true)
      */
-    private ?string $direction = null;
+    private ?bool $out = false;
 
     /**
      * Статус сообщения.
@@ -108,20 +119,20 @@ class ChatMessage
      * @param \App\Entity\ChatMessenger $messenger
      * @param \App\Entity\Contact       $contact
      * @param \App\Entity\User          $owner
-     * @param string                    $direction
+     * @param bool                      $out
      */
     public function __construct(
         ChatMessenger $messenger,
         Contact       $contact,
         User          $owner,
-        string        $direction
+        bool          $out
     )
     {
         $this->messenger = $messenger;
         $this->contact = $contact;
         $this->owner = $owner;
         $this->organization = $contact->getOrganization();
-        $this->direction = $direction;
+        $this->out = $out;
 
         $this->created_at = new DateTime();
     }
@@ -182,9 +193,9 @@ class ChatMessage
     /**
      * @return string|null
      */
-    public function getDirection(): ?string
+    public function getOut(): ?string
     {
-        return $this->direction;
+        return $this->out;
     }
 
     /**
@@ -241,6 +252,22 @@ class ChatMessage
     public function getCreatedAt(): ?DateTime
     {
         return $this->created_at;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getExternalId(): ?string
+    {
+        return $this->external_id;
+    }
+
+    /**
+     * @param string|null $external_id
+     */
+    public function setExternalId(?string $external_id): void
+    {
+        $this->external_id = $external_id;
     }
 
 

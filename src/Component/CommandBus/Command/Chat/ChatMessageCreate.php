@@ -53,12 +53,9 @@ class ChatMessageCreate extends CommandBus\AbstractCommand
      * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
-     * @throws \App\Exception\Http\ConflictException
-     * @throws \App\Exception\Http\InternalServerError
      */
-    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output): void
     {
-
         $contact = $this->getRepository(Entity\Contact::class)
             ->find($input->getParameter("contact_id"));
 
@@ -66,7 +63,7 @@ class ChatMessageCreate extends CommandBus\AbstractCommand
             messenger: $contact->getDefaultChatChannel()->getMessenger(),
             contact: $contact,
             owner: $this->getUser(),
-            direction: MessageDirectionType::OUTGOING
+            out: true
         );
 
         $message->setText($input->getParameter("text"));
