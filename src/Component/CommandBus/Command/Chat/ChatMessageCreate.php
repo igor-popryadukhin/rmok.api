@@ -3,7 +3,8 @@
 namespace App\Component\CommandBus\Command\Chat;
 
 use App\Component\CommandBus as CommandBus;
-use App\DBAL\MessageDirectionType;
+use App\Component\Messenger\Adapter\Telegram;
+use App\Component\Messenger\Messenger;
 use App\DBAL\MessageStatusType;
 use App\Entity as Entity;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -71,6 +72,12 @@ class ChatMessageCreate extends CommandBus\AbstractCommand
 
         $this->getEntityManager()->persist($message);
         $this->getEntityManager()->flush();
+
+        // TODO: Draft!
+//        if (!is_null($contact->getDefaultChatChannel()) && $message->getOut() === MessageDirectionType::OUTGOING) {
+//            $messenger = new Messenger(new Telegram());
+//            $messenger->send($contact->getDefaultChatChannel()->getValue(), $message->getText());
+//        }
 
         $output->write([
             "id" => $message->getId()

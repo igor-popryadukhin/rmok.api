@@ -3,7 +3,9 @@
 namespace App\Controller\App;
 
 use App\Classes\AbstractController;
-use App\Service\SSEPublisherService;
+use App\Component\CommandBus\CommandBus;
+use App\Component\CommandBus\Input\Input;
+use App\Exception\Http as Http;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
@@ -18,19 +20,37 @@ class WebHookController extends AbstractController
     /**
      *
      * @Route(
-     *     path="/webhook/ms.telegram",
+     *     path="/webhook/{hook}",
      *     methods={"POST"}
      * )
-     * @param Request                          $request
-     * @param \App\Service\SSEPublisherService $SSEPublisherService
+     * @param string                               $hook
+     * @param Request                              $request
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return Response
+     * @throws \App\Exception\Http\NotFoundException
      */
-    public function sendMessage(
+    public function webhookHandler(
+        string     $hook,
         Request    $request,
-        SSEPublisherService $SSEPublisherService
+        CommandBus $commandBus
     ): Response
     {
-        return new Response("OK", Response::HTTP_NO_CONTENT);
+        $input = new Input($request->query->all());
+
+        $commandsAvailable = [
+            "ms.telegram" => "WebHookTelegram",
+            "ms.whatsapp" => "WebHookWhatsApp"
+        ];
+
+        if (!key_exists($hook, $commandsAvailable)) {
+            throw new Http\NotFoundException("Webhook is not available.");
+        }
+
+        return $this->json($commandBus
+            ->get($commandsAvailable[$hook])
+            ->setup($input)
+            ->handle()
+            ->getData());
     }
 }
