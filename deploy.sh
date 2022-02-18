@@ -27,7 +27,7 @@ $docker_compose exec app php bin/console cache:clear
 $docker_compose exec app php bin/app doctrine:cache:clear-result
 $docker_compose exec app php bin/app doctrine:cache:clear-query
 $docker_compose exec app php bin/app doctrine:cache:clear-metadata
-$docker_compose exec app php bin/console doctrine:schema:update --dump-sql --force
+$docker_compose exec app php bin/console doctrine:migrations:migrate -n
 
 $docker_compose exec app php bin/console messenger:stop-workers
 
