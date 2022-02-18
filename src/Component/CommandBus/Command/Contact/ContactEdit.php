@@ -135,7 +135,7 @@ class ContactEdit
                             ]
                         ])
                     ],
-                    "dialog_status" => [
+                    "open" => [
                         new Assert\Optional([
                             new Assert\Type("bool")
                         ])
@@ -176,8 +176,8 @@ class ContactEdit
             $contact->setContactDetailsDefault($contactDetails);
         }
 
-        if ($input->hasParameter("dialog_status")) {
-                $contact->setDialogStatus($input->getParameter("dialog_status", (bool)0));
+        if ($input->hasParameter("open")) {
+                $contact->setOpen($input->getParameter("open", $contact->isOpen()));
         }
 
         $this->entityManager->flush();

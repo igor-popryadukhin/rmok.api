@@ -219,11 +219,11 @@ class Contact implements
     private ?DateTime $queue_last_computed = null;
 
     /**
-     * Статус диалога. "Открытый" или "закрытый"
+     * Статус контакта. "Открытый" или "закрытый"
      *
-     * @ORM\Column (type="boolean", nullable=true, options={"default": 0})
+     * @ORM\Column (type="boolean", nullable=true, options={"default": 1})
      */
-    private bool $dialog_status = false;
+    private bool $open = true;
 
     /**
      * @param \App\Entity\User $owner
@@ -754,16 +754,16 @@ class Contact implements
     /**
      * @return bool
      */
-    public function isDialogStatus(): bool
+    public function isOpen(): bool
     {
-        return $this->dialog_status;
+        return $this->open;
     }
 
     /**
-     * @param bool $dialog_status
+     * @param bool $open
      */
-    public function setDialogStatus(bool $dialog_status): void
+    public function setOpen(bool $open): void
     {
-        $this->dialog_status = $dialog_status;
+        $this->open = $open;
     }
 }
