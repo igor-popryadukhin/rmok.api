@@ -23,6 +23,11 @@ class ChatMessenger
     private ?int $id;
 
     /**
+     * @ORM\Column(type="string", length=32, unique=true)
+     */
+    private ?string $key;
+
+    /**
      * Название мессенджера
      *
      * @ORM\Column(type="string", length=120)
@@ -94,5 +99,21 @@ class ChatMessenger
     public function setRouteTo(?string $route_to): void
     {
         $this->route_to = $route_to;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getKey(): ?string
+    {
+        return $this->key;
+    }
+
+    /**
+     * @param string|null $key
+     */
+    public function setKey(?string $key): void
+    {
+        $this->key = $key;
     }
 }
