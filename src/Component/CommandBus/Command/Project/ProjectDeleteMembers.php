@@ -8,7 +8,8 @@ use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
-use App\Exception\Http\NotFoundException;
+use App\Service as Service;
+use App\Exception\Http as Http;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -18,6 +19,43 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
+    public function __construct(
+        private Service\PHPAMIClientService $PHPAMIClientService
+    )
+    {
+    }
+
+    /**
+     * @param \App\Component\CommandBus\Input\InputInterface $input
+     *
+     * @return void
+     * @throws \App\Exception\Http\BadRequestException
+     */
+    public function validate(InputInterface $input): void
+    {
+        $violations =  $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    "fields" => [
+                        "project_id" => [
+                            new Assert\Required(),
+                            new Assert\Positive()
+                        ],
+
+                        "user_ids" => [
+                            new Assert\Required(),
+                            new Assert\Type("array")
+                        ]
+                    ]
+                ])
+            );
+
+        if (count($violations) > 0) {
+            $this->throwBadRequest($violations);
+        }
+    }
+
 
     /**
      *
@@ -25,6 +63,7 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
      * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @throws \App\Exception\Http\NotFoundException
+     * @throws \PHPAMI\Client\PHPAMIClientException
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -35,7 +74,7 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
         $project = $projectRepository->find($input->getParameter("project_id"));
 
         if (!$project instanceof Entity\Project) {
-            throw new NotFoundException("Project deleted or locked.", "project_deleted_or_locked");
+            throw new Http\NotFoundException("Project deleted or locked.", "project_deleted_or_locked");
         }
 
         $members = $userRepository->findBy([
@@ -58,44 +97,16 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
             if ($contactIntegration instanceof Entity\ContactIntegration) {
                 $contactIntegration->setDeleted(true);
             }
-            // Удаление параметра интеграции если есть.
+
+            // Удаление из очереди
+            $this->PHPAMIClientService->removeFromQueue(
+                queue: $project->getQueueNumber(),
+                interface: sprintf("PJSIP/%s", $member->getPbxConfig()->getLogin())
+            );
         }
 
         if ($project->getMembers()->isDirty()) {
             $this->getEntityManager()->flush();
-        }
-    }
-
-
-    /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
-     *
-     * @param InputInterface $input
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
-    {
-        $violations =  $this->validator
-            ->validate(
-                $input->getParameters(),
-                new Assert\Collection([
-                    "fields" => [
-                        "project_id" => [
-                            new Assert\NotBlank(),
-                            new Assert\Positive()
-                        ],
-
-                        "user_ids" => [
-                            new Assert\NotBlank(),
-                            new Assert\Type("array")
-                        ]
-                    ]
-                ])
-            );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
         }
     }
 }
