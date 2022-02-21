@@ -6,6 +6,7 @@ use Closure;
 use PHPAMI\Client\PHPAMIClient;
 use PHPAMI\OutgoingMessage;
 use Psr\Log\LoggerInterface;
+use PHPAMI\Action as Action;
 
 /**
  * Сервис для взаимодействия с asterisk посредством AMI.
@@ -110,5 +111,53 @@ class PHPAMIClientService
     public function getAmiClient(): PHPAMIClient
     {
         return $this->amiClient;
+    }
+
+    /**
+     * Добавляет агента или устройство в список участников обрабатывающих очередь вызовов.
+     *
+     * @param string $queue      Имя очереди для добавления участника для ее обработки.
+     * @param string $interface  Название канала участника обработки очереди (sip/1000, zap/1-1, и т.д.)
+     * @param string $memberName Наименование участника.
+     * @param int    $penalty
+     * @param bool   $paused
+     *
+     * @return void
+     * @throws \PHPAMI\Client\PHPAMIClientException
+     */
+    public function addToQueue(
+        string $queue,
+        string $interface,
+        string $memberName,
+        int    $penalty = 1,
+        bool   $paused = false
+    ): void
+    {
+        $this->amiClient->send(new Action\ActionMessage(
+            Action: "QueueAdd",
+            Queue: $queue,
+            Interface: $interface,
+            MemberName: $memberName,
+            Penalty: $penalty,
+            Paused: $paused ? "on" : "off"
+        ));
+    }
+
+    /**
+     * Удаляет интерфейс или агента из очереди вызовов
+     *
+     * @param string $queue
+     * @param string $interface
+     *
+     * @return void
+     * @throws \PHPAMI\Client\PHPAMIClientException
+     */
+    public function removeFromQueue(string $queue, string $interface): void
+    {
+        $this->amiClient->send(new Action\ActionMessage(
+            Action: "QueueRemove",
+            Queue: $queue,
+            Interface: $interface
+        ));
     }
 }

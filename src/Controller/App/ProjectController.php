@@ -125,26 +125,14 @@ class ProjectController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
-        $input = new Input();
+        $input = new Input($request->toArray());
         $input->setParameter("project_id", $id);
-
-        if ($request->request->has("name")) {
-            $input->setParameter("name", $request->get("name"));
-        }
-
-        if ($request->request->has("description")) {
-            $input->setParameter("description", $request->get("description"));
-        }
-
-        if ($request->request->has("scenario")) {
-            $input->setParameter("scenario", $request->get("scenario"));
-        }
 
         $commandBus->get("ProjectEdit")
             ->setup($input)
             ->handle();
 
-        return new Response();
+        return new Response("", Response::HTTP_OK);
     }
 
     /**
