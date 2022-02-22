@@ -134,7 +134,12 @@ class ContactEdit
                                 ])
                             ]
                         ])
-                    ]
+                    ],
+                    "open" => [
+                        new Assert\Optional([
+                            new Assert\Type("bool")
+                        ])
+                    ],
                 ])
             );
 
@@ -169,6 +174,10 @@ class ContactEdit
                 ->find($input->getParameter("default_phone_id"));
 
             $contact->setContactDetailsDefault($contactDetails);
+        }
+
+        if ($input->hasParameter("open")) {
+                $contact->setOpen($input->getParameter("open", $contact->isOpen()));
         }
 
         $this->entityManager->flush();

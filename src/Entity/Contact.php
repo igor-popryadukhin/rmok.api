@@ -219,6 +219,13 @@ class Contact implements
     private ?DateTime $queue_last_computed = null;
 
     /**
+     * Статус контакта. "Открытый" или "закрытый"
+     *
+     * @ORM\Column (type="boolean", nullable=true, options={"default": 1})
+     */
+    private bool $open = true;
+
+    /**
      * @param \App\Entity\User $owner
      */
     public function __construct(User $owner)
@@ -742,5 +749,21 @@ class Contact implements
     public function setDefaultChatChannel(?ContactDetails $default_chat_channel): void
     {
         $this->default_chat_channel = $default_chat_channel;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isOpen(): bool
+    {
+        return $this->open;
+    }
+
+    /**
+     * @param bool $open
+     */
+    public function setOpen(bool $open): void
+    {
+        $this->open = $open;
     }
 }

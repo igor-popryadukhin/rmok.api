@@ -84,6 +84,14 @@ class ContactHistoryCreate extends AbstractCommand implements
             $contactHistory->setSessionEndTime($sessionEndTime);
         }
 
+        if ($input->getParameter("type") == ContactHistoryType::DIALOG_CLOSE) {
+            // TODO Специфичные действия на закрытие диалога
+        }
+
+        if ($input->getParameter("type") == ContactHistoryType::DIALOG_OPEN) {
+            // TODO Специфичные действия на открытие диалога
+        }
+
         $callStartTime = null;
         $callEndTime = null;
 
