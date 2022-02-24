@@ -70,17 +70,7 @@ class ContactDetailsType extends Type
      */
     public function convertToPHPValue($value, AbstractPlatform $platform)
     {
-        switch ($value) {
-            case 1: return self::PHONE;
-            case 2: return self::EMAIL;
-            case 3: return self::WHATSAPP;
-            case 4: return self::TELEGRAM;
-            case 5: return self::INSTAGRAM;
-            case 6: return self::VKONTAKTE;
-            case 7: return self::FACEBOOK;
-            case 8: return self::SKYPE;
-            default: return null;
-        }
+        return self::convert($value, "php");
     }
 
     /**
@@ -91,7 +81,7 @@ class ContactDetailsType extends Type
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform): int
     {
-        return self::convertToDBValue($value);
+        return self::convert($value, "db");
     }
 
     /**
@@ -101,17 +91,49 @@ class ContactDetailsType extends Type
      */
     public static function convertToDBValue($value): int
     {
-        return match ($value) {
-            self::PHONE => 1,
-            self::EMAIL => 2,
-            self::WHATSAPP => 3,
-            self::TELEGRAM => 4,
-            self::INSTAGRAM => 5,
-            self::VKONTAKTE => 6,
-            self::FACEBOOK => 7,
-            self::SKYPE => 8,
-            default => 0,
-        };
+        return self::convert($value, "db");
+    }
+
+
+    /**
+     * @param        $value
+     * @param string $to
+     *
+     * @return int|string|null
+     */
+    public static function convert($value, string $to): int|string|null
+    {
+        switch ($to) {
+            case "db": {
+                return match ($value) {
+                    self::PHONE => 1,
+                    self::EMAIL => 2,
+                    self::WHATSAPP => 3,
+                    self::TELEGRAM => 4,
+                    self::INSTAGRAM => 5,
+                    self::VKONTAKTE => 6,
+                    self::FACEBOOK => 7,
+                    self::SKYPE => 8,
+                    default => 0,
+                };
+            }
+
+            case "php": {
+                switch ($value) {
+                    case 1: return self::PHONE;
+                    case 2: return self::EMAIL;
+                    case 3: return self::WHATSAPP;
+                    case 4: return self::TELEGRAM;
+                    case 5: return self::INSTAGRAM;
+                    case 6: return self::VKONTAKTE;
+                    case 7: return self::FACEBOOK;
+                    case 8: return self::SKYPE;
+                    default: return null;
+                }
+            }
+            default: throw new \InvalidArgumentException("The \"to\" argument only accepts the following db|php values");
+        }
+
     }
 
     /**

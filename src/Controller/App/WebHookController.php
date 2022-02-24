@@ -36,8 +36,6 @@ class WebHookController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
-        $input = new Input($request->query->all());
-
         $commandsAvailable = [
             "ms.telegram" => "WebHookTelegram",
             "ms.whatsapp" => "WebHookWhatsApp"
@@ -49,7 +47,7 @@ class WebHookController extends AbstractController
 
         return $this->json($commandBus
             ->get($commandsAvailable[$hook])
-            ->setup($input)
+            ->setup(new Input($request->toArray()))
             ->handle()
             ->getData());
     }

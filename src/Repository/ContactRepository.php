@@ -287,7 +287,7 @@ class ContactRepository extends ServiceEntityRepository
 
         $qb = $qb->andWhere("(contact_details.value = :phone and contact_details.type = :type)")
             ->setParameter("phone", $phone)
-            ->setParameter("type", ContactDetailsType::convertToDBValue(ContactDetailsType::PHONE));
+            ->setParameter("type", ContactDetailsType::convert(ContactDetailsType::PHONE, "db"));
 
         $qb = $qb->orderBy("c.created_at", "DESC");
         $qb = $qb->orderBy("c.last_call_at", "DESC");

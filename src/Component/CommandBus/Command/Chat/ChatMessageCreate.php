@@ -3,10 +3,10 @@
 namespace App\Component\CommandBus\Command\Chat;
 
 use App\Component\CommandBus as CommandBus;
-use App\Component\Messenger\Adapter\Telegram;
-use App\Component\Messenger\Messenger;
+use App\Component\Messenger as Messenger;
 use App\DBAL\MessageStatusType;
 use App\Entity as Entity;
+use App\Exception\Http as HttpException;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -54,11 +54,16 @@ class ChatMessageCreate extends CommandBus\AbstractCommand
      * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
+     * @throws \App\Exception\Http\ForbiddenException
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output): void
     {
         $contact = $this->getRepository(Entity\Contact::class)
             ->find($input->getParameter("contact_id"));
+
+        if (is_null($contact->getDefaultChatChannel())) {
+            throw new HttpException\ForbiddenException("Not allowed to send messages to this channel");
+        }
 
         $message = new Entity\ChatMessage(
             messenger: $contact->getDefaultChatChannel()->getMessenger(),
@@ -70,17 +75,35 @@ class ChatMessageCreate extends CommandBus\AbstractCommand
         $message->setText($input->getParameter("text"));
         $message->setStatus(MessageStatusType::SENT);
 
+        $messenger = new Messenger\Messenger($this->adapterFactory($contact));
+        $result = $messenger->send(
+            to: $contact->getDefaultChatChannel()->getValue(),
+            message: $message->getText()
+        );
+
+        $message->setExternalId(md5($result["id"]));
+
         $this->getEntityManager()->persist($message);
         $this->getEntityManager()->flush();
-
-        // TODO: Draft!
-//        if (!is_null($contact->getDefaultChatChannel()) && $message->getOut() === MessageDirectionType::OUTGOING) {
-//            $messenger = new Messenger(new Telegram());
-//            $messenger->send($contact->getDefaultChatChannel()->getValue(), $message->getText());
-//        }
 
         $output->write([
             "id" => $message->getId()
         ]);
+    }
+
+
+    /**
+     * @param \App\Entity\Contact $contact
+     *
+     * @return \App\Component\Messenger\Adapter\Telegram|\App\Component\Messenger\Adapter\Whatsapp
+     */
+    private function adapterFactory (Entity\Contact $contact)
+    {
+        return match ($contact->getDefaultChatChannel()->getMessenger()->getKey()) {
+            "telegram" => new Messenger\Adapter\Telegram(),
+            "whatsapp" => new Messenger\Adapter\Whatsapp(
+                endpoint: "https://whatsapp.ms.rmok.tech"
+            ),
+        };
     }
 }

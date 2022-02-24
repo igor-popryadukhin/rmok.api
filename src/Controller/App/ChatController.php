@@ -34,7 +34,7 @@ class ChatController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
-        $input = new Input($request->request->all());
+        $input = new Input($request->toArray());
 
         return $this->json($commandBus
             ->get("ChatMessageCreate")

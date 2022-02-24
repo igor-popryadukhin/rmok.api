@@ -32,7 +32,7 @@ class EntityChatMessageListener
      */
     public function postPersist(Entity\ChatMessage $message)
     {
-        $this->sendSSE($message->getOwner()->getId());
+        $this->sendSSE($message->getContact()->getId());
     }
 
     /**
@@ -40,19 +40,26 @@ class EntityChatMessageListener
      */
     public function postUpdate(Entity\ChatMessage $message)
     {
-        $this->sendSSE($message->getOwner()->getId());
+        $this->sendSSE($message->getContact()->getId());
 
     }
 
     /**
      * Ставит в очередь на отправку уведомлений.
      *
-     * @param int $userId
+     * @param int $contactId
      *
      * @return void
      */
-    private function sendSSE(int $userId)
+    private function sendSSE(int $contactId): void
     {
-        $this->SSEPublisherService->emit("messenger-message", [], $userId, true);
+        $this->SSEPublisherService
+            ->emitToTopic(
+                topic: "contact/$contactId/messages",
+                payload: [],
+                async: false,
+                private: false,
+                type: "new-message"
+            );
     }
 }

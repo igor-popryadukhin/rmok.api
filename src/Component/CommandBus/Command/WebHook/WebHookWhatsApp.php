@@ -6,6 +6,7 @@ use App\Component\CommandBus\{AbstractCommand, CommandBusHandleInterface, Input\
 use App\DBAL\ContactDetailsType;
 use App\Entity as Entity;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  *
@@ -16,7 +17,8 @@ class WebHookWhatsApp
     implements CommandBusHandleInterface
 {
     public function __construct(
-        private EntityManagerInterface $entityManager
+        private EntityManagerInterface $entityManager,
+        private LoggerInterface        $logger
     )
     {
     }
@@ -31,58 +33,30 @@ class WebHookWhatsApp
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
-        // TODO: DRAFT
+        $data = $input->getParameter("data");
+        $this->logger->debug(json_encode($input->getParameters()));
 
+        // TODO: DRAFT
         $contactDetail = $this->entityManager->getRepository(Entity\ContactDetails::class)
             ->findOneBy([
-                "value_hash" => md5($input->getParameter("from"))
+                "value" => $data["from"],
+                "type" => ContactDetailsType::WHATSAPP
             ]);
 
-        if (is_null($contactDetail)) {
-            $output->write("Шалом");
-            return;
-        }
 
-        if (is_null($contactDetail)) {
-            $owner = $this->entityManager->getRepository(Entity\User::class)
-                ->findOneBy([
-                    "id" => 19
-                ]);
-
-            $messenger = $this->entityManager->getRepository(Entity\ChatMessenger::class)
-                ->findOneBy([
-                    "key" => "whatsapp"
-                ]);
-
-            $contact = new Entity\Contact($owner);
-
-            $contactDetail = new Entity\ContactDetails(
-                contact: $contact,
-                type: ContactDetailsType::WHATSAPP,
-                value: $input->getParameter("from")
-            );
-            $this->entityManager->persist($contactDetail);
-
-            $contact->getContactDetails()->add($contactDetail);
-
-            $message = new Entity\ChatMessage(
-                messenger: $messenger,
-                contact: $contact,
-                owner: $contact->getOwner(),
-                out: false
-            );
-        } else {
+        if (!is_null($contactDetail)) {
             $message = new Entity\ChatMessage(
                 messenger: $contactDetail->getMessenger(),
                 contact: $contactDetail->getContact(),
                 owner: $contactDetail->getContact()->getOwner(),
                 out: false
             );
+
+            $message->setExternalId(md5($data["id"]));
+            $message->setText($data["text"]);
+
+            $this->entityManager->persist($message);
+            $this->entityManager->flush();
         }
-
-        $message->setExternalId(md5($input->getParameter("id")));
-
-        $this->entityManager->persist($message);
-        $this->entityManager->flush();
     }
 }
