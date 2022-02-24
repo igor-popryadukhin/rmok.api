@@ -59,9 +59,9 @@ class ContactLastAction
     private ?DateTime $created_at;
 
     /**
-     * @param Contact               $contact
-     * @param User                  $owner
-     * @param $action
+     * @param Contact $contact
+     * @param User    $owner
+     * @param string  $action
      */
     public function __construct(
         Contact       $contact,
