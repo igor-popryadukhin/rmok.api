@@ -15,6 +15,7 @@ use DatePeriod;
 use DateTime;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Contracts\Cache\CacheInterface;
+use function Aws\boolean_value;
 
 /**
  * Вернёт список контактов
@@ -131,6 +132,17 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                             new Assert\Optional([
                                 new Assert\Positive()
                             ])
+                        ],
+                        "is_open" => [
+                            new Assert\Optional([
+                                new Assert\Type("string"),
+                                new Assert\Choice([
+                                    "choices" => [
+                                        "true", "false"
+                                    ],
+                                    "multiple" => false
+                                ])
+                            ])
                         ]
                     ]
                 ])
@@ -185,6 +197,10 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         if (!$input->hasParameter("count")) {
             $input->setParameter("count", 50);
         }
+
+        if ($input->hasParameter("is_open")) {
+            $input->setParameter("is_open", filter_var($input->getParameter("is_open"), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE));
+        }
     }
 
     /**
@@ -226,6 +242,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
             created_at: $input->getParameter("contact_created_at"),
             called: $input->getParameter("called"),
             task: $input->getParameter("task"),
+            is_open: $input->getParameter("is_open"),
             offset: $input->getParameter("offset", 0),
             count: $input->getParameter("count", 100),
             order_by: $order_by,
