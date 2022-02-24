@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\DBAL\ContactLastActionType;
 use App\Repository\ContactLastActionRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
@@ -15,16 +16,9 @@ class ContactLastAction
     /**
      * @ORM\Id
      * @ORM\GeneratedValue
-     * @ORM\Column(type="integer")
+     * @ORM\Column(type="bigint")
      */
     private $id;
-
-    /**
-     * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization")
-     * @ORM\Cache("READ_ONLY")
-     */
-    private ?Organization $organization;
 
     /**
      * Владелец последнего действия
@@ -44,9 +38,9 @@ class ContactLastAction
      * Тип действия.
      *
      * @var string|null
-     * @ORM\Column(type="contact_last_action_type", options={"default": 0})
+     * @ORM\Column(type="contact_last_action_type", options={"default": null})
      */
-    private ?string $action;
+    private ?string $action = null;
 
     /**
      * Возможные значения последнего действия
@@ -65,17 +59,19 @@ class ContactLastAction
     private ?DateTime $created_at;
 
     /**
-     * @param Contact $contact
-     * @param User    $owner
+     * @param Contact               $contact
+     * @param User                  $owner
+     * @param $action
      */
     public function __construct(
         Contact       $contact,
         User          $owner,
+        $action
     )
     {
         $this->contact = $contact;
         $this->owner = $owner;
-        $this->organization = $contact->getOrganization();
+        $this->action = $action;
 
         $this->created_at = new DateTime();
     }
@@ -83,14 +79,6 @@ class ContactLastAction
     public function getId(): ?int
     {
         return $this->id;
-    }
-
-    /**
-     * @return \App\Entity\Organization|null
-     */
-    public function getOrganization(): ?Organization
-    {
-        return $this->organization;
     }
 
     /**
@@ -139,13 +127,5 @@ class ContactLastAction
     public function getAction(): ?string
     {
         return $this->action;
-    }
-
-    /**
-     * @param string|null $action
-     */
-    public function setAction(?string $action): void
-    {
-        $this->action = $action;
     }
 }
