@@ -55,11 +55,11 @@ class EntityChatMessageListener
     {
         $this->SSEPublisherService
             ->emitToTopic(
-                topic: "contact/$contactId/messages",
+                topic: "contacts/$contactId/messages",
                 payload: [],
                 async: false,
                 private: false,
-                type: "new-message"
+                type: "messenger:message"
             );
     }
 }
