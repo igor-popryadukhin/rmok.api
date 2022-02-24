@@ -66,7 +66,7 @@ class ContactLastAction
     public function __construct(
         Contact       $contact,
         User          $owner,
-        $action
+        string        $action
     )
     {
         $this->contact = $contact;
