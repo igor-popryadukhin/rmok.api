@@ -32,6 +32,7 @@ doctrine:
       # Chat message
       message_status_type: App\DBAL\MessageStatusType
       chat_session_status_type: App\DBAL\ChatMessengerSessionType
+      contact_last_action_type: App\DBAL\ContactLastActionType
     mapping_types:
       enum: string
 
