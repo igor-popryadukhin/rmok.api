@@ -8,15 +8,10 @@ use App\Component\CommandBus\Input\Input;
 use App\DBAL\ContactDetailsType;
 use App\Entity as Entity;
 use App\Entity\Contact;
-use App\Entity\UserGroup;
 use App\Exception\Http as Http;
 use App\Message\CloseAllTasks;
 use App\Repository\ContactRepository;
-use App\Repository\ContactTagRepository;
-use App\Service\LibPhoneNumber;
-use App\Validator\PropertyValidator\PropertyValidator;
 use Doctrine\Common\Collections\Criteria;
-use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
@@ -28,20 +23,18 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * Class ContactController
  *
- * @package App\Controller\App
- * @Route("/contacts")
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class ContactController extends AbstractController
 {
     /**
      * @Route(
+     *     path="/contacts",
      *     methods={"GET"}
      * )
-     * @param Request                                 $request
-     * @param CommandBus                              $commandBus
-     * @param \Symfony\Contracts\Cache\CacheInterface $asyncCache
+     * @param Request    $request
+     * @param CommandBus $commandBus
      *
      * @return JsonResponse
      * @throws \App\Exception\Http\ForbiddenException
@@ -110,6 +103,7 @@ class ContactController extends AbstractController
 
     /**
      * @Route(
+     *     path="/contacts",
      *     methods={"POST"}
      * )
      * @param Request    $request
@@ -136,7 +130,7 @@ class ContactController extends AbstractController
 
     /**
      * @Route(
-     *     path="/{contact_id}",
+     *     path="/contacts/{contact_id}",
      *     methods={"PATCH"}
      * )
      * @param int                                  $contact_id
@@ -166,7 +160,7 @@ class ContactController extends AbstractController
 
     /**
      * @Route(
-     *     path="/{id}",
+     *     path="/contacts/{id}",
      *     requirements={"id": "\d+"},
      *     methods={"GET"}
      * )
@@ -178,7 +172,6 @@ class ContactController extends AbstractController
      * @return JsonResponse
      * @throws \App\Exception\Http\NotFoundException
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
-     * @throws \libphonenumber\NumberParseException
      */
     public function getById(
         int                    $id,
@@ -226,7 +219,7 @@ class ContactController extends AbstractController
 
     /**
      * @Route(
-     *     path="/{id}/tasks",
+     *     path="/contacts/{id}/tasks",
      *     requirements={"id": "\d+"},
      *     methods={"GET"}
      * )
@@ -256,7 +249,7 @@ class ContactController extends AbstractController
 
     /**
      * @Route(
-     *     path="/by-number/{number}",
+     *     path="/contacts/by-number/{number}",
      *     methods={"GET"}
      * )
      * @param string                               $number
@@ -321,6 +314,7 @@ class ContactController extends AbstractController
 
     /**
      * @Route(
+     *     path="/contacts",
      *     methods={"DELETE"}
      * )
      * @param \App\Component\CommandBus\CommandBus      $commandBus
@@ -344,7 +338,7 @@ class ContactController extends AbstractController
      * Выполнить передачу контактов по заданным параметрам.
      *
      * @Route(
-     *     path="/transfer",
+     *     path="/contacts/transfer",
      *     methods={"POST"}
      * )
      *
@@ -374,7 +368,7 @@ class ContactController extends AbstractController
      * Закроет все задачи контакта.
      *
      * @Route(
-     *     path="/{contact_id}/tasks/close-all",
+     *     path="/contacts/{contact_id}/tasks/close-all",
      *     methods={"GET"}
      * )
      * @param int                                              $contact_id
