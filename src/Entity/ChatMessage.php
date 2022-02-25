@@ -191,9 +191,9 @@ class ChatMessage
     }
 
     /**
-     * @return string|null
+     * @return bool|null
      */
-    public function getOut(): ?string
+    public function getOut(): ?bool
     {
         return $this->out;
     }
