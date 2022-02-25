@@ -4,10 +4,7 @@
 namespace App\EventListener;
 
 use App\Entity as Entity;
-use App\Message\ContactComputeQueue;
 use App\Service\SSEPublisherService;
-use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\DelayStamp;
 
 /**
  *
@@ -18,21 +15,22 @@ class EntityChatMessageListener
     /**
      * EntityTaskListener constructor.
      *
-     * @param \App\Service\SSEPublisherService                 $SSEPublisherService
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param \App\Service\SSEPublisherService $SSEPublisherService
      */
     public function __construct(
         private SSEPublisherService $SSEPublisherService
     )
-    {
-    }
+    {}
 
     /**
      * @param \App\Entity\ChatMessage $message
      */
     public function postPersist(Entity\ChatMessage $message)
     {
-        $this->sendSSE($message->getContact()->getId());
+        $this->sendSSE($message->getContact()->getId(), [
+            "id" => $message->getId(),
+            "out" => $message->getOut()
+        ]);
     }
 
     /**
@@ -40,23 +38,26 @@ class EntityChatMessageListener
      */
     public function postUpdate(Entity\ChatMessage $message)
     {
-        $this->sendSSE($message->getContact()->getId());
+        $this->sendSSE($message->getContact()->getId(), [
+            "id" => $message->getId(),
+            "out" => $message->getOut()
+        ]);
 
     }
 
     /**
-     * Ставит в очередь на отправку уведомлений.
      *
-     * @param int $contactId
+     * @param int   $contactId
+     * @param array $payload
      *
      * @return void
      */
-    private function sendSSE(int $contactId): void
+    private function sendSSE(int $contactId, array $payload = []): void
     {
         $this->SSEPublisherService
             ->emitToTopic(
                 topic: "contacts/$contactId/messages",
-                payload: [],
+                payload: $payload,
                 async: false,
                 private: false,
                 type: "messenger:message"
