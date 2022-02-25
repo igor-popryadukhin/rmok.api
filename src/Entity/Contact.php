@@ -14,7 +14,8 @@ use Doctrine\ORM\PersistentCollection;
  * @ORM\Table(name="contacts", indexes={
  *     @ORM\Index(name="FULLTEXT_INDEX", columns={"first_name", "last_name", "middle_name"}, flags={"fulltext"}),
  *     @ORM\Index(columns={"first_name", "last_name", "middle_name"}),
- *     @ORM\Index(columns={"created_at", "last_call_at"})
+ *     @ORM\Index(columns={"created_at", "last_call_at"}),
+ *     @ORM\Index(columns={"open"})
  *    })
  *
  */

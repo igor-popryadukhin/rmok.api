@@ -66,6 +66,7 @@ class ContactRepository extends ServiceEntityRepository
         \DatePeriod|null $created_at = null,
         bool|null $called = null,
         string|null $task = null,
+        bool|null $is_open = null,
         int $offset = 0,
         int $count = 100,
         array $order_by = []
@@ -257,6 +258,12 @@ class ContactRepository extends ServiceEntityRepository
                 return true;
             });
 
+        }
+
+        // Открытые или закрытые контакты
+        if(is_bool($is_open)) {
+            $qb = $qb->andWhere("c.open = :open")
+                ->setParameter("open", $is_open);
         }
 
         $qb = $qb->setFirstResult($offset);
