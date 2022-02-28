@@ -38,7 +38,7 @@ class ContactLastAction
      * Тип действия.
      *
      * @var string|null
-     * @ORM\Column(type="contact_last_action_type", options={"default": null})
+     * @ORM\Column(type="contact_last_action_type", nullable=true, options={"default": null})
      */
     private ?string $action = null;
 

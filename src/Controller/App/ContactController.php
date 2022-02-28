@@ -20,6 +20,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Serializer\Exception\ExceptionInterface as ExceptionInterfaceAlias;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
@@ -40,8 +41,8 @@ class ContactController extends AbstractController
      * @throws \App\Exception\Http\ForbiddenException
      */
     public function getContacts(
-        Request                 $request,
-        CommandBus              $commandBus
+        Request    $request,
+        CommandBus $commandBus
     ): JsonResponse
     {
         $input = new Input();
@@ -112,8 +113,8 @@ class ContactController extends AbstractController
      * @return Response
      */
     public function createContact(
-        Request     $request,
-        CommandBus  $commandBus
+        Request    $request,
+        CommandBus $commandBus
     ): Response
     {
         $input = new Input();
@@ -140,8 +141,8 @@ class ContactController extends AbstractController
      * @return Response
      */
     public function patchContacts(
-        int $contact_id,
-        Request $request,
+        int        $contact_id,
+        Request    $request,
         CommandBus $commandBus
     ): Response
     {
@@ -165,56 +166,24 @@ class ContactController extends AbstractController
      *     methods={"GET"}
      * )
      * @param int                                  $id
-     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
-     * @param ContactRepository                    $contactRepository
-     * @param NormalizerInterface                  $normalizer
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \App\Exception\Http\NotFoundException
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
     public function getById(
-        int                    $id,
-        EntityManagerInterface $entityManager,
-        ContactRepository      $contactRepository,
-        NormalizerInterface    $normalizer
+        int        $id,
+        CommandBus $commandBus
     ): JsonResponse
     {
-        $contact = $contactRepository->find($id);
-
-        if (!$contact instanceof Contact) {
-            throw new Http\NotFoundException("If the error persists, contact your service representative.", "contact_not_found");
-        }
-
-        if (is_null($contact->getContactDetailsDefault())) {
-            /*
-             * Назначаю номер телефона по умолчанию если не установлен.
-             */
-            $contact->setContactDetailsDefault(
-                $contact->getContactDetails()
-                    ->matching(Criteria::create()
-                        ->andWhere(Criteria::expr()
-                            ->eq("type", ContactDetailsType::PHONE))
-                    )->first()
-            );
-
-            $entityManager->flush();
-        }
-
-        $contactsNormalized = $normalizer->normalize($contact, null, [
-            "contact_details",
-            "contact_details_default",
-            "last_status",
-            "tags",
-            "owner",
-            "scenario",
-            "project" => [
-                "statuses",
-                "scenario"
-            ]
-        ]);
-
-        return $this->json($contactsNormalized);
+        return $this->json($commandBus
+            ->get("ContactGetById")
+            ->setup(new Input([
+                "id" => $id
+            ]))
+            ->validate()
+            ->handle()
+            ->getData()
+        );
     }
 
     /**
@@ -230,9 +199,9 @@ class ContactController extends AbstractController
      * @return JsonResponse
      */
     public function getTasks(
-        int $id,
-        Request     $request,
-        CommandBus  $commandBus
+        int        $id,
+        Request    $request,
+        CommandBus $commandBus
     ): JsonResponse
     {
         $input = new Input($request->query->all());
@@ -260,7 +229,7 @@ class ContactController extends AbstractController
      * @return JsonResponse
      * @throws \App\Exception\Http\BadRequestException
      * @throws \Doctrine\ORM\NonUniqueResultException
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @throws ExceptionInterfaceAlias
      * @throws \libphonenumber\NumberParseException
      */
     public function getByPhoneNumber(
@@ -348,7 +317,7 @@ class ContactController extends AbstractController
      * @return Response
      */
     public function transfer(
-        Request $request,
+        Request    $request,
         CommandBus $commandBus
     ): Response
     {
@@ -377,7 +346,7 @@ class ContactController extends AbstractController
      * @return Response
      */
     public function closeAllTasks(
-        int $contact_id,
+        int                 $contact_id,
         MessageBusInterface $messageBus
     ): Response
     {
@@ -385,5 +354,34 @@ class ContactController extends AbstractController
         $messageBus->dispatch(new CloseAllTasks($contact_id));
 
         return new Response("", Response::HTTP_ACCEPTED);
+    }
+
+    /**
+     *
+     *
+     * @Route(
+     *     path="/contacts/channels/{channel_id}",
+     *     methods={"GET"}
+     * )
+     *
+     * @param int                                  $channel_id
+     * @param \App\Component\CommandBus\CommandBus $commandBus
+     *
+     * @return Response
+     */
+    public function setChannel(
+        int        $channel_id,
+        CommandBus $commandBus
+    ): Response
+    {
+        $commandBus
+            ->get("ContactSetChannel")
+            ->setup(new Input([
+                "channel_id" => $channel_id
+            ]))
+            ->validate()
+            ->handle();
+
+        return new Response("", Response::HTTP_NO_CONTENT);
     }
 }

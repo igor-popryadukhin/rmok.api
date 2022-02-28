@@ -43,10 +43,14 @@ class WebHookWhatsApp
                 "type" => ContactDetailsType::WHATSAPP
             ]);
 
+        $messenger = $this->entityManager->getRepository(Entity\ChatMessenger::class)
+            ->findOneBy([
+                "string_id" => ContactDetailsType::WHATSAPP
+            ]);
 
         if (!is_null($contactDetail)) {
             $message = new Entity\ChatMessage(
-                messenger: $contactDetail->getMessenger(),
+                messenger: $messenger,
                 contact: $contactDetail->getContact(),
                 owner: $contactDetail->getContact()->getOwner(),
                 out: false

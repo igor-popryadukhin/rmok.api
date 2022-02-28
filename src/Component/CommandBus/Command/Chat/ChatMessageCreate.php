@@ -58,16 +58,18 @@ class ChatMessageCreate extends CommandBus\AbstractCommand
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output): void
     {
-        $contact = $this->getRepository(Entity\Contact::class)
-            ->find($input->getParameter("contact_id"));
+        $channel = $this->getRepository(Entity\ContactMessenger::class)
+            ->findOneBy([
+                "contact" => $input->getParameter("contact_id")
+            ]);
 
-        if (is_null($contact->getDefaultChatChannel())) {
+        if (is_null($channel->getContactDetails())) {
             throw new HttpException\ForbiddenException("Not allowed to send messages to this channel");
         }
 
         $message = new Entity\ChatMessage(
-            messenger: $contact->getDefaultChatChannel()->getMessenger(),
-            contact: $contact,
+            messenger: $channel->getMessenger(), // TODO: Fixme
+            contact: $channel->getContact(),
             owner: $this->getUser(),
             out: true
         );
@@ -75,9 +77,9 @@ class ChatMessageCreate extends CommandBus\AbstractCommand
         $message->setText($input->getParameter("text"));
         $message->setStatus(MessageStatusType::SENT);
 
-        $messenger = new Messenger\Messenger($this->adapterFactory($contact));
+        $messenger = new Messenger\Messenger($this->adapterFactory($channel->getMessenger()->getStringID()));
         $result = $messenger->send(
-            to: $contact->getDefaultChatChannel()->getValue(),
+            to: $channel->getContactDetails()->getValue(),
             message: $message->getText()
         );
 
@@ -93,13 +95,13 @@ class ChatMessageCreate extends CommandBus\AbstractCommand
 
 
     /**
-     * @param \App\Entity\Contact $contact
+     * @param string $key
      *
      * @return \App\Component\Messenger\Adapter\Telegram|\App\Component\Messenger\Adapter\Whatsapp
      */
-    private function adapterFactory (Entity\Contact $contact)
+    private function adapterFactory (string $key)
     {
-        return match ($contact->getDefaultChatChannel()->getMessenger()->getKey()) {
+        return match ($key) {
             "telegram" => new Messenger\Adapter\Telegram(),
             "whatsapp" => new Messenger\Adapter\Whatsapp(
                 endpoint: "https://whatsapp.ms.rmok.tech"

@@ -25,7 +25,7 @@ class ChatMessenger
     /**
      * @ORM\Column(type="string", length=32, unique=true)
      */
-    private ?string $key;
+    private ?string $string_id;
 
     /**
      * Название мессенджера
@@ -104,16 +104,16 @@ class ChatMessenger
     /**
      * @return string|null
      */
-    public function getKey(): ?string
+    public function getStringID(): ?string
     {
-        return $this->key;
+        return $this->string_id;
     }
 
     /**
-     * @param string|null $key
+     * @param string|null $string_id
      */
-    public function setKey(?string $key): void
+    public function setStringID(?string $string_id): void
     {
-        $this->key = $key;
+        $this->string_id = $string_id;
     }
 }
