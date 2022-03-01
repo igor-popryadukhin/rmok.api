@@ -160,6 +160,38 @@ class ContactController extends AbstractController
     }
 
     /**
+     * Обновляет контактные данные контакта.
+     *
+     * @Route(
+     *     path="/contacts/contact-details/{id}",
+     *     methods={"PATCH"}
+     * )
+     * @param int                                  $id
+     * @param Request                              $request
+     * @param \App\Component\CommandBus\CommandBus $commandBus
+     *
+     * @return Response
+     */
+    public function patchContactDetails(
+        int        $id,
+        Request    $request,
+        CommandBus $commandBus
+    ): Response
+    {
+        $input = new Input();
+        $input->setParameters($request->toArray());
+        $input->setParameter("id", $id);
+
+        $commandBus
+            ->get("ContactDetailsEdit")
+            ->setup($input)
+            ->validate()
+            ->handle();
+
+        return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+    /**
      * @Route(
      *     path="/contacts/{id}",
      *     requirements={"id": "\d+"},

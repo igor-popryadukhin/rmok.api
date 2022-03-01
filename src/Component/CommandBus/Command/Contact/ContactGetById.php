@@ -171,6 +171,10 @@ class ContactGetById
 
         // Контактные данные
         $normalized["contact_details"] = $contact->getContactDetails()
+            ->matching(Criteria::create()
+                ->orderBy([
+                    "type" => "ASC"
+                ]))
             ->map(function (Entity\ContactDetails $element) {
                 return [
                     "id" => $element->getId(),
