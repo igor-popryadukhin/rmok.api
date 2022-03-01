@@ -110,11 +110,15 @@ class ProjectAddMembers
 
             if ($project->getQueueNumber()) {
                 // Добавляю в очередь
-                $this->PHPAMIClientService->addToQueue(
-                    queue: $project->getQueueNumber(),
-                    interface: sprintf("PJSIP/%s", $user->getPbxConfig()->getLogin()),
-                    memberName: $user->getLogin()
-                );
+                try {
+                    $this->PHPAMIClientService->addToQueue(
+                        queue: $project->getQueueNumber(),
+                        interface: sprintf("PJSIP/%s", $user->getPbxConfig()->getLogin()),
+                        memberName: $user->getLogin()
+                    );
+                } catch (\Exception $exception) {
+                    // TODO: Сообщить о проблеме вызванной при попытке удаления из очереди.
+                }
             }
         }
 

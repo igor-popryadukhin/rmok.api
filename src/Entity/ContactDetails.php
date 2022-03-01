@@ -10,7 +10,7 @@ use App\Repository\ContactDetailsRepository;
  *
  * @ORM\Entity(repositoryClass=ContactDetailsRepository::class)
  * @ORM\Table(name="contacts_details", indexes={
- *     @ORM\Index(columns={"value_hash"})
+ *     @ORM\Index(columns={"value", "type"})
  *    })
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
@@ -49,14 +49,6 @@ class ContactDetails
     private ?string $value;
 
     /**
-     * Хэш значение, для построения ключа
-     *
-     * @var string|null
-     * @ORM\Column(type="string", length=32)
-     */
-    private ?string $value_hash;
-
-    /**
      * Контакт.
      *
      * @var Contact|null
@@ -78,7 +70,6 @@ class ContactDetails
         $this->contact = $contact;
         $this->type = $type;
         $this->value = $value;
-        $this->value_hash = md5($value);
     }
 
     /**
@@ -144,13 +135,4 @@ class ContactDetails
     {
         return $this->label;
     }
-
-    /**
-     * @return string|null
-     */
-    public function getValueHash(): ?string
-    {
-        return $this->value_hash;
-    }
-
 }

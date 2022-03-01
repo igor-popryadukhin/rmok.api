@@ -15,15 +15,14 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Исключить одного и более участников из проекта.
  *
- * ProjectDeleteMembers
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
     public function __construct(
         private Service\PHPAMIClientService $PHPAMIClientService
     )
-    {
-    }
+    {}
 
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
@@ -98,11 +97,17 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
                 $contactIntegration->setDeleted(true);
             }
 
-            // Удаление из очереди
-            $this->PHPAMIClientService->removeFromQueue(
-                queue: $project->getQueueNumber(),
-                interface: sprintf("PJSIP/%s", $member->getPbxConfig()->getLogin())
-            );
+            if ($project->getQueueNumber()) {
+                try {
+                    // Удаление из очереди
+                    $this->PHPAMIClientService->removeFromQueue(
+                        queue: $project->getQueueNumber(),
+                        interface: sprintf("PJSIP/%s", $member->getPbxConfig()->getLogin())
+                    );
+                } catch (\Exception $exception) {
+                    // TODO: Сообщить о проблеме вызванной при попытке удаления из очереди.
+                }
+            }
         }
 
         if ($project->getMembers()->isDirty()) {

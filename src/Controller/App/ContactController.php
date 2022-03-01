@@ -222,6 +222,33 @@ class ContactController extends AbstractController
 
     /**
      * @Route(
+     *     path="/contacts/by-number/{number}",
+     *     methods={"GET"}
+     * )
+     * @param string                               $number
+     * @param \App\Component\CommandBus\CommandBus $commandBus
+     *
+     * @return JsonResponse
+     */
+    public function getByPhoneNumber(
+        string                 $number,
+        CommandBus             $commandBus
+    ): JsonResponse
+    {
+        return $this->json($commandBus
+            ->get("ContactGetByPhoneNumber")
+            ->setup(new Input([
+                "number" => $number
+            ]))
+            ->validate()
+            ->handle()
+            ->getData()
+        );
+    }
+
+
+    /**
+     * @Route(
      *     path="/contacts/{id}/tasks",
      *     requirements={"id": "\d+"},
      *     methods={"GET"}
@@ -248,72 +275,6 @@ class ContactController extends AbstractController
             ->getData()
         );
     }
-
-
-    /**
-     * @Route(
-     *     path="/contacts/by-number/{number}",
-     *     methods={"GET"}
-     * )
-     * @param string                               $number
-     * @param ContactRepository                    $contactRepository
-     * @param NormalizerInterface                  $normalizer
-     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
-     *
-     * @return JsonResponse
-     * @throws \App\Exception\Http\BadRequestException
-     * @throws \Doctrine\ORM\NonUniqueResultException
-     * @throws ExceptionInterfaceAlias
-     * @throws \libphonenumber\NumberParseException
-     */
-    public function getByPhoneNumber(
-        string                 $number,
-        ContactRepository      $contactRepository,
-        NormalizerInterface    $normalizer,
-        EntityManagerInterface $entityManager
-    ): JsonResponse
-    {
-        $phoneNumber = PhoneNumberUtil::getInstance()->parse($number, "RU");
-
-        if (!PhoneNumberUtil::getInstance()->isValidNumber($phoneNumber)) {
-            throw new Http\BadRequestException("The phone number is incorrect");
-        }
-
-        $contact = $contactRepository
-            ->findByPhoneNumber(PhoneNumberUtil::getInstance()
-                ->format($phoneNumber, PhoneNumberFormat::E164),
-            );
-
-        if (!$contact instanceof Contact) {
-            $contact = new Contact($this->getUser());
-
-            $contactDetails = new Entity\ContactDetails(
-                $contact,
-                ContactDetailsType::PHONE,
-                PhoneNumberUtil::getInstance()->format($phoneNumber, PhoneNumberFormat::E164)
-            );
-            $contactDetails->setLabel("Персональный");
-
-            $contact->getContactDetails()->add($contactDetails);
-            $contact->setProject($this->getUser()->getProject());
-
-            $entityManager->persist($contact);
-            $entityManager->flush();
-        }
-
-        return $this->json($normalizer->normalize($contact, null, [
-            "contact_details",
-            "contact_details_default",
-            "last_status",
-            "tags",
-            "owner",
-            "project" => [
-                "statuses",
-                "scenario"
-            ]
-        ]));
-    }
-
 
     /**
      * @Route(

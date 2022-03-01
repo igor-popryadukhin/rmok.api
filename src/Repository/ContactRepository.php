@@ -2,9 +2,7 @@
 
 namespace App\Repository;
 
-use App\Classes\NativePaginator;
 use App\DBAL\ContactDetailsType;
-use App\DTO\ContactItemDTO;
 use App\DTO\ContactRepositoryFindContactsParams;
 use App\Entity\Contact;
 use App\Entity\ContactTag;
@@ -12,9 +10,7 @@ use App\Entity\Task;
 use App\Entity\UserGroup;
 use DatePeriod;
 use DateTime;
-use DateTimeZone;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\Query\ResultSetMapping;
@@ -56,20 +52,20 @@ class ContactRepository extends ServiceEntityRepository
      * @return \Doctrine\ORM\Tools\Pagination\Paginator
      */
     public function fetch(
-        string|null $q = null,
-        int $project_id = 0,
-        int $group_id = 0,
-        int $owner_id = 0,
-        array $status_ids = [],
-        array $tag_ids = [],
-        int $timezone_id = 0,
+        string|null      $q = null,
+        int              $project_id = 0,
+        int              $group_id = 0,
+        int              $owner_id = 0,
+        array            $status_ids = [],
+        array            $tag_ids = [],
+        int              $timezone_id = 0,
         \DatePeriod|null $created_at = null,
-        bool|null $called = null,
-        string|null $task = null,
-        bool|null $is_open = null,
-        int $offset = 0,
-        int $count = 100,
-        array $order_by = []
+        bool|null        $called = null,
+        string|null      $task = null,
+        bool|null        $is_open = null,
+        int              $offset = 0,
+        int              $count = 100,
+        array            $order_by = []
     ): Paginator
     {
         $qb = $this->createQueryBuilder("c");
@@ -224,17 +220,20 @@ class ContactRepository extends ServiceEntityRepository
 
             // TODO: Требует оптимизации
             switch ($task) {
-                case "available": {
+                case "available":
+                {
                     // Все контакты у которых есть открытые задачи.
                     $qbTasks = $qbTasks->andWhere("task.state = 0");
                     break;
                 }
-                case "unavailable": {
+                case "unavailable":
+                {
                     // Выбрать контакты без открытых задач.
                     $qbTasks = $qbTasks->andWhere("task.state = 1");
                     break;
                 }
-                case "overdue": {
+                case "overdue":
+                {
                     // Выбрать контакты с просроченными задачами и статусом pending
                     $qbTasks = $qbTasks
                         ->andWhere("task.planned_for < :task_planned_for")
@@ -242,7 +241,8 @@ class ContactRepository extends ServiceEntityRepository
                         ->setParameter("task_planned_for", new DateTime("now"));
                     break;
                 }
-                case "not_overdue": {
+                case "not_overdue":
+                {
                     // Выбрать контакты с не просроченными задачами и статусом pending
                     $qbTasks = $qbTasks
                         ->andWhere("task.planned_for > :task_planned_for")
@@ -261,7 +261,7 @@ class ContactRepository extends ServiceEntityRepository
         }
 
         // Открытые или закрытые контакты
-        if(is_bool($is_open)) {
+        if (is_bool($is_open)) {
             $qb = $qb->andWhere("c.open = :open")
                 ->setParameter("open", $is_open);
         }
@@ -280,14 +280,16 @@ class ContactRepository extends ServiceEntityRepository
     /**
      * Поиск контакта по номеру телефона.
      *
-     * @param string   $phone
-     * @param int|null $owner_id
-     * @param int|null $project_id
+     * @param string $phone
+     * @param int    $project_id
      *
      * @return \App\Entity\Contact|null
      * @throws \Doctrine\ORM\NonUniqueResultException
      */
-    public function findByPhoneNumber(string $phone): Contact|null
+    public function findByPhoneNumber(
+        string $phone,
+        int    $project_id = 0
+    ): Contact|null
     {
         $qb = $this->createQueryBuilder("c")
             ->leftJoin("c.contact_details", "contact_details");
@@ -296,8 +298,11 @@ class ContactRepository extends ServiceEntityRepository
             ->setParameter("phone", $phone)
             ->setParameter("type", ContactDetailsType::convert(ContactDetailsType::PHONE, "db"));
 
-        $qb = $qb->orderBy("c.created_at", "DESC");
-        $qb = $qb->orderBy("c.last_call_at", "DESC");
+        // Поиск внутри проекта если он есть
+        if ($project_id) {
+            $qb = $qb->andWhere("(c.project = :project_id or c.project is null)")
+                ->setParameter("project_id", $project_id);
+        }
 
         return $qb->getQuery()
             ->setMaxResults(1)
