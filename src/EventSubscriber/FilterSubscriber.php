@@ -4,8 +4,8 @@
 namespace App\EventSubscriber;
 
 
-use Doctrine\ORM\EntityManagerInterface;
 use App\Entity as Entity;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\KernelEvents;

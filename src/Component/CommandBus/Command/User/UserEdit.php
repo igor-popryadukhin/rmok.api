@@ -100,13 +100,16 @@ class UserEdit
                             new Assert\Email()
                         ])
                     ],
-                    "role_id" => [
-                        new Assert\Optional([
-                            new Assert\Positive()
+                    "role" => [
+                        new Assert\Required(),
+                        new Assert\Choice([
+                            "choices" => [
+                                "ROLE_ADMIN",
+                                "ROLE_CCM",
+                                "ROLE_TEAM_LEADER",
+                                "ROLE_OPERATOR"
+                            ]
                         ])
-                    ],
-                    "permissions" => [
-                        new Assert\Optional()
                     ],
                     "pbx_configuration" => [
                         new Assert\Optional([
@@ -313,14 +316,8 @@ class UserEdit
         }
 
         // Role
-        if ($input->hasParameter("role_id")) {
-            $role = $this->getRepository(Entity\Role::class)->find($input->getParameter("role_id"));
-
-            if (!$role instanceof Entity\Role) {
-                throw new InternalServerError("Role unavailable");
-            }
-
-            $targetUser->setRole($role);
+        if ($input->hasParameter("role")) {
+            $targetUser->setRoles([$input->getParameter("role")]);
         }
 
         // Project
@@ -337,22 +334,6 @@ class UserEdit
             }
 
             $targetUser->setProject($project);
-        }
-
-        if ($input->hasParameter("permissions")) {
-
-            $targetUser->getPermissions()->forAll(function ($key, $element) {
-                $this->getEntityManager()->remove($element);
-                return true;
-            });
-            $this->getEntityManager()->flush();
-
-            foreach ($input->getParameter("permissions") as $item) {
-                $targetUser
-                    ->getPermissions()
-                    ->add(new Entity\UserPermission($targetUser, $item));
-            }
-
         }
 
         // Группа

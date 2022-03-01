@@ -15,7 +15,7 @@ use Doctrine\ORM\PersistentCollection;
  *     @ORM\Index(name="FULLTEXT_INDEX", columns={"first_name", "last_name", "middle_name"}, flags={"fulltext"}),
  *     @ORM\Index(columns={"first_name", "last_name", "middle_name"}),
  *     @ORM\Index(columns={"created_at", "last_call_at"}),
- *     @ORM\Index(columns={"open"})
+ *     @ORM\Index(columns={"is_open"})
  *    })
  *
  */
@@ -108,7 +108,7 @@ class Contact implements
      * @var ArrayCollection|PersistentCollection
      * @ORM\OneToMany(targetEntity="ContactHistory", mappedBy="contact", fetch="EXTRA_LAZY")
      */
-    private $history;
+    private PersistentCollection|ArrayCollection $history;
 
     /**
      * Владелец контакта
@@ -197,7 +197,7 @@ class Contact implements
      *  inverseJoinColumns={@ORM\JoinColumn(name="tag_id", referencedColumnName="id")}
      *  )
      */
-    private $tags;
+    private PersistentCollection|ArrayCollection $tags;
 
     /**
      * Временная зона.
@@ -224,7 +224,7 @@ class Contact implements
      *
      * @ORM\Column (type="boolean", nullable=true, options={"default": 1})
      */
-    private bool $open = true;
+    private bool $is_open = true;
 
     /**
      * @param \App\Entity\User $owner
@@ -325,7 +325,7 @@ class Contact implements
         }
 
 
-        return "Без имени";
+        return "БЕЗ ИМЕНИ";
     }
 
     /**
@@ -755,16 +755,16 @@ class Contact implements
     /**
      * @return bool
      */
-    public function isOpen(): bool
+    public function isIsOpen(): bool
     {
-        return $this->open;
+        return $this->is_open;
     }
 
     /**
-     * @param bool $open
+     * @param bool $is_open
      */
-    public function setOpen(bool $open): void
+    public function setIsOpen(bool $is_open): void
     {
-        $this->open = $open;
+        $this->is_open = $is_open;
     }
 }

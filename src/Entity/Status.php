@@ -2,8 +2,8 @@
 
 namespace App\Entity;
 
-use Doctrine\ORM\Mapping as ORM;
 use App\Repository\StatusRepository;
+use Doctrine\ORM\Mapping as ORM;
 
 /**
  * @ORM\Entity(repositoryClass=StatusRepository::class)
@@ -37,13 +37,13 @@ class Status implements OrganizationFilterableInterface
 
     /**
      * @var StatusGroup|null
-     * @ORM\ManyToOne(targetEntity="StatusGroup", inversedBy="statuses", fetch="EAGER")
+     * @ORM\ManyToOne(targetEntity="StatusGroup", inversedBy="statuses")
      */
     private ?StatusGroup $group = null;
 
     /**
      * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="Organization")
      */
     private ?Organization $organization;
 

@@ -29,7 +29,7 @@ class FIOAnalyzerHelper
 
     /**
      * @param string|null $fullName
-     * @param bool        $uppercase
+     * @param bool                $uppercase
      *
      * @return array|string[]
      */

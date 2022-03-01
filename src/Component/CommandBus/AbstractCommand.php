@@ -6,7 +6,6 @@ use App\Entity\User;
 use App\Exception\Http\BadRequestException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
-use Doctrine\Persistence\ObjectRepository;
 use LogicException;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
@@ -328,7 +327,6 @@ class AbstractCommand
             ];
         }
 
-        // TODO: Лишняя связанность классов
         throw new BadRequestException($message, $code, $errors);
     }
 }

@@ -66,7 +66,7 @@ class ContactSetupTimeZone extends Command
 
                 $plan = $this->entityManager
                     ->getRepository(Entity\PhoneNumbersPlan::class)
-                    ->getTimeZoneByPhones($number);
+                    ->getPlanByPhoneNumber($number);
 
                 if (!is_null($plan) && $plan->getTimezone() instanceof Entity\TimeZone) {
                     $this->setTimeZone($contact["id"], $plan->getTimezone()->getId());

@@ -2,13 +2,13 @@
 
 namespace App\Component\CommandBus\Command\Statistic;
 
-use App\Entity as Entity;
 use App\Classes\Helper;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusBeforeHandle;
 use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity as Entity;
 
 /**
  * Статистические данные по последним звонкам.
@@ -27,12 +27,21 @@ class StatisticRecentCallHistory extends AbstractCommand implements CommandBusHa
     public function beforeHandle(InputInterface $input): void
     {
         if ($input->hasParameter("period")) {
-            $values = explode("|", $input->getParameter("period"));
+            $period = explode("|", $input->getParameter("period"));
 
-            $input->setParameter("period", new \DatePeriod(
-                    \DateTime::createFromFormat("Y-m-d\TH:i:s", $values[0]),
-                new \DateInterval("P1D"),
-                    \DateTime::createFromFormat("Y-m-d\TH:i:s", $values[1]))
+            $date1 = \DateTime::createFromFormat("Y-m-d", $period[0]);
+            $date2 = \DateTime::createFromFormat("Y-m-d", $period[1]);
+
+            $date1->setTime(0, 0, 0);
+            $date2->setTime(23, 59, 59);
+
+            $input->setParameter(
+                "period",
+                new \DatePeriod(
+                    $date1,
+                    new \DateInterval("P1D"),
+                    $date2
+                )
             );
         }
 

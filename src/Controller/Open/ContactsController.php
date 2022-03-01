@@ -3,12 +3,6 @@
 namespace App\Controller\Open;
 
 
-use Doctrine\ORM\EntityManagerInterface;
-use Exception;
-use libphonenumber\PhoneNumberFormat;
-use Monolog\Handler\RotatingFileHandler;
-use Monolog\Logger;
-use Psr\Log\LoggerInterface;
 use App\Classes\AbstractController;
 use App\Entity\Contact;
 use App\Entity\ContactTag;
@@ -25,6 +19,12 @@ use App\Service\LibPhoneNumber;
 use App\Service\QueueStrategyCompute;
 use App\Validator\PropertyValidator\Constraints\OpenApiPostContactScheme;
 use App\Validator\PropertyValidator\PropertyValidator;
+use Doctrine\ORM\EntityManagerInterface;
+use Exception;
+use libphonenumber\PhoneNumberFormat;
+use Monolog\Handler\RotatingFileHandler;
+use Monolog\Logger;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;

@@ -2,10 +2,10 @@
 
 namespace App\Component\CommandBus\Command\Chat;
 
-use Exception;
-use App\Exception\Http as Http;
 use App\Component\CommandBus as CommandBus;
 use App\Entity as Entity;
+use App\Exception\Http as Http;
+use Exception;
 use libphonenumber\PhoneNumberUtil;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;

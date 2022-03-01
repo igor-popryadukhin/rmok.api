@@ -5,7 +5,6 @@ namespace App\Component\Messenger\Adapter;
 use App\Component\Messenger\AbstractAdapter;
 use App\Component\Messenger\MessengerInterface;
 use Symfony\Component\HttpClient\HttpClient;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  *

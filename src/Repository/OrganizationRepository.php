@@ -2,11 +2,11 @@
 
 namespace App\Repository;
 
+use App\Entity\Organization;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
-use App\Entity\Organization;
 
 /**
  * @method Organization|null find($id, $lockMode = null, $lockVersion = null)

@@ -2,25 +2,17 @@
 
 namespace App\Repository;
 
-use App\Classes\NativePaginator;
 use App\DBAL\ContactDetailsType;
-use App\DTO\ContactItemDTO;
-use App\DTO\ContactRepositoryFindContactsParams;
 use App\Entity\Contact;
 use App\Entity\ContactTag;
 use App\Entity\Task;
 use App\Entity\UserGroup;
-use DatePeriod;
 use DateTime;
-use DateTimeZone;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Query\Parameter;
-use Doctrine\ORM\Query\ResultSetMapping;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use InvalidArgumentException;
 
 /**
  * @method Contact|null find($id, $lockMode = null, $lockVersion = null)
@@ -49,6 +41,8 @@ class ContactRepository extends ServiceEntityRepository
      * @param \DatePeriod|null $created_at
      * @param bool|null        $called
      * @param string|null      $task
+     * @param bool|null        $is_open
+     * @param bool|null        $only_new
      * @param int              $offset
      * @param int              $count
      * @param array            $order_by
@@ -56,20 +50,21 @@ class ContactRepository extends ServiceEntityRepository
      * @return \Doctrine\ORM\Tools\Pagination\Paginator
      */
     public function fetch(
-        string|null $q = null,
-        int $project_id = 0,
-        int $group_id = 0,
-        int $owner_id = 0,
-        array $status_ids = [],
-        array $tag_ids = [],
-        int $timezone_id = 0,
+        string|null      $q = null,
+        int              $project_id = 0,
+        int              $group_id = 0,
+        int              $owner_id = 0,
+        array            $status_ids = [],
+        array            $tag_ids = [],
+        int              $timezone_id = 0,
         \DatePeriod|null $created_at = null,
-        bool|null $called = null,
-        string|null $task = null,
-        bool|null $is_open = null,
-        int $offset = 0,
-        int $count = 100,
-        array $order_by = []
+        bool|null        $called = null,
+        string|null      $task = null,
+        bool|null        $is_open = null,
+        bool|null        $only_new = null,
+        int              $offset = 0,
+        int              $count = 100,
+        array            $order_by = []
     ): Paginator
     {
         $qb = $this->createQueryBuilder("c");
@@ -224,17 +219,20 @@ class ContactRepository extends ServiceEntityRepository
 
             // TODO: Требует оптимизации
             switch ($task) {
-                case "available": {
+                case "available":
+                {
                     // Все контакты у которых есть открытые задачи.
                     $qbTasks = $qbTasks->andWhere("task.state = 0");
                     break;
                 }
-                case "unavailable": {
+                case "unavailable":
+                {
                     // Выбрать контакты без открытых задач.
                     $qbTasks = $qbTasks->andWhere("task.state = 1");
                     break;
                 }
-                case "overdue": {
+                case "overdue":
+                {
                     // Выбрать контакты с просроченными задачами и статусом pending
                     $qbTasks = $qbTasks
                         ->andWhere("task.planned_for < :task_planned_for")
@@ -242,7 +240,8 @@ class ContactRepository extends ServiceEntityRepository
                         ->setParameter("task_planned_for", new DateTime("now"));
                     break;
                 }
-                case "not_overdue": {
+                case "not_overdue":
+                {
                     // Выбрать контакты с не просроченными задачами и статусом pending
                     $qbTasks = $qbTasks
                         ->andWhere("task.planned_for > :task_planned_for")
@@ -261,9 +260,18 @@ class ContactRepository extends ServiceEntityRepository
         }
 
         // Открытые или закрытые контакты
-        if(is_bool($is_open)) {
+        if (is_bool($is_open)) {
             $qb = $qb->andWhere("c.open = :open")
                 ->setParameter("open", $is_open);
+        }
+
+        // Только новые или все кроме новых
+        if (is_bool($only_new)) {
+            if ($only_new) {
+                $qb = $qb->andWhere($qb->expr()->isNull("c.last_call_at"));
+            } else {
+                $qb = $qb->andWhere($qb->expr()->isNotNull("c.last_call_at"));
+            }
         }
 
         $qb = $qb->setFirstResult($offset);
@@ -280,14 +288,16 @@ class ContactRepository extends ServiceEntityRepository
     /**
      * Поиск контакта по номеру телефона.
      *
-     * @param string   $phone
-     * @param int|null $owner_id
-     * @param int|null $project_id
+     * @param string $phone
+     * @param int    $project_id
      *
      * @return \App\Entity\Contact|null
      * @throws \Doctrine\ORM\NonUniqueResultException
      */
-    public function findByPhoneNumber(string $phone): Contact|null
+    public function findByPhoneNumber(
+        string $phone,
+        int    $project_id = 0
+    ): Contact|null
     {
         $qb = $this->createQueryBuilder("c")
             ->leftJoin("c.contact_details", "contact_details");
@@ -296,213 +306,15 @@ class ContactRepository extends ServiceEntityRepository
             ->setParameter("phone", $phone)
             ->setParameter("type", ContactDetailsType::convert(ContactDetailsType::PHONE, "db"));
 
-        $qb = $qb->orderBy("c.created_at", "DESC");
-        $qb = $qb->orderBy("c.last_call_at", "DESC");
+        // Поиск внутри проекта если он есть
+        if ($project_id) {
+            $qb = $qb->andWhere("(c.project = :project_id or c.project is null)")
+                ->setParameter("project_id", $project_id);
+        }
 
         return $qb->getQuery()
             ->setMaxResults(1)
             ->getOneOrNullResult();
-    }
-
-
-    /**
-     * Изменить ответственного
-     *
-     * @param int $fromUserId Идентификатор ответственного (пользователя системы) от которого будут переданы контакты.
-     * @param int $toUserId   Идентификатор ответственного (пользователя системы) которому будут переданы контакты.
-     *
-     * @return void
-     */
-    public function moveContacts(int $fromUserId, int $toUserId)
-    {
-        $this->createQueryBuilder("c")
-            ->update()
-            ->set("c.owner", $toUserId)
-            ->where("c.owner = :user_from_id")
-            ->setParameter("user_from_id", $fromUserId)
-            ->getQuery()
-            ->execute();
-    }
-
-    /**
-     * @return int
-     */
-    public function getLastQueryCount(): int
-    {
-        return $this->lastQueryCount;
-    }
-
-    /**
-     * Получаем контакты для экспорта в файл (xlsx, csv)
-     *
-     * @param ContactRepositoryFindContactsParams $params
-     *
-     * @return array
-     * @deprecated
-     */
-    public function getContactsToExport(ContactRepositoryFindContactsParams $params)
-    {
-        $qb = $this->createQueryBuilder("c");
-
-        // Добавить в выборку для того, что бы повысить производительность
-        $qb = $qb->leftJoin("c.organization", "organization")->addSelect("organization");
-        $qb = $qb->leftJoin("c.project", "project")->addSelect("project");
-        $qb = $qb->leftJoin("c.owner", "owner")->addSelect("owner");
-        $qb = $qb->leftJoin("c.contact_details_default", "contact_details_default")->addSelect("contact_details_default");
-        $qb = $qb->leftJoin("c.phones", "phones")->addSelect("phones");
-
-        if (count($params->ids) > 1) {
-            $qb = $qb->andWhere($qb->expr()->in("c.id", ":id"))
-                ->setParameter("id", $params->ids);
-        } else if (count($params->ids) == 1) {
-            $qb = $qb->andWhere("c.id = :id")
-                ->setParameter("id", $params->ids[0]);
-        }
-
-
-        if (!empty($params->q)) {
-            $qb = $qb->orWhere("c.first_name like :first_name")->setParameter("first_name", "%$params->q%");
-            $qb = $qb->orWhere("c.last_name like :last_name")->setParameter("last_name", "%$params->q%");
-            $qb = $qb->orWhere("c.middle_name like :middle_name")->setParameter("middle_name", "%$params->q%");
-            $qb = $qb->orWhere("c.notes like :notes")->setParameter("notes", "%$params->q%");
-        }
-
-        // Фильтрация по пользователям.
-        if (count($params->users_ids) > 1) {
-            $qb = $qb->andWhere($qb->expr()->in("owner.id", ":user_id"))
-                ->setParameter("user_id", $params->users_ids);
-        } else if (count($params->users_ids) == 1) {
-            $qb = $qb->andWhere("owner.id = :user_id")
-                ->setParameter("user_id", $params->users_ids[0]);
-        }
-
-        // Фильтрация по проектам.
-        if (count($params->project_ids) > 1) {
-            $qb = $qb->andWhere($qb->expr()->in("project.id", ":project_id"))
-                ->setParameter("project_id", $params->users_ids);
-        } else if (count($params->project_ids) == 1) {
-            $qb = $qb->andWhere("project.id = :project_id")
-                ->setParameter("project_id", $params->project_ids[0]);
-        }
-
-        // По последнему прозвону
-        if ($params->last_call_at instanceof DatePeriod) {
-            $qb->andWhere($qb
-                ->expr()
-                ->between("c.last_call_at", ":contact_start_last_call_at", ":contact_end_last_call_at")
-            )->setParameter("contact_start_last_call_at", $params->last_call_at->getStartDate())
-                ->setParameter("contact_end_last_call_at", $params->last_call_at->getEndDate());
-        }
-
-        // Факт прозвона.
-        if (is_bool($params->call_up)) {
-            if ($params->call_up) {
-                // Опционально выбираем все, у которых нет NULL, принципиально отличается от предыдущего условия
-                $qb->andWhere($qb->expr()->isNotNull("c.last_call_at"));
-            } else {
-                // Если по контакту не было совершено ни одного звонка, в базе данных будет значение NULL
-                // Опционально выбираем все, у которых есть NULL
-                $qb->andWhere($qb->expr()->isNull("c.last_call_at"));
-            }
-        }
-
-        if ($params->created_at instanceof DatePeriod) {
-            // Дата создания контакта (период создания контакта)
-            $qb = $qb
-                ->andWhere($qb
-                    ->expr()
-                    ->between("c.created_at", ":contact_start_created_at", ":contact_end_created_at")
-                )->setParameter("contact_start_created_at", $params->created_at->getStartDate())
-                ->setParameter("contact_end_created_at", $params->created_at->getEndDate());
-        }
-
-        if (!empty($params->task)) {
-            $available_task_arguments = ["available", "unavailable", "overdue", "not_overdue"];
-
-            if (!in_array($params->task, $available_task_arguments)) {
-                throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available arguments [%s]", $params->task, implode(", ", $available_task_arguments)));
-            }
-
-            $qb = $qb->leftJoin("c.tasks", "tasks");
-
-            if ($params->task == "available") {
-                // Выбрать контакты у которых есть задачи
-                $qb = $qb->andWhere($qb->expr()->isNotNull("tasks"));
-            } elseif ($params->task == "unavailable") {
-
-                // Выбрать контакты у которых нет задач
-                $qb = $qb->andWhere($qb->expr()->isNull("tasks"));
-            } elseif ($params->task == "overdue") {
-
-                // Выбрать контакты с просроченными задачами
-                $qb = $qb->andWhere("tasks.planned_for < :task_planned_for")
-                    ->setParameter("task_planned_for", new DateTime());
-            } elseif ($params->task == "not_overdue") {
-
-                // Выбрать контакты с не просроченными задачами
-                $qb = $qb->andWhere("tasks.planned_for > :task_planned_for")
-                    ->setParameter("task_planned_for", new DateTime());
-            }
-        }
-
-        // Сортировка
-        if (!empty($params->sort_by)) {
-
-            foreach ($params->sort_by as $field => $order) {
-                if (!in_array($field, $this->getClassMetadata()->getFieldNames())) {
-                    throw new InvalidArgumentException("The fields you specified \"$field\" does not exist.");
-                }
-            }
-
-            // Сортировка
-            foreach ($params->sort_by as $field => $order) {
-                $qb = $qb->addOrderBy("c." . $field, $order);
-            }
-        } else {
-            $qb = $qb->orderBy("c.id", "DESC");
-        }
-
-        $qb = $qb->groupBy("c.id");
-
-        $qb = $qb->select(
-            "CONCAT(c.last_name, ' ', c.first_name, ' ', c.middle_name) AS full_name",
-            "c.region AS call_zones",
-            "GROUP_CONCAT(phones.raw SEPARATOR ', ') AS call_phones",
-            "c.notes",
-            "c.region",
-            "c.city",
-            "c.address",
-            "' ' AS org_name", // Организация пока под вопросом безопасности
-            "DATE_FORMAT(c.created_at, '%d.%m.%Y %H:%i:%s') AS date",
-            "' ' AS project_status", // Статус пока под вопросом безопасности
-            "CONCAT(owner.first_name, ' ',owner.last_name ) AS employee"
-        );
-
-        $qb = $qb->setFirstResult($params->offset);
-        $qb = $qb->setMaxResults($params->count);
-
-        return $qb->getQuery()->getArrayResult();
-    }
-
-    /**
-     * @param \Doctrine\ORM\Query\ResultSetMapping $rsm
-     * @param array                                $fields
-     * @param array                                $types
-     * @param string                               $class
-     */
-    private function resultSetMapping(ResultSetMapping $rsm, array $fields, array $types, string $class)
-    {
-        $index = 0;
-        foreach ($fields as $field => $value) {
-            $rsm->newObjectMappings[$field] = [
-                "fieldName" => $field,
-                "argIndex" => $index++,
-                "className" => $class,
-                "objIndex" => 0
-            ];
-            $rsm->scalarMappings[$field] = $value;
-            $rsm->typeMappings[$field] = $types[$field] ?? "string";
-        }
     }
 
     /**

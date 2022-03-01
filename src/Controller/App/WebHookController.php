@@ -2,6 +2,7 @@
 
 namespace App\Controller\App;
 
+use App\Service as Service;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
@@ -38,7 +39,8 @@ class WebHookController extends AbstractController
     {
         $commandsAvailable = [
             "ms.telegram" => "WebHookTelegram",
-            "ms.whatsapp" => "WebHookWhatsApp"
+            "ms.whatsapp" => "WebHookWhatsApp",
+            "ms.ws.user-status" => "WebHooksUserStatus"
         ];
 
         if (!key_exists($hook, $commandsAvailable)) {

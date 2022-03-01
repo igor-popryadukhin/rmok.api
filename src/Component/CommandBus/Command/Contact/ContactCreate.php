@@ -2,9 +2,6 @@
 
 namespace App\Component\CommandBus\Command\Contact;
 
-use Exception;
-use libphonenumber\PhoneNumberFormat;
-use libphonenumber\PhoneNumberUtil;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\CommandBusValidator;
@@ -14,6 +11,9 @@ use App\Entity as Entity;
 use App\Exception\Http\UnprocessableEntity;
 use App\Message\SetTimeZoneContact;
 use App\Service\LibPhoneNumber;
+use Exception;
+use libphonenumber\PhoneNumberFormat;
+use libphonenumber\PhoneNumberUtil;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;

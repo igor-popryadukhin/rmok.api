@@ -2,7 +2,6 @@
 
 namespace App\Controller\App;
 
-use Doctrine\ORM\EntityManagerInterface;
 use App\Classes\AbstractController;
 use App\Entity\Organization;
 use App\Entity\Project;
@@ -14,6 +13,7 @@ use App\Repository\OrganizationRepository;
 use App\Repository\ProjectIntegrationSettingsRepository;
 use App\Repository\ProjectRepository;
 use App\Validator\PropertyValidator\PropertyValidator;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

@@ -2,11 +2,12 @@
 
 namespace App\Repository;
 
+use App\Entity\PhoneNumbersPlan;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
-use App\Entity\PhoneNumbersPlan;
 
 /**
  * @method PhoneNumbersPlan|null find($id, $lockMode = null, $lockVersion = null)
@@ -26,7 +27,7 @@ class PhoneNumbersPlanRepository extends ServiceEntityRepository
      *
      * @return PhoneNumbersPlan|null
      */
-    public function getTimeZoneByPhones(string $phone): ?PhoneNumbersPlan
+    public function getPlanByPhoneNumber(string $phone): ?PhoneNumbersPlan
     {
         try {
             return $this->createQueryBuilder("p")
@@ -35,40 +36,28 @@ class PhoneNumbersPlanRepository extends ServiceEntityRepository
                 ->andWhere("p.phone_number_end > :phone")
                 ->setParameter("phone", $phone)
                 ->getQuery()
-                ->useQueryCache(true)
-                ->setLifetime(30 * 86400) // 30 * 86400 = 30 суток
                 ->getSingleResult();
-        } catch (NoResultException | NonUniqueResultException $e) {
+        } catch (NoResultException|NonUniqueResultException $e) {
             return null;
         }
     }
 
-    // /**
-    //  * @return PhoneNumbersPlan[] Returns an array of PhoneNumbersPlan objects
-    //  */
-    /*
-    public function findByExampleField($value)
+    /**
+     * @param \Doctrine\Common\Collections\Criteria|null $criteria
+     *
+     * @return iterable
+     * @throws \Doctrine\ORM\Query\QueryException
+     */
+    public function toIterable(Criteria|null $criteria = null): iterable
     {
-        return $this->createQueryBuilder('p')
-            ->andWhere('p.exampleField = :val')
-            ->setParameter('val', $value)
-            ->orderBy('p.id', 'ASC')
-            ->setMaxResults(10)
-            ->getQuery()
-            ->getResult()
-        ;
-    }
-    */
+        $qb = $this->createQueryBuilder("c");
 
-    /*
-    public function findOneBySomeField($value): ?PhoneNumbersPlan
-    {
-        return $this->createQueryBuilder('p')
-            ->andWhere('p.exampleField = :val')
-            ->setParameter('val', $value)
-            ->getQuery()
-            ->getOneOrNullResult()
-        ;
+        if ($criteria instanceof Criteria) {
+            $qb = $qb->addCriteria($criteria);
+        }
+
+        return $qb->getQuery()
+            ->disableResultCache()
+            ->toIterable();
     }
-    */
 }

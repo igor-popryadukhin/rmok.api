@@ -2,7 +2,6 @@
 
 namespace App\Component\CommandBus\Command\Statistic;
 
-use DatePeriod;
 use App\Classes\Helper;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusBeforeHandle;
@@ -11,6 +10,7 @@ use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
+use DatePeriod;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -29,8 +29,24 @@ class StatisticTotalCalls extends AbstractCommand implements CommandBusHandleInt
     public function beforeHandle(InputInterface $input)
     {
         if ($input->hasParameter("period")) {
-            $input->setParameter("period", Helper::strPeriodToDatePeriod($input->getParameter("period")));
+            $period = explode("|", $input->getParameter("period"));
+
+            $date1 = \DateTime::createFromFormat("Y-m-d", $period[0]);
+            $date2 = \DateTime::createFromFormat("Y-m-d", $period[1]);
+
+            $date1->setTime(0, 0, 0);
+            $date2->setTime(23, 59, 59);
+
+            $input->setParameter(
+                "period",
+                new \DatePeriod(
+                    $date1,
+                    new \DateInterval("P1D"),
+                    $date2
+                )
+            );
         }
+
         if ($input->hasParameter("contact_created_at")) {
             $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
         }

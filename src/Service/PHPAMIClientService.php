@@ -3,10 +3,10 @@
 namespace App\Service;
 
 use Closure;
+use PHPAMI\Action as Action;
 use PHPAMI\Client\PHPAMIClient;
 use PHPAMI\OutgoingMessage;
 use Psr\Log\LoggerInterface;
-use PHPAMI\Action as Action;
 
 /**
  * Сервис для взаимодействия с asterisk посредством AMI.
@@ -37,6 +37,14 @@ class PHPAMIClientService
     public function open()
     {
         $this->amiClient->open();
+    }
+
+    /**
+     * @return bool
+     */
+    public function isOpen(): bool
+    {
+        return $this->amiClient->isOpen();
     }
 
     /**
@@ -119,8 +127,8 @@ class PHPAMIClientService
      * @param string $queue      Имя очереди для добавления участника для ее обработки.
      * @param string $interface  Название канала участника обработки очереди (sip/1000, zap/1-1, и т.д.)
      * @param string $memberName Наименование участника.
-     * @param int    $penalty
-     * @param bool   $paused
+     * @param int            $penalty
+     * @param bool           $paused
      *
      * @return void
      * @throws \PHPAMI\Client\PHPAMIClientException
@@ -129,8 +137,8 @@ class PHPAMIClientService
         string $queue,
         string $interface,
         string $memberName,
-        int    $penalty = 1,
-        bool   $paused = false
+        int            $penalty = 1,
+        bool           $paused = false
     ): void
     {
         $this->amiClient->send(new Action\ActionMessage(

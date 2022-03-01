@@ -4,10 +4,10 @@
 namespace App\EventListener;
 
 
+use App\DBAL\StatsActivityType;
+use App\Entity\StatisticManagerEmployment;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
-use App\DBAL\StatsActivityType;
-use App\Entity\StatsActivity;
 
 /**
  * Class StatsActivityListener
@@ -29,11 +29,11 @@ class StatsActivityListener
     }
 
     /**
-     * @param StatsActivity $activity
+     * @param StatisticManagerEmployment $activity
      *
      * @throws NonUniqueResultException
      */
-    public function prePersist(StatsActivity $activity)
+    public function prePersist(StatisticManagerEmployment $activity)
     {
 //        $types = [
 //            StatsActivityType::SPEAKING_TIME,
@@ -57,16 +57,16 @@ class StatsActivityListener
     /**
      * Вернёт сущность предыдущего действия типа StatsActivityType::SPEAKING_TIME и StatsActivityType::HEARS_BEEPS
      *
-     * @param StatsActivity $activity
+     * @param StatisticManagerEmployment $activity
      *
-     * @return StatsActivity|null
+     * @return StatisticManagerEmployment|null
      * @throws NonUniqueResultException
      */
-    private function getPreviousActivity(StatsActivity $activity)
+    private function getPreviousActivity(StatisticManagerEmployment $activity)
     {
         return $this->entityManager->createQueryBuilder()
             ->select("sa")
-            ->from(StatsActivity::class, "sa")
+            ->from(StatisticManagerEmployment::class, "sa")
             ->andWhere("sa.user = :user_id")
             ->andWhere($this->entityManager->getExpressionBuilder()->in("sa.name", ":names"))
             ->andWhere("sa.end_action_at < :start_action_at")

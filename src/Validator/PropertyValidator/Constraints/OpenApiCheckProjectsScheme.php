@@ -5,6 +5,7 @@ namespace App\Validator\PropertyValidator\Constraints;
 use App\Validator\PropertyValidator\ConstraintBuilder;
 use App\Validator\PropertyValidator\ConstraintInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+
 /**
  * Class PBXConfigScheme
  *

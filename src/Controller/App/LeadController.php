@@ -2,9 +2,6 @@
 
 namespace App\Controller\App;
 
-use Doctrine\ORM\NonUniqueResultException;
-use Doctrine\ORM\NoResultException;
-use Exception;
 use App\Classes\AbstractController;
 use App\Classes\ObjectResult;
 use App\DBAL\LogActionType;
@@ -14,6 +11,9 @@ use App\Exception\Http\ForbiddenException;
 use App\Exception\Http\NotFoundException;
 use App\Repository\ContactRepository;
 use App\Validator\PropertyValidator\PropertyValidator;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
+use Exception;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;

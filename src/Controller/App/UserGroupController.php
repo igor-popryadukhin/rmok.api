@@ -2,7 +2,6 @@
 
 namespace App\Controller\App;
 
-use Doctrine\ORM\EntityManagerInterface;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
@@ -17,6 +16,7 @@ use App\Repository\OrganizationRepository;
 use App\Repository\UserGroupRepository;
 use App\Repository\UserRepository;
 use App\Validator\PropertyValidator\PropertyValidator;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

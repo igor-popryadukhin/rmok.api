@@ -4,10 +4,10 @@
 namespace App\EventListener;
 
 
-use Doctrine\ORM\EntityManagerInterface;
 use App\DBAL\StatsActivityType;
-use App\Entity\StatsActivity;
+use App\Entity\StatisticManagerEmployment;
 use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Class UserListener
@@ -82,12 +82,12 @@ class UserStatsActivityListener
     /**
      * Вернёт сущность последнего действия текущего типа StatsActivityType::COFFEE_BREAK
      *
-     * @return StatsActivity|null
+     * @return StatisticManagerEmployment|null
      */
-    private function getLastActivity(User $user): ?StatsActivity
+    private function getLastActivity(User $user): ?StatisticManagerEmployment
     {
         return $this->entityManager
-            ->getRepository(StatsActivity::class)
+            ->getRepository(StatisticManagerEmployment::class)
             ->findOneBy([
                 "type" => StatsActivityType::COFFEE_BREAK,
                 "user" => $user->getId(),

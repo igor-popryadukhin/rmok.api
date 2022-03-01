@@ -9,6 +9,7 @@ use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
 use App\Repository\UserRepository;
+use DateTimeInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -112,13 +113,17 @@ class UserGet extends AbstractCommand implements CommandBusHandleInterface, Comm
     {
         $normalized = [
             "id" => (integer)$item["id"],
+            "uuid" => $item["uuid"],
             "first_name" => $item["first_name"],
             "last_name" => $item["last_name"],
             "middle_name" => $item["middle_name"],
             "login" => $item["login"],
-            "last_activity_at" => $item["last_activity_at"],
-            "online" => $item["online"],
+            "last_activity_at" => $item["last_activity_at"]
         ];
+
+        if ($item["last_activity_at"] instanceof DateTimeInterface) {
+            $normalized["online"] = $item["last_activity_at"] > new \DateTime('1 minutes ago');
+        }
 
         $normalized["project"] = null;
         if ($item["project_id"]) {

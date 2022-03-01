@@ -151,7 +151,13 @@ class PHPAMIClient
     public function open()
     {
         $cString = $this->scheme . $this->host . ":" . $this->port;
-        $this->context = stream_context_create();
+        // TODO: Draft
+        $this->context = stream_context_create([
+            "ssl" => [
+                "verify_peer" => false,
+                "verify_peer_name" => false
+            ]
+        ]);
         $errno = 0;
         $errstr = "";
         $this->socket = @stream_socket_client(
@@ -188,6 +194,14 @@ class PHPAMIClient
         @stream_set_blocking($this->socket, 0);
         $this->currentProcessingMessage = "";
         $this->logger->debug("Logged in successfully to ami.");
+    }
+
+    /**
+     * @return bool
+     */
+    public function isOpen(): bool
+    {
+        return !!$this->socket;
     }
 
     /**

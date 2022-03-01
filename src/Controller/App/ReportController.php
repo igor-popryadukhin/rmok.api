@@ -2,8 +2,6 @@
 
 namespace App\Controller\App;
 
-use Doctrine\ORM\EntityManagerInterface;
-use SplFileInfo;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
@@ -11,6 +9,8 @@ use App\Entity as Entity;
 use App\Exception\Http as Http;
 use App\Repository\ReportRepository;
 use App\Service\StringUtils;
+use Doctrine\ORM\EntityManagerInterface;
+use SplFileInfo;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;

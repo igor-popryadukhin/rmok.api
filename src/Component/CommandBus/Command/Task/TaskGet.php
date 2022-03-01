@@ -2,9 +2,6 @@
 
 namespace App\Component\CommandBus\Command\Task;
 
-use App\Service\DateTimeService;
-use Exception;
-use App\Classes\Helper;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusBeforeHandle;
 use App\Component\CommandBus\CommandBusHandleInterface;
@@ -12,12 +9,16 @@ use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
 use App\Repository as Repository;
+use App\Service\DateTimeService;
+use Exception;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Вернёт список задач.
  */
-class TaskGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusBeforeHandle
+class TaskGet
+    extends AbstractCommand
+    implements CommandBusHandleInterface, CommandBusBeforeHandle
 {
     public function __construct(
         private DateTimeService $dateTimeService
@@ -41,12 +42,22 @@ class TaskGet extends AbstractCommand implements CommandBusHandleInterface, Comm
         }
 
         if ($input->hasParameter("planned_for")) {
-            $values = explode("|", $input->getParameter("planned_for"));
+            $period = explode("|", $input->getParameter("planned_for"));
 
-            $start = \DateTime::createFromFormat("Y-m-d\TH:i", $values[0]);
-            $end = \DateTime::createFromFormat("Y-m-d\TH:i", $values[1]);
+            $date1 = \DateTime::createFromFormat("Y-m-d", $period[0]);
+            $date2 = \DateTime::createFromFormat("Y-m-d", $period[1]);
 
-            $input->setParameter("planned_for", new \DatePeriod($start, new \DateInterval("P1D"), $end));
+            $date1->setTime(0, 0, 0);
+            $date2->setTime(23, 59, 59);
+
+            $input->setParameter(
+                "planned_for",
+                new \DatePeriod(
+                    $date1,
+                    new \DateInterval("P1D"),
+                    $date2
+                )
+            );
         }
 
 

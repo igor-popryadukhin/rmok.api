@@ -9,7 +9,6 @@ use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity\Scenario;
 use App\Exception\Http as Http;
-use App\Exception\Http\ForbiddenException;
 use DateTime;
 use HTMLPurifier;
 use Symfony\Component\Validator\Constraints as Assert;

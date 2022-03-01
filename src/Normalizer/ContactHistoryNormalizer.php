@@ -3,9 +3,9 @@
 
 namespace App\Normalizer;
 
+use App\Entity as Entity;
 use DateTime;
 use Exception;
-use App\Entity as Entity;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**

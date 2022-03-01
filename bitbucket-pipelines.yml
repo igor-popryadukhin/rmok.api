@@ -1,8 +1,26 @@
 pipelines:
   branches:
-    develop:
+    release/*:
       - step:
-          name: "Build for review"
+          name: "Create new version"
+          trigger: automatic
+          runs-on:
+            - self.hosted
+            - dev
+          script:
+            - apt-get update
+            - apt-get install -y jq
+            - export VUE_PROJECT_VERSION="$(date +'v%Y.%-m.%-d.')$BITBUCKET_BUILD_NUMBER"
+            - tmp_composer_json=$(mktemp) && jq --arg version "$VUE_PROJECT_VERSION" '.version = $version' composer.json > "$tmp_composer_json" && mv "$tmp_composer_json" composer.json
+            - git commit -am "Release $VUE_PROJECT_VERSION [skip ci]"
+            - git push
+
+      # Build and deploy
+      - step:
+          name: "Build and deploy"
+          trigger: automatic
+          caches:
+            - pip
           runs-on:
             - self.hosted
             - dev
@@ -10,29 +28,89 @@ pipelines:
             # Доставка исходного кода на целевой сервер
             - pipe: atlassian/rsync-deploy:0.7.0
               variables:
-                USER: $SSH_USER
-                SERVER: $SSH_SERVER
+                USER: $REVIEW_SSH_USER
+                SERVER: $REVIEW_SSH_SERVER
                 REMOTE_PATH: '~/www/rmok.app'
                 LOCAL_PATH: '.'
-                EXTRA_ARGS: "--delete --exclude='var'"
+
             # Сборка/настройка проекта
             - pipe: atlassian/ssh-run:0.4.0
               variables:
-                SSH_USER: $SSH_USER
-                SERVER: $SSH_SERVER
+                SSH_USER: $REVIEW_SSH_USER
+                SERVER: $REVIEW_SSH_SERVER
                 COMMAND: "cd ~/www/rmok.app/ && bash ./deploy.sh"
                 MODE: "command"
                 ENV_VARS: >-
-                  SYMFONY_ENV=${SYMFONY_ENV_REVIEW}
-                  WS_ENV=${WS_ENV_REVIEW}
-                  SSE_MERCURE_JWT_KEY=${SSE_REVIEW_MERCURE_JWT_KEY}
-                  SSE_MERCURE_EXTRA_DIRECTIVES="cors_origins https://rmok.tech anonymous 1 subscriptions 1"
+                  BITBUCKET_BUILD_NUMBER=${BITBUCKET_BUILD_NUMBER}
+                  MYSQL_HOST="db"
+                  MYSQL_PORT="3306"
+                  MYSQL_USER=${MYSQL_USER}
+                  MYSQL_PASSWORD=${MYSQL_PASSWORD}
+                  MYSQL_DATABASE=${MYSQL_DATABASE}
+                  MYSQL_VERSION="8.0.23"
+                  PROJECT_NAME="rmok-review"
+                  JWT_KEY=${JWT_KEY}
+                  CORS_ALLOW_ORIGIN="https://rmok.tech"
+                  MERCURE_DOMAIN="https://sse.rmok.tech"
+                  MERCURE_JWT=${MERCURE_JWT}
+                  PHPAMI_HOST=${PHPAMI_HOST}
+                  PHPAMI_USERNAME=${PHPAMI_USERNAME}
+                  PHPAMI_PASSWORD=${PHPAMI_PASSWORD}
 
-#    - step:
-#        name: "Deploy to production"
-#        runs-on: self.hosted
-#        trigger: manual
-#        artifacts:
-#          - dist
-#        script:
-#          - npm install
+
+
+      # Create a tag
+      - step:
+          name: "Create a tag"
+          trigger: manual
+          runs-on:
+            - self.hosted
+            - dev
+          script:
+            - apt-get update
+            - apt-get install -y jq
+            - version=$(jq -r '.version' composer.json)
+            - git tag -a $version -m "Release $version"
+            - git push --tags
+
+  tags:
+    v*:
+      - step:
+          name: "Deployment for production"
+          runs-on:
+            - self.hosted
+            - prod
+          script:
+            # Доставка исходного кода на целевой сервер
+            - pipe: atlassian/rsync-deploy:0.7.0
+              variables:
+                USER: $PROD_SSH_USER
+                SERVER: $PROD_SSH_SERVER
+                REMOTE_PATH: '~/www/rmok.app'
+                LOCAL_PATH: '.'
+                EXTRA_ARGS: "--delete --exclude='var'"
+
+            # Сборка/настройка проекта
+            - pipe: atlassian/ssh-run:0.4.0
+              variables:
+                SSH_USER: $PROD_SSH_USER
+                SERVER: $PROD_SSH_SERVER
+                COMMAND: "cd ~/www/rmok.app/ && bash ./deploy.sh"
+                MODE: "command"
+                DEBUG: "true"
+                ENV_VARS: >-
+                  BITBUCKET_BUILD_NUMBER=${BITBUCKET_BUILD_NUMBER}
+                  MYSQL_HOST="db"
+                  MYSQL_PORT="3306"
+                  MYSQL_USER=${MYSQL_USER}
+                  MYSQL_PASSWORD=${MYSQL_PASSWORD}
+                  MYSQL_DATABASE=${MYSQL_DATABASE}
+                  MYSQL_VERSION="8.0.23"
+                  PROJECT_NAME="rmok-production"
+                  JWT_KEY=${JWT_KEY}
+                  CORS_ALLOW_ORIGIN="https://rmokfirst.ru"
+                  MERCURE_DOMAIN="https://sse.rmokfirst.ru"
+                  MERCURE_JWT=${MERCURE_JWT}
+                  PHPAMI_HOST=${PHPAMI_HOST}
+                  PHPAMI_USERNAME=${PHPAMI_USERNAME}
+                  PHPAMI_PASSWORD=${PHPAMI_PASSWORD}

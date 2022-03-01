@@ -2,14 +2,14 @@
 
 namespace App\Repository;
 
+use App\DBAL\TaskStateType;
+use App\Entity\Task;
 use DatePeriod;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use App\DBAL\TaskStateType;
-use App\Entity\Task;
 
 /**
  * @method Task|null find($id, $lockMode = null, $lockVersion = null)

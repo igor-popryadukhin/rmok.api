@@ -8,8 +8,8 @@ use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
-use App\Service as Service;
 use App\Exception\Http as Http;
+use App\Service as Service;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -108,13 +108,17 @@ class ProjectAddMembers
                 $this->getEntityManager()->persist($contactIntegration);
             }
 
-            if ($project->getQueueNumber()) {
+            if ($project->getQueueNumber() && !is_null($user->getPbxConfig())) {
                 // Добавляю в очередь
-                $this->PHPAMIClientService->addToQueue(
-                    queue: $project->getQueueNumber(),
-                    interface: sprintf("PJSIP/%s", $user->getPbxConfig()->getLogin()),
-                    memberName: $user->getLogin()
-                );
+                try {
+                    $this->PHPAMIClientService->addToQueue(
+                        queue: $project->getQueueNumber(),
+                        interface: sprintf("PJSIP/%s", $user->getPbxConfig()->getLogin()),
+                        memberName: $user->getLogin()
+                    );
+                } catch (\Exception $exception) {
+                    // TODO: Сообщить о проблеме вызванной при попытке удаления из очереди.
+                }
             }
         }
 

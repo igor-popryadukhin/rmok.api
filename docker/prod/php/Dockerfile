@@ -1,12 +1,6 @@
 FROM php:8-fpm-alpine
 
-ENV USER_NAME=user
 ENV WORKDIR=/www
-ENV GUID=2000
-ENV UID=2000
-
-#RUN groupadd --gid ${GUID} ${USER_NAME} \
-#  && useradd --uid ${UID} --gid ${GUID} --create-home -s /bin/bash ${USER_NAME}
 
 # Download script to install PHP extensions and dependencies
 ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
@@ -18,6 +12,8 @@ RUN apk add --update --no-cache --virtual build-essentials \
     $PHPIZE_DEPS \
     && pecl install -o -f redis apcu \
     && install-php-extensions \
+      mbstring \
+      xml \
       redis \
       apcu \
       bcmath \
@@ -53,5 +49,6 @@ COPY ./docker/prod/php/fpm.ini /usr/local/etc/php/conf.d
 COPY ./docker/prod/php/apcu.ini /usr/local/etc/php/conf.d
 
 COPY . ./
-
 RUN composer install
+RUN composer symfony:dump-env prod
+

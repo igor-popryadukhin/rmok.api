@@ -72,9 +72,16 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
                         ])
                     ],
 
-                    "role_id" => [
+                    "role" => [
                         new Assert\Required(),
-                        new Assert\Positive()
+                        new Assert\Choice([
+                            "choices" => [
+                                "ROLE_ADMIN",
+                                "ROLE_CCM",
+                                "ROLE_TEAM_LEADER",
+                                "ROLE_OPERATOR"
+                            ]
+                        ])
                     ],
 
                     "group_ids" => [
@@ -164,18 +171,7 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
         }
 
         // Роль
-        $role = $this->getRepository(Entity\Role::class)
-            ->find($input->getParameter("role_id"));
-
-        if (is_null($role)) {
-            throw new InternalServerError("The selected role is not available");
-        }
-
-        if (!$role instanceof Entity\Role) {
-            throw new InternalServerError("Role unavailable");
-        }
-
-        $newUser->setRole($role);
+        $newUser->setRoles([$input->getParameter("role")]);
 
         try {
             $this->getEntityManager()->persist($newUser);

@@ -2,32 +2,19 @@
 
 namespace App\Controller\App;
 
-use DateInterval;
-use DatePeriod;
-use DateTime;
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use App\Classes\AbstractController;
-use App\Classes\Functions;
-use App\Classes\Helper;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
-use App\DBAL\StatsActivityType;
-use App\Entity as Entity;
 use App\Exception\Http as Http;
-use App\Repository\StatsActivityRepository;
 use App\Security\Open\JWTTokenStorage;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Class StatisticsController
  *
- * @package App\Controller\App
- * @Route("/statistics")
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class StatisticsController extends AbstractController
 {
@@ -58,7 +45,7 @@ class StatisticsController extends AbstractController
      * ***********************************************
      *
      * @Route(
-     *     path="/recent-calls/{type}",
+     *     path="/statistics/recent-calls/{type}",
      *     requirements={"type": "[a-z-_0-9]+"},
      *     methods={"GET"}
      *     )
@@ -70,17 +57,17 @@ class StatisticsController extends AbstractController
      * @throws \App\Exception\Http\NotFoundException
      */
     public function recentCalls(
-        string $type,
-        Request $request,
+        string     $type,
+        Request    $request,
         CommandBus $commandBus
     ): JsonResponse
     {
 
         $input = new Input($request->query->all());
 
-//        if (!$this->isGranted("CONTACTS_VIEW_ALL")) {
-//            $input->setParameter("owner_id", $this->getUser()->getId());
-//        }
+        if (!$this->isGranted("ROLE_ADMIN") || !$this->isGranted("ROLE_CCM")) {
+            $input->setParameter("owner_id", $this->getUser()->getId());
+        }
 
         // Доступные типы статистики.
         $commandsAvailable = [
@@ -104,7 +91,7 @@ class StatisticsController extends AbstractController
      * Статистика по количеству вызовов на оператора.
      *
      * @Route(
-     *     path="/calls-count",
+     *     path="/statistics/calls-count",
      *     methods={"GET"}
      *     )
      * @param Request                              $request
@@ -113,15 +100,87 @@ class StatisticsController extends AbstractController
      * @return JsonResponse
      */
     public function callsCount(
-        Request $request,
+        Request    $request,
+        CommandBus $commandBus
+    ): JsonResponse
+    {
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
+
+        $input = new Input();
+        $input->setParameters($request->query->all());
+
+        return $this->json($commandBus
+            ->get("StatisticCallsCount")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData());
+    }
+
+
+    /**
+     * Статистика по всем вызовам.
+     *
+     * @Route(
+     *     path="/statistics/all-calls",
+     *     methods={"GET"}
+     *     )
+     * @param Request                              $request
+     * @param \App\Component\CommandBus\CommandBus $commandBus
+     *
+     * @return JsonResponse
+     */
+    public function allCalls(
+        Request    $request,
         CommandBus $commandBus
     ): JsonResponse
     {
         $input = new Input();
         $input->setParameters($request->query->all());
 
+        if (!$this->isGranted("ROLE_ADMIN") || !$this->isGranted("ROLE_CCM")) {
+            $input->setParameter("owner_id", $this->getUser()->getId());
+        }
+
+        //  teacher
         return $this->json($commandBus
-            ->get("StatisticCallsCount")
+            ->get("StatisticAllCalls")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData());
+    }
+
+
+    /**
+     * Статистика по всем вызовам.
+     *
+     * @Route(
+     *     path="/statistics/manager-employment",
+     *     methods={"GET"}
+     *     )
+     * @param Request                              $request
+     * @param \App\Component\CommandBus\CommandBus $commandBus
+     *
+     * @return JsonResponse
+     */
+    public function managerEmployments(
+        Request    $request,
+        CommandBus $commandBus
+    ): JsonResponse
+    {
+        $input = new Input();
+        $input->setParameters($request->query->all());
+
+        if (!$this->isGranted("ROLE_ADMIN") || !$this->isGranted("ROLE_CCM")) {
+            $input->setParameter("owner_id", $this->getUser()->getId());
+        }
+
+        //  teacher
+        return $this->json($commandBus
+            ->get("StatisticManagerEmployment")
             ->setup($input)
             ->validate()
             ->handle()

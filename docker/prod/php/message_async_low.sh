@@ -1,3 +1,3 @@
 #!/usr/bin/env sh
 
-php /www/bin/console messenger:consume async_low --limit=500 --memory-limit=1024M --time-limit=3600 -vvv
+php /www/bin/console messenger:consume async_low --limit=500 --memory-limit=1024M --time-limit=3600 -v

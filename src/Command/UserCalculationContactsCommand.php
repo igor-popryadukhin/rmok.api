@@ -3,7 +3,7 @@
 
 namespace App\Command;
 
-use App\Entity\Role;
+
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
@@ -69,17 +69,5 @@ class UserCalculationContactsCommand extends Command
 
 
         return 0;
-    }
-
-    /**
-     * Поиск роли по идентификатору
-     *
-     * @param string $role
-     *
-     * @return mixed
-     */
-    private function findRole(string $role)
-    {
-        return $this->entityManager->getRepository(Role::class)->find($role);
     }
 }

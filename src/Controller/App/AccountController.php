@@ -9,7 +9,7 @@ use App\Component\{CommandBus\CommandBus, CommandBus\Input\Input};
 use App\DBAL\{LogActionType};
 use App\Entity as Entity;
 use App\Exception\Http as Http;
-use App\Repository\{StatsActivityRepository};
+use App\Repository\{StatisticManagerEmploymentRepository};
 use App\Security\Open\JWTTokenStorage;
 use App\Service\PHPAMIClientService;
 use App\Service\SSEPublisherService;
@@ -19,10 +19,7 @@ use PHPAMI\Action\QueuePauseAction;
 use Symfony\Component\{HttpFoundation\JsonResponse,
     HttpFoundation\Request,
     HttpFoundation\Response,
-    Routing\Annotation\Route,
-    Serializer\Exception\ExceptionInterface,
-    Serializer\Normalizer\NormalizerInterface
-};
+    Routing\Annotation\Route};
 
 /**
  * Class AccountController
@@ -114,16 +111,17 @@ class AccountController extends AbstractController
      *     path="/profile",
      *     methods={"GET"}
      * )
-     * @param NormalizerInterface $normalizer
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws ExceptionInterface
      */
-    public function getProfile(NormalizerInterface $normalizer): JsonResponse
+    public function getProfile(CommandBus $commandBus): JsonResponse
     {
-        $user = $this->getUser();
-        $userNormalized = $normalizer->normalize($user);
-        return $this->json($userNormalized);
+        return $this->json($commandBus
+            ->get("AccountProfile")
+            ->handle()
+            ->getData()
+        );
     }
 
     /**
@@ -247,75 +245,6 @@ class AccountController extends AbstractController
     }
 
     /**
-     * Записывает в базу данных информацию о начале выполнения некоторого действия и возвращает идентификатор.
-     *
-     * @Route(
-     *     path="/monitoring",
-     *     methods={"POST"}
-     * )
-     * @param Request                $request
-     * @param EntityManagerInterface $entityManager
-     *
-     * @return Response
-     */
-    public function monitoringStart(
-        Request                  $request,
-        EntityManagerInterface   $entityManager
-    ): Response
-    {
-        $stateActivity = new Entity\StatsActivity();
-        $stateActivity->setUser($this->getUser());
-        $stateActivity->setOrganization($this->getUser()->getOrganization());
-
-        if ($this->getUser()->getProject() instanceof Entity\Project) {
-            $stateActivity->setProject($this->getUser()->getProject());
-        }
-
-        $stateActivity->setName($request->get("name"));
-        $stateActivity->setStartActionAt(new DateTime());
-
-        $entityManager->persist($stateActivity);
-        $entityManager->flush();
-
-
-        return $this->json([
-            "id" => $stateActivity->getId()
-        ], Response::HTTP_CREATED);
-    }
-
-    /**
-     * Записывает в базу данных информацию о завершении выполнения некоторого действия используя идентификатор.
-     *
-     * @Route(
-     *     path="/monitoring/{id}",
-     *     methods={"PATCH"}
-     * )
-     * @param int                                     $id
-     * @param \App\Repository\StatsActivityRepository $statsActivityRepository
-     * @param EntityManagerInterface                  $entityManager
-     *
-     * @return Response
-     * @throws \App\Exception\Http\NotFoundException
-     */
-    public function monitoringEnd(
-        int $id,
-        StatsActivityRepository $statsActivityRepository,
-        EntityManagerInterface $entityManager
-    ): Response
-    {
-        $stateActivity = $statsActivityRepository->find($id);
-
-        if (!$stateActivity instanceof Entity\StatsActivity) {
-            throw new Http\NotFoundException("Action not found");
-        }
-
-        $stateActivity->setEndActionAt(new DateTime());
-        $entityManager->flush();
-
-        return new Response("", Response::HTTP_NO_CONTENT);
-    }
-
-    /**
      * Устанавливает состояние занятости
      *
      * @Route(
@@ -335,30 +264,6 @@ class AccountController extends AbstractController
     {
         $currentUser = $this->getUser();
         $currentUser->setBusy(filter_var(    $value, FILTER_VALIDATE_BOOLEAN));
-        $entityManager->flush();
-        return new Response("", Response::HTTP_NO_CONTENT);
-    }
-
-    /**
-     * Устанавливает состояние занятости
-     *
-     * @Route(
-     *     path="/online/{value}",
-     *     requirements={"state": "true|false"},
-     *     methods={"GET"}
-     * )
-     * @param string                 $value
-     * @param EntityManagerInterface $entityManager
-     *
-     * @return Response
-     */
-    public function onlineStatus(
-        string                 $value,
-        EntityManagerInterface $entityManager
-    ): Response
-    {
-        $currentUser = $this->getUser();
-        $currentUser->setOnline(filter_var($value, FILTER_VALIDATE_BOOLEAN));
         $entityManager->flush();
         return new Response("", Response::HTTP_NO_CONTENT);
     }

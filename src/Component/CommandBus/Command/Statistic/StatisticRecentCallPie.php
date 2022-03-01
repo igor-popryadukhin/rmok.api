@@ -2,7 +2,6 @@
 
 namespace App\Component\CommandBus\Command\Statistic;
 
-use App\Entity as Entity;
 use App\Classes\Helper;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusBeforeHandle;
@@ -10,6 +9,7 @@ use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity as Entity;
 use App\Validator\Constraints\Unixtime;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -41,7 +41,10 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
                     "fields" => [
                         "period" => [
                             new Assert\Optional([
-                                new Assert\Regex('/(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})|(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/g')
+                                new Assert\Regex([
+                                    "pattern" => "/(\d{4}-\d{2}-\d{2})|(\d{4}-\d{2}-\d{2})/",
+                                    "message" => "Не является допустимым форматом. Введите значение диапазона дат в следующем формате: год-месяц-день|год-месяц-день (2021-02-15|2021-02-16)"
+                                ])
                             ])
                         ],
                         "owner_id" => [
@@ -92,12 +95,21 @@ class StatisticRecentCallPie extends AbstractCommand implements CommandBusHandle
     public function beforeHandle(InputInterface $input)
     {
         if ($input->hasParameter("period")) {
-            $values = explode("|", $input->getParameter("period"));
+            $period = explode("|", $input->getParameter("period"));
 
-            $input->setParameter("period", new \DatePeriod(
-                    \DateTime::createFromFormat("Y-m-d\TH:i:s", $values[0]),
+            $date1 = \DateTime::createFromFormat("Y-m-d", $period[0]);
+            $date2 = \DateTime::createFromFormat("Y-m-d", $period[1]);
+
+            $date1->setTime(0, 0, 0);
+            $date2->setTime(23, 59, 59);
+
+            $input->setParameter(
+                "period",
+                new \DatePeriod(
+                    $date1,
                     new \DateInterval("P1D"),
-                    \DateTime::createFromFormat("Y-m-d\TH:i:s", $values[1]))
+                    $date2
+                )
             );
         }
 

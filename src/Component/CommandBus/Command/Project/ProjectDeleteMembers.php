@@ -8,22 +8,21 @@ use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
-use App\Service as Service;
 use App\Exception\Http as Http;
+use App\Service as Service;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Исключить одного и более участников из проекта.
  *
- * ProjectDeleteMembers
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
 {
     public function __construct(
         private Service\PHPAMIClientService $PHPAMIClientService
     )
-    {
-    }
+    {}
 
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
@@ -81,8 +80,13 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
             "id" => $input->getParameter("user_ids")
         ]);
 
+        if (!$this->PHPAMIClientService->isOpen()) {
+            $this->PHPAMIClientService->open();
+        }
+
         // Удаление ассоциаций.
         foreach ($members as $member) {
+
             // Отключаю текущий проект пользователя.
             $member->setProject(null);
             // Отменяю членство.
@@ -98,11 +102,17 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
                 $contactIntegration->setDeleted(true);
             }
 
-            // Удаление из очереди
-            $this->PHPAMIClientService->removeFromQueue(
-                queue: $project->getQueueNumber(),
-                interface: sprintf("PJSIP/%s", $member->getPbxConfig()->getLogin())
-            );
+            if ($project->getQueueNumber() && !is_null($member->getPbxConfig())) {
+                try {
+                    // Удаление из очереди
+                    $this->PHPAMIClientService->removeFromQueue(
+                        queue: $project->getQueueNumber(),
+                        interface: sprintf("PJSIP/%s", $member->getPbxConfig()->getLogin())
+                    );
+                } catch (\Exception $exception) {
+                    // TODO: Сообщить о проблеме вызванной при попытке удаления из очереди.
+                }
+            }
         }
 
         if ($project->getMembers()->isDirty()) {

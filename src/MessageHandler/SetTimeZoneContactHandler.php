@@ -4,14 +4,14 @@
 namespace App\MessageHandler;
 
 
-use App\Entity as Entity;
-use Doctrine\Common\Collections\Criteria;
-use Doctrine\ORM\EntityManagerInterface;
-use libphonenumber\NumberParseException;
 use App\Classes\Helper;
+use App\Entity as Entity;
 use App\Exception\Http\BadRequestException;
 use App\Message\SetTimeZoneContact;
 use App\Service\TimeZoneByPhone;
+use Doctrine\Common\Collections\Criteria;
+use Doctrine\ORM\EntityManagerInterface;
+use libphonenumber\NumberParseException;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 

@@ -12,9 +12,7 @@ use App\Entity\ContactIntegration;
 use App\Exception\Http\BadRequestException;
 use App\Exception\Http\ConflictException;
 use App\Exception\Http\UnprocessableEntity;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Добавляет новый параметр интеграции.

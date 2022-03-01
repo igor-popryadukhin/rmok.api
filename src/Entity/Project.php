@@ -2,11 +2,11 @@
 
 namespace App\Entity;
 
+use App\Repository\ProjectRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
-use App\Repository\ProjectRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

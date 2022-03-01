@@ -4,9 +4,9 @@
 namespace App\Normalizer;
 
 
+use App\DTO\ContactItemDTO;
 use DateTime;
 use Exception;
-use App\DTO\ContactItemDTO;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**

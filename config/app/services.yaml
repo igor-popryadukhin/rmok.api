@@ -6,12 +6,6 @@
 parameters:
   app.project_dir: '%kernel.project_dir%'
   app.cache_dir: '%kernel.cache_dir%'
-  app.voters:
-    - App\Security\Voter\MainVoter
-    - App\Security\Voter\SystemVoter
-    - App\Security\Voter\UserManagementVoter
-    - App\Security\Voter\ContactVoter
-    - App\Security\Voter\SectionVoter
   app.contact_file_domain: '%env(FILE_CONTACT_CACHE_DOMAIN)%'
 
 services:
@@ -135,9 +129,6 @@ services:
         entity: App\Entity\Notification
         lazy: true
 
-  src.service.request_validator:
-    class: App\Service\RequestValidator
-
   # Сервис для определение временной зоны по номеру телефона
   src.service.time_zone_by_phone:
     class: App\Service\TimeZoneByPhone
@@ -171,3 +162,8 @@ services:
   src.service.contacts_get_cache_compute:
     class: App\Service\ContactsGetCacheCompute
     public: true
+
+  Symfony\Component\Uid\Command\GenerateUlidCommand: ~
+  Symfony\Component\Uid\Command\GenerateUuidCommand: ~
+  Symfony\Component\Uid\Command\InspectUlidCommand: ~
+  Symfony\Component\Uid\Command\InspectUuidCommand: ~

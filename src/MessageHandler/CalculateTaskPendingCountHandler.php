@@ -2,7 +2,6 @@
 
 namespace App\MessageHandler;
 
-use App\Classes\Helper;
 use App\DBAL\TaskStateType;
 use App\Entity as Entity;
 use App\Message\CalculateTaskPendingCount;
@@ -13,7 +12,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
-use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * CalculateTaskPendingCountHandler

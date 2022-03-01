@@ -21,3 +21,9 @@
 /debug.log
 composer.phar
 /public/reports/
+/config/secrets/*/*.decrypt.private.php
+
+###> phpunit/phpunit ###
+/phpunit.xml
+.phpunit.result.cache
+###< phpunit/phpunit ###

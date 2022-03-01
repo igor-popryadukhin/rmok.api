@@ -2,7 +2,6 @@
 
 namespace App\Component\CommandBus\Command\Contact;
 
-use Doctrine\ORM\Tools\Pagination\Paginator;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusBeforeHandle;
 use App\Component\CommandBus\CommandBusHandleInterface;
@@ -12,6 +11,7 @@ use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
 use App\Exception\Http\ForbiddenException;
 use App\Repository\ContactRepository;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

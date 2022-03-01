@@ -2,9 +2,9 @@
 
 namespace App\Entity;
 
+use App\Repository\ContactTagRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
-use App\Repository\ContactTagRepository;
 
 /**
  * @ORM\Entity(repositoryClass=ContactTagRepository::class)

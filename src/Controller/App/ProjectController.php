@@ -2,9 +2,6 @@
 
 namespace App\Controller\App;
 
-use Doctrine\DBAL\Exception\DriverException;
-use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
@@ -20,6 +17,9 @@ use App\Message\SystemNotification;
 use App\Repository\ProjectRepository;
 use App\Repository\StatusGroupRepository;
 use App\Repository\StatusRepository;
+use Doctrine\DBAL\Exception\DriverException;
+use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -117,7 +117,6 @@ class ProjectController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return Response
-     * @throws \App\Exception\Http\BadRequestException
      */
     public function edit(
         int        $id,
@@ -125,6 +124,10 @@ class ProjectController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
+
         $input = new Input($request->toArray());
         $input->setParameter("project_id", $id);
 
@@ -150,6 +153,10 @@ class ProjectController extends AbstractController
      */
     public function delete(int $project_id, CommandBus $commandBus): Response
     {
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
+
         $input = new Input();
         $input->setParameter("project_id", $project_id);
 
@@ -247,6 +254,10 @@ class ProjectController extends AbstractController
      */
     public function create(Request $request, CommandBus $commandBus): JsonResponse
     {
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
+
         $input = new Input();
 
         if ($request->request->has("name")) {
@@ -290,6 +301,10 @@ class ProjectController extends AbstractController
         ProjectRepository   $projectRepository
     ): Response
     {
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
+
         $input = new Input();
         $input->setParameter("project_id", $project_id);
         $input->setParameter("user_ids", $request->request->all());
@@ -342,6 +357,10 @@ class ProjectController extends AbstractController
         ProjectRepository   $projectRepository
     ): Response
     {
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
+
         $input = new Input();
         $input->setParameter("project_id", $project_id);
         $input->setParameter("user_ids", [$member_id]);
@@ -386,6 +405,10 @@ class ProjectController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
+
         $input = new Input();
         $input->setParameter("project_id", $project_id);
         $input->setParameter("user_ids", $request->get("member_ids"));
@@ -419,6 +442,10 @@ class ProjectController extends AbstractController
         EntityManagerInterface $entityManager
     ): Response
     {
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
+
         $project = $projectRepository->find($project_id);
 
         if (!$project instanceof Project) {
@@ -602,6 +629,10 @@ class ProjectController extends AbstractController
         EntityManagerInterface $entityManager
     ): Response
     {
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
+
         $status = $statusRepository->find($id);
 
         if (!$status instanceof Status) {
@@ -637,6 +668,10 @@ class ProjectController extends AbstractController
         EntityManagerInterface $entityManager
     ): Response
     {
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
+
         $status = $statusRepository->find($id);
 
         if (!$status instanceof Status) {
@@ -669,6 +704,10 @@ class ProjectController extends AbstractController
         EntityManagerInterface $entityManager
     ): Response
     {
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
+
         $project = $projectRepository->find($request->get("project_id", 0));
 
         if (!$project instanceof Project) {
@@ -711,6 +750,10 @@ class ProjectController extends AbstractController
         NormalizerInterface   $normalizer
     ): Response
     {
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
+
         $statsGroup = $statusGroupRepository->find($id);
 
         if (!$statsGroup instanceof StatusGroup) {

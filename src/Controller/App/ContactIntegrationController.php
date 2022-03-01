@@ -2,20 +2,17 @@
 
 namespace App\Controller\App;
 
-use Doctrine\ORM\EntityManagerInterface;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
 use App\Entity\ContactIntegration;
-use App\Exception\Http\BadRequestException;
 use App\Exception\Http\NotFoundException;
 use App\Repository\ContactIntegrationRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
  *

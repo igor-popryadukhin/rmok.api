@@ -3,11 +3,11 @@
 
 namespace App\Service;
 
+use App\Classes\RegionTimezone;
+use App\Entity\PhoneNumbersPlan;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberUtil;
-use App\Classes\RegionTimezone;
-use App\Entity\PhoneNumbersPlan;
 
 /**
  * Class TimeZoneByPhone
@@ -45,7 +45,7 @@ class TimeZoneByPhone
         $onlyNumber = $phone->getNationalNumber();
         $zoneNumber = substr($onlyNumber, -10, -7);
 
-        $region = $this->entityManager->getRepository(PhoneNumbersPlan::class)->getTimeZoneByPhones($zoneNumber, $onlyNumber);
+        $region = $this->entityManager->getRepository(PhoneNumbersPlan::class)->getPlanByPhoneNumber($zoneNumber, $onlyNumber);
 
         return RegionTimezone::getIATA($region);
 

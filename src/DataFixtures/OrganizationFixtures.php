@@ -2,9 +2,9 @@
 
 namespace App\DataFixtures;
 
+use App\Entity\Organization;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
-use App\Entity\Organization;
 
 /**
  * Class OrganizationFixtures

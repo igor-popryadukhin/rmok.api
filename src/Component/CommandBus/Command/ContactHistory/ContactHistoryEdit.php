@@ -2,8 +2,6 @@
 
 namespace App\Component\CommandBus\Command\ContactHistory;
 
-use DateTime;
-use Doctrine\Common\Collections\Criteria;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\Input\InputInterface;
@@ -13,6 +11,8 @@ use App\Exception\Http\NotFoundException;
 use App\Message\ContactComputeQueue;
 use App\Message\CreateNewTask;
 use App\Service\QueueStrategyCompute;
+use DateTime;
+use Doctrine\Common\Collections\Criteria;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**

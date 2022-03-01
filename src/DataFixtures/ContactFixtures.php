@@ -2,11 +2,11 @@
 
 namespace App\DataFixtures;
 
+use App\Entity as Entity;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 use Faker as Faker;
-use App\Entity as Entity;
 
 /**
  * @class ContactFixtures

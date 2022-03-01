@@ -28,7 +28,7 @@ services:
       - docker/dev/php/.env
     environment:
       TZ: "Europe/Moscow"
-      XDEBUG_CONFIG: "client_host=4.tcp.ngrok.io client_port=12986 mode=debug idekey=PHPSTORM"
+      XDEBUG_CONFIG: "client_host=2.tcp.ngrok.io client_port=10665 mode=debug idekey=PHPSTORM"
     logging:
       driver: "json-file"
       options:
@@ -195,25 +195,6 @@ services:
     volumes:
       - sse_data:/data
       - sse_config:/config
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "1m"
-        max-file: "1"
-
-  ws:
-    container_name: rmok-dev.ws
-    image: rmok-dev/ws:latest
-    build:
-      context: ./services/ws
-      dockerfile: Dockerfile.dev
-    restart: always
-    volumes:
-      - ./services/ws:/www
-    ports:
-        - "4041:4041"
-        - "4040:4040"
-    command: npm run dev
     logging:
       driver: "json-file"
       options:

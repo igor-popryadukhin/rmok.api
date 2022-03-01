@@ -2,10 +2,10 @@
 
 namespace App\Component\QueueStrategy\Strategy;
 
-use DateInterval;
-use DateTime;
 use App\Component\QueueStrategy\StrategyInterface;
 use App\Entity as Entity;
+use DateInterval;
+use DateTime;
 
 /**
  *

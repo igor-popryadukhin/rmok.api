@@ -12,7 +12,6 @@ use Exception;
 use stdClass;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
-use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 
 /**
  * Class UserNormalizer
@@ -73,11 +72,10 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
             "contacts_count" => $object->getContactsCount(),
             "is_locked" => $object->getLockedAt() instanceof DateTime,
             "last_login" => $object->getLastLogin(true),
-            "last_activity_at" => $object->getLastActivityAt(true),
+            "last_activity_at" => $object->getLastActivityAt(),
             "schedule_available" => (bool)$object->getSchedule(),      // True = Расписание установлено
             "schedule" => $object->getSchedule(),      // True = Расписание установлено
-            "roles" => $object->getRoles(),
-            "permissions" => $this->permissionsMapping($object)
+            "roles" => $object->getRoles()
         ];
 
         $normalized["tz"] = null;
@@ -147,14 +145,6 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
         // Группа
         $normalized["groups"] = $object->getGroups()->toArray();
 
-        // Роль
-        if ($object->getRole() instanceof Entity\Role) {
-            $normalized["role"] = [
-                "id" => $object->getRole()->getId(),
-                "name" => $object->getRole()->getName()
-            ];
-        }
-
         if ($object->getPbxConfig() instanceof Entity\UserPBXConfig) {
             $normalized["pbx_configuration"]["credentials"] = [
                 "schema" => $object->getPbxConfig()->getSchema(),
@@ -192,32 +182,5 @@ class UserNormalizer implements ContextAwareNormalizerInterface, CacheableSuppor
     public function hasCacheableSupportsMethod(): bool
     {
         return true;
-    }
-
-    /**
-     * @param \App\Entity\User $user
-     *
-     * @return array
-     */
-    private function permissionsMapping(Entity\User $user): array
-    {
-        $systemPermissions = $this->systemPermissionRepository->findAll();
-
-        $rolePermissions = array_map(
-            fn(Entity\RolePermission $permission) => $permission->getId(),
-            $user->getRole()->getPermissions()->toArray()
-        );
-
-        $normalized = [];
-
-        foreach ($systemPermissions as $systemPermission) {
-            $normalized[] = [
-                "id" => $systemPermission->getId(),
-                "name" => $systemPermission->getName(),
-                "granted" => in_array($systemPermission->getId(), $rolePermissions)
-            ];
-        }
-
-        return $normalized;
     }
 }

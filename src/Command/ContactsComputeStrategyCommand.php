@@ -3,15 +3,15 @@
 
 namespace App\Command;
 
+use App\Entity as Entity;
+use App\Service\QueueStrategyCompute;
+use App\Service\SSEPublisherService;
 use DateInterval;
 use DatePeriod;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Exception;
-use App\Entity as Entity;
-use App\Service\QueueStrategyCompute;
-use App\Service\SSEPublisherService;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;

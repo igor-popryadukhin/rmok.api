@@ -3,10 +3,10 @@
 
 namespace App\SQLFilter;
 
+use App\Entity\OrganizationFilterableInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
 use LogicException;
-use App\Entity\OrganizationFilterableInterface;
 
 /**
  * Class OrganizationFilter

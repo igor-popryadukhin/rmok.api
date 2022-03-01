@@ -2,9 +2,9 @@
 
 namespace App\Component\QueueStrategy\Strategy;
 
-use Doctrine\Common\Collections\Criteria;
 use App\Component\QueueStrategy\StrategyInterface;
 use App\Entity as Entity;
+use Doctrine\Common\Collections\Criteria;
 
 class StrategyH implements StrategyInterface
 {

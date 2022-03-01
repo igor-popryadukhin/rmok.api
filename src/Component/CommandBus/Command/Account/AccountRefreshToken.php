@@ -76,6 +76,7 @@ class AccountRefreshToken extends CommandBus\AbstractCommand
 
         $access_token = $this->JWT->makeAccessToken([
             "user_id" => $userSession->getUser()->getId(),
+            "user_uuid" => $userSession->getUser()->getUuid(),
             "organization_id" => $userSession->getUser()->getOrganization()->getId(),
             "login" => $userSession->getUser()->getLogin(),
             "mercure" => [

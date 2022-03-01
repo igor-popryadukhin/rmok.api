@@ -10,13 +10,17 @@ use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity as Entity;
 use App\Exception\Http\BadRequestException;
-use App\Message\ExportContact;
 use DateInterval;
 use DatePeriod;
 use DateTime;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Messenger\MessageBusInterface;
+use Doctrine\Common\Collections\Criteria;
+use PhpOffice as PhpOffice;
+use SplFileInfo;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Validator\Constraints as Assert;
 
 
@@ -29,19 +33,12 @@ class ContactExport
 {
     use MatchAgainst;
 
-    private MessageBusInterface $messageBus;
-
-    /**
-     * @param MessageBusInterface $messageBus
-     */
-    public function __construct(MessageBusInterface $messageBus)
-    {
-        $this->messageBus = $messageBus;
-    }
+    private array $colorCollection = [];
 
     /**
      *
      * @param InputInterface $input
+     *
      * @return void
      * @throws BadRequestException
      */
@@ -53,96 +50,7 @@ class ContactExport
                 new Assert\Collection([
                     "fields" => [
                         "ids" => [
-                            new Assert\Optional(
-
-                            )
-                        ],
-                        "owner_id" => [
-                            new Assert\Optional([
-                                new Assert\Positive()
-                            ])
-                        ],
-                        "project_id" => [
-                            new Assert\Optional([
-                                new Assert\Positive()
-                            ])
-                        ],
-                        "user_group_id" => [
-                            new Assert\Optional([
-                                new Assert\Positive()
-                            ])
-                        ],
-                        "q" => [
-                            new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
-                        ],
-                        "task" => [
-                            new Assert\Optional([
-                                new Assert\Choice([
-                                    "multiple" => false,
-                                    "choices" => ["available", "unavailable", "overdue", "not_overdue"]
-                                ])
-                            ])
-                        ],
-                        "calling" => [
-                            new Assert\Optional([
-                                new Assert\Choice([
-                                    "choices" => ["yes", "no"],
-                                    "multiple" => false
-                                ])
-                            ])
-                        ],
-                        "last_call_at" => [
-                            new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
-                        ],
-                        "contact_created_at" => [
-                            new Assert\Optional([
-                                new Assert\Type([
-                                    "message" => "Требуется массив дат в формате",
-                                    "type" => "array"
-                                ]),
-                            ])
-                        ],
-                        "tag_ids" => [
-                            new Assert\Optional([
-                                new Assert\Type("array")
-                            ])
-                        ],
-                        "status_ids" => [
-                            new Assert\Optional([
-                                new Assert\Type(["array"])
-                            ])
-                        ],
-                        "order_by" => [
-                            new Assert\Optional([
-                                new Assert\Choice([
-                                    "choices" => [
-                                        "contact_name", "project", "created_at", "last_call_at"
-                                    ],
-                                    "multiple" => false
-                                ])
-                            ])
-                        ],
-                        "order_direction" => [
-                            new Assert\Optional([
-                                new Assert\Choice([
-                                    "choices" => [
-                                        "asc", "desc", "ASC", "DESC"
-                                    ],
-                                    "multiple" => false
-                                ])
-                            ])
-                        ],
-                        "utc_offset" => [
-                            new Assert\Optional([
-                                new Assert\Range([
-                                    "min" => -12,
-                                    "max" => 12
-                                ])
-                            ])
+                            new Assert\Required()
                         ],
                         "format" => [
                             new Assert\Required(),
@@ -186,21 +94,21 @@ class ContactExport
                 $date2 = new DateTime($createdAtInput[1]);
 
                 if ($date1 > $date2) {
-                    $date2->setTime(0,0);
-                    $date1->setTime(23,59,59);
-                    $input->setParameter("contact_created_at",new DatePeriod($date2, new DateInterval("P1D"), $date1));
+                    $date2->setTime(0, 0);
+                    $date1->setTime(23, 59, 59);
+                    $input->setParameter("contact_created_at", new DatePeriod($date2, new DateInterval("P1D"), $date1));
                 } else {
-                    $date1->setTime(0,0);
-                    $date2->setTime(23,59,59);
-                    $input->setParameter("contact_created_at",new DatePeriod($date1, new DateInterval("P1D"), $date2));
+                    $date1->setTime(0, 0);
+                    $date2->setTime(23, 59, 59);
+                    $input->setParameter("contact_created_at", new DatePeriod($date1, new DateInterval("P1D"), $date2));
                 }
             } elseif (is_array($createdAtInput) && count($createdAtInput) === 1) {
                 $date1 = new DateTime($createdAtInput[0]);
                 $date2 = new DateTime($createdAtInput[0]);
 
-                $date1->setTime(0,0);
-                $date2->setTime(23,59,59);
-                $input->setParameter("contact_created_at",new DatePeriod($date1, new DateInterval("P1D"), $date2));
+                $date1->setTime(0, 0);
+                $date2->setTime(23, 59, 59);
+                $input->setParameter("contact_created_at", new DatePeriod($date1, new DateInterval("P1D"), $date2));
             }
         }
 
@@ -223,52 +131,170 @@ class ContactExport
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
-        $request = Request::createFromGlobals();
-        $tabID = null;
-        if ($request->headers->has('tab-id')) {
-            $tabID = $request->headers->get('tab-id');
+        $spreadsheet = new PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $workSheet = $spreadsheet->getActiveSheet();
+
+        // Формирую заголовок
+        $workSheet->fromArray([
+            "ФИО *",
+            "Номера *",
+            "Теги",
+            "Проект",
+            "Результат",
+            "Город",
+            "Регион",
+            "Адрес",
+            "Примечание",
+            "Менеджер",
+            "Временная зона",
+            "Дата создания",
+        ])->getStyle("A1:L1")
+            ->getFont()
+            ->setBold(true);
+
+        $iterator = $this->getEntityManager()
+            ->getRepository(Entity\Contact::class)
+            ->toIterable(Criteria::create()
+                ->andWhere(Criteria::expr()->in("id", $input->getParameter("ids"))));
+
+        $rowIndex = 2;
+        while ($iterator->valid()) {
+            /** @var \App\Entity\Contact $contact */
+            $contact = $iterator->current();
+
+            $normalized = $this->normalize($contact);
+
+            $rgba = strtoupper(ltrim(($contact->getLastStatus()?->getGroup()?->getColor() ?? "#000000F5"), "#"));
+            if (strlen($rgba) == 6) {
+                $rgba = "FF" . $rgba;
+            } else {
+                $rgba = substr($rgba, 6, 8) . substr($rgba, 0, 6);
+            }
+
+            $workSheet
+                ->fromArray($normalized, null, "A$rowIndex")
+                ->getStyle("E$rowIndex")
+                ->getFont()
+                ->setColor($this->colorInstance($rgba));
+
+            // Задаю тип ячейкам
+            foreach ($normalized as $column => $contact) {
+                $workSheet->getCellByColumnAndRow($column + 1, $rowIndex)
+                    ->setDataType(PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            }
+
+            $rowIndex = $rowIndex + 1;
+
+            $iterator->next();
+            unset($contact);
         }
 
-        $message = new ExportContact(
-            $this->paramsCasting($input),                       // параметры запроса в базу данных.
-            $this->getUser()->getId(),                          // Пользователь от имени которого запускается задача.
-            $input->getParameter("format", "xlsx"), // Формат
-            $tabID                                              // Идентификатор конкретной вкладки
-        );
+        // Автоматическое вычисление ширины столбцов.
+        $workSheet->getColumnDimension("A")->setAutoSize(true);
+        $workSheet->getColumnDimension("B")->setAutoSize(true);
+        $workSheet->getColumnDimension("C")->setAutoSize(true);
+        $workSheet->getColumnDimension("D")->setAutoSize(true);
+        $workSheet->getColumnDimension("E")->setAutoSize(true);
+        $workSheet->getColumnDimension("F")->setAutoSize(true);
+        $workSheet->getColumnDimension("G")->setAutoSize(true);
+        $workSheet->getColumnDimension("H")->setAutoSize(true);
+        $workSheet->getColumnDimension("J")->setAutoSize(true);
+        $workSheet->getColumnDimension("K")->setAutoSize(true);
+        $workSheet->getColumnDimension("L")->setAutoSize(true);
 
-        $this->messageBus->dispatch($message);
+        $fileName = $this->writeToFile($spreadsheet, $input->getParameter("format", "xlsx"));
+
+        $spl = new SplFileInfo($fileName);
+        $attachment_name = sprintf("%s.%s", "file", $spl->getExtension());
+
+        $binaryResponse = new BinaryFileResponse($fileName, Response::HTTP_OK, [
+            "File-Name" => $attachment_name
+        ]);
+        $binaryResponse->setPublic();
+        $binaryResponse->setMaxAge(0);
+        $binaryResponse->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $attachment_name);
+
+        $output->write($binaryResponse);
     }
 
     /**
-     * Выбирает все параметры которые имеют отношение к выборке из базы данных.
+     * Записывает книгу на диск.
      *
-     * @param \App\Component\CommandBus\Input\InputInterface $input
+     * @param \PhpOffice\PhpSpreadsheet\Spreadsheet $spreadsheet
+     * @param int                                   $user_id
+     * @param string                                $format
      *
-     * @return array Массив параметров.
+     * @return string
+     * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
      */
-    private function paramsCasting(InputInterface $input): array
+    private function writeToFile(
+        PhpOffice\PhpSpreadsheet\Spreadsheet $spreadsheet,
+        string                               $format
+    ): string
     {
-        $permitted = [
-            "ids",
-            "owner_id",
-            "project_id",
-            "user_group_id",
-            "q",
-            "q_by_phone",
-            "task",
-            "calling",
-            "last_call_at",
-            "contact_created_at",
-            "tag_ids",
-            "status_ids",
-            "timezone",
-            "order_by",
-            "order_direction",
-            "utc_offset",
-        ];
+        $path = sys_get_temp_dir();
 
-        return array_filter($input->getParameters(), function ($e) use ($permitted, $input) {
-            return in_array($e, $permitted);
-        }, ARRAY_FILTER_USE_KEY);
+        // Имя файла
+        $fileName = sprintf("%s.%s", uniqid("contacts_", true), $format);
+        $pFilename = "$path/$fileName";
+
+        // Сохраняю файл.
+        $writer = PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, ucfirst(strtolower($format)));
+        $writer->save($pFilename);
+
+        return $pFilename;
+    }
+
+    /**
+     * Нормализует данные.
+     *
+     *
+     * @param \App\Entity\Contact $item
+     *
+     * @return array
+     */
+    private function normalize(Entity\Contact $item): array
+    {
+        $arr[] = $item->getFullName();
+        $arr[] = join(",", $item->getContactDetails()
+            ->map(function (Entity\ContactDetails $details) {
+                return sprintf("%s:%s", $details->getType(), $details->getValue());
+            })->toArray());
+        $arr[] = join(",", $item->getTags()->map(function (Entity\ContactTag $item) {
+            return $item->getName();
+        })->toArray());
+        $arr[] = $item->getProject()?->getName() ?? "";
+        $arr[] = $item->getLastStatus()?->getName() ?? "";
+        $arr[] = $item->getCity();
+        $arr[] = $item->getRegion();
+        $arr[] = $item->getAddress();
+        $arr[] = $item->getNotes();
+        $arr[] = $item?->getOwner()?->getFullName() ?? "";
+
+        if ($item->getTimezone() instanceof Entity\TimeZone) {
+            $arr[] = $item->getTimezone()->getName();
+        } else {
+            $arr[] = null;
+        }
+
+        $arr[] = $item->getCreatedAt()->format("Y.m.d H:i:s");
+
+        return $arr;
+    }
+
+    /**
+     * Создаёт объект класса PhpOffice\PhpSpreadsheet\Style\Color и возвращает его.
+     * Повторные вызовы функции с одинаковыми аргументами не создаёт новые экземпляры.
+     *
+     * @param string|null $argb
+     *
+     * @return \PhpOffice\PhpSpreadsheet\Style\Color
+     */
+    private function colorInstance(?string $argb): PhpOffice\PhpSpreadsheet\Style\Color
+    {
+        if (!array_key_exists($argb, $this->colorCollection)) {
+            $this->colorCollection[$argb] = new PhpOffice\PhpSpreadsheet\Style\Color($argb);
+        }
+        return $this->colorCollection[$argb];
     }
 }

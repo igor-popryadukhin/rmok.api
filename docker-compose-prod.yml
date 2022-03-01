@@ -4,25 +4,25 @@ networks:
   symfony:
 
 volumes:
-  symfony_public:
+  symfony_workdir:
   sse_data:
   sse_config:
 
 services:
 
   app:
-    container_name: rmok-prod.app
-    image: rmok-prod/app:latest
+    container_name: rmok.app
+    image: rmok/app:${IMAGE_TAG}
     restart: always
     build:
       context: .
       dockerfile: docker/prod/php/Dockerfile
-    volumes:
-      - symfony_public:/www/public
     networks:
       - symfony
     expose:
       - 9000
+    depends_on:
+      - db
     environment:
       TZ: "Europe/Moscow"
     logging:
@@ -31,9 +31,35 @@ services:
         max-size: "5m"
         max-file: "1"
 
-  app-consume-high:
-    container_name: rmok-prod.app-consume-high
-    image: rmok-prod/app:latest
+  db:
+    container_name: rmok.db
+    image: rmok/db:${IMAGE_TAG}
+    build:
+      context: docker/prod/db
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "3360:3306"
+    expose:
+      - 3306
+    networks:
+      - symfony
+    environment:
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_ROOT_HOST: "%"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+  # Consumers
+  app-consume-high-1:
+    container_name: rmok.app-consume-high-1
+    image: rmok/app:${IMAGE_TAG}
     restart: always
     entrypoint: ["sh", "docker/prod/php/message_async_high.sh"] ##
     networks:
@@ -42,16 +68,34 @@ services:
       - app
     environment:
       TZ: "Europe/Moscow"
-      MESSENGER_CONSUMER_NAME: 'app-consume-high'
+      MESSENGER_CONSUMER_NAME: "app-consume-high-1"
     logging:
       driver: "json-file"
       options:
         max-size: "5m"
         max-file: "1"
 
-  app-consume-low:
-    container_name: rmok-prod.app-consume-low
-    image: rmok-prod/app:latest
+  app-consume-high-2:
+    container_name: rmok.app-consume-high-2
+    image: rmok/app:${IMAGE_TAG}
+    restart: always
+    entrypoint: ["sh", "docker/prod/php/message_async_high.sh"] ##
+    networks:
+      - symfony
+    depends_on:
+      - app
+    environment:
+      TZ: "Europe/Moscow"
+      MESSENGER_CONSUMER_NAME: "app-consume-high-2"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
+
+  app-consume-low-1:
+    container_name: rmok.app-consume-low-1
+    image: rmok/app:${IMAGE_TAG}
     restart: always
     entrypoint: [ "sh", "docker/prod/php/message_async_low.sh" ]
     networks:
@@ -60,16 +104,35 @@ services:
       - app
     environment:
       TZ: "Europe/Moscow"
-      MESSENGER_CONSUMER_NAME: 'app-consume-low'
+      MESSENGER_CONSUMER_NAME: "app-consume-low-1"
     logging:
       driver: "json-file"
       options:
         max-size: "5m"
         max-file: "1"
 
+  app-consume-low-2:
+    container_name: rmok.app-consume-low-2
+    image: rmok/app:${IMAGE_TAG}
+    restart: always
+    entrypoint: [ "sh", "docker/prod/php/message_async_low.sh" ]
+    networks:
+      - symfony
+    depends_on:
+      - app
+    environment:
+      TZ: "Europe/Moscow"
+      MESSENGER_CONSUMER_NAME: "app-consume-low-2"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
+  # Consumers
+
   app-auto-dialer:
-    container_name: rmok-prod.app-auto-dialer
-    image: rmok-prod/app:latest
+    container_name: rmok.app-auto-dialer
+    image: rmok/app:${IMAGE_TAG}
     restart: always
     entrypoint: [ "sh", "docker/prod/php/auto-dialer.sh" ]
     networks:
@@ -85,12 +148,10 @@ services:
         max-file: "1"
 
   nginx-app:
-    container_name: rmok-prod.nginx-app
-    image: rmok-prod/nginx-app:latest
+    container_name: rmok.nginx-app
+    image: rmok/nginx-app:${IMAGE_TAG}
     build: docker/prod/nginx/app
     restart: always
-    volumes:
-      - symfony_public:/www/public
     ports:
       - "8801:80"
     depends_on:
@@ -108,12 +169,10 @@ services:
         max-file: "1"
 
   nginx-open:
-    container_name: rmok-prod.nginx-open
-    image: rmok-prod/nginx-open:latest
+    container_name: rmok.nginx-open
+    image: rmok/nginx-open:${IMAGE_TAG}
     build: docker/prod/nginx/open
     restart: always
-    volumes:
-      - symfony_public:/www/public
     ports:
       - "8802:80"
     depends_on:
@@ -131,55 +190,11 @@ services:
         max-file: "1"
 
   redis:
-    container_name: rmok-prod.redis
+    container_name: rmok.redis
     image: redis:latest
     restart: always
     networks:
       - symfony
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "5m"
-        max-file: "1"
-
-  mercure:
-    container_name: rmok-prod.mercure
-    image: dunglas/mercure:latest
-    restart: always
-    environment:
-      TZ: "Europe/Moscow"
-      SERVER_NAME: ':80'
-      MERCURE_PUBLISHER_JWT_ALG: "HS512"
-      MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_PUBLISHER_JWT_KEY}
-      MERCURE_SUBSCRIBER_JWT_ALG: "HS512"
-      MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_SUBSCRIBER_JWT_KEY}
-      MERCURE_EXTRA_DIRECTIVES: |
-        anonymous 1
-        subscriptions 1
-        cors_origins "${MERCURE_CORS_ORIGINS}"
-
-    # Uncomment the following line to enable the development mode
-    #command: /usr/bin/caddy run -config /etc/caddy/Caddyfile.dev
-    ports:
-      - "8803:80"
-    volumes:
-      - sse_data:/data
-      - sse_config:/config
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "5m"
-        max-file: "1"
-
-  ws:
-    container_name: rmok-prod.ws
-    image: rmok-prod/ws:latest
-    build:
-      context: ./services/ws
-      dockerfile: Dockerfile.prod
-    restart: always
-    ports:
-        - "8804:4040"
     logging:
       driver: "json-file"
       options:

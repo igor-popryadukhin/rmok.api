@@ -2,9 +2,9 @@
 
 namespace App\Entity;
 
+use App\Repository\UserSessionRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use App\Repository\UserSessionRepository;
 
 /**
  * @ORM\Entity(repositoryClass=UserSessionRepository::class)

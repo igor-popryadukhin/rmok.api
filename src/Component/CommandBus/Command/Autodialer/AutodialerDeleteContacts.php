@@ -6,9 +6,7 @@ use App\Component\CommandBus as CommandBus;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Entity as Entity;
 use App\Exception\Http as Http;
-use App\Message as Message;
-use Doctrine\Common\Collections\Criteria;
-use Symfony\Component\{HttpFoundation\Request, Messenger\MessageBusInterface, Validator\Constraints as Assert};
+use Symfony\Component\{Validator\Constraints as Assert};
 
 /**
  * Удаляет контакты из автодозвон

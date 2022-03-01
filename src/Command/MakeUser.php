@@ -4,7 +4,6 @@
 namespace App\Command;
 
 use App\DBAL\RoleType;
-use App\Entity\Role;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
@@ -70,9 +69,6 @@ class MakeUser extends Command
         if (!in_array($role, RoleType::toArray())) {
             throw new Exception(sprintf("Роль %s не определена!", RoleType::R_OPERATOR));
         }
-
-        $user->setRole($this->findRole($role));
-
         try {
             $this->entityManager->persist($user);
             $this->entityManager->flush();
@@ -107,17 +103,5 @@ class MakeUser extends Command
             }
         }
         return 0;
-    }
-
-    /**
-     * Поиск роли по идентификатору
-     *
-     * @param string $role
-     *
-     * @return mixed
-     */
-    private function findRole(string $role)
-    {
-        return $this->entityManager->getRepository(Role::class)->find($role);
     }
 }

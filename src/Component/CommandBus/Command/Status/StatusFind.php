@@ -65,7 +65,7 @@ class StatusFind extends AbstractCommand
             project_id: $input->getParameter("project_id", 0)
         );
 
-        $output->write(array_map([$this, "normalize"], $statuses));
+        $output->write(array_map(fn($item) => $this->normalize($item), $statuses));
     }
 
     /**
@@ -73,7 +73,7 @@ class StatusFind extends AbstractCommand
      *
      * @return array
      */
-    public function normalize (array $item): array
+    private function normalize (array $item): array
     {
         return [
             "id" => $item["id"],

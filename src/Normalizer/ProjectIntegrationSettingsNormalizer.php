@@ -4,21 +4,13 @@
 namespace App\Normalizer;
 
 
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\ORM\PersistentCollection;
+use App\Entity\ProjectIntegrationSettings;
+use App\Entity\User;
 use Exception;
 use Psr\Log\LoggerInterface;
-use App\Entity\ProjectIntegrationSettings;
-use App\Entity\Organization;
-use App\Entity\Project;
-use App\Entity\Status;
-use App\Entity\StatusGroup;
-use App\Entity\User;
 use Symfony\Component\Security\Core\Security;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
-use function Aws\map;
 
 /**
  * Class ContactNormalizer
