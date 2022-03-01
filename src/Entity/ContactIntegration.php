@@ -11,7 +11,7 @@ use App\Repository\ContactIntegrationRepository;
  *     uniqueConstraints={@ORM\UniqueConstraint(columns={"project_id", "user_id"})}
  * )
  */
-class ContactIntegration implements OrganizationFilterableInterface, ContactIntegrationDeletedFilterableInterface
+class ContactIntegration implements ContactIntegrationDeletedFilterableInterface
 {
     /**
      *
@@ -34,12 +34,6 @@ class ContactIntegration implements OrganizationFilterableInterface, ContactInte
      * @ORM\ManyToOne (targetEntity="User")
      */
     private ?User $user;
-
-    /**
-     * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
-     */
-    private ?Organization $organization;
 
     /**
      * Ограничение для интеграции.
@@ -123,22 +117,6 @@ class ContactIntegration implements OrganizationFilterableInterface, ContactInte
     public function setActive(bool $active): void
     {
         $this->active = $active;
-    }
-
-    /**
-     * @return Organization|null
-     */
-    public function getOrganization(): ?Organization
-    {
-        return $this->organization;
-    }
-
-    /**
-     * @param Organization|null $organization
-     */
-    public function setOrganization(?Organization $organization): void
-    {
-        $this->organization = $organization;
     }
 
     /**

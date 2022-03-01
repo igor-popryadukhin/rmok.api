@@ -86,6 +86,14 @@ class Project implements ProjectInterface, OrganizationFilterableInterface
     private bool $deleted = false;
 
     /**
+     * Номер очереди.
+     * Должен быть уникальным.
+     * @var string|null
+     * @ORM\Column(type="string", nullable=true, length=50, unique=true)
+     */
+    private ?string $queue_number = null;
+
+    /**
      * Project constructor.
      */
     public function __construct(
@@ -252,5 +260,21 @@ class Project implements ProjectInterface, OrganizationFilterableInterface
     public function setDeleted(bool $deleted): void
     {
         $this->deleted = $deleted;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getQueueNumber(): ?string
+    {
+        return $this->queue_number;
+    }
+
+    /**
+     * @param string|null $queue_number
+     */
+    public function setQueueNumber(?string $queue_number): void
+    {
+        $this->queue_number = $queue_number;
     }
 }
