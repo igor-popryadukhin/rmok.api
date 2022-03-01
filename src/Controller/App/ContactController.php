@@ -192,12 +192,14 @@ class ContactController extends AbstractController
     }
 
     /**
+     * Возвращает информацию о контакте по его идентификатору.
+     *
      * @Route(
      *     path="/contacts/{id}",
      *     requirements={"id": "\d+"},
      *     methods={"GET"}
      * )
-     * @param int                                  $id
+     * @param int                                  $id Идентификатор контакта.
      * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return JsonResponse

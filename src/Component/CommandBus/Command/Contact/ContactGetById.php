@@ -14,7 +14,7 @@ use Doctrine\Common\Collections\Criteria;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Получение расширенной информации о контакте по идентификатору.
+ * Возвращает информацию о контакте по его идентификатору.
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
