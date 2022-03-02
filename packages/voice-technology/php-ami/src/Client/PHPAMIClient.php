@@ -191,6 +191,14 @@ class PHPAMIClient
     }
 
     /**
+     * @return bool
+     */
+    public function isOpen(): bool
+    {
+        return !!$this->socket;
+    }
+
+    /**
      * Регистрирует заданного слушателя, чтобы он мог получать события.
      * Возвращает сгенерированный идентификатор для этого нового слушателя.
      * Вы можете передать EventListenerInterface, Closure и массив,

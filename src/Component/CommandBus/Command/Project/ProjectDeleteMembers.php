@@ -80,8 +80,13 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
             "id" => $input->getParameter("user_ids")
         ]);
 
+        if (!$this->PHPAMIClientService->isOpen()) {
+            $this->PHPAMIClientService->open();
+        }
+
         // Удаление ассоциаций.
         foreach ($members as $member) {
+
             // Отключаю текущий проект пользователя.
             $member->setProject(null);
             // Отменяю членство.
@@ -97,7 +102,7 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
                 $contactIntegration->setDeleted(true);
             }
 
-            if ($project->getQueueNumber()) {
+            if ($project->getQueueNumber() && !is_null($member->getPbxConfig())) {
                 try {
                     // Удаление из очереди
                     $this->PHPAMIClientService->removeFromQueue(

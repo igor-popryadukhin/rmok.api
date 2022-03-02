@@ -40,6 +40,14 @@ class PHPAMIClientService
     }
 
     /**
+     * @return bool
+     */
+    public function isOpen(): bool
+    {
+        return $this->amiClient->isOpen();
+    }
+
+    /**
      * Основной цикл обработки.
      * Вы должны вызвать его в своем приложении,
      * чтобы продолжить чтение событий и ответов от ami.

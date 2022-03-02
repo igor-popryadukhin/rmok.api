@@ -108,7 +108,7 @@ class ProjectAddMembers
                 $this->getEntityManager()->persist($contactIntegration);
             }
 
-            if ($project->getQueueNumber()) {
+            if ($project->getQueueNumber() && !is_null($user->getPbxConfig())) {
                 // Добавляю в очередь
                 try {
                     $this->PHPAMIClientService->addToQueue(
