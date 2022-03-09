@@ -67,6 +67,8 @@ class ContactGetById
             throw new HttpException\NotFoundException("Contact not fond");
         }
 
+        $flush = false;
+
         if (is_null($contact->getContactDetailsDefault())) {
             /*
              * Назначаю номер телефона по умолчанию если не установлен.
@@ -79,6 +81,10 @@ class ContactGetById
                     )->first()
             );
 
+            $flush = true;
+        }
+
+        if ($flush) {
             $this->getEntityManager()->flush();
         }
 
