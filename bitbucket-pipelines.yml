@@ -27,3 +27,39 @@ pipelines:
                   WS_ENV=${WS_ENV_REVIEW}
                   SSE_MERCURE_JWT_KEY=${SSE_REVIEW_MERCURE_JWT_KEY}
                   SSE_MERCURE_EXTRA_DIRECTIVES="cors_origins https://rmok.tech anonymous 1 subscriptions 1"
+  tags:
+    v*:
+      - step:
+          name: "Deployment for production"
+          runs-on:
+            - self.hosted
+            - prod
+          script:
+            # Создание каталога для результата сборки
+            - pipe: atlassian/ssh-run:0.4.0
+              variables:
+                SSH_USER: $PROD_SSH_USER
+                SERVER: $PROD_SSH_SERVER
+                COMMAND: "[ -d ~/www/rmok.app ] || mkdir -p ~/www/rmok.app"
+                MODE: "command"
+            # Доставка исходного кода на целевой сервер
+            - pipe: atlassian/rsync-deploy:0.7.0
+              variables:
+                USER: $PROD_SSH_USER
+                SERVER: $PROD_SSH_SERVER
+                REMOTE_PATH: '~/www/rmok.app'
+                LOCAL_PATH: '.'
+                EXTRA_ARGS: "--delete --exclude='var'"
+            # Сборка/настройка проекта
+            - pipe: atlassian/ssh-run:0.4.0
+              variables:
+                SSH_USER: $PROD_SSH_USER
+                SERVER: $PROD_SSH_SERVER
+                COMMAND: "cd ~/www/rmok.app/ && bash ./deploy.sh"
+                MODE: "command"
+                DEBUG: "true"
+                ENV_VARS: >-
+                  MYSQL_USER=${PROD_MYSQL_USER}
+                  MYSQL_PASSWORD=${PROD_MYSQL_PASSWORD}
+                  MYSQL_DATABASE=${PROD_MYSQL_DATABASE}
+                  SYMFONY_DECRYPTION_SECRET=${PROD_SYMFONY_DECRYPTION_SECRET}

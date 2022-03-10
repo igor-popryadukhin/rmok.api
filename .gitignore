@@ -21,3 +21,4 @@
 /debug.log
 composer.phar
 /public/reports/
+/config/secrets/*/*.decrypt.private.php
