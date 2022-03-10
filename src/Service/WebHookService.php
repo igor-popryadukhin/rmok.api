@@ -25,7 +25,7 @@ class WebHookService
 
     /**
      * @param string $url
-     * @param array  $params
+     * @param array          $params
      */
     public function sendContactHistory($url, $params)
     {

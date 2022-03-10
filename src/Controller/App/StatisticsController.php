@@ -18,16 +18,15 @@ use App\Entity as Entity;
 use App\Exception\Http as Http;
 use App\Repository\StatsActivityRepository;
 use App\Security\Open\JWTTokenStorage;
+use JetBrains\PhpStorm\NoReturn;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Class StatisticsController
  *
- * @package App\Controller\App
- * @Route("/statistics")
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class StatisticsController extends AbstractController
 {
@@ -58,7 +57,7 @@ class StatisticsController extends AbstractController
      * ***********************************************
      *
      * @Route(
-     *     path="/recent-calls/{type}",
+     *     path="/statistics/recent-calls/{type}",
      *     requirements={"type": "[a-z-_0-9]+"},
      *     methods={"GET"}
      *     )
@@ -70,8 +69,8 @@ class StatisticsController extends AbstractController
      * @throws \App\Exception\Http\NotFoundException
      */
     public function recentCalls(
-        string $type,
-        Request $request,
+        string     $type,
+        Request    $request,
         CommandBus $commandBus
     ): JsonResponse
     {
@@ -104,7 +103,7 @@ class StatisticsController extends AbstractController
      * Статистика по количеству вызовов на оператора.
      *
      * @Route(
-     *     path="/calls-count",
+     *     path="/statistics/calls-count",
      *     methods={"GET"}
      *     )
      * @param Request                              $request
@@ -113,7 +112,7 @@ class StatisticsController extends AbstractController
      * @return JsonResponse
      */
     public function callsCount(
-        Request $request,
+        Request    $request,
         CommandBus $commandBus
     ): JsonResponse
     {
@@ -122,6 +121,36 @@ class StatisticsController extends AbstractController
 
         return $this->json($commandBus
             ->get("StatisticCallsCount")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData());
+    }
+
+
+    /**
+     * Статистика по всем вызовам.
+     *
+     * @Route(
+     *     path="/statistics/all-calls",
+     *     methods={"GET"}
+     *     )
+     * @param Request                              $request
+     * @param \App\Component\CommandBus\CommandBus $commandBus
+     *
+     * @return JsonResponse
+     */
+    public function allCalls(
+        Request    $request,
+        CommandBus $commandBus
+    ): JsonResponse
+    {
+        $input = new Input();
+        $input->setParameters($request->query->all());
+
+        //  teacher
+        return $this->json($commandBus
+            ->get("StatisticAllCalls")
             ->setup($input)
             ->validate()
             ->handle()

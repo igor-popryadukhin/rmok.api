@@ -2,8 +2,6 @@
 
 namespace App\Component\CommandBus\Command\Statistic;
 
-use DatePeriod;
-use Doctrine\ORM\Tools\Pagination\Paginator;
 use App\Classes\Helper;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusBeforeHandle;
@@ -11,11 +9,10 @@ use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
-use App\DBAL\ContactHistoryType;
 use App\Entity as Entity;
+use App\Service as Service;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Contracts\Cache\CacheInterface;
-use Symfony\Contracts\Cache\ItemInterface;
 
 /**
  * Статистические данные всех звонков.
@@ -27,14 +24,13 @@ class StatisticAllCalls
     implements CommandBusHandleInterface, CommandBusBeforeHandle, CommandBusValidator
 {
 
-    private CacheInterface $cache;
-
     /**
-     * @param \Symfony\Contracts\Cache\CacheInterface $cache
+     * @param \App\Service\StringTruncate $stringTruncate
      */
-    public function __construct(CacheInterface $cache)
+    public function __construct(
+        private Service\StringTruncate $stringTruncate
+    )
     {
-        $this->cache = $cache;
     }
 
     /**
@@ -45,14 +41,17 @@ class StatisticAllCalls
      */
     public function validate(InputInterface $input)
     {
-        $violations =  $this->validator
+        $violations = $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
                     "fields" => [
                         "period" => [
                             new Assert\Optional([
-                                new Assert\Regex("/^(\d+),(\d+)$/s")
+                                new Assert\Regex([
+                                    "pattern" => "/\d{4}-\d{2}-\d{2}\|\d{4}-\d{2}-\d{2}/s",
+                                    "message" => "Не верный формат даты",
+                                ])
                             ])
                         ],
                         "owner_id" => [
@@ -82,7 +81,16 @@ class StatisticAllCalls
                         ],
                         "contact_created_at" => [
                             new Assert\Optional([
-                                new Assert\Regex("/^(\d+),(\d+)$/s")
+                                new Assert\Regex([
+                                    "pattern" => "/^\d{4}\-\d{2}\-\d{2}\|\d{4}\-\d{2}\-\d{2}$/s",
+                                    "message" => "Не верный формат даты",
+                                ])
+                            ])
+                        ],
+
+                        "timezone_id" => [
+                            new Assert\Optional([
+                                new Assert\Positive()
                             ])
                         ],
 
@@ -141,14 +149,52 @@ class StatisticAllCalls
      * @return void
      * @throws \Exception
      */
-    public function beforeHandle(InputInterface $input)
+    public function beforeHandle(InputInterface $input): void
     {
         if ($input->hasParameter("period")) {
-            $input->setParameter("period", Helper::unixtimeToDatePeriod($input->getParameter("period")));
+            $values = explode("|", $input->getParameter("period"));
+
+            $input->setParameter("period", new \DatePeriod(
+                    \DateTime::createFromFormat("Y-m-d", $values[0]),
+                    new \DateInterval("P1D"),
+                    \DateTime::createFromFormat("Y-m-d", $values[1]))
+            );
+        } else {
+            $input->setParameter("period", $input->getParameter("period", new \DatePeriod(
+                    (new \DateTime())->setTime(0, 0),
+                    new \DateInterval("P1D"),
+                    (new \DateTime())->setTime(23, 59, 59))
+            ));
         }
 
+        $input->setParameter("order_by", match ($input->getParameter("order_by")) {
+            "created_at" => ["ch.id" => $input->getParameter("order_direction")], // По дате совершения вызова
+            "contact" => ["contact_full_name" => $input->getParameter("order_direction")], // По контакту
+            "result" => ["status.id" => $input->getParameter("order_direction")], // По результату
+            "comment" => ["ch.comment" => $input->getParameter("order_direction")], // По комментарию
+            "call_duration" => ["call_duration" => $input->getParameter("order_direction")], // По длительности вызова
+            "session_duration" => ["session_duration" => $input->getParameter("order_direction")], // По длительности сессии
+            "manager" => ["owner.id" => $input->getParameter("order_direction")], // По менеджеру
+            default => ["ch.id" => "DESC"]
+        });
+
         if ($input->hasParameter("contact_created_at")) {
-            $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
+            $createdAtInput = explode("|", $input->getParameter("contact_created_at"));
+
+            $date1 = \DateTime::createFromFormat("Y-m-d", $createdAtInput[0]);
+            $date2 = \DateTime::createFromFormat("Y-m-d", $createdAtInput[1]);
+
+            $date1->setTime(0, 0, 0);
+            $date2->setTime(23, 59, 59);
+
+            $input->setParameter(
+                "contact_created_at",
+                new \DatePeriod(
+                    $date1,
+                    new \DateInterval("P1D"),
+                    $date2
+                )
+            );
         }
     }
 
@@ -160,159 +206,235 @@ class StatisticAllCalls
      * @return void
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(InputInterface $input, OutputInterface $output): void
     {
 
         $qb = $this->getEntityManager()
             ->createQueryBuilder()
-            ->select("NEW App\DTO\StatisticContactHistoryDTO(
-                ch.id,
-                contact.id,
-                contact.first_name,
-                contact.last_name,
-                contact.middle_name,
-                owner.id,
-                owner.first_name,
-                owner.last_name,
-                owner.middle_name,
-                status.id,
-                status.name,
-                status_group.color,
-                ch.comment,
-                ch.audio_recording_id,
-                TIMEDIFF(ch.call_end_time, ch.call_start_time),
-                TIMEDIFF(ch.session_end_time, ch.session_start_time),
-                TIMEDIFF(TIMEDIFF(ch.session_end_time, ch.session_start_time), TIMEDIFF(ch.call_end_time, ch.call_start_time)),
-                ch.created_at
-            )")
-            ->from(Entity\ContactHistory::class, "ch");
+            ->select("ch.id as id")
+            ->from(Entity\ContactHistory::class, "ch")
+            ->addSelect("ch.comment")
+            ->addSelect("ch.audio_recording_id as audio_record_id")
+            ->addSelect("ch.call_start_time")
+            ->addSelect("ch.call_end_time")
+            ->addSelect("ch.session_start_time")
+            ->addSelect("ch.session_end_time")
+            ->addSelect("TIMEDIFF(ch.call_end_time, ch.call_start_time) as call_duration")
+            ->addSelect("TIMEDIFF(ch.session_end_time, ch.session_start_time) as session_duration")
+            ->addSelect("ch.created_at");
 
-        // Для сортировки
-        $qb = $qb->addSelect("TIMEDIFF(ch.call_end_time, ch.call_start_time) AS HIDDEN call_duration");
-        $qb = $qb->addSelect("TIMEDIFF(ch.session_end_time, ch.session_start_time) AS HIDDEN session_duration");
-        $qb = $qb->addSelect("TRIM(BOTH ' ' FROM CONCAT(contact.last_name,  ' ', contact.first_name, ' ', contact.middle_name)) AS HIDDEN contact_full_name");
-        $qb = $qb->addSelect("TRIM(BOTH ' ' FROM CONCAT(owner.last_name,  ' ', owner.first_name, ' ', owner.middle_name)) AS HIDDEN manager_full_name");
+        $qb = $qb->leftJoin("ch.project", "project")
+            ->addSelect("project.id as project_id")
+            ->addSelect("project.name as project_name")
+            ->addSelect("project.created_at as project_created_at");
 
-        $qb = $qb->leftJoin("ch.contact", "contact");
-        $qb = $qb->leftJoin("contact.tags", "contact_tags");
-        $qb = $qb->leftJoin("ch.owner", "owner");
-        $qb = $qb->leftJoin("ch.status", "status");
-        $qb = $qb->leftJoin("status.group", "status_group");
+        $qb = $qb->leftJoin("ch.owner", "owner")
+            ->addSelect("owner.id as owner_id")
+            ->addSelect("TRIM(CONCAT_WS(' ', owner.last_name, owner.first_name, owner.middle_name)) as owner_full_name");
 
-        // Группа
-        if ($input->hasParameter("user_group_id")) {
-            $qb = $qb
-                ->andWhere("ch.user_group = :user_group_id");
-            $qb = $qb->setParameter("user_group_id", $input->getParameter("user_group_id"));
-        }
+        $qb = $qb->leftJoin("ch.contact", "contact")
+            ->addSelect("contact.id as contact_id")
+            ->addSelect("TRIM(CONCAT_WS(' ', contact.last_name, contact.first_name, contact.middle_name)) as contact_full_name");
 
-        // Владелец (менеджер/оператор)
-        if ($input->hasParameter("owner_id")) {
-            $qb = $qb
-                ->andWhere("owner.id = :owner_id")
-                ->setParameter("owner_id", $input->getParameter("owner_id"));
-        }
+        $qb = $qb->leftJoin("ch.status", "status")
+            ->addSelect("status.id as status_id")
+            ->addSelect("status.name as status_name");
+
+        $qb = $qb->leftJoin("status.group", "status_group")
+            ->addSelect("status_group.color as status_color");
+
+        // Период
+        $qb = $qb->andWhere($qb->expr()->between("ch.created_at", ":period_begin", ":period_end"))
+            ->setParameter("period_begin", $input->getParameter("period")->getStartDate())
+            ->setParameter("period_end", $input->getParameter("period")->getEndDate());
 
         // Проект
-        if ($input->hasParameter("project_id")) {
-            $qb = $qb
-                ->andWhere("ch.project = :project_id")
+        if ($input->getParameter("project_id", 0) > 0) {
+            $qb = $qb->andWhere("ch.project = :project_id")
                 ->setParameter("project_id", $input->getParameter("project_id"));
         }
 
-        // Статус
-        if ($input->hasParameter("status_ids")) {
-            $qb = $qb
-                ->andWhere($qb->expr()->in("ch.status", ":status_ids"))
-                ->setParameter("status_ids", $input->getParameter("status_ids"));
+        // Ответственный
+        if ($input->getParameter("owner_id", 0) > 0) {
+            $qb = $qb->andWhere("ch.owner = :owner_id")
+                ->setParameter("owner_id", $input->getParameter("owner_id"));
+        }
+
+        // Группа
+        if ($input->getParameter("user_group_id", 0) > 0) {
+            $qbGroups = $this->getEntityManager()->createQueryBuilder();
+            $qbGroups = $qbGroups
+                ->select("ug_users.id")
+                ->from(Entity\UserGroup::class, "ug")
+                ->leftJoin("ug.users", "ug_users")
+                ->andWhere("ug.id = :user_group_id");
+
+            $qb = $qb->andWhere($qb->expr()->in("ch.owner", $qbGroups->getDQL()))
+                ->setParameter("user_group_id", $input->getParameter("user_group_id"));
         }
 
         // Теги
-        if ($input->hasParameter("tag_ids")) {
-            $qb = $qb
-                ->andWhere($qb->expr()->in("contact_tags.id", ":tag_ids"))
-                ->setParameter("tag_ids", $input->getParameter("tag_ids"));
+        if (count($input->getParameter("tag_ids", [])) > 0) {
+            $tag_ids = $input->getParameter("tag_ids");
+
+            $qbCSSTags = $this->getEntityManager()->createQueryBuilder();
+            $qbCSSTags = $qbCSSTags
+                ->select("css.id")
+                ->from(Entity\Contact::class, "css")
+                ->leftJoin("css.tags", "css_tags");
+
+            if (in_array(0, $tag_ids)) {
+                // Удалить элемент с нулевым значением.
+                unset($tag_ids[array_search(0, $tag_ids)]);
+
+                if (count($tag_ids) > 0) {
+                    $qbCSSTags = $qbCSSTags
+                        ->andWhere($qbCSSTags->expr()->in("css_tags.id", ":tag_ids"))
+                        ->orWhere($qbCSSTags->expr()->isNull("css.id"));
+
+                    $qb = $qb->andWhere($qb->expr()->in("ch.contact", $qbCSSTags->getDQL()))
+                        ->setParameter("tag_ids", $tag_ids);
+                } else {
+                    $qbCSSTags = $qbCSSTags
+                        ->andWhere($qbCSSTags->expr()->isNull("css_tags.id"));
+                    $qb = $qb->andWhere($qb->expr()->in("ch.contact", $qbCSSTags->getDQL()));
+                }
+            } else {
+                $qbCSSTags = $qbCSSTags
+                    ->andWhere($qbCSSTags->expr()->in("css_tags.id", ":tag_ids"));
+
+                $qb = $qb->andWhere($qb->expr()->in("ch.contact", $qbCSSTags->getDQL()))
+                    ->setParameter("tag_ids", $tag_ids);
+            }
+
         }
 
-        // Только звонки
-        $qb = $qb
-            ->andWhere("ch.type = :type")
-            ->setParameter("type", ContactHistoryType::convert(ContactHistoryType::CALL));
+        // Статус
+        if (count($input->getParameter("status_ids", [])) > 0) {
+            $status_ids = $input->getParameter("status_ids", []);
 
-        if ($input->getParameter("period") instanceof DatePeriod) {
-            $period = $input->getParameter("period");
-            $qb = $qb->andWhere($qb
-                ->expr()
-                ->between("ch.created_at", ":start_created_at", ":end_created_at"))
-                ->setParameter("start_created_at", $period->getStartDate())
-                ->setParameter("end_created_at", $period->getEndDate());
+            if (in_array(0, $status_ids)) {
+                unset($status_ids[array_search(0, $status_ids)]);
+                if (count($status_ids) > 0) {
+                    // Со статусами и без статусов
+                    $qb = $qb
+                        ->andWhere($qb->expr()->in("ch.status", ":status_ids"))
+                        ->orWhere($qb->expr()->isNull("ch.status"))
+                        ->setParameter("status_ids", $status_ids);
+                } else {
+                    // Без статусов
+                    $qb = $qb->andWhere($qb->expr()->isNull("ch.status"));
+                }
+            } else {
+                // Со статусами
+                $qb = $qb
+                    ->andWhere($qb->expr()->in("ch.status", ":status_ids"))
+                    ->setParameter("status_ids", $status_ids);
+            }
         }
 
-        // Когда контакт был создан
-        if ($input->getParameter("contact_created_at") instanceof DatePeriod) {
-            $period = $input->getParameter("contact_created_at");
-            $qb = $qb->andWhere($qb
-                ->expr()
-                ->between("contact.created_at", ":start_contact_created_at", ":end_contact_created_at"))
-                ->setParameter("start_contact_created_at", $period->getStartDate())
-                ->setParameter("end_contact_created_at", $period->getEndDate());
+        // Временная зона
+        if ($input->getParameter("timezone_id", 0) > 0) {
+            $qb = $qb->andWhere("contact.timezone = :timezone_id or contact.timezone is null")
+                ->setParameter("timezone_id", $input->getParameter("timezone_id"));
         }
 
+        // Период времени в который был создан контакт.ы
+        if ($input->getParameter("contact_created_at") instanceof \DatePeriod) {
+            /** @var \DatePeriod $contactCreatedAtPeriod */
+            $contactCreatedAtPeriod = $input->getParameter("contact_created_at");
+            $qb = $qb->andWhere($qb->expr()
+                ->between("contact.created_at", ":begin_contact_created_at", ":end_contact_created_at"))
+                ->setParameter("begin_contact_created_at", $contactCreatedAtPeriod->getStartDate())
+                ->setParameter("end_contact_created_at", $contactCreatedAtPeriod->getEndDate());
+        }
 
         $qb = $qb->setFirstResult($input->getParameter("offset", 0));
         $qb = $qb->setMaxResults($input->getParameter("count", 50));
 
-        // Сортировка
-        $orderBy = "ch.id";
-        if ($input->hasParameter("order_by")) {
-            switch ($input->getParameter("order_by")) {
-                case "contact":
-                    $orderBy = "contact_full_name";
-                    break;
-                case "result":
-                    $orderBy = "ch.status_result";
-                    break;
-                case "comment":
-                    $orderBy = "ch.comment";
-                    break;
-                case "call_duration":
-                    $orderBy = "call_duration";
-                    break;
-                case "session_duration":
-                    $orderBy = "session_duration";
-                    break;
-                case "manager":
-                    $orderBy = "manager_full_name";
-                    break;
-                default:
-                    $orderBy = "ch.created_at";
-                    break;
-            }
+        foreach ($input->getParameter("order_by", []) as $name => $item) {
+            $qb = $qb->addOrderBy($name, $item);
         }
-
-        $qb = $qb->orderBy($orderBy, strtoupper($input->getParameter("order_direction", "asc")));
 
         $paginator = new Paginator($qb->getQuery());
         $paginator->setUseOutputWalkers(false);
 
-        // Удаляю параметр смещения, при увеличении параметра, $count_key_cache не должен меняться.
-        $params = $input->getParameters();
-        if (isset($params["offset"])) {
-            unset($params["offset"]);
-        }
-
-        // Вычисляю имя ключа на основе входящих параметров.
-        $count_key_cache = hash("md5", json_encode($params));
-        $count = $this->cache->get($count_key_cache, function (ItemInterface $item) use ($paginator) {
-            $item->expiresAfter(60);
-            return $paginator->count();
-        });
-
         $output->write([
             "meta" => [
-                "count" => $count,
+                "count" => $paginator->count(),
             ],
-            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
+            "data" => array_map(fn(array $item) => $this->normalize($item), $paginator->getQuery()->getResult())
         ]);
+    }
+
+
+    /**
+     * @param array $item
+     *
+     * @return array
+     * @throws \Exception
+     */
+    private function normalize(array $item): array
+    {
+        $normalized = [
+            "id" => $item["id"],
+            "contact" => [
+                "id" => intval($item["contact_id"]),
+                "name" => mb_strtoupper(!empty($item["contact_full_name"]) ? $item["contact_full_name"] : "БЕЗ ИМЕНИ"),
+            ],
+            "project" => [
+                "id" => $item["project_id"],
+                "name" => $item["project_name"],
+            ],
+            "audio_record_id" => $item["audio_record_id"],
+            "comment" => [
+                "short" => $this->stringTruncate->truncate($item["comment"] ?? "", 25),
+                "long" => $item["comment"] ?? "",
+            ],
+            "created_at" => $item["created_at"]
+        ];
+
+        $normalized["call_duration"] = "00:00:00";
+        if ($item["call_start_time"] && $item["call_end_time"]) {
+            $cst = $item["call_start_time"];
+            $cet = $item["call_end_time"];
+
+            $normalized["call_start_time"] = $cst;
+            $normalized["call_end_time"] = $cet;
+
+            $seconds = $cet->getTimestamp() - $cst->getTimestamp();
+            $normalized["call_duration"] = sprintf(
+                "%02d:%02d:%02d",
+                ($seconds / 3600), ($seconds / 60 % 60), $seconds % 60
+            );
+        }
+
+        if (isset($item["owner_id"])) {
+            $normalized["manager"] = [
+                "id" => $item["owner_id"],
+                "name" => mb_strtoupper($item["owner_full_name"])
+            ];
+        } else {
+            $normalized["manager"] = [
+                "id" => 0,
+                "name" => "Робот обзвонщик"
+            ];
+        }
+
+        if ($item["session_start_time"] && $item["session_end_time"]) {
+            $normalized["session_start_time"] = $item["session_start_time"];
+            $normalized["session_end_time"] = $item["session_end_time"];
+        }
+
+        $normalized["status"] = null;
+        if ($item["status_id"]) {
+            $normalized["status"] = [
+                "id" => $item["status_id"],
+                "name" => $item["status_name"],
+                "color" => $item["status_color"],
+            ];
+        }
+
+        return $normalized;
     }
 }

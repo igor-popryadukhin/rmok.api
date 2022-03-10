@@ -26,7 +26,7 @@ class PhoneNumbersPlanRepository extends ServiceEntityRepository
      *
      * @return PhoneNumbersPlan|null
      */
-    public function getTimeZoneByPhones(string $phone): ?PhoneNumbersPlan
+    public function getPlanByPhoneNumber(string $phone): ?PhoneNumbersPlan
     {
         try {
             return $this->createQueryBuilder("p")
@@ -35,8 +35,6 @@ class PhoneNumbersPlanRepository extends ServiceEntityRepository
                 ->andWhere("p.phone_number_end > :phone")
                 ->setParameter("phone", $phone)
                 ->getQuery()
-                ->useQueryCache(true)
-                ->setLifetime(30 * 86400) // 30 * 86400 = 30 суток
                 ->getSingleResult();
         } catch (NoResultException | NonUniqueResultException $e) {
             return null;

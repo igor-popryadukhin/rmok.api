@@ -49,7 +49,7 @@ class RequestValidator
 
     /**
      * @param string $input
-     * @param bool   $raiseException
+     * @param bool           $raiseException
      * @param string $objClass
      *
      * @throws BadRequestException

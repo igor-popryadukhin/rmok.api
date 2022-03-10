@@ -1,6 +1,6 @@
 pipelines:
   branches:
-    develop:
+    release/*:
       - step:
           name: "Build for review"
           runs-on:
@@ -27,12 +27,3 @@ pipelines:
                   WS_ENV=${WS_ENV_REVIEW}
                   SSE_MERCURE_JWT_KEY=${SSE_REVIEW_MERCURE_JWT_KEY}
                   SSE_MERCURE_EXTRA_DIRECTIVES="cors_origins https://rmok.tech anonymous 1 subscriptions 1"
-
-#    - step:
-#        name: "Deploy to production"
-#        runs-on: self.hosted
-#        trigger: manual
-#        artifacts:
-#          - dist
-#        script:
-#          - npm install

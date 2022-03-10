@@ -325,7 +325,7 @@ class Contact implements
         }
 
 
-        return "Без имени";
+        return "БЕЗ ИМЕНИ";
     }
 
     /**

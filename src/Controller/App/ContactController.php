@@ -231,14 +231,40 @@ class ContactController extends AbstractController
      * @return JsonResponse
      */
     public function getByPhoneNumber(
-        string                 $number,
-        CommandBus             $commandBus
+        string     $number,
+        CommandBus $commandBus
     ): JsonResponse
     {
         return $this->json($commandBus
             ->get("ContactGetByPhoneNumber")
             ->setup(new Input([
                 "number" => $number
+            ]))
+            ->validate()
+            ->handle()
+            ->getData()
+        );
+    }
+
+    /**
+     * @Route(
+     *     path="/contacts/exists-phone-number/{phoneNumber}",
+     *     methods={"GET"}
+     * )
+     * @param string                               $phoneNumber
+     * @param \App\Component\CommandBus\CommandBus $commandBus
+     *
+     * @return JsonResponse
+     */
+    public function existsPhoneNumber(
+        string     $phoneNumber,
+        CommandBus $commandBus
+    ): JsonResponse
+    {
+        return $this->json($commandBus
+            ->get("ContactExistsByPhoneNumber")
+            ->setup(new Input([
+                "phone_number" => $phoneNumber
             ]))
             ->validate()
             ->handle()

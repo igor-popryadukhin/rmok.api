@@ -11,7 +11,7 @@ class QueueStrategyStorage
 
     /**
      * @param string $name
-     * @param null   $default
+     * @param null           $default
      *
      * @return mixed|null
      */

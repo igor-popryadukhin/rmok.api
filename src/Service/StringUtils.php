@@ -9,6 +9,7 @@ class StringUtils
 {
     /**
      * Преобразование строки в стиль PascalCase
+     *
      * @param string $str
      *
      * @return string

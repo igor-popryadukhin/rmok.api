@@ -10,7 +10,10 @@ use App\Component\CommandBus\Output\OutputInterface;
 use App\DBAL\ContactDetailsType;
 use App\Entity as Entity;
 use App\Exception\Http as HttpException;
+use App\Service as Service;
 use Doctrine\Common\Collections\Criteria;
+use libphonenumber\NumberParseException;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -24,6 +27,12 @@ class ContactGetById
 {
     use MatchAgainst;
     use ContactNormalizer;
+
+    public function __construct(
+        private Service\ContactsTimezone $contactsTimezoneService,
+        private LoggerInterface $logger
+    )
+    {}
 
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
@@ -57,6 +66,7 @@ class ContactGetById
      * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
      * @throws \App\Exception\Http\InternalServerError
      * @throws \App\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\BadRequestException
      */
     public function handle(InputInterface $input, OutputInterface $output)
     {
@@ -80,6 +90,16 @@ class ContactGetById
                             ->eq("type", ContactDetailsType::PHONE))
                     )->first()
             );
+
+            $flush = true;
+        }
+
+        if (is_null($contact->getTimezone())) {
+            try {
+                $this->contactsTimezoneService->setTimeZone($contact);
+            } catch (\Exception $e) {
+                $this->logger->error($e->getMessage(), $e->getTrace());
+            }
 
             $flush = true;
         }

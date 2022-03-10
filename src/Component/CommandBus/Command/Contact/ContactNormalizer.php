@@ -22,13 +22,16 @@ trait ContactNormalizer
             "middle_name" => $contact->getMiddleName(),
             "contact_name" => $contact->getFullName(),
             "full_name" => $contact->getFullName(),
-            "city" => $contact->getCity(),
-            "region" => $contact->getRegion(),
             "address" => $contact->getAddress(),
             "notes" => $contact->getNotes(),
             "last_call_at" => $contact->getLastCallAt(),
             "created_at" => $contact->getCreatedAt(),
             "tz" => $contact->getTimezone()?->getName()
+        ];
+
+        $normalized["location"] = [
+            "city" => $contact->getCity() ?? "—",
+            "region" => $contact->getRegion() ?? "—"
         ];
 
         // Канал
@@ -109,17 +112,27 @@ trait ContactNormalizer
             });
 
         // Номер по умолчанию
-        $normalized["contact_details_default"] = [
-            "id" => $contact->getContactDetailsDefault()->getId(),
-            "value" => $contact->getContactDetailsDefault()->getValue(),
-            "type" => $contact->getContactDetailsDefault()->getType(),
-            "label" => $contact->getContactDetailsDefault()->getLabel()
-        ];
+        $normalized["contact_details_default"] = null;
+        if (!is_null($contact->getContactDetailsDefault())) {
+            $normalized["contact_details_default"] = [
+                "id" => $contact->getContactDetailsDefault()->getId(),
+                "value" => $contact->getContactDetailsDefault()->getValue(),
+                "type" => $contact->getContactDetailsDefault()->getType(),
+                "label" => $contact->getContactDetailsDefault()->getLabel()
+            ];
+        }
 
         // Последний установленный статус
         $normalized["last_status"] = null;
         if ($contact->getLastStatus() instanceof Entity\Status) {
             $normalized["last_status"] = $contact->getLastStatus();
+        }
+
+        // можно звонить
+        $normalized["allow_call"] = false;
+
+        if ($normalized["project"]) {
+            $normalized["allow_call"] = true;
         }
 
         return $normalized;
