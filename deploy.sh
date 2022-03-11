@@ -4,6 +4,7 @@
 [[ -z "${MYSQL_USER}" ]] && { echo "Требуется переменная MYSQL_USER"; exit 126; }
 [[ -z "${MYSQL_PASSWORD}" ]] && { echo "Требуется переменная MYSQL_PASSWORD"; exit 126; }
 [[ -z "${MYSQL_DATABASE}" ]] && { echo "Требуется переменная MYSQL_DATABASE"; exit 126; }
+[[ -z "${PROJECT_NAME}" ]] && { echo "Требуется переменная PROJECT_NAME"; exit 126; }
 
 DOCKER_COMPOSE_ENV_FILE="./.docker-compose-env"
 
@@ -17,7 +18,7 @@ echo "MYSQL_USER=\"$MYSQL_USER\"" | tee -a $DOCKER_COMPOSE_ENV_FILE
 echo "MYSQL_PASSWORD=\"$MYSQL_PASSWORD\"" | tee -a $DOCKER_COMPOSE_ENV_FILE
 echo "MYSQL_DATABASE=\"$MYSQL_DATABASE\"" | tee -a $DOCKER_COMPOSE_ENV_FILE
 
-docker_compose="docker-compose --env-file $DOCKER_COMPOSE_ENV_FILE -f docker-compose-prod.yml"
+docker_compose="docker-compose --project-name $PROJECT_NAME --env-file $DOCKER_COMPOSE_ENV_FILE -f docker-compose-prod.yml"
 
 $docker_compose up -d --build --remove-orphans
 
