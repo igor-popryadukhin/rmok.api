@@ -1,20 +1,6 @@
 pipelines:
   branches:
     release/*:
-      - step:
-          name: "Create new version"
-          trigger: automatic
-          runs-on:
-            - self.hosted
-            - dev
-          script:
-            - apt-get update
-            - apt-get install -y jq
-            - export VUE_PROJECT_VERSION="$(date +'v%Y.%-m.%-d.')$BITBUCKET_BUILD_NUMBER"
-            - tmp_composer_json=$(mktemp) && jq --arg version "$VUE_PROJECT_VERSION" '.version = $version' composer.json > "$tmp_composer_json" && mv "$tmp_composer_json" composer.json
-            - git commit -am "Release $VUE_PROJECT_VERSION [skip ci]"
-            - git push
-
       # Build and deploy
       - step:
           name: "Build and deploy"
@@ -59,9 +45,11 @@ pipelines:
 
 
 
-      # Create a tag
+
+
+      # Update production!!!
       - step:
-          name: "Create a tag"
+          name: "Update production!!!"
           trigger: manual
           runs-on:
             - self.hosted
@@ -69,6 +57,22 @@ pipelines:
           script:
             - apt-get update
             - apt-get install -y jq
+            - export VUE_PROJECT_VERSION="$(date +'v%Y.%-m.%-d.')$BITBUCKET_BUILD_NUMBER"
+            - tmp_composer_json=$(mktemp) && jq --arg version "$VUE_PROJECT_VERSION" '.version = $version' composer.json > "$tmp_composer_json" && mv "$tmp_composer_json" composer.json
+            - git commit -am "Release $VUE_PROJECT_VERSION [skip ci]"
+            - git push
+
+      # Create a tag.
+      - step:
+          name: "Create a tag"
+          trigger: automatic
+          runs-on:
+            - self.hosted
+            - dev
+          script:
+            - apt-get update
+            - apt-get install -y jq
+            - git pull
             - version=$(jq -r '.version' composer.json)
             - git tag -a $version -m "Release $version"
             - git push --tags
