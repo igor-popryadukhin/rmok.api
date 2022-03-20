@@ -4,9 +4,6 @@
 namespace App\Controller\Open;
 
 
-use Doctrine\ORM\NonUniqueResultException;
-use Exception;
-use libphonenumber\PhoneNumberUtil;
 use App\Classes\AbstractController;
 use App\Entity\Contact;
 use App\Entity\User;
@@ -15,6 +12,9 @@ use App\Exception\Http\BadRequestException;
 use App\Exception\Http\UnprocessableEntity;
 use App\Repository\ContactHistoryRepository;
 use App\Validator\PropertyValidator\PropertyValidator;
+use Doctrine\ORM\NonUniqueResultException;
+use Exception;
+use libphonenumber\PhoneNumberUtil;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;

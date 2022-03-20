@@ -4,14 +4,14 @@
 namespace App\Normalizer;
 
 
-use DateTime;
-use Exception;
 use App\DBAL\TaskStateType;
 use App\Entity\Contact;
 use App\Entity\ContactHistory;
 use App\Entity\Status;
 use App\Entity\Task;
 use App\Entity\User;
+use DateTime;
+use Exception;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**

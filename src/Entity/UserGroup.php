@@ -2,10 +2,10 @@
 
 namespace App\Entity;
 
+use App\Repository\UserGroupRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
-use App\Repository\UserGroupRepository;
 
 /**
  * @ORM\Entity(repositoryClass=UserGroupRepository::class)

@@ -83,6 +83,7 @@ class AccountAuthorization extends CommandBus\AbstractCommand
 
             $access_token = $this->JWT->makeAccessToken([
                 "user_id" => $user->getId(),
+                "user_uuid" => $user->getUuid(),
                 "organization_id" => $user->getOrganization()->getId(),
                 "login" => $user->getLogin(),
                 "mercure" => [

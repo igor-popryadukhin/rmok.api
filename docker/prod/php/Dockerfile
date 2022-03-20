@@ -1,8 +1,5 @@
 FROM php:8-fpm-alpine
 
-ARG symfony_decryption_secret
-
-ENV SYMFONY_DECRYPTION_SECRET=$symfony_decryption_secret
 ENV WORKDIR=/www
 
 # Download script to install PHP extensions and dependencies
@@ -52,11 +49,6 @@ COPY ./docker/prod/php/fpm.ini /usr/local/etc/php/conf.d
 COPY ./docker/prod/php/apcu.ini /usr/local/etc/php/conf.d
 
 COPY . ./
-
-RUN composer install \
-    && cp ./.env ./.env.prod.local \
-    && php bin/console secrets:list -e prod \
-    && php bin/console secrets:decrypt-to-local -e prod --force \
-    && composer symfony:dump-env prod \
-    && rm ./.env.prod.local
+RUN composer install
+RUN composer symfony:dump-env prod
 

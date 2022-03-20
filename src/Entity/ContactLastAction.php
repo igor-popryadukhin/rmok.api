@@ -2,7 +2,6 @@
 
 namespace App\Entity;
 
-use App\DBAL\ContactLastActionType;
 use App\Repository\ContactLastActionRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;

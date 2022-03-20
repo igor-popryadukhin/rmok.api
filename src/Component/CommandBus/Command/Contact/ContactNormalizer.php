@@ -2,8 +2,8 @@
 
 namespace App\Component\CommandBus\Command\Contact;
 
-use Doctrine\Common\Collections\Criteria;
 use App\Entity as Entity;
+use Doctrine\Common\Collections\Criteria;
 
 trait ContactNormalizer
 {
@@ -26,9 +26,11 @@ trait ContactNormalizer
             "notes" => $contact->getNotes(),
             "last_call_at" => $contact->getLastCallAt(),
             "created_at" => $contact->getCreatedAt(),
-            "tz" => $contact->getTimezone()?->getName()
+            "tz" => $contact->getTimezone()?->getName(),
+            "is_open" => $contact->isIsOpen()
         ];
 
+        // Местоположение контакта
         $normalized["location"] = [
             "city" => $contact->getCity() ?? "—",
             "region" => $contact->getRegion() ?? "—"

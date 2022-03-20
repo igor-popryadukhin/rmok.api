@@ -3,11 +3,11 @@
 
 namespace App\MessageHandler;
 
-use DateTime;
-use Doctrine\ORM\EntityManagerInterface;
 use App\Entity as Entity;
 use App\Message\DeleteContacts;
 use App\Service\SSEPublisherService;
+use DateTime;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 

@@ -163,12 +163,12 @@
 
 ### Добавлено
 - Сущность `\App\Entity\StatsActivity` для учёта активности пользователя [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
-- Репозиторий `\App\Repository\StatsActivityRepository` для сущности `\App\Entity\StatsActivity` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
+- Репозиторий `\App\Repository\StatisticManagerEmploymentRepository` для сущности `\App\Entity\StatsActivity` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Тип данных `\App\DBAL\StatsActivityType` для сущности `\App\Entity\StatsActivity` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Добавлен слушатель `\App\Listeners\UserStatsActivityListener` для измерения времени прибывания на перерыве [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Новый тип данных `\App\DBAL\StatsActivityType::COFFEE_BREAK`, время прибывания на перерыве [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin).
 - Перевод некоторых фраз [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin). 
-- Метод получения статистики занятости пользователя `\App\Repository\StatsActivityRepository::getByDatePeriod` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin). 
+- Метод получения статистики занятости пользователя `\App\Repository\StatisticManagerEmploymentRepository::getByDatePeriod` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin). 
 - API метод `GET /reports/stats-activity HTTP/1.1` [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin). 
 - UTCDateTimeType который даст гарантии что в базу данных дата будет записана в UTC [@igorpopryadukhin](https://gitlab.com/igorpopryadukhin). 
 

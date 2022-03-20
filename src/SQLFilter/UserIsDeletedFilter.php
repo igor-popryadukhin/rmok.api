@@ -3,9 +3,9 @@
 
 namespace App\SQLFilter;
 
+use App\Entity\UserIsDeletedFilterableInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
-use App\Entity\UserIsDeletedFilterableInterface;
 
 /**
  * Class UserIsDeletedFilter

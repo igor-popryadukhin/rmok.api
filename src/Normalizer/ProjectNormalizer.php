@@ -4,13 +4,13 @@
 namespace App\Normalizer;
 
 
-use ArrayObject;
-use Doctrine\ORM\PersistentCollection;
 use App\Entity\Organization;
 use App\Entity\Project;
 use App\Entity\Status;
 use App\Entity\StatusGroup;
 use App\Entity\User;
+use ArrayObject;
+use Doctrine\ORM\PersistentCollection;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 

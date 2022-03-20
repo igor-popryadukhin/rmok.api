@@ -2,9 +2,7 @@
 
 namespace App\Entity;
 
-use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use App\Repository\ContactHistoryRepository;
 
 /**
  * @ORM\Entity(repositoryClass=ProjectIntegrationSettingsRepository::class)

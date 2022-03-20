@@ -3,7 +3,6 @@
 namespace App\Component\CommandBus\Command\Chat;
 
 use App\Component\CommandBus as CommandBus;
-use App\Entity as Entity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

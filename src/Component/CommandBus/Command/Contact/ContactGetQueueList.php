@@ -4,8 +4,6 @@
 namespace App\Component\CommandBus\Command\Contact;
 
 
-use Exception;
-use Psr\Log\LoggerInterface;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\CommandBusValidator;
@@ -13,6 +11,8 @@ use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
 use App\Exception\Http\InternalServerError;
+use Exception;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

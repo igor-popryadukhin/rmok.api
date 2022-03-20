@@ -2,13 +2,13 @@
 
 namespace App\Component\CommandBus\Command\Statistic;
 
-use App\Entity as Entity;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusBeforeHandle;
 use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity as Entity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

@@ -5,7 +5,6 @@ namespace App\Controller\App;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
-use App\Entity\Project;
 use App\Entity\Status;
 use App\Exception\Http\NotFoundException;
 use App\Repository\StatusRepository;
@@ -23,8 +22,6 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  */
 class StatusController extends AbstractController
 {
-
-
     /**
      *
      * Список всех статусов организации
@@ -43,19 +40,8 @@ class StatusController extends AbstractController
         CommandBus $commandBus
     ): JsonResponse
     {
-        if ($request->query->has("ids")) {
-            // Выбрать только по идентификаторам
-            $data = $commandBus->get("StatusGetByIds")
-                ->setup(new Input([
-                    "ids" => $request->get("ids")
-                ]))
-                ->handle()
-                ->getData();
-
-            return $this->json($data);
-        }
-
-        $input = new Input($request->query->all());
+        $input = new Input();
+        $input->setParameters($request->query->all());
 
         $data = $commandBus->get("StatusFind")
             ->setup($input)

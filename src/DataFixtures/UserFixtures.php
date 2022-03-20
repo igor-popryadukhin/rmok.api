@@ -2,10 +2,10 @@
 
 namespace App\DataFixtures;
 
+use App\Entity\User;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
-use App\Entity\User;
 
 /**
  * Class UserFixtures
@@ -38,7 +38,6 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
             $user->setMiddleName($USER["middle_name"]);
             $user->setLogin($USER["login"]);
             $user->setPassword(password_hash($USER["password"], PASSWORD_BCRYPT));
-            $user->setRole($this->getReference(RoleFixtures::$roles[0]["reference"]));
             $user->setOrganization($this->getReference(OrganizationFixtures::$ORGANIZATION_REFERENCE));
 
             $this->setReference($USER["reference"], $user);

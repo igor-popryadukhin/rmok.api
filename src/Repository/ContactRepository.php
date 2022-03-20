@@ -3,21 +3,16 @@
 namespace App\Repository;
 
 use App\DBAL\ContactDetailsType;
-use App\DTO\ContactRepositoryFindContactsParams;
 use App\Entity\Contact;
 use App\Entity\ContactTag;
 use App\Entity\Task;
-use App\Entity\User;
 use App\Entity\UserGroup;
-use DatePeriod;
 use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Query\Parameter;
-use Doctrine\ORM\Query\ResultSetMapping;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use InvalidArgumentException;
 
 /**
  * @method Contact|null find($id, $lockMode = null, $lockVersion = null)
@@ -47,6 +42,7 @@ class ContactRepository extends ServiceEntityRepository
      * @param bool|null        $called
      * @param string|null      $task
      * @param bool|null        $is_open
+     * @param bool|null        $only_new
      * @param int              $offset
      * @param int              $count
      * @param array            $order_by
@@ -65,6 +61,7 @@ class ContactRepository extends ServiceEntityRepository
         bool|null        $called = null,
         string|null      $task = null,
         bool|null        $is_open = null,
+        bool|null        $only_new = null,
         int              $offset = 0,
         int              $count = 100,
         array            $order_by = []
@@ -266,6 +263,15 @@ class ContactRepository extends ServiceEntityRepository
         if (is_bool($is_open)) {
             $qb = $qb->andWhere("c.open = :open")
                 ->setParameter("open", $is_open);
+        }
+
+        // Только новые или все кроме новых
+        if (is_bool($only_new)) {
+            if ($only_new) {
+                $qb = $qb->andWhere($qb->expr()->isNull("c.last_call_at"));
+            } else {
+                $qb = $qb->andWhere($qb->expr()->isNotNull("c.last_call_at"));
+            }
         }
 
         $qb = $qb->setFirstResult($offset);

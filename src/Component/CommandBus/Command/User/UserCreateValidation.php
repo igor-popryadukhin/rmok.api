@@ -123,11 +123,16 @@ class UserCreateValidation extends AbstractCommand implements CommandBusHandleIn
                         ])
                     ],
 
-                    "role_id" => [
+                    "role" => [
                         new Assert\Optional([
-                            new Assert\NotNull(["message" => "Role required"]),
-                            new Assert\Type("integer"),
-                            new Assert\Callback([$this, "roleExists"])
+                            new Assert\Choice([
+                                "choices" => [
+                                    "ROLE_ADMIN",
+                                    "ROLE_CCM",
+                                    "ROLE_TEAM_LEADER",
+                                    "ROLE_OPERATOR"
+                                ]
+                            ])
                         ])
                     ],
 
@@ -369,34 +374,6 @@ class UserCreateValidation extends AbstractCommand implements CommandBusHandleIn
             $context
                 ->buildViolation("Sorry, but this phone number is already taken")
                 ->addViolation();
-        }
-    }
-
-    /**
-     * @param                                                                $value
-     * @param \Symfony\Component\Validator\Context\ExecutionContextInterface $context
-     *
-     * @return void
-     */
-    public function roleExists($value, ExecutionContextInterface $context): void
-    {
-        $build = function () use ($context) {
-            $context
-                ->buildViolation("Role not exists!")
-                ->addViolation();
-        };
-
-        if (gettype($value) !== "integer") {
-            $build();
-            return;
-        }
-
-        $found = $this->getEntityManager()
-            ->getRepository(Entity\Role::class)
-            ->find($value);
-
-        if (is_null($found)) {
-            $build();
         }
     }
 }

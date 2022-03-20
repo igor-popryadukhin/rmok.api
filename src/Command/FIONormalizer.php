@@ -3,12 +3,12 @@
 
 namespace App\Command;
 
-use Doctrine\DBAL\ConnectionException;
-use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use App\Classes\FIOAnalyzerHelper;
 use App\Entity\Contact;
 use App\Exception\Http\ConflictException;
+use Doctrine\DBAL\ConnectionException;
+use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;

@@ -6,7 +6,6 @@ namespace App\Normalizer;
 
 use App\Entity\Status;
 use App\Entity\StatusGroup;
-use App\Entity\User;
 use Symfony\Component\Security\Core\Security;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;

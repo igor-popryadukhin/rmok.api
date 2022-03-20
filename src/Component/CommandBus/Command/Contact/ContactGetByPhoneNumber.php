@@ -12,7 +12,6 @@ use App\Entity as Entity;
 use App\Exception\Http as HttpException;
 use App\Service as Service;
 use Doctrine\Common\Collections\Criteria;
-use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
 use Psr\Log\LoggerInterface;

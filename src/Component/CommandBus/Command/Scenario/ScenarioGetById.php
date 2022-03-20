@@ -4,9 +4,9 @@ namespace App\Component\CommandBus\Command\Scenario;
 
 use App\Component\CommandBus as CommandBus;
 use App\Entity as Entity;
+use App\Entity\Scenario;
 use App\Exception\Http as Http;
 use App\Exception\Http\ForbiddenException;
-use App\Entity\Scenario;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

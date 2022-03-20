@@ -3,10 +3,10 @@
 namespace App\Service;
 
 use Closure;
+use PHPAMI\Action as Action;
 use PHPAMI\Client\PHPAMIClient;
 use PHPAMI\OutgoingMessage;
 use Psr\Log\LoggerInterface;
-use PHPAMI\Action as Action;
 
 /**
  * Сервис для взаимодействия с asterisk посредством AMI.

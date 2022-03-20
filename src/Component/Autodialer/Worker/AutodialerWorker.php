@@ -26,8 +26,7 @@ use Symfony\Component\{Console\Helper\Table,
     Console\Output\OutputInterface,
     HttpKernel\KernelInterface,
     Messenger\MessageBusInterface,
-    Process\Process
-};
+    Process\Process};
 
 /**
  * Рабочий для совершения автообзвона по списку.

@@ -7,7 +7,6 @@ namespace App\Normalizer;
 use App\Entity\UserPBXConfig;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
-use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 
 /**
  * Class UserPBXConfigNormalizer

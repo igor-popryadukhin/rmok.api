@@ -12,15 +12,11 @@ services:
 
   app:
     container_name: rmok.app
-    image: rmok/app:latest
+    image: rmok/app:${IMAGE_TAG}
     restart: always
     build:
       context: .
       dockerfile: docker/prod/php/Dockerfile
-      args:
-        symfony_decryption_secret: ${SYMFONY_DECRYPTION_SECRET}
-    volumes:
-      - symfony_workdir:/www
     networks:
       - symfony
     expose:
@@ -37,7 +33,10 @@ services:
 
   db:
     container_name: rmok.db
-    image: library/mysql:8.0.23
+    image: rmok/db:${IMAGE_TAG}
+    build:
+      context: docker/prod/db
+      dockerfile: Dockerfile
     restart: always
     ports:
       - "3360:3306"
@@ -46,7 +45,6 @@ services:
     networks:
       - symfony
     environment:
-      TZ: "Europe/Moscow"
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
@@ -61,7 +59,7 @@ services:
   # Consumers
   app-consume-high-1:
     container_name: rmok.app-consume-high-1
-    image: rmok/app:latest
+    image: rmok/app:${IMAGE_TAG}
     restart: always
     entrypoint: ["sh", "docker/prod/php/message_async_high.sh"] ##
     networks:
@@ -79,7 +77,7 @@ services:
 
   app-consume-high-2:
     container_name: rmok.app-consume-high-2
-    image: rmok/app:latest
+    image: rmok/app:${IMAGE_TAG}
     restart: always
     entrypoint: ["sh", "docker/prod/php/message_async_high.sh"] ##
     networks:
@@ -97,7 +95,7 @@ services:
 
   app-consume-low-1:
     container_name: rmok.app-consume-low-1
-    image: rmok/app:latest
+    image: rmok/app:${IMAGE_TAG}
     restart: always
     entrypoint: [ "sh", "docker/prod/php/message_async_low.sh" ]
     networks:
@@ -115,7 +113,7 @@ services:
 
   app-consume-low-2:
     container_name: rmok.app-consume-low-2
-    image: rmok/app:latest
+    image: rmok/app:${IMAGE_TAG}
     restart: always
     entrypoint: [ "sh", "docker/prod/php/message_async_low.sh" ]
     networks:
@@ -134,7 +132,7 @@ services:
 
   app-auto-dialer:
     container_name: rmok.app-auto-dialer
-    image: rmok/app:latest
+    image: rmok/app:${IMAGE_TAG}
     restart: always
     entrypoint: [ "sh", "docker/prod/php/auto-dialer.sh" ]
     networks:
@@ -151,11 +149,9 @@ services:
 
   nginx-app:
     container_name: rmok.nginx-app
-    image: rmok/nginx-app:latest
+    image: rmok/nginx-app:${IMAGE_TAG}
     build: docker/prod/nginx/app
     restart: always
-    volumes:
-      - symfony_workdir:/www
     ports:
       - "8801:80"
     depends_on:
@@ -174,11 +170,9 @@ services:
 
   nginx-open:
     container_name: rmok.nginx-open
-    image: rmok/nginx-open:latest
+    image: rmok/nginx-open:${IMAGE_TAG}
     build: docker/prod/nginx/open
     restart: always
-    volumes:
-      - symfony_workdir:/www
     ports:
       - "8802:80"
     depends_on:

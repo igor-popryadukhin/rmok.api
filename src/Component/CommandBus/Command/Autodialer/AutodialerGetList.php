@@ -2,10 +2,8 @@
 
 namespace App\Component\CommandBus\Command\Autodialer;
 
-use App\Component\Autodialer\DBAL\CallStateProgressType;
 use App\Component\CommandBus as CommandBus;
 use App\Entity\Autodialer;
-use App\Entity\AutodialerCall;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

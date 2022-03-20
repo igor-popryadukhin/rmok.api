@@ -2,11 +2,12 @@
 
 namespace App\Repository;
 
+use App\Entity\PhoneNumbersPlan;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
-use App\Entity\PhoneNumbersPlan;
 
 /**
  * @method PhoneNumbersPlan|null find($id, $lockMode = null, $lockVersion = null)
@@ -36,37 +37,27 @@ class PhoneNumbersPlanRepository extends ServiceEntityRepository
                 ->setParameter("phone", $phone)
                 ->getQuery()
                 ->getSingleResult();
-        } catch (NoResultException | NonUniqueResultException $e) {
+        } catch (NoResultException|NonUniqueResultException $e) {
             return null;
         }
     }
 
-    // /**
-    //  * @return PhoneNumbersPlan[] Returns an array of PhoneNumbersPlan objects
-    //  */
-    /*
-    public function findByExampleField($value)
+    /**
+     * @param \Doctrine\Common\Collections\Criteria|null $criteria
+     *
+     * @return iterable
+     * @throws \Doctrine\ORM\Query\QueryException
+     */
+    public function toIterable(Criteria|null $criteria = null): iterable
     {
-        return $this->createQueryBuilder('p')
-            ->andWhere('p.exampleField = :val')
-            ->setParameter('val', $value)
-            ->orderBy('p.id', 'ASC')
-            ->setMaxResults(10)
-            ->getQuery()
-            ->getResult()
-        ;
-    }
-    */
+        $qb = $this->createQueryBuilder("c");
 
-    /*
-    public function findOneBySomeField($value): ?PhoneNumbersPlan
-    {
-        return $this->createQueryBuilder('p')
-            ->andWhere('p.exampleField = :val')
-            ->setParameter('val', $value)
-            ->getQuery()
-            ->getOneOrNullResult()
-        ;
+        if ($criteria instanceof Criteria) {
+            $qb = $qb->addCriteria($criteria);
+        }
+
+        return $qb->getQuery()
+            ->disableResultCache()
+            ->toIterable();
     }
-    */
 }

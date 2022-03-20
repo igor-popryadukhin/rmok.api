@@ -4,12 +4,12 @@
 namespace App\Service;
 
 
+use App\Entity\Log;
+use App\Entity\User;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Monolog\Handler\AbstractProcessingHandler;
-use App\Entity\Log;
-use App\Entity\User;
 use Symfony\Component\Security\Core\Security;
 
 class LoggerDBHandler extends AbstractProcessingHandler

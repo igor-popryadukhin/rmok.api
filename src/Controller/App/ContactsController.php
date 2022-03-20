@@ -5,29 +5,22 @@ namespace App\Controller\App;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
-use App\DBAL\ContactDetailsType;
 use App\Entity as Entity;
-use App\Entity\Contact;
+use App\Service as Service;
 use App\Exception\Http as Http;
 use App\Message\CloseAllTasks;
-use App\Repository\ContactRepository;
-use Doctrine\Common\Collections\Criteria;
-use Doctrine\ORM\EntityManagerInterface;
-use libphonenumber\PhoneNumberFormat;
-use libphonenumber\PhoneNumberUtil;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Exception\ExceptionInterface as ExceptionInterfaceAlias;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class ContactController extends AbstractController
+class ContactsController extends AbstractController
 {
     /**
      * @Route(
@@ -47,17 +40,8 @@ class ContactController extends AbstractController
     {
         $input = new Input();
 
-        if ($this->isGranted("CONTACTS_VIEW_ALL")) {
+        if ($this->isGranted("ROLE_ADMIN") || $this->isGranted("ROLE_CCM")) {
             $input->setParameters($request->query->all());
-        } else if ($this->isGranted("CONTACTS_VIEW_ONLY_GROUP")) {
-            // Если руководитель группы, устанавливаю параметр user_group_id
-            // TODO: Исправить!
-//            if (!$this->getUser()->getGroups() instanceof UserGroup) {
-//                throw new Http\ForbiddenException("To access the list, you need to join the group.");
-//            }
-//
-//            $input->setParameters($request->query->all());
-//            $input->setParameter("user_group_id", $this->getUser()->getGroups()->getId());
         } else {
 
             if (!$this->getUser()->getProject() instanceof Entity\Project) {
@@ -70,25 +54,6 @@ class ContactController extends AbstractController
             // Все остальные (операторы) получают только свои контакты активного проекта.
             $input->setParameter("project_id", $this->getUser()->getProject()->getId());
             $input->setParameter("owner_id", $this->getUser()->getId());
-        }
-
-        // Очередь лидов
-        if ($request->get("queue", false)) {
-            if (!$this->getUser()->getProject() instanceof Entity\Project) {
-                throw new Http\ForbiddenException("Для получения списка, требуется установить проект.");
-            }
-            $data = $commandBus->get("ContactGetQueueList")
-                ->setup(new Input([
-                    "owner_id" => $this->getUser()->getId(),
-                    "project_id" => $this->getUser()->getProject()->getId(),
-                    "offset" => $request->get("offset", 0),
-                    "count" => $request->get("count", 30)
-                ]))
-                ->validate()
-                ->handle()
-                ->getData();
-
-            return $this->json($data);
         }
 
         $responseData = $commandBus
@@ -342,7 +307,9 @@ class ContactController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
-        $this->denyAccessUnlessGranted("CONTACTS_TRANSFER");
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
 
         $commandBus
             ->get("ContactTransfer")
@@ -404,5 +371,60 @@ class ContactController extends AbstractController
             ->handle();
 
         return new Response("", Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     *
+     * @Route(
+     *     path="/contacts/import",
+     *     methods={"POST"}
+     * )
+     *
+     * @param Request                     $request
+     * @param \App\Service\ContactsImport $contactsImport
+     *
+     * @return JsonResponse
+     * @throws \App\Exception\Http\AccessDeniedException
+     * @throws \App\Exception\Http\BadRequestException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \libphonenumber\NumberParseException
+     */
+    public function importContacts(
+        Request                $request,
+        Service\ContactsImport $contactsImport
+    ): Response
+    {
+        if (!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $contactsImport->import($request);
+
+        return new Response();
+    }
+
+    /**
+     * @Route(
+     *     path="/contacts/export",
+     *     methods={"POST"}
+     * )
+     * @param Request                     $request
+     * @param \App\Service\ContactsExport $contactsExport
+     *
+     * @return \Symfony\Component\HttpFoundation\BinaryFileResponse
+     * @throws \App\Exception\Http\BadRequestException
+     * @throws \PhpOffice\PhpSpreadsheet\Writer\Exception
+     */
+    public function exportContacts(
+        Request                $request,
+        Service\ContactsExport $contactsExport
+    ): BinaryFileResponse
+    {
+        if (!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $contactsExport->export($request);
     }
 }

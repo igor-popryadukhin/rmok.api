@@ -2,27 +2,15 @@
 
 namespace App\Controller\App;
 
-use DateInterval;
-use DatePeriod;
-use DateTime;
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use App\Classes\AbstractController;
-use App\Classes\Functions;
-use App\Classes\Helper;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
-use App\DBAL\StatsActivityType;
-use App\Entity as Entity;
 use App\Exception\Http as Http;
-use App\Repository\StatsActivityRepository;
 use App\Security\Open\JWTTokenStorage;
-use JetBrains\PhpStorm\NoReturn;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  *
@@ -77,9 +65,9 @@ class StatisticsController extends AbstractController
 
         $input = new Input($request->query->all());
 
-//        if (!$this->isGranted("CONTACTS_VIEW_ALL")) {
-//            $input->setParameter("owner_id", $this->getUser()->getId());
-//        }
+        if (!$this->isGranted("ROLE_ADMIN") || !$this->isGranted("ROLE_CCM")) {
+            $input->setParameter("owner_id", $this->getUser()->getId());
+        }
 
         // Доступные типы статистики.
         $commandsAvailable = [
@@ -116,6 +104,10 @@ class StatisticsController extends AbstractController
         CommandBus $commandBus
     ): JsonResponse
     {
+        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+            throw $this->createAccessDeniedException();
+        }
+
         $input = new Input();
         $input->setParameters($request->query->all());
 
@@ -148,9 +140,47 @@ class StatisticsController extends AbstractController
         $input = new Input();
         $input->setParameters($request->query->all());
 
+        if (!$this->isGranted("ROLE_ADMIN") || !$this->isGranted("ROLE_CCM")) {
+            $input->setParameter("owner_id", $this->getUser()->getId());
+        }
+
         //  teacher
         return $this->json($commandBus
             ->get("StatisticAllCalls")
+            ->setup($input)
+            ->validate()
+            ->handle()
+            ->getData());
+    }
+
+
+    /**
+     * Статистика по всем вызовам.
+     *
+     * @Route(
+     *     path="/statistics/manager-employment",
+     *     methods={"GET"}
+     *     )
+     * @param Request                              $request
+     * @param \App\Component\CommandBus\CommandBus $commandBus
+     *
+     * @return JsonResponse
+     */
+    public function managerEmployments(
+        Request    $request,
+        CommandBus $commandBus
+    ): JsonResponse
+    {
+        $input = new Input();
+        $input->setParameters($request->query->all());
+
+        if (!$this->isGranted("ROLE_ADMIN") || !$this->isGranted("ROLE_CCM")) {
+            $input->setParameter("owner_id", $this->getUser()->getId());
+        }
+
+        //  teacher
+        return $this->json($commandBus
+            ->get("StatisticManagerEmployment")
             ->setup($input)
             ->validate()
             ->handle()

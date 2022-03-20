@@ -2,16 +2,16 @@
 
 namespace App\MessageHandler;
 
+use App\Entity as Entity;
+use App\Message\ContactComputeQueue;
+use App\Service\QueueStrategyCompute;
+use App\Service\SSEPublisherService;
 use DateInterval;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Exception;
 use Psr\Log\LoggerInterface;
-use App\Entity as Entity;
-use App\Message\ContactComputeQueue;
-use App\Service\QueueStrategyCompute;
-use App\Service\SSEPublisherService;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 

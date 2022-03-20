@@ -2,11 +2,11 @@
 
 namespace App\Validator\PropertyValidator\Constraints;
 
-use Exception;
-use libphonenumber\PhoneNumberUtil;
 use App\DBAL\UserStatusType;
 use App\Validator\PropertyValidator\ConstraintBuilder;
 use App\Validator\PropertyValidator\ConstraintInterface;
+use Exception;
+use libphonenumber\PhoneNumberUtil;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 

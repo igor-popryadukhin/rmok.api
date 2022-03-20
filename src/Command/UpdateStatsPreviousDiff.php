@@ -1,10 +1,8 @@
 <?php
 namespace App\Command;
 
+use App\Repository\StatisticManagerEmploymentRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use App\DBAL\StatsActivityType;
-use App\Entity\StatsActivity;
-use App\Repository\StatsActivityRepository;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -14,16 +12,16 @@ class UpdateStatsPreviousDiff extends Command
     /** @var EntityManagerInterface $entityManager */
     private EntityManagerInterface $entityManager;
 
-    /** @var StatsActivityRepository $repository */
-    private StatsActivityRepository $repository;
+    /** @var StatisticManagerEmploymentRepository $repository */
+    private StatisticManagerEmploymentRepository $repository;
 
     /**
      * MakeUser UpdateStatsPreviousDiff.
      *
      * @param EntityManagerInterface $entityManager
-     * @param StatsActivityRepository $repository
+     * @param StatisticManagerEmploymentRepository $repository
      */
-    public function __construct(EntityManagerInterface $entityManager, StatsActivityRepository $repository)
+    public function __construct(EntityManagerInterface $entityManager, StatisticManagerEmploymentRepository $repository)
     {
         parent::__construct();
         $this->entityManager = $entityManager;

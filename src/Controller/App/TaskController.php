@@ -2,19 +2,17 @@
 
 namespace App\Controller\App;
 
-use Doctrine\ORM\EntityManagerInterface;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
 use App\DBAL\LogActionType;
 use App\Entity as Entity;
 use App\Exception\Http as Http;
-use App\Message\CalculateTaskPendingCount;
 use App\Repository\TaskRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -40,8 +38,8 @@ class TaskController extends AbstractController
      * @throws \App\Exception\Http\ForbiddenException
      */
     public function getTasks(
-        Request             $request,
-        CommandBus          $commandBus
+        Request    $request,
+        CommandBus $commandBus
     ): JsonResponse
     {
         $input = new Input(array_merge([
@@ -49,26 +47,10 @@ class TaskController extends AbstractController
             "state" => "pending"
         ], $request->query->all()));
 
-        if ($input->hasParameter("contact_id")) {
-
-            // Все задачи, принадлежащие контакту.
-            return $this->json($commandBus->get("TaskGet")
-                ->setup($input)
-                ->validate()
-                ->handle()
-                ->getData());
-        } else {
-            // Все задачи владельца
+        if (!$this->isGranted("ROLE_ADMIN") || !$this->isGranted("ROLE_CCM")) {
+            $input->setParameter("project_id", $this->getUser()->getProject()->getId());
             $input->setParameter("owner_id", $this->getUser()->getId());
         }
-
-        // Если у оператора не выбран проект, запрещаем дальнейшее действие.
-        if (!$this->getUser()->getProject() instanceof Entity\Project) {
-            throw new Http\ForbiddenException("Access denied, project required!");
-        }
-
-        // Все остальные (операторы) получают только свои контакты в разрезе проекта.
-        $input->setParameter("project_id", $this->getUser()->getProject()->getId());
 
         return $this->json($commandBus->get("TaskGet")
             ->setup($input)
@@ -123,37 +105,33 @@ class TaskController extends AbstractController
      *     path="/count/calculate",
      *     methods={"POST"}
      * )
-     * @param Request                                          $request
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param Request                              $request
+     * @param \App\Component\CommandBus\CommandBus $commandBus
      *
      * @return \Symfony\Component\HttpFoundation\Response
-     * @throws \App\Exception\Http\ForbiddenException
      */
     public function taskCalculateCount(
-        Request             $request,
-        MessageBusInterface $messageBus
+        Request    $request,
+        CommandBus $commandBus
     ): Response
     {
-        // TODO: Здесь нужно валидировать входящие параметры.
         $params = $request->request->all();
-
-        // Если у оператора не выбран проект, запрещаем дальнейшее действие.
-        if (!$this->getUser()->getProject() instanceof Entity\Project) {
-            throw new Http\ForbiddenException("Access denied, project required!");
-        }
 
         // Внедрение параметр текущего проекта.
         foreach ($params as $key => $item) {
-            $params[$key]["params"]["project_id"] = $this->getUser()->getProject()->getId();
+            if (!$this->isGranted("ROLE_ADMIN") || !$this->isGranted("ROLE_CCM")) {
+                $params[$key]["params"]["project_id"] = $this->getUser()->getProject()->getId();
+                $params[$key]["params"]["owner_id"] = $this->getUser()->getId();
+            }
         }
 
-        /*
-            Когда будет произведён подсчёт количества задач,
-            данные будут переданы в SSE концентратор, для доставки клиенту
-        */
-        $messageBus->dispatch(new CalculateTaskPendingCount($this->getUser()->getId(), $params));
+        $input = new Input($params);
 
-        return new Response("", Response::HTTP_ACCEPTED);
+        return $this->json($commandBus
+            ->get("TaskCalculateCount")
+            ->setup($input)
+            ->handle()
+            ->getData());
     }
 
     /**
@@ -169,8 +147,8 @@ class TaskController extends AbstractController
      * @throws ExceptionInterface
      */
     public function getTaskById(
-        int $task_id,
-        TaskRepository $taskRepository,
+        int                 $task_id,
+        TaskRepository      $taskRepository,
         NormalizerInterface $normalizer
     ): JsonResponse
     {
@@ -195,8 +173,8 @@ class TaskController extends AbstractController
      * @return Response
      */
     public function delete(
-        string $tasks_ids,
-        TaskRepository $taskRepository,
+        string                 $tasks_ids,
+        TaskRepository         $taskRepository,
         EntityManagerInterface $entityManager
     ): Response
     {
@@ -234,8 +212,8 @@ class TaskController extends AbstractController
      * @return Response
      */
     public function edit(
-        int $tasks_id,
-        Request $request,
+        int        $tasks_id,
+        Request    $request,
         CommandBus $commandBus
     ): Response
     {

@@ -3,8 +3,8 @@
 
 namespace App\EventListener;
 
-use Doctrine\ORM\EntityManagerInterface;
 use App\Entity as Entity;
+use Doctrine\ORM\EntityManagerInterface;
 
 /**
  *

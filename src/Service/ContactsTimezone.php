@@ -2,9 +2,9 @@
 
 namespace App\Service;
 
+use App\Entity as Entity;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\PhoneNumberUtil;
-use App\Entity as Entity;
 
 /**
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>

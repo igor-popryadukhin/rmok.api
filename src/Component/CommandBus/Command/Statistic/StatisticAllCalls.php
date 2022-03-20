@@ -2,7 +2,6 @@
 
 namespace App\Component\CommandBus\Command\Statistic;
 
-use App\Classes\Helper;
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusBeforeHandle;
 use App\Component\CommandBus\CommandBusHandleInterface;
@@ -152,12 +151,21 @@ class StatisticAllCalls
     public function beforeHandle(InputInterface $input): void
     {
         if ($input->hasParameter("period")) {
-            $values = explode("|", $input->getParameter("period"));
+            $period = explode("|", $input->getParameter("period"));
 
-            $input->setParameter("period", new \DatePeriod(
-                    \DateTime::createFromFormat("Y-m-d", $values[0]),
+            $date1 = \DateTime::createFromFormat("Y-m-d", $period[0]);
+            $date2 = \DateTime::createFromFormat("Y-m-d", $period[1]);
+
+            $date1->setTime(0, 0, 0);
+            $date2->setTime(23, 59, 59);
+
+            $input->setParameter(
+                "period",
+                new \DatePeriod(
+                    $date1,
                     new \DateInterval("P1D"),
-                    \DateTime::createFromFormat("Y-m-d", $values[1]))
+                    $date2
+                )
             );
         } else {
             $input->setParameter("period", $input->getParameter("period", new \DatePeriod(

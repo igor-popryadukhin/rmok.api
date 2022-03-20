@@ -8,8 +8,8 @@ use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
-use App\Service as Service;
 use App\Exception\Http as Http;
+use App\Service as Service;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

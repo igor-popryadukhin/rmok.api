@@ -2,10 +2,10 @@
 
 namespace App\Entity;
 
+use App\Repository\LogRepository;
 use DateTime;
 use DateTimeInterface;
 use Doctrine\ORM\Mapping as ORM;
-use App\Repository\LogRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**

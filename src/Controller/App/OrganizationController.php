@@ -4,14 +4,11 @@ namespace App\Controller\App;
 
 use App\Classes\AbstractController;
 use App\DBAL\LogActionType;
-use App\DBAL\RoleType;
 use App\Entity\Organization;
 use App\Entity\OrganizationTag;
-use App\Entity\Role;
 use App\Entity\User;
 use App\Exception\Http\BadRequestException;
 use App\Exception\Http\ConflictException;
-use App\Exception\Http\ForbiddenException;
 use App\Exception\Http\NotFoundException;
 use App\Repository\OrganizationRepository;
 use App\Repository\OrganizationTagRepository;
@@ -19,17 +16,14 @@ use App\Repository\UserRepository;
 use App\Service\JWT;
 use App\Validator\PropertyValidator\Constraints\OrganizationScheme;
 use App\Validator\PropertyValidator\PropertyValidator;
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class OrganizationController
@@ -49,9 +43,9 @@ class OrganizationController extends AbstractController
      * @throws ExceptionInterface
      */
     public function find(
-        Request $request,
+        Request                $request,
         OrganizationRepository $organizationRepository,
-        NormalizerInterface $normalizer
+        NormalizerInterface    $normalizer
     ): JsonResponse
     {
 
@@ -93,9 +87,9 @@ class OrganizationController extends AbstractController
      * @throws NotFoundException
      */
     public function getById(
-        int $id,
+        int                    $id,
         OrganizationRepository $organizationRepository,
-        NormalizerInterface $normalizer
+        NormalizerInterface    $normalizer
     ): JsonResponse
     {
         $organization = $organizationRepository->find($id);
@@ -126,7 +120,7 @@ class OrganizationController extends AbstractController
      */
     public function getMyOrganization(
         NormalizerInterface $normalizer,
-        User $currentUser
+        User                $currentUser
     )
     {
         $organization = $currentUser->getOrganization();
@@ -157,12 +151,12 @@ class OrganizationController extends AbstractController
      * @throws ConflictException
      */
     public function create(
-        Request $request,
-        UserRepository $userRepository,
+        Request                   $request,
+        UserRepository            $userRepository,
         OrganizationTagRepository $organizationTagRepository,
-        EntityManagerInterface $manager,
-        PropertyValidator $propertyValidator,
-        ValidatorInterface $validator
+        EntityManagerInterface    $manager,
+        PropertyValidator         $propertyValidator,
+        ValidatorInterface        $validator
     ): Response
     {
         $propertyValidator->validate($request->request->all(), OrganizationScheme::class);
@@ -248,13 +242,13 @@ class OrganizationController extends AbstractController
      * @throws NotFoundException
      */
     public function put(
-        int $id,
-        Request $request,
-        UserRepository $userRepository,
-        OrganizationRepository $organizationRepository,
+        int                       $id,
+        Request                   $request,
+        UserRepository            $userRepository,
+        OrganizationRepository    $organizationRepository,
         OrganizationTagRepository $organizationTagRepository,
-        EntityManagerInterface $manager,
-        PropertyValidator $propertyValidator
+        EntityManagerInterface    $manager,
+        PropertyValidator         $propertyValidator
     ): Response
     {
         $propertyValidator->validate($request->request->all(), OrganizationScheme::class);
@@ -320,7 +314,7 @@ class OrganizationController extends AbstractController
      * @throws NotFoundException
      */
     public function delete(
-        int $id,
+        int                    $id,
         OrganizationRepository $organizationRepository,
         EntityManagerInterface $manager
     )
@@ -344,79 +338,20 @@ class OrganizationController extends AbstractController
 
     /**
      * @Route(
-     *     path="/tags",
-     *     methods={"GET"}
-     * )
-     * @param NormalizerInterface    $normalizer
-     * @param OrganizationRepository $organizationRepository
-     * @param User                   $currentUser
-     * @param Role                   $currentUserRole
-     *
-     * @return JsonResponse
-     * @throws ExceptionInterface
-     */
-    public function getTags(
-        NormalizerInterface $normalizer,
-        User $currentUser,
-        Role $currentUserRole
-    )
-    {
-        $tags = new ArrayCollection();
-        if (in_array($currentUserRole->getId(), [
-            RoleType::R_LEADER_CC,
-            RoleType::R_OPERATOR,
-            RoleType::R_TEAM_LEADER
-        ])) {
-            $tags = $currentUser->getOrganization()->getTags();
-        }
-
-        $tagsNormalized = $normalizer->normalize($tags, "json", [
-            AbstractNormalizer::ATTRIBUTES => [
-                "id",
-                "name"
-            ]
-        ]);
-
-        $this->logInfo(LogActionType::ORGANIZATION_GETTAGS);
-
-        return $this->json($tagsNormalized);
-    }
-
-
-    /**
-     * @Route(
      *     path="/access-token/generate",
      *     methods={"GET"}
      * )
-     * @param Request             $request
-     * @param TranslatorInterface $translator
-     * @param User                $currentUser
-     * @param Role                $currentUserRole
-     * @param JWT                 $JWT
+     * @param User $currentUser
+     * @param JWT  $JWT
      *
      * @return Response
-     * @throws ForbiddenException
      */
-    public function generatePersonalAccessToken(
-        Request             $request,
-        TranslatorInterface $translator,
-        User                $currentUser,
-        Role                $currentUserRole,
-        JWT                 $JWT
-    ): Response
+    public function generatePersonalAccessToken(JWT  $JWT): Response
     {
-//				if (!$currentUserRole->isLeaderCC()) {
-//						throw new ForbiddenException(
-//							$translator->trans("You are not authorized to perform this action.", [], null, $request->getLocale())
-//						);
-//				}
-
-        $organization = $currentUser->getOrganization();
-
         $expires_in = 31536000; // 1 Год
-        $access_token = $JWT->makeAccessToken(["organization_id" => $organization->getId()], $expires_in);
-
-        $this->logInfo(LogActionType::ORGANIZATION_GENERATEPERSONALACCESSTOKEN);
+        $access_token = $JWT->makeAccessToken([
+            "organization_id" => $this->getUser()->getOrganization()->getId()
+        ], $expires_in);
 
         return $this->json([
             "access_token" => $access_token,

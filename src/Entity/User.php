@@ -9,7 +9,9 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
+use Ramsey\Uuid\Uuid;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -33,7 +35,11 @@ use Symfony\Component\Validator\Constraints as Assert;
  *     message="The user with the specified number is already registered."
  * )
  */
-class User implements UserInterface, OrganizationFilterableInterface, UserIsDeletedFilterableInterface
+class User implements
+    UserInterface,
+    PasswordAuthenticatedUserInterface,
+    OrganizationFilterableInterface,
+    UserIsDeletedFilterableInterface
 {
     /**
      * @ORM\Id
@@ -41,6 +47,14 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * @ORM\Column(type="integer")
      */
     private int $id;
+
+    /**
+     * Уникальный идентификатор.
+     * 
+     * @ORM\Column(type="uuid", nullable=true, unique=true)
+     * @ORM\GeneratedValue(strategy="AUTO")
+     */
+    private ?string $uuid;
 
     /**
      * @var string|null
@@ -120,14 +134,14 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     private ?UserPBXConfig $pbx_config = null;
 
     /**
-     * @ORM\ManyToOne(targetEntity="Role", inversedBy="users", fetch="EAGER")
+     * @ORM\Column(type="json", nullable=true)
      */
-    private ?Role $role = null;
+    private array $roles = [];
 
     /**
      * @var Organization|null
      * @ORM\Cache("READ_ONLY")
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     * @ORM\ManyToOne(targetEntity="Organization", fetch="EAGER")
      */
     private ?Organization $organization = null;
 
@@ -140,7 +154,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * Текущий проект пользователя
      *
-     * @ORM\ManyToOne (targetEntity="Project", inversedBy="users", fetch="LAZY")
+     * @ORM\ManyToOne (targetEntity="Project", inversedBy="users", fetch="EAGER")
      */
     private ?Project $project = null;
 
@@ -203,6 +217,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * Временная зона пользователя.
      *
      * @ORM\ManyToOne (targetEntity="TimeZone")
+     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?TimeZone $timezone = null;
 
@@ -217,10 +232,10 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     /**
      * Дата Время последнего действия.
      *
-     * @var \Datetime
+     * @var \Datetime|null
      * @ORM\Column(type="datetime", nullable=true)
      */
-    private $last_activity_at;
+    private DateTime|null $last_activity_at = null;
 
     /**
      * Дата время последнего совершенного вызова.
@@ -260,6 +275,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      * Страна пользователя.
      *
      * @ORM\ManyToOne (targetEntity="Country", cascade={"persist"})
+     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
     private ?Country $country = null;
 
@@ -272,14 +288,6 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     private $sessions;
 
     /**
-     * Разрешения пользователя.
-     *
-     * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany (targetEntity="UserPermission", mappedBy="user", cascade={"all"})
-     */
-    private ArrayCollection|PersistentCollection $permissions;
-
-    /**
      * User constructor.
      */
     public function __construct()
@@ -288,9 +296,10 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         $this->contacts = new ArrayCollection();
         $this->tasks = new ArrayCollection();
         $this->sessions = new ArrayCollection();
-        $this->permissions = new ArrayCollection();
         $this->projects = new ArrayCollection();
         $this->groups = new ArrayCollection();
+
+        $this->uuid = Uuid::uuid4()->toString();
     }
 
     /**
@@ -299,6 +308,14 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    /**
+     * @return string
+     */
+    public function getUuid(): string
+    {
+        return $this->uuid;
     }
 
     /**
@@ -485,21 +502,14 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
         $this->locked_at = $lockedAt;
     }
 
+    /**
+     * @return array|string[]
+     */
     public function getRoles(): array
     {
-        // Персональные разрешения пользователя
-        $userPermissions = $this->permissions
-            ->map(function (UserPermission $permission) {
-                return $permission->getId();
-            })->toArray();
-
-        // Разрешения роли
-        $rolePermissions = $this->role?->getPermissions()
-                ->map(function (RolePermission $permission) {
-                    return $permission->getId();
-                })->toArray() ?? [];
-
-        return array_unique(array_merge($rolePermissions, $userPermissions, ['ROLE_OPERATOR']));
+        $roles = $this->roles;
+        $roles[] = "ROLE_OPERATOR";
+        return array_unique($roles);
     }
 
     public function getSalt()
@@ -531,22 +541,6 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     public function setPbxConfig(UserPBXConfig $pbx_config): void
     {
         $this->pbx_config = $pbx_config;
-    }
-
-    /**
-     * @return Role|null
-     */
-    public function getRole()
-    {
-        return $this->role;
-    }
-
-    /**
-     * @param mixed $role
-     */
-    public function setRole(Role $role): void
-    {
-        $this->role = $role;
     }
 
     /**
@@ -777,7 +771,7 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      *
      * @return User
      */
-    public function setRoles(?array $roles): User
+    public function setRoles(?array $roles): self
     {
         $this->roles = $roles;
         return $this;
@@ -844,13 +838,10 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
     }
 
     /**
-     * @return Datetime|int
+     * @return \DateTime|null
      */
-    public function getLastActivityAt(bool $unixtime = false)
+    public function getLastActivityAt(): DateTime|null
     {
-        if ($unixtime and $this->last_activity_at instanceof DateTime) {
-            return $this->last_activity_at->getTimestamp();
-        }
         return $this->last_activity_at;
     }
 
@@ -939,22 +930,6 @@ class User implements UserInterface, OrganizationFilterableInterface, UserIsDele
      */
     public function isOnline(): bool
     {
-        return $this->online;
-    }
-
-    /**
-     * @param bool $online
-     */
-    public function setOnline(bool $online): void
-    {
-        $this->online = $online;
-    }
-
-    /**
-     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
-     */
-    public function getPermissions(): ArrayCollection|PersistentCollection
-    {
-        return $this->permissions;
+        return ( $this->getLastActivityAt() > new \DateTime('1 minutes ago') );
     }
 }

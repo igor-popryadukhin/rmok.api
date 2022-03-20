@@ -8,21 +8,15 @@ use App\Component\CommandBus\Input\Input;
 use App\DBAL\LogActionType;
 use App\Entity as Entity;
 use App\Exception\Http as Http;
-use App\Repository\ContactRepository;
 use App\Repository\ProjectRepository;
 use App\Repository\UserRepository;
-use App\Security\Voter\UserManagementVoter;
-use App\Validator\PropertyValidator\PropertyValidator;
-use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -70,11 +64,6 @@ class UserController extends AbstractController
     ): Response
     {
         $input = new Input($request->request->all());
-
-        // Руководитель группы создаёт пользователя и включает его в свою группу.
-        if ($this->isGranted("ROLE_TEAM_LEADER")) {
-            $input->setParameter("user_group_id", $this->getUser()->getId());
-        }
 
         $data = $commandBus
             ->get("UserCreate")

@@ -14,8 +14,6 @@ use DateInterval;
 use DatePeriod;
 use DateTime;
 use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Contracts\Cache\CacheInterface;
-use function Aws\boolean_value;
 
 /**
  * Вернёт список контактов
@@ -23,6 +21,12 @@ use function Aws\boolean_value;
 class ContactGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
 {
     use MatchAgainst;
+    protected DateTime $to_day;
+
+    public function __construct()
+    {
+        $this->to_day = new DateTime();
+    }
 
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
@@ -57,7 +61,12 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                             ])
                         ],
                         "only_new" => [
-                            new Assert\Optional()
+                            new Assert\Optional([
+                                new Assert\Choice([
+                                    "multiple" => false,
+                                    "choices" => ["true", "false"]
+                                ])
+                            ])
                         ],
                         "task" => [
                             new Assert\Optional([
@@ -83,7 +92,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
                         "contact_created_at" => [
                             new Assert\Optional([
                                 new Assert\Regex([
-                                    "pattern" => "/^\d{2}\.\d{2}\.\d{4}\|\d{2}\.\d{2}\.\d{4}/s",
+                                    "pattern" => "/^\d{4}\-\d{2}\-\d{2}\|\d{4}\-\d{2}\-\d{2}$/s",
                                     "message" => "Не верный формат даты",
                                 ])
                             ])
@@ -168,8 +177,8 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
         if ($input->hasParameter("contact_created_at")) {
             $createdAtInput = explode("|", $input->getParameter("contact_created_at"));
 
-            $date1 = DateTime::createFromFormat("d.m.Y", $createdAtInput[0]);
-            $date2 = DateTime::createFromFormat("d.m.Y", $createdAtInput[1]);
+            $date1 = DateTime::createFromFormat("Y-m-d", $createdAtInput[0]);
+            $date2 = DateTime::createFromFormat("Y-m-d", $createdAtInput[1]);
 
             $date1->setTime(0, 0, 0);
             $date2->setTime(23, 59, 59);
@@ -200,6 +209,10 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
 
         if ($input->hasParameter("is_open")) {
             $input->setParameter("is_open", filter_var($input->getParameter("is_open"), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE));
+        }
+
+        if ($input->hasParameter("only_new")) {
+            $input->setParameter("only_new", filter_var($input->getParameter("only_new"), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE));
         }
     }
 
@@ -243,6 +256,7 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
             called: $input->getParameter("called"),
             task: $input->getParameter("task"),
             is_open: $input->getParameter("is_open"),
+            only_new: $input->getParameter("only_new"),
             offset: $input->getParameter("offset", 0),
             count: $input->getParameter("count", 100),
             order_by: $order_by,
@@ -271,6 +285,11 @@ class ContactGet extends AbstractCommand implements CommandBusHandleInterface, C
             "last_call_at" => $item["last_call_at"],
             "created_at" => $item["created_at"],
         ];
+
+        $normalized["is_new"] = true;
+        if ($item["last_call_at"] instanceof \DateTimeInterface) {
+            $normalized["is_new"] = false;
+        }
 
         $normalized["full_name"] = trim(join(" ", [
                 $item["last_name"],

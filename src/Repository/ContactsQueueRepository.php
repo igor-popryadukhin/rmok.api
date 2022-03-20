@@ -2,11 +2,11 @@
 
 namespace App\Repository;
 
+use App\Entity\ContactsQueue;
 use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use App\Entity\ContactsQueue;
 
 /**
  * @method ContactsQueue|null find($id, $lockMode = null, $lockVersion = null)

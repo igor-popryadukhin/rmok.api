@@ -2,9 +2,9 @@
 
 namespace App\Repository;
 
+use App\Entity\Status;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use App\Entity\Status;
 
 /**
  * @method Status|null find($id, $lockMode = null, $lockVersion = null)

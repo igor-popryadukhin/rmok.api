@@ -3,7 +3,6 @@
 namespace App\Service;
 
 use App\Message as Message;
-use Exception;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\MessageBusInterface;

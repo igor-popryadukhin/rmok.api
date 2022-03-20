@@ -3,17 +3,17 @@
 namespace App\Controller\Open;
 
 
-use DateTime;
-use Monolog\Handler\RotatingFileHandler;
-use Monolog\Logger;
-use Psr\Log\LoggerInterface;
 use App\Classes\AbstractController;
 use App\Exception\Http\BadRequestException;
 use App\Repository\ProjectIntegrationSettingsRepository;
 use App\Repository\ProjectRepository;
-use App\Validator\PropertyValidator\Constraints\OpenApiGetProjectsScheme;
 use App\Validator\PropertyValidator\Constraints\OpenApiCheckProjectsScheme;
+use App\Validator\PropertyValidator\Constraints\OpenApiGetProjectsScheme;
 use App\Validator\PropertyValidator\PropertyValidator;
+use DateTime;
+use Monolog\Handler\RotatingFileHandler;
+use Monolog\Logger;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;

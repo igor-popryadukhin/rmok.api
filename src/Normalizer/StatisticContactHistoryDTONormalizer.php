@@ -2,9 +2,9 @@
 
 namespace App\Normalizer;
 
+use App\DTO\StatisticContactHistoryDTO;
 use DateTime;
 use DateTimeZone;
-use App\DTO\StatisticContactHistoryDTO;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
 
 /**

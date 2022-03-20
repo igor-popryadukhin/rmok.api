@@ -2,15 +2,15 @@
 
 namespace App\MessageHandler;
 
-use DateInterval;
-use DateTime;
-use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use App\DBAL\TaskStateType;
 use App\Entity as Entity;
 use App\Message\CreateNewTask;
 use App\Service\QueueStrategyCompute;
 use App\Service\SSEPublisherService;
+use DateInterval;
+use DateTime;
+use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
 /**

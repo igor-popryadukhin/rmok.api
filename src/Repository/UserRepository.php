@@ -50,6 +50,7 @@ class UserRepository extends ServiceEntityRepository
 
         $qb = $this->createQueryBuilder("u")
             ->select("u.id")
+            ->addSelect("u.uuid")
             ->addSelect("u.first_name")
             ->addSelect("u.last_name")
             ->addSelect("u.middle_name")
@@ -244,11 +245,15 @@ class UserRepository extends ServiceEntityRepository
      * @return iterable<\App\Entity\User>
      * @throws \Doctrine\ORM\Query\QueryException
      */
-    public function toIterable(Criteria $criteria): iterable
+    public function toIterable(Criteria $criteria = null): iterable
     {
-        return $this
-            ->createQueryBuilder("u")
-            ->addCriteria($criteria)
+        $qb = $this->createQueryBuilder("u");
+
+        if ($criteria instanceof Criteria) {
+            $qb = $qb->addCriteria($criteria);
+        }
+
+        return $qb
             ->getQuery()
             ->disableResultCache()
             ->toIterable();

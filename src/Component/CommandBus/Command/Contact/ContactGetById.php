@@ -12,7 +12,6 @@ use App\Entity as Entity;
 use App\Exception\Http as HttpException;
 use App\Service as Service;
 use Doctrine\Common\Collections\Criteria;
-use libphonenumber\NumberParseException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 

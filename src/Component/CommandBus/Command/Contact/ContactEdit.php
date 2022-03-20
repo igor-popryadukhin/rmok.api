@@ -12,8 +12,6 @@ use App\Entity as Entity;
 use App\Exception\Http\NotFoundException;
 use App\Exception\Http\UnprocessableEntity;
 use Doctrine\ORM\EntityManagerInterface;
-use Exception;
-use libphonenumber\PhoneNumberUtil;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -177,7 +175,7 @@ class ContactEdit
         }
 
         if ($input->hasParameter("open")) {
-                $contact->setOpen($input->getParameter("open", $contact->isOpen()));
+                $contact->setIsOpen($input->getParameter("open", $contact->isIsOpen()));
         }
 
         $this->entityManager->flush();

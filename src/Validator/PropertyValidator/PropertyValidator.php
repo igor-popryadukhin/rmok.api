@@ -4,8 +4,8 @@
 namespace App\Validator\PropertyValidator;
 
 
-use InvalidArgumentException;
 use App\Exception\Http\BadRequestException;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Validator\Constraints as Assert;

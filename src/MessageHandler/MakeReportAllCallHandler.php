@@ -2,15 +2,15 @@
 
 namespace App\MessageHandler;
 
+use App\DBAL\ReportType;
+use App\Entity as Entity;
+use App\Message\MakeReportAllCall;
+use App\Service\SSEPublisherService;
 use DatePeriod;
 use DateTime;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use PhpOffice as PhpOffice;
-use App\DBAL\ReportType;
-use App\Entity as Entity;
-use App\Message\MakeReportAllCall;
-use App\Service\SSEPublisherService;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;

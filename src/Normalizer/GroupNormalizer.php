@@ -4,10 +4,10 @@
 namespace App\Normalizer;
 
 
-use Exception;
 use App\Entity\Organization;
 use App\Entity\User;
 use App\Entity\UserGroup;
+use Exception;
 use Symfony\Component\Security\Core\Security;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
 use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;

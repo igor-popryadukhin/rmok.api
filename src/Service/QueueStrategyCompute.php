@@ -2,10 +2,10 @@
 
 namespace App\Service;
 
-use Doctrine\ORM\EntityManagerInterface;
 use App\Component\QueueStrategy\QueueStrategy;
 use App\Component\QueueStrategy\Strategy as Strategy;
 use App\Entity as Entity;
+use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Service QueueStrategyCompute

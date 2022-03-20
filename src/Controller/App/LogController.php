@@ -2,7 +2,6 @@
 
 namespace App\Controller\App;
 
-use Psr\Log\LoggerInterface;
 use App\Classes\AbstractController;
 use App\Classes\Helper;
 use App\DBAL\LogActionType;
@@ -12,6 +11,7 @@ use App\Exception\Http\NotFoundException;
 use App\Repository\LogRepository;
 use App\Validator\PropertyValidator\Constraints\LogScheme;
 use App\Validator\PropertyValidator\PropertyValidator;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
