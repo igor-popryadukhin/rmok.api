@@ -1,48 +1,56 @@
 {
-  "license": "proprietary",
-  "version": "v2022.3.20.216",
-  "type": "project",
-  "replace": {
-    "symfony/polyfill-php56": "*",
-    "symfony/polyfill-php70": "*",
-    "symfony/polyfill-php71": "*",
-    "symfony/polyfill-php72": "*",
-    "symfony/polyfill-iconv": "*",
-    "symfony/polyfill-ctype": "*",
-    "paragonie/random_compat": "2.*"
+  "scripts": {
+    "auto-scripts": {},
+    "post-install-cmd": [],
+    "post-update-cmd": []
   },
-  "autoload-dev": {
-    "psr-4": {
-      "App\\Tests\\": "tests/"
+  "conflict": {
+    "symfony/symfony": "*"
+  },
+  "extra": {
+    "symfony": {
+      "allow-contrib": false,
+      "require": "5.3.*"
     }
   },
-  "autoload": {
-    "psr-4": {
-      "App\\": "src/"
-    }
-  },
-  "repositories": [
-    {
-      "url": "packages/voice-technology/php-ami",
-      "type": "path"
-    },
-    {
-      "url": "packages/voice-technology/symfony-daemonizable-command",
-      "type": "path"
-    }
-  ],
-  "config": {
-    "allow-plugins": {
-      "symfony/flex": true,
-      "composer/package-versions-deprecated": true
-    },
-    "sort-packages": true,
-    "preferred-install": {
-      "*": "dist"
-    },
-    "optimize-autoloader": true
+  "require-dev": {
+    "phpmetrics/phpmetrics": "^2.7",
+    "phpunit/phpunit": "^9.5",
+    "symfony/browser-kit": "^5.3",
+    "symfony/css-selector": "^5.3",
+    "symfony/maker-bundle": "^1.21",
+    "symfony/phpunit-bridge": "^5.3",
+    "symfony/var-dumper": "5.3.*",
+    "symfony/web-profiler-bundle": "5.3.*"
   },
   "require": {
+    "symfony/yaml": "5.3.*",
+    "twilio/sdk": "^6.33",
+    "voice-technology/php-ami": "dev-master",
+    "voice-technology/symfony-daemonizable-command": "dev-master",
+    "web-token/jwt-framework": "^2.2",
+    "symfony/twig-bundle": "5.3.*",
+    "symfony/translation": "5.3.*",
+    "symfony/serializer": "5.3.*",
+    "symfony/security-bundle": "5.3.*",
+    "symfony/redis-messenger": "5.3.*",
+    "symfony/proxy-manager-bridge": "5.3.*",
+    "symfony/process": "5.3.*",
+    "symfony/notifier": "5.3.*",
+    "beberlei/doctrineextensions": "^1.3",
+    "composer/package-versions-deprecated": "^1.11",
+    "doctrine/annotations": "^1.12",
+    "symfony/console": "5.3.*",
+    "symfony/doctrine-messenger": "5.3.*",
+    "symfony/dotenv": "5.3.*",
+    "symfony/monolog-bundle": "^3.5",
+    "symfony/mime": "5.3.*",
+    "symfony/messenger": "5.3.*",
+    "nomelodic/name-case-lib": "^0.4.1",
+    "nelmio/cors-bundle": "^2.1",
+    "giggsey/libphonenumber-for-php": "^8.12",
+    "exercise/htmlpurifier-bundle": "^3.1",
+    "doctrine/orm": "^2.9.5",
     "aws/aws-sdk-php-resources": "^0.3.0",
     "ext-pcntl": "*",
     "ext-json": "*",
@@ -51,14 +59,6 @@
     "doctrine/doctrine-bundle": "^2.3",
     "doctrine/doctrine-fixtures-bundle": "^3.4",
     "doctrine/doctrine-migrations-bundle": "^3.1",
-    "doctrine/orm": "^2.9.5",
-    "exercise/htmlpurifier-bundle": "^3.1",
-    "giggsey/libphonenumber-for-php": "^8.12",
-    "nelmio/cors-bundle": "^2.1",
-    "nomelodic/name-case-lib": "^0.4.1",
-    "symfony/messenger": "5.3.*",
-    "symfony/mime": "5.3.*",
-    "symfony/monolog-bundle": "^3.5",
     "symfony/uid": "5.3.*",
     "symfony/validator": "5.3.*",
     "symfony/workflow": "5.3.*",
@@ -74,49 +74,49 @@
     "symfony/lock": "5.3.*",
     "symfony/http-client": "v5.1.9",
     "symfony/framework-bundle": "5.3.*",
-    "symfony/flex": "^v1.10.0",
-    "symfony/dotenv": "5.3.*",
-    "symfony/doctrine-messenger": "5.3.*",
-    "symfony/console": "5.3.*",
-    "doctrine/annotations": "^1.12",
-    "composer/package-versions-deprecated": "^1.11",
-    "beberlei/doctrineextensions": "^1.3",
-    "symfony/notifier": "5.3.*",
-    "symfony/process": "5.3.*",
-    "symfony/proxy-manager-bridge": "5.3.*",
-    "symfony/redis-messenger": "5.3.*",
-    "symfony/security-bundle": "5.3.*",
-    "symfony/serializer": "5.3.*",
-    "symfony/translation": "5.3.*",
-    "symfony/twig-bundle": "5.3.*",
-    "web-token/jwt-framework": "^2.2",
-    "voice-technology/symfony-daemonizable-command": "dev-master",
-    "voice-technology/php-ami": "dev-master",
-    "twilio/sdk": "^6.33",
-    "symfony/yaml": "5.3.*"
+    "symfony/flex": "^v1.10.0"
   },
-  "require-dev": {
-    "symfony/web-profiler-bundle": "5.3.*",
-    "symfony/var-dumper": "5.3.*",
-    "symfony/phpunit-bridge": "^5.3",
-    "symfony/maker-bundle": "^1.21",
-    "symfony/css-selector": "^5.3",
-    "symfony/browser-kit": "^5.3",
-    "phpunit/phpunit": "^9.5",
-    "phpmetrics/phpmetrics": "^2.7"
+  "license": "proprietary",
+  "version": "v2022.3.20.221",
+  "type": "project",
+  "replace": {
+    "paragonie/random_compat": "2.*",
+    "symfony/polyfill-ctype": "*",
+    "symfony/polyfill-iconv": "*",
+    "symfony/polyfill-php72": "*",
+    "symfony/polyfill-php71": "*",
+    "symfony/polyfill-php70": "*",
+    "symfony/polyfill-php56": "*"
   },
-  "extra": {
-    "symfony": {
-      "require": "5.3.*",
-      "allow-contrib": false
+  "autoload-dev": {
+    "psr-4": {
+      "App\\Tests\\": "tests/"
     }
   },
-  "conflict": {
-    "symfony/symfony": "*"
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
   },
-  "scripts": {
-    "post-update-cmd": [],
-    "post-install-cmd": [],
-    "auto-scripts": {}
+  "repositories": [
+    {
+      "type": "path",
+      "url": "packages/voice-technology/php-ami"
+    },
+    {
+      "type": "path",
+      "url": "packages/voice-technology/symfony-daemonizable-command"
+    }
+  ],
+  "config": {
+    "optimize-autoloader": true,
+    "preferred-install": {
+      "*": "dist"
+    },
+    "sort-packages": true,
+    "allow-plugins": {
+      "composer/package-versions-deprecated": true,
+      "symfony/flex": true
+    }
   }
 }
