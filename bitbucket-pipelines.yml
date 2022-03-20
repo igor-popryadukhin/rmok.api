@@ -59,7 +59,7 @@ pipelines:
             - apt-get install -y jq
             - export VUE_PROJECT_VERSION="$(date +'v%Y.%-m.%-d.')$BITBUCKET_BUILD_NUMBER"
             - tmp_composer_json=$(mktemp) && jq --arg version "$VUE_PROJECT_VERSION" '.version = $version' composer.json > "$tmp_composer_json" && mv "$tmp_composer_json" composer.json
-            - git commit -am "Release $VUE_PROJECT_VERSION [skip ci]"
+            - git commit -am "Release $VUE_PROJECT_VERSION"
             - git push
 
       # Create a tag.
