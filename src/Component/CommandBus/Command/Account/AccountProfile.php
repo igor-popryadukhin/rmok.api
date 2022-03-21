@@ -6,6 +6,7 @@ use App\Component\CommandBus as CommandBus;
 use App\Entity as Entity;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\PersistentCollection;
 
 /**
@@ -32,72 +33,72 @@ class AccountProfile extends CommandBus\AbstractCommand
     }
 
     /**
-     * @param Entity\User $object
+     * @param Entity\User $user
      * @param string|null $format
      * @param array       $context
      *
      * @return array|null
      */
-    private function normalize(Entity\User $object): ?array
+    private function normalize(Entity\User $user): ?array
     {
         $normalized = [
-            "id" => $object->getId(),
-            "uuid" => $object->getUuid(),
-            "first_name" => $object->getFirstName(),
-            "last_name" => $object->getLastName(),
-            "middle_name" => $object->getMiddleName(),
-            "full_name" => $object->getFullName(),
-            "userpic" => $object->getUserpic(),
-            "gender" => $object->getGender(),
-            "abbreviation" => $object->getAbbreviation(),
-            "login" => $object->getLogin(),
-            "email" => $object->getEmail(),
-            "phone" => $object->getPhone(),
-            "is_super_admin" => $object->isSuperAdmin(),
-            "status" => $object->getStatus(),
-            "online" => $object->isOnline(),
-            "busy" => $object->isBusy(),
-            "contacts_count" => $object->getContactsCount(),
-            "is_locked" => $object->getLockedAt() instanceof DateTime,
-            "last_login" => $object->getLastLogin(true),
-            "last_activity_at" => $object->getLastActivityAt(),
-            "schedule_available" => (bool)$object->getSchedule(),      // True = Расписание установлено
-            "schedule" => $object->getSchedule(),      // True = Расписание установлено
-            "roles" => $object->getRoles()
+            "id" => $user->getId(),
+            "uuid" => $user->getUuid(),
+            "first_name" => $user->getFirstName(),
+            "last_name" => $user->getLastName(),
+            "middle_name" => $user->getMiddleName(),
+            "full_name" => $user->getFullName(),
+            "userpic" => $user->getUserpic(),
+            "gender" => $user->getGender(),
+            "abbreviation" => $user->getAbbreviation(),
+            "login" => $user->getLogin(),
+            "email" => $user->getEmail(),
+            "phone" => $user->getPhone(),
+            "is_super_admin" => $user->isSuperAdmin(),
+            "status" => $user->getStatus(),
+            "online" => $user->isOnline(),
+            "busy" => $user->isBusy(),
+            "contacts_count" => $user->getContactsCount(),
+            "is_locked" => $user->getLockedAt() instanceof DateTime,
+            "last_login" => $user->getLastLogin(true),
+            "last_activity_at" => $user->getLastActivityAt(),
+            "schedule_available" => (bool)$user->getSchedule(),      // True = Расписание установлено
+            "schedule" => $user->getSchedule(),      // True = Расписание установлено
+            "roles" => $user->getRoles()
         ];
 
         $normalized["tz"] = null;
-        if ($object->getTimezone() instanceof Entity\TimeZone) {
+        if ($user->getTimezone() instanceof Entity\TimeZone) {
             $normalized["tz"] = [
-                "id" => $object->getTimezone()->getId(),
-                "name" => $object->getTimezone()->getName(),
-                "name_local" => $object->getTimezone()->getNameLocal(),
-                "offset_string" => $object->getTimezone()->getOffsetString(),
-                "offset_summer" => $object->getTimezone()->getOffsetSummer(),
-                "offset_winter" => $object->getTimezone()->getOffsetWinter(),
+                "id" => $user->getTimezone()->getId(),
+                "name" => $user->getTimezone()->getName(),
+                "name_local" => $user->getTimezone()->getNameLocal(),
+                "offset_string" => $user->getTimezone()->getOffsetString(),
+                "offset_summer" => $user->getTimezone()->getOffsetSummer(),
+                "offset_winter" => $user->getTimezone()->getOffsetWinter(),
             ];
         }
 
         $normalized["created_at"] = null;
-        if ($object->getCreatedAt() instanceof DateTime) {
-            $normalized["created_at"] = $object->getCreatedAt()->getTimestamp();
+        if ($user->getCreatedAt() instanceof DateTime) {
+            $normalized["created_at"] = $user->getCreatedAt()->getTimestamp();
         }
 
         // Проект
         $normalized["project"] = null;
-        if ($object->getProject() instanceof Entity\Project) {
+        if ($user->getProject() instanceof Entity\Project) {
             $normalized["project"] = [
-                "id" => $object->getProject()->getId(),
-                "name" => $object->getProject()->getName(),
-                "description" => $object->getProject()->getDescription(),
-                "created_at" => $object->getProject()->getCreatedAt()
+                "id" => $user->getProject()->getId(),
+                "name" => $user->getProject()->getName(),
+                "description" => $user->getProject()->getDescription(),
+                "created_at" => $user->getProject()->getCreatedAt()
             ];
         }
 
         // Проекты
         $normalized["projects"] = null;
-        if ($object->getProjects() instanceof PersistentCollection) {
-            $normalized["projects"] = $object->getProjects()->map(function (Entity\Project $project) {
+        if ($user->getProjects() instanceof PersistentCollection) {
+            $normalized["projects"] = $user->getProjects()->map(function (Entity\Project $project) {
                 return [
                     "id" => $project->getId(),
                     "name" => $project->getName(),
@@ -107,28 +108,34 @@ class AccountProfile extends CommandBus\AbstractCommand
             });
         }
 
+        // Открытые задачи
+        $normalized["tasks_pending_number"] = $user->getTasks()
+            ->matching(Criteria::create()
+                ->andWhere(Criteria::expr()->eq("state", "pending")))
+            ->count();
+
         // Страна
         $normalized["country"] = null;
-        if ($object->getCountry() instanceof Entity\Country) {
+        if ($user->getCountry() instanceof Entity\Country) {
             $normalized["country"] = [
-                "id" => $object->getCountry()->getId(),
-                "name" => $object->getCountry()->getName(),
-                "full_name" => $object->getCountry()->getFullName(),
-                "code" => $object->getCountry()->getCode()
+                "id" => $user->getCountry()->getId(),
+                "name" => $user->getCountry()->getName(),
+                "full_name" => $user->getCountry()->getFullName(),
+                "code" => $user->getCountry()->getCode()
             ];
         }
 
         // Организация
         $normalized["organization"] = null;
-        if ($object->getOrganization() instanceof Entity\Organization) {
+        if ($user->getOrganization() instanceof Entity\Organization) {
             $normalized["organization"] = [
-                "id" => $object->getOrganization()->getId(),
-                "name" => $object->getOrganization()->getName()
+                "id" => $user->getOrganization()->getId(),
+                "name" => $user->getOrganization()->getName()
             ];
         }
 
         // Группа
-        $normalized["groups"] = (new ArrayCollection($object->getGroups()->toArray()))
+        $normalized["groups"] = (new ArrayCollection($user->getGroups()->toArray()))
             ->map(function (Entity\UserGroup $item) {
                 return [
                     "id" => $item->getId(),
@@ -139,7 +146,7 @@ class AccountProfile extends CommandBus\AbstractCommand
         // Роль
         $normalized["role"] = [
             "name" => "Оператор",
-            "grants" => array_values($object->getRoles())
+            "grants" => array_values($user->getRoles())
         ];
 
         if ($this->isGranted("ROLE_ADMIN")) {
@@ -150,21 +157,21 @@ class AccountProfile extends CommandBus\AbstractCommand
             $normalized["role"]["name"] = "Руководитель группы";
         }
 
-        if ($object->getPbxConfig() instanceof Entity\UserPBXConfig) {
+        if ($user->getPbxConfig() instanceof Entity\UserPBXConfig) {
             $normalized["pbx_configuration"]["credentials"] = [
-                "schema" => $object->getPbxConfig()->getSchema(),
-                "server" => $object->getPbxConfig()->getServer(),
-                "port" => $object->getPbxConfig()->getPort(),
-                "display_name" => $object->getPbxConfig()->getDisplayName(),
-                "login" => $object->getPbxConfig()->getLogin(),
-                "password" => $object->getPbxConfig()->getPassword()
+                "schema" => $user->getPbxConfig()->getSchema(),
+                "server" => $user->getPbxConfig()->getServer(),
+                "port" => $user->getPbxConfig()->getPort(),
+                "display_name" => $user->getPbxConfig()->getDisplayName(),
+                "login" => $user->getPbxConfig()->getLogin(),
+                "password" => $user->getPbxConfig()->getPassword()
             ];
         }
 
-        if ($object->getPbxConfig() instanceof Entity\UserPBXConfig and
-            $object->getPbxConfig()->getRtcConfiguration()
+        if ($user->getPbxConfig() instanceof Entity\UserPBXConfig and
+            $user->getPbxConfig()->getRtcConfiguration()
         ) {
-            $normalized["pbx_configuration"]["rtc_configuration"] = $object->getPbxConfig()->getRtcConfiguration();
+            $normalized["pbx_configuration"]["rtc_configuration"] = $user->getPbxConfig()->getRtcConfiguration();
         } else {
             // RTC Параметры по умолчанию.
             $defaultRtcConfiguration = new \stdClass();
