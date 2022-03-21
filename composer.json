@@ -1,4 +1,8 @@
 {
+  "name": "robotkarl/rmok.api",
+  "version": "v2022.3.20.222",
+  "license": "proprietary",
+  "type": "project",
   "config": {
     "allow-plugins": {
       "symfony/flex": true,
@@ -115,8 +119,5 @@
     "ext-json": "*",
     "ext-iconv": "*",
     "ext-ctype": "*"
-  },
-  "license": "proprietary",
-  "version": "v2022.3.20.222",
-  "type": "project"
+  }
 }
