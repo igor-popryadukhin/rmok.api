@@ -1,15 +1,32 @@
 pipelines:
   branches:
     release/*:
-      # Build and deploy
+      # Up version
       - step:
-          name: "Build and deploy"
+          name: "Up version"
           trigger: automatic
+          runs-on:
+            - self.hosted
+            - prod
+          script:
+            - apt-get update
+            - apt-get install -y jq
+            - old_version=$(jq -r '.version' composer.json)
+            - new_version="$(date +'v%Y.%-m.%-d.')$BITBUCKET_BUILD_NUMBER"
+            - sed -i "s/$old_version/$new_version/g" ./composer.json
+            - git commit -am "Release $new_version [skip ci]"
+            - git push
+
+      # Deployment for review
+      - step:
+          name: "Deployment for review"
+          trigger: automatic
+          deployment: "Review"
           caches:
             - pip
           runs-on:
             - self.hosted
-            - dev
+            - prod
           script:
             # Доставка исходного кода на целевой сервер
             - pipe: atlassian/rsync-deploy:0.7.0
@@ -28,45 +45,42 @@ pipelines:
                 MODE: "command"
                 ENV_VARS: >-
                   BITBUCKET_BUILD_NUMBER=${BITBUCKET_BUILD_NUMBER}
-                  MYSQL_HOST="db"
-                  MYSQL_PORT="3306"
+                  MYSQL_HOST="${MYSQL_HOST}"
+                  MYSQL_PORT="${MYSQL_PORT}"
                   MYSQL_USER=${MYSQL_USER}
                   MYSQL_PASSWORD=${MYSQL_PASSWORD}
                   MYSQL_DATABASE=${MYSQL_DATABASE}
-                  MYSQL_VERSION="8.0.23"
-                  PROJECT_NAME="rmok-review"
+                  MYSQL_VERSION="${MYSQL_VERSION}"
+                  PROJECT_NAME="${PROJECT_NAME}"
                   JWT_KEY=${JWT_KEY}
-                  CORS_ALLOW_ORIGIN="https://rmok.tech"
-                  MERCURE_DOMAIN="https://sse.rmok.tech"
+                  CORS_ALLOW_ORIGIN="${CORS_ALLOW_ORIGIN}"
+                  MERCURE_DOMAIN="${MERCURE_DOMAIN}"
                   MERCURE_JWT=${MERCURE_JWT}
                   PHPAMI_HOST=${PHPAMI_HOST}
                   PHPAMI_USERNAME=${PHPAMI_USERNAME}
                   PHPAMI_PASSWORD=${PHPAMI_PASSWORD}
+          
 
 
-
-
-
-      # Update production!!!
+      # Create a tag.
       - step:
-          name: "Update production!!!"
-          trigger: manual
+          name: "Create a tag"
+          trigger: automatic
           runs-on:
             - self.hosted
-            - dev
+            - prod
           script:
             - apt-get update
             - apt-get install -y jq
-            - export VUE_PROJECT_VERSION="$(date +'v%Y.%-m.%-d.')$BITBUCKET_BUILD_NUMBER"
-            - tmp_composer_json=$(mktemp) && jq --arg version "$VUE_PROJECT_VERSION" '.version = $version' composer.json > "$tmp_composer_json" && mv "$tmp_composer_json" composer.json
-            - git commit -am "Release $VUE_PROJECT_VERSION [skip ci]"
-            - git tag -a $VUE_PROJECT_VERSION -m "Release $VUE_PROJECT_VERSION"
+            - git pull
+            - version=$(jq -r '.version' composer.json)
+            - git tag -a $version -m "Release $version"
             - git push --tags
 
-  tags:
-    v*:
+      # Deployment for production
       - step:
           name: "Deployment for production"
+          deployment: "Production"
           runs-on:
             - self.hosted
             - prod
@@ -87,19 +101,19 @@ pipelines:
                 SERVER: $PROD_SSH_SERVER
                 COMMAND: "cd ~/www/rmok.app/ && bash ./deploy.sh"
                 MODE: "command"
-                DEBUG: "true"
+                DEBUG: "false"
                 ENV_VARS: >-
                   BITBUCKET_BUILD_NUMBER=${BITBUCKET_BUILD_NUMBER}
-                  MYSQL_HOST="db"
-                  MYSQL_PORT="3306"
+                  MYSQL_HOST="${MYSQL_HOST}"
+                  MYSQL_PORT="${MYSQL_PORT}"
                   MYSQL_USER=${MYSQL_USER}
                   MYSQL_PASSWORD=${MYSQL_PASSWORD}
                   MYSQL_DATABASE=${MYSQL_DATABASE}
-                  MYSQL_VERSION="8.0.23"
-                  PROJECT_NAME="rmok-production"
+                  MYSQL_VERSION="${MYSQL_VERSION}"
+                  PROJECT_NAME="${PROJECT_NAME}"
                   JWT_KEY=${JWT_KEY}
-                  CORS_ALLOW_ORIGIN="https://rmokfirst.ru"
-                  MERCURE_DOMAIN="https://sse.rmokfirst.ru"
+                  CORS_ALLOW_ORIGIN="${CORS_ALLOW_ORIGIN}"
+                  MERCURE_DOMAIN="${MERCURE_DOMAIN}"
                   MERCURE_JWT=${MERCURE_JWT}
                   PHPAMI_HOST=${PHPAMI_HOST}
                   PHPAMI_USERNAME=${PHPAMI_USERNAME}
