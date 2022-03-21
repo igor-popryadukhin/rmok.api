@@ -112,7 +112,7 @@ pipelines:
                   MYSQL_VERSION="8.0.23"
                   PROJECT_NAME="rmok-production"
                   JWT_KEY=${JWT_KEY}
-                  CORS_ALLOW_ORIGIN="https://rmokfirst.ru"
+                  CORS_ALLOW_ORIGIN="https://beta.rmokfirst.ru"
                   MERCURE_DOMAIN="https://sse.rmokfirst.ru"
                   MERCURE_JWT=${MERCURE_JWT}
                   PHPAMI_HOST=${PHPAMI_HOST}
