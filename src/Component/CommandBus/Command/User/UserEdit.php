@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Component\CommandBus\Command\User;
+
 use App\Component\CommandBus\AbstractCommand;
 use App\Component\CommandBus\CommandBusHandleInterface;
 use App\Component\CommandBus\CommandBusValidator;
@@ -31,7 +32,8 @@ class UserEdit
     public function __construct(
         private SSEPublisherService $SSEPublisher
     )
-    {}
+    {
+    }
 
     /**
      *
@@ -345,6 +347,7 @@ class UserEdit
 
             /**
              * Удаляю связи групп пользователя не вошедшие в новую коллекцию.
+             *
              * @var \App\Entity\UserGroup $userGroup
              */
             foreach ($targetUser->getGroups() as $userGroup) {
@@ -356,6 +359,7 @@ class UserEdit
 
             /**
              * Создаю новые связи групп с пользователем
+             *
              * @var \App\Entity\UserGroup $group
              */
             foreach ($groupCollection as $group) {
@@ -424,6 +428,11 @@ class UserEdit
         }
 
         $this->getEntityManager()->flush();
-        $this->SSEPublisher->emit("profile-changed", [], $targetUser->getId(), true);
+
+        $this->SSEPublisher->emit(
+            name: "profile:changed",
+            uuid: $targetUser->getUuid(),
+            async: true
+        );
     }
 }

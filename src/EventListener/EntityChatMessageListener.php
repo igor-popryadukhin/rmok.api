@@ -58,8 +58,6 @@ class EntityChatMessageListener
             ->emitToTopic(
                 topic: "contacts/$contactId/messages",
                 payload: $payload,
-                async: false,
-                private: false,
                 type: "messenger:message"
             );
     }

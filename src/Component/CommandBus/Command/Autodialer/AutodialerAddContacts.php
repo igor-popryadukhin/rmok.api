@@ -151,7 +151,7 @@ class AutodialerAddContacts extends CommandBus\AbstractCommand
      *
      * @return void
      */
-    private function makeSystemNotification(Entity\User $user, string $message)
+    private function makeSystemNotification(Entity\User $user, string $message): void
     {
         $notification = new Entity\Notification($user, $message);
         $notification->setIcon("mdi-check-circle-outline");

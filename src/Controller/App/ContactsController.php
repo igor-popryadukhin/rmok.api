@@ -6,9 +6,9 @@ use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
 use App\Entity as Entity;
-use App\Service as Service;
 use App\Exception\Http as Http;
 use App\Message\CloseAllTasks;
+use App\Service as Service;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -102,13 +102,15 @@ class ContactsController extends AbstractController
      * @param int                                  $contact_id
      * @param Request                              $request
      * @param \App\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Service\SSEPublisherService     $SSEPublisherService
      *
      * @return Response
      */
     public function patchContacts(
-        int        $contact_id,
-        Request    $request,
-        CommandBus $commandBus
+        int                         $contact_id,
+        Request                     $request,
+        CommandBus                  $commandBus,
+        Service\SSEPublisherService $SSEPublisherService
     ): Response
     {
         $input = new Input();
@@ -120,6 +122,12 @@ class ContactsController extends AbstractController
             ->setup($input)
             ->validate()
             ->handle();
+
+        $SSEPublisherService->emit(
+            name: "contact:updated",
+            uuid: $this->getUser()->getUuid(),
+            async: true
+        );
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
@@ -134,13 +142,15 @@ class ContactsController extends AbstractController
      * @param int                                  $id
      * @param Request                              $request
      * @param \App\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Service\SSEPublisherService     $SSEPublisherService
      *
      * @return Response
      */
     public function patchContactDetails(
-        int        $id,
-        Request    $request,
-        CommandBus $commandBus
+        int                         $id,
+        Request                     $request,
+        CommandBus                  $commandBus,
+        Service\SSEPublisherService $SSEPublisherService
     ): Response
     {
         $input = new Input();
@@ -152,6 +162,12 @@ class ContactsController extends AbstractController
             ->setup($input)
             ->validate()
             ->handle();
+
+        $SSEPublisherService->emit(
+            name: "contact:updated",
+            uuid: $this->getUser()->getUuid(),
+            async: true
+        );
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
@@ -307,7 +323,7 @@ class ContactsController extends AbstractController
         CommandBus $commandBus
     ): Response
     {
-        if(!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")){
+        if (!$this->isGranted("ROLE_ADMIN") && !$this->isGranted("ROLE_CCM")) {
             throw $this->createAccessDeniedException();
         }
 

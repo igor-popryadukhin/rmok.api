@@ -10,7 +10,6 @@ use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
 use App\Exception\Http\NotFoundException;
-use App\Message\ContactComputeQueue;
 use App\Repository as Repository;
 use App\Service\SSEPublisherService;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -26,11 +25,11 @@ class TaskSetState extends AbstractCommand
 
     /**
      * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
-     * @param \App\Service\SSEPublisherService                 $SSEPublisherServices
+     * @param \App\Service\SSEPublisherService                 $SSEPublisherService
      */
     public function __construct(
         private MessageBusInterface $messageBus,
-        private SSEPublisherService $SSEPublisherServices
+        private SSEPublisherService $SSEPublisherService
     )
     {}
 
@@ -76,14 +75,11 @@ class TaskSetState extends AbstractCommand
 
         $this->getEntityManager()->flush();
 
-        $this->SSEPublisherServices->emit("tasks-changed", [], $task->getOwner()->getId(), true);
-
-        // Вычисляю позицию в очереди.
-        if ($task->getContact() instanceof Entity\Contact) {
-            $message = new ContactComputeQueue($task->getContact()->getOwner()->getId());
-            $message->setContactIds([$task->getContact()->getId()]);
-            $this->messageBus->dispatch($message);
-        }
+        $this->SSEPublisherService->emit(
+            name: "tasks:changed",
+            uuid: $task->getOwner()->getUuid(),
+            async: true
+        );
     }
 
     /**

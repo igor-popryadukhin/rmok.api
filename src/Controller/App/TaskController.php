@@ -9,6 +9,7 @@ use App\DBAL\LogActionType;
 use App\Entity as Entity;
 use App\Exception\Http as Http;
 use App\Repository\TaskRepository;
+use App\Service\SSEPublisherService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -162,43 +163,6 @@ class TaskController extends AbstractController
     }
 
     /**
-     * @Route(
-     *     path="/{tasks_ids}",
-     *     methods={"DELETE"}
-     * )
-     * @param string                 $tasks_ids
-     * @param TaskRepository         $taskRepository
-     * @param EntityManagerInterface $entityManager
-     *
-     * @return Response
-     */
-    public function delete(
-        string                 $tasks_ids,
-        TaskRepository         $taskRepository,
-        EntityManagerInterface $entityManager
-    ): Response
-    {
-        $ids = explode(",", $tasks_ids);
-
-        foreach ($ids as $id) {
-            $task = $taskRepository->find(trim($id));
-
-            if ($task instanceof Entity\Task) {
-                $entityManager->remove($task);
-            }
-
-        }
-
-        $entityManager->flush();
-
-        $this->logInfo(LogActionType::TASK_DELETE, [
-            "id" => $tasks_ids
-        ]);
-
-        return new Response("", Response::HTTP_NO_CONTENT);
-    }
-
-    /**
      * Редактирует задачу.
      * @Route(
      *     path="/{tasks_id}",
@@ -208,13 +172,15 @@ class TaskController extends AbstractController
      * @param int                                  $tasks_id
      * @param Request                              $request
      * @param \App\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Service\SSEPublisherService     $SSEPublisherService
      *
      * @return Response
      */
     public function edit(
-        int        $tasks_id,
-        Request    $request,
-        CommandBus $commandBus
+        int                 $tasks_id,
+        Request             $request,
+        CommandBus          $commandBus,
+        SSEPublisherService $SSEPublisherService
     ): Response
     {
         $input = new Input(array_merge($request->request->all(), [
@@ -225,6 +191,11 @@ class TaskController extends AbstractController
             ->get("TaskEdit")
             ->setup($input)
             ->handle();
+
+        $SSEPublisherService->emit(
+            name: "tasks:changed",
+            uuid: $this->getUser()->getUuid()
+        );
 
         return new Response();
     }
@@ -237,12 +208,14 @@ class TaskController extends AbstractController
      * )
      * @param Request                              $request
      * @param \App\Component\CommandBus\CommandBus $commandBus
+     * @param \App\Service\SSEPublisherService     $SSEPublisherService
      *
      * @return Response
      */
     public function create(
-        Request    $request,
-        CommandBus $commandBus
+        Request             $request,
+        CommandBus          $commandBus,
+        SSEPublisherService $SSEPublisherService
     ): Response
     {
         $data = $commandBus
@@ -251,6 +224,11 @@ class TaskController extends AbstractController
             ->validate()
             ->handle()
             ->getData();
+
+        $SSEPublisherService->emit(
+            name: "tasks:changed",
+            uuid: $this->getUser()->getUuid()
+        );
 
         return $this->json($data, 201);
     }
@@ -262,16 +240,18 @@ class TaskController extends AbstractController
      *     path="/{task_id}/{state}",
      *     methods={"GET"}
      * )
-     * @param int        $task_id
-     * @param string     $state
-     * @param CommandBus $commandBus
+     * @param int                              $task_id
+     * @param string                           $state
+     * @param CommandBus                       $commandBus
+     * @param \App\Service\SSEPublisherService $SSEPublisherService
      *
      * @return JsonResponse
      */
     public function setState(
-        int        $task_id,
-        string     $state,
-        CommandBus $commandBus
+        int                 $task_id,
+        string              $state,
+        CommandBus          $commandBus,
+        SSEPublisherService $SSEPublisherService
     ): JsonResponse
     {
         $commandBus
@@ -279,9 +259,12 @@ class TaskController extends AbstractController
             ->setup(new Input([
                 "task_id" => $task_id,
                 "state" => $state,
-            ]))
-            ->handle()
-            ->getData();
+            ]))->handle();
+
+        $SSEPublisherService->emit(
+            name: "tasks:changed",
+            uuid: $this->getUser()->getUuid()
+        );
 
         return $this->json([
             "message" => "Successfully"

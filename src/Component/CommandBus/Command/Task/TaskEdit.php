@@ -25,12 +25,10 @@ class TaskEdit extends AbstractCommand implements
 {
 
     /**
-     * @param \HTMLPurifier                    $purifier
-     * @param \App\Service\SSEPublisherService $SSEPublisherService
+     * @param \HTMLPurifier $purifier
      */
     public function __construct(
-        private HTMLPurifier        $purifier,
-        private SSEPublisherService $SSEPublisherService
+        private HTMLPurifier        $purifier
     )
     {
     }
@@ -60,9 +58,6 @@ class TaskEdit extends AbstractCommand implements
         $task->setType($input->getParameter("type", "task"));
 
         $this->getEntityManager()->flush();
-
-        $this->SSEPublisherService->emit("tasks-changed", [], $task->getOwner()->getId(), true);
-
     }
 
     /**

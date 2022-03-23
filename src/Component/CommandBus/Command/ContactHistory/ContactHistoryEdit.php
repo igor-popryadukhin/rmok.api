@@ -8,7 +8,6 @@ use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
 use App\Exception\Http\NotFoundException;
-use App\Message\ContactComputeQueue;
 use App\Message\CreateNewTask;
 use App\Service\QueueStrategyCompute;
 use DateTime;
@@ -21,7 +20,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
 class ContactHistoryEdit extends AbstractCommand implements CommandBusHandleInterface
 {
     private MessageBusInterface $messageBus;
-    private QueueStrategyCompute $queueStrategyCompute;
 
     /**
      * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
@@ -110,12 +108,5 @@ class ContactHistoryEdit extends AbstractCommand implements CommandBusHandleInte
         }
 
         $this->getEntityManager()->flush();
-
-        // Вычисляю позицию в очереди.
-        if ($contactHistory->getContact()->getOwner()->getProject() instanceof Entity\Project) {
-            $message = new ContactComputeQueue($contactHistory->getContact()->getOwner()->getId());
-            $message->setContactIds([$contactHistory->getContact()->getId()]);
-            $this->messageBus->dispatch($message);
-        }
     }
 }

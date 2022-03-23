@@ -133,7 +133,11 @@ class ContactHistoryController extends AbstractController
                 ->validate()
                 ->handle();
 
-            $SSEPublisherService->emit("contact-history-changed", [], $this->getUser()->getId(), true);
+            $SSEPublisherService->emit(
+                name: "contact:history:changed",
+                uuid: $this->getUser()->getUuid(),
+                async: true
+            );
 
             return $this->json([
                 "message" => "Success"
@@ -174,7 +178,11 @@ class ContactHistoryController extends AbstractController
             ->getData();
 
         // Информирую об изменении.
-        $SSEPublisherService->emit("contact-history-changed", [], $this->getUser()->getId(), true);
+        $SSEPublisherService->emit(
+            name: "contact:history:changed",
+            uuid: $this->getUser()->getUuid(),
+            async: true
+        );
 
         return $this->json($data, 201);
     }
@@ -210,7 +218,11 @@ class ContactHistoryController extends AbstractController
             ->setup($input)
             ->handle();
 
-        $SSEPublisherService->emit("contact-history-changed", [], $this->getUser()->getId(), true);
+        $SSEPublisherService->emit(
+            name: "contact:history:changed",
+            uuid: $this->getUser()->getUuid(),
+            async: true
+        );
 
         return new Response();
     }

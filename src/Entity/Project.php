@@ -69,7 +69,7 @@ class Project implements ProjectInterface, OrganizationFilterableInterface
      * Статусы проекта
      *
      * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany (targetEntity="StatusGroup", mappedBy="project", cascade={"ALL"}, fetch="EXTRA_LAZY")
+     * @ORM\OneToMany (targetEntity="Status", mappedBy="project", cascade={"ALL"}, fetch="EXTRA_LAZY")
      */
     private $statuses;
 

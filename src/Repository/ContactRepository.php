@@ -235,8 +235,7 @@ class ContactRepository extends ServiceEntityRepository
                 {
                     // Выбрать контакты с просроченными задачами и статусом pending
                     $qbTasks = $qbTasks
-                        ->andWhere("task.planned_for < :task_planned_for")
-                        ->andWhere("task.state = 0")
+                        ->andWhere("(task.planned_for < :task_planned_for and task.state = 0)")
                         ->setParameter("task_planned_for", new DateTime("now"));
                     break;
                 }
@@ -244,8 +243,7 @@ class ContactRepository extends ServiceEntityRepository
                 {
                     // Выбрать контакты с не просроченными задачами и статусом pending
                     $qbTasks = $qbTasks
-                        ->andWhere("task.planned_for > :task_planned_for")
-                        ->andWhere("task.state = 0")
+                        ->andWhere("(task.planned_for > :task_planned_for and task.state = 0)")
                         ->setParameter("task_planned_for", new DateTime("now"));
                     break;
                 }

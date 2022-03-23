@@ -122,7 +122,7 @@ class Contact implements
      * @var ArrayCollection|PersistentCollection
      * @ORM\OneToMany(targetEntity="Task", mappedBy="contact", fetch="EXTRA_LAZY")
      */
-    private $tasks;
+    private PersistentCollection|ArrayCollection $tasks;
 
     /**
      * Количество открытых задач.

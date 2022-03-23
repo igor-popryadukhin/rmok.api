@@ -91,6 +91,11 @@ class AccountProfile extends CommandBus\AbstractCommand
                 "id" => $user->getProject()->getId(),
                 "name" => $user->getProject()->getName(),
                 "description" => $user->getProject()->getDescription(),
+                "statuses" => $user->getProject()
+                    ->getStatuses()->map(fn(Entity\Status $status) => [
+                        "id" => $status->getId(),
+                        "name" => $status->getName()
+                    ]),
                 "created_at" => $user->getProject()->getCreatedAt()
             ];
         }

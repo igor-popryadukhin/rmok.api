@@ -97,7 +97,10 @@ class SystemNotificationHandler  implements MessageHandlerInterface
 
             if ($user->isOnline()) {
                 // Информируем браузер.
-                $this->SSEPublisher->emit("system-notification", [], $user->getId());
+                $this->SSEPublisher->emit(
+                    name: "system-notification",
+                    uuid: $user->getUuid()
+                );
             }
 
             if ((++$i % $batchSize) === 0) {

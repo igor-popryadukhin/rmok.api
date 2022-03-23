@@ -48,14 +48,9 @@ framework:
 
     routing:
       # High
-      'App\Message\DeleteContacts': async_high
       'App\Message\SetTimeZoneContact': async_high
       # Low
       'App\Component\Autodialer\Message\AMIOriginateEvent': async_low
-      'App\Message\ContactComputeQueue': async_low
       'App\Message\SSEPublisher': async_low
       'App\Message\SystemNotification': async_low
-      'App\Message\CalculateTaskPendingCount': async_low
-      'App\Message\MakeReportRecentCall': async_low
-      'App\Message\MakeReportAllCall': async_low
       'Symfony\Component\Cache\Messenger\EarlyExpirationMessage': async_low

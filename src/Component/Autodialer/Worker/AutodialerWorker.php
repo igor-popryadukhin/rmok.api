@@ -336,18 +336,12 @@ class AutodialerWorker extends AbstractDaemonCommand
         $this->SSEPublisherService
             ->emitToTopic(
                 topic: $topic,
-                payload: [],
-                async: false,
-                private: false,
-                type: "autodialer-worker-stats"
+                type: "autodialer:worker:stats"
             );
         $this->SSEPublisherService
             ->emitToTopic(
                 topic: $topic,
-                payload: [],
-                async: false,
-                private: false,
-                type: "autodialer-worker-agents"
+                type: "autodialer:worker:agents"
             );
 
         $this->autodialerLogger->info("Отключение от AMI");
@@ -735,9 +729,7 @@ class AutodialerWorker extends AbstractDaemonCommand
             ->emitToTopic(
                 topic: $topic,
                 payload: $payload,
-                async: false,
-                private: false,
-                type: "autodialer-worker-stats"
+                type: "autodialer:worker:stats"
             );
 
         // Информация о состоянии агентов.
@@ -745,9 +737,7 @@ class AutodialerWorker extends AbstractDaemonCommand
             ->emitToTopic(
                 topic: $topic,
                 payload: array_values($this->agents),
-                async: false,
-                private: false,
-                type: "autodialer-worker-agents"
+                type: "autodialer:worker:agents"
             );
         unset($topic, $stats);
     }

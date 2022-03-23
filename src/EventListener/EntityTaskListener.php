@@ -4,10 +4,7 @@
 namespace App\EventListener;
 
 use App\Entity as Entity;
-use App\Message\ContactComputeQueue;
 use App\Service\SSEPublisherService;
-use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\DelayStamp;
 
 /**
  *
@@ -18,29 +15,32 @@ class EntityTaskListener
     /**
      * EntityTaskListener constructor.
      *
-     * @param \App\Service\SSEPublisherService                 $SSEPublisherService
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param \App\Service\SSEPublisherService $SSEPublisherService
      */
-    public function __construct(
-        private SSEPublisherService $SSEPublisherService,
-        private MessageBusInterface $messageBus
-    )
+    public function __construct(private SSEPublisherService $SSEPublisherService)
     {
     }
 
     /**
      * @param \App\Entity\Task $task
      */
-    public function postPersist(Entity\Task $task)
+    public function postPersist(Entity\Task $task): void
     {
-        // После создания задачи, вычисляю параметры очереди.
-        $this->computeQueue($task);
+        if ($task->getOwner()->isOnline()) {
+            $this->sendSSE($task->getOwner()->getUuid());
+        }
+
+        if ($task->getOwner()->getUuid() !== $task->getAuthor()->getUuid()) {
+            if ($task->getAuthor()->isOnline()) {
+                $this->sendSSE($task->getAuthor()->getUuid());
+            }
+        }
     }
 
     /**
      * @param \App\Entity\Task $task
      */
-    public function postUpdate(Entity\Task $task)
+    public function postUpdate(Entity\Task $task): void
     {
         $ownerId = $task->getOwner()->getId();
         $authorId = $task->getAuthor()->getId();
@@ -54,39 +54,21 @@ class EntityTaskListener
                 $this->sendSSE($authorId);
             }
         }
-
-        // После изменения задачи, запустить механизм вычисления позиции в очереди.
-        $this->computeQueue($task);
-    }
-
-    /**
-     * Запускает механизм вычисления параметров очереди.
-     *
-     * @param \App\Entity\Task $task
-     *
-     * @return void
-     */
-    private function computeQueue(Entity\Task $task)
-    {
-        if ($task->getOwner()->getProject() instanceof Entity\Project and $task->getContact() instanceof Entity\Contact) {
-            $message = new ContactComputeQueue($task->getOwner()->getId());
-            $message->setContactIds([$task->getContact()->getId()]);
-
-            $this->messageBus->dispatch($message, [
-                new DelayStamp(5000),
-            ]);
-        }
     }
 
     /**
      * Ставит в очередь на отправку уведомлений.
      *
-     * @param int $userId
+     * @param string $uuid
      *
      * @return void
      */
-    private function sendSSE(int $userId)
+    private function sendSSE(string $uuid): void
     {
-        $this->SSEPublisherService->emit("tasks-changed", [], $userId, true);
+        $this->SSEPublisherService->emit(
+            name: "tasks:changed",
+            uuid: $uuid,
+            async: true
+        );
     }
 }

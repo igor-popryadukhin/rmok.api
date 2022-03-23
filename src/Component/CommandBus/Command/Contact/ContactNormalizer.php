@@ -80,22 +80,68 @@ trait ContactNormalizer
             ];
 
             $normalized["project"]["scenario"] = $contact->getProject()->getScenario();
-            $normalized["project"]["statuses"] = $contact->getProject()
+//            $grouped = $contact->getProject()
+//                ->getStatuses()
+//                ->map(function (Entity\Status $sg) {
+//                    return [
+//                        "id" => $sg->getId(),
+//                        "name" => $sg->getName(),
+//                        "color" => $sg->getGroup()->getColor(),
+//                        "children" => $sg->getStatuses()
+//                            ->map(function (Entity\Status $s) {
+//                                return [
+//                                    "id" => $s->getId(),
+//                                    "name" => $s->getName(),
+//                                ];
+//                            }),
+//                    ];
+//                });
+
+            $statuses = $contact->getProject()
                 ->getStatuses()
-                ->map(function (Entity\StatusGroup $sg) {
+                ->map(function (Entity\Status $sg) {
                     return [
                         "id" => $sg->getId(),
                         "name" => $sg->getName(),
-                        "color" => $sg->getColor(),
-                        "children" => $sg->getStatuses()
-                            ->map(function (Entity\Status $s) {
-                                return [
-                                    "id" => $s->getId(),
-                                    "name" => $s->getName(),
-                                ];
-                            }),
+                        "color" => $sg->getGroup()->getColor(),
+                        "group_id" => $sg->getGroup()->getId(),
+                        "group_name" => $sg->getGroup()->getName()
                     ];
                 });
+
+            $new_statuses = [];
+            foreach ($statuses as $status) {
+
+                $not_found = true;
+                foreach ($new_statuses as $key => $new_status) {
+                    if ((int)$status["group_id"] == (int)$new_status["id"]) {
+                        $new_statuses[$key]["children"][] = [
+                            "id" => $status["id"],
+                            "name" => $status["name"],
+                            "color" => $status["color"]
+                        ];
+                        $not_found = false;
+                        break;
+                    }
+                }
+
+                if ($not_found) {
+                    $new_statuses[] = [
+                        "id" => $status["group_id"],
+                        "name" => $status["group_name"],
+                        "color" => $status["color"],
+                        "children" => [
+                            [
+                                "id" => $status["id"],
+                                "name" => $status["name"],
+                                "color" => $status["color"]
+                            ]
+                        ]
+                    ];
+                }
+            }
+
+            $normalized["project"]["statuses"] = $new_statuses;
         }
 
         // Контактные данные

@@ -79,12 +79,18 @@ pipelines:
 
       # Deployment for production
       - step:
-          name: "Deployment for production"
+          name: "Back up database"
           deployment: "Production"
           runs-on:
             - self.hosted
             - prod
           script:
+            # Сборка/настройка проекта
+            - backup_dest_path="~/backup/rmok/database"
+            - ssh $PROD_SSH_USER@$PROD_SSH_SERVER "[ ! -d $backup_dest_path ] && mkdir -p $backup_dest_path"
+            - ssh $PROD_SSH_USER@$PROD_SSH_SERVER "mysqldump -u $MYSQL_USER -p'$MYSQL_PASSWORD' $MYSQL_DATABASE | gzip > $backup_dest_path/pipeline_db_dump_`date +\%Y-\%m-\%d_\%H\%M\%S`.sql.gz"
+            - ssh $PROD_SSH_USER@$PROD_SSH_SERVER "find $backup_dest_path -maxdepth 1 -type d -mmin +360 -exec rm -r {} \;"
+
             # Доставка исходного кода на целевой сервер
             - pipe: atlassian/rsync-deploy:0.7.0
               variables:

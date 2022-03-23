@@ -8,12 +8,9 @@ use App\Classes\AbstractController;
 use App\Component\{CommandBus\CommandBus, CommandBus\Input\Input};
 use App\DBAL\{LogActionType};
 use App\Entity as Entity;
-use App\Exception\Http as Http;
-use App\Repository\{StatisticManagerEmploymentRepository};
 use App\Security\Open\JWTTokenStorage;
 use App\Service\PHPAMIClientService;
 use App\Service\SSEPublisherService;
-use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPAMI\Action\QueuePauseAction;
 use Symfony\Component\{HttpFoundation\JsonResponse,
@@ -201,7 +198,12 @@ class AccountController extends AbstractController
 
 
         $entityManager->flush();
-        $SSEPublisher->emit("profile-changed", [], $currentUser->getId(), true);
+
+        $SSEPublisher->emit(
+            name: "profile:changed",
+            uuid:$currentUser->getUuid(),
+            async: true
+        );
 
         return new Response("", Response::HTTP_NO_CONTENT);
     }
