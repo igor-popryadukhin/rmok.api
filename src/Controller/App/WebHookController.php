@@ -48,7 +48,7 @@ class WebHookController extends AbstractController
 
         return $this->json($commandBus
             ->get($commandsAvailable[$hook])
-            ->setup(new Input($request->toArray()))
+            ->setup(new Input($request->request->all()))
             ->handle()
             ->getData());
     }

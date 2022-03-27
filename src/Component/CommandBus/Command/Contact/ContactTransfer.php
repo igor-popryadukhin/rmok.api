@@ -151,7 +151,7 @@ class ContactTransfer
         return $qb
             ->andWhere("t.state = :state")
             // Только открытые задачи
-            ->setParameter("state", TaskStateType::convertToDBValue(TaskStateType::PENDING))
+            ->setParameter("state", TaskStateType::convert(TaskStateType::PENDING, "db"))
             ->andWhere($qb->expr()->in("t.contact", ":ids"))
             ->setParameter("ids", $contactIds)
             ->getQuery()

@@ -6,7 +6,6 @@ namespace App\DBAL;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
-use InvalidArgumentException;
 
 /**
  *
@@ -39,17 +38,11 @@ class TaskStateType extends Type
      * @param mixed            $value
      * @param AbstractPlatform $platform
      *
-     * @return mixed
+     * @return string|null
      */
-    public function convertToPHPValue($value, AbstractPlatform $platform): mixed
+    public function convertToPHPValue($value, AbstractPlatform $platform): string|null
     {
-        switch ($value) {
-            case 0:
-                return self::PENDING;
-            case 1:
-                return self::DONE;
-            default: return null;
-        }
+        return self::convert($value, "php");
     }
 
     /**
@@ -60,22 +53,9 @@ class TaskStateType extends Type
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform): ?int
     {
-        return self::convertToDBValue($value);
+        return self::convert($value, "db");
     }
 
-    /**
-     * @param string $value
-     *
-     * @return int|null
-     */
-    public static function convertToDBValue(string $value): ?int
-    {
-        return match ($value) {
-            self::DONE => 1,
-            self::PENDING => 0,
-            default => throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available values [%s]", self::toArray(), implode(", ", self::toArray()))),
-        };
-    }
 
     /**
      * @return string[]
@@ -104,5 +84,33 @@ class TaskStateType extends Type
     public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;
+    }
+
+    /**
+     * @param        $value
+     * @param string $to
+     *
+     * @return int|string|null
+     */
+    public static function convert($value, string $to): int|string|null
+    {
+        switch ($to) {
+            case "db": {
+                return match ($value) {
+                    self::PENDING => 0,
+                    self::DONE => 1
+                };
+            }
+
+            case "php": {
+                switch ($value) {
+                    case 0: return self::PENDING;
+                    case 1: return self::DONE;
+                }
+            }
+
+            default: throw new \InvalidArgumentException("The \"to\" argument only accepts the following db|php values");
+        }
+
     }
 }

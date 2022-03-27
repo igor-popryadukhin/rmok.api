@@ -80,22 +80,6 @@ trait ContactNormalizer
             ];
 
             $normalized["project"]["scenario"] = $contact->getProject()->getScenario();
-//            $grouped = $contact->getProject()
-//                ->getStatuses()
-//                ->map(function (Entity\Status $sg) {
-//                    return [
-//                        "id" => $sg->getId(),
-//                        "name" => $sg->getName(),
-//                        "color" => $sg->getGroup()->getColor(),
-//                        "children" => $sg->getStatuses()
-//                            ->map(function (Entity\Status $s) {
-//                                return [
-//                                    "id" => $s->getId(),
-//                                    "name" => $s->getName(),
-//                                ];
-//                            }),
-//                    ];
-//                });
 
             $statuses = $contact->getProject()
                 ->getStatuses()

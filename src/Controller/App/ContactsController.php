@@ -7,13 +7,11 @@ use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
 use App\Entity as Entity;
 use App\Exception\Http as Http;
-use App\Message\CloseAllTasks;
 use App\Service as Service;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 
 /**
@@ -344,20 +342,26 @@ class ContactsController extends AbstractController
      *     path="/contacts/{contact_id}/tasks/close-all",
      *     methods={"GET"}
      * )
-     * @param int                                              $contact_id
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
+     * @param int                              $contact_id
+     * @param \App\Service\TasksService        $tasksService
+     * @param \App\Service\SSEPublisherService $SSEPublisherService
      *
      * @return Response
      */
     public function closeAllTasks(
-        int                 $contact_id,
-        MessageBusInterface $messageBus
+        int                         $contact_id,
+        Service\TasksService        $tasksService,
+        Service\SSEPublisherService $SSEPublisherService
     ): Response
     {
-        // Закроет все задачи
-        $messageBus->dispatch(new CloseAllTasks($contact_id));
+        $tasksService->closeAllByContactId($contact_id);
 
-        return new Response("", Response::HTTP_ACCEPTED);
+        $SSEPublisherService->emit(
+            name: "tasks:changed",
+            uuid: $this->getUser()->getUuid()
+        );
+
+        return new Response("", Response::HTTP_NO_CONTENT);
     }
 
     /**

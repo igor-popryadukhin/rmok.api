@@ -103,10 +103,10 @@ class TaskCalculateCount
 
         if ($state == "done") {
             $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convertToDBValue($state));
+                ->setParameter("state", TaskStateType::convert($state, "db"));
         } else if ($state == "pending") {
             $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convertToDBValue($state));
+                ->setParameter("state", TaskStateType::convert($state, "db"));
         }
 
         if ($status_id > 0) {

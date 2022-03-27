@@ -3,9 +3,11 @@
 namespace App\Repository;
 
 use App\DBAL\TaskStateType;
+use App\Entity\AutodialerCall;
 use App\Entity\Task;
 use DatePeriod;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
@@ -40,16 +42,16 @@ class TaskRepository extends ServiceEntityRepository
      * @return Paginator
      */
     public function findTasks(
-        string $q = null,
+        string          $q = null,
         DatePeriod|null $planned_for = null,
-        int $owner_id = 0,
-        int $contact_id = 0,
-        int $project_id = 0,
-        int $status_id = 0,
-        string|null $state = null,
-        int $offset = 0,
-        int $count = 100,
-        array $sorting = [],
+        int             $owner_id = 0,
+        int             $contact_id = 0,
+        int             $project_id = 0,
+        int             $status_id = 0,
+        string|null     $state = null,
+        int             $offset = 0,
+        int             $count = 100,
+        array           $sorting = [],
     ): Paginator
     {
         $qb = $this->createQueryBuilder("t");
@@ -108,7 +110,7 @@ class TaskRepository extends ServiceEntityRepository
 
         if (!empty($state)) {
             $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convertToDBValue($state));
+                ->setParameter("state", TaskStateType::convert($state, "db"));
         }
 
         if (!empty($q)) {
@@ -133,62 +135,39 @@ class TaskRepository extends ServiceEntityRepository
 
 
     /**
-     * @param array $params
+     * @param int    $id
+     * @param string $state
      *
      * @return int
      */
-    public function calcCount(array $params): int
+    public function setState(int $id, string $state): int
     {
-        $owner_id = (int)($params["owner_id"] ?? 0);
-        $planned_for = $params["planned_for"] ?? null;
-        $contact_id = (int)($params["contact_id"] ?? 0);
-        $project_id = (int)($params["project_id"] ?? 0);
-        $status_id = (int)($params["status_id"] ?? 0);
-        $state = (string)($params["state"] ?? "");
+        $qb = $this->createQueryBuilder("t")
+            ->update();
 
+        $qb = $qb->set("t.state", ":state");
+
+        return $qb->getQuery()
+            ->execute([
+                "id" => $id,
+                "state" => $state
+            ]);
+    }
+
+    /**
+     * @param \Doctrine\Common\Collections\Criteria|null $criteria
+     *
+     * @return iterable<Task>
+     * @throws \Doctrine\ORM\Query\QueryException
+     */
+    public function toIterable(?Criteria $criteria = null): iterable
+    {
         $qb = $this->createQueryBuilder("t");
-        $qb = $qb->select($qb->expr()->countDistinct("t"));
 
-        if ($owner_id > 0) {
-            $qb = $qb->andWhere("t.owner = :owner_id")->setParameter("owner_id", $owner_id);
+        if ($criteria instanceof Criteria) {
+            $qb = $qb->addCriteria($criteria);
         }
 
-        if ($contact_id > 0) {
-            $qb = $qb->andWhere("t.contact = :contact_id")->setParameter("contact_id", $contact_id);
-        }
-
-        if ($project_id > 0) {
-            $qb = $qb->andWhere("t.project = :project_id")->setParameter("project_id", $project_id);
-        }
-
-        if ($planned_for instanceof DatePeriod) {
-            $qb = $qb
-                ->andWhere($qb
-                    ->expr()
-                    ->between("t.planned_for", ":planned_for_start", ":planned_for_end")
-                )->setParameter("planned_for_start", $planned_for->getStartDate())
-                ->setParameter("planned_for_end", $planned_for->getEndDate());
-        }
-
-        if ($state == "done") {
-            $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convertToDBValue($state));
-        } else if ($state == "pending") {
-            $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convertToDBValue($state));
-        }
-
-        if ($status_id > 0) {
-            $qb = $qb->leftJoin("t.contact", "contact");
-            $qb = $qb->leftJoin("contact.last_status", "last_status");
-            $qb = $qb->andWhere("last_status.id = :status_id")
-                ->setParameter("status_id", $status_id);
-        }
-
-        try {
-            return (integer)$qb->getQuery()->getSingleScalarResult();
-        } catch (NoResultException | NonUniqueResultException $e) {
-            return 0;
-        }
+        return $qb->getQuery()->toIterable();
     }
 }

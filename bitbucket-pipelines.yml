@@ -59,13 +59,11 @@ pipelines:
                   PHPAMI_HOST=${PHPAMI_HOST}
                   PHPAMI_USERNAME=${PHPAMI_USERNAME}
                   PHPAMI_PASSWORD=${PHPAMI_PASSWORD}
-          
 
-
-      # Create a tag.
+      # Update production!!!
       - step:
-          name: "Create a tag"
-          trigger: automatic
+          name: "Update production!!!"
+          trigger: manual
           runs-on:
             - self.hosted
             - prod
@@ -79,17 +77,30 @@ pipelines:
 
       # Deployment for production
       - step:
-          name: "Back up database"
+          name: "Deployment for production"
+          trigger: automatic
           deployment: "Production"
           runs-on:
             - self.hosted
             - prod
           script:
-            # Сборка/настройка проекта
-            - backup_dest_path="~/backup/rmok/database"
-            - ssh $PROD_SSH_USER@$PROD_SSH_SERVER "[ ! -d $backup_dest_path ] && mkdir -p $backup_dest_path"
-            - ssh $PROD_SSH_USER@$PROD_SSH_SERVER "mysqldump -u $MYSQL_USER -p'$MYSQL_PASSWORD' $MYSQL_DATABASE | gzip > $backup_dest_path/pipeline_db_dump_`date +\%Y-\%m-\%d_\%H\%M\%S`.sql.gz"
-            - ssh $PROD_SSH_USER@$PROD_SSH_SERVER "find $backup_dest_path -maxdepth 1 -type d -mmin +360 -exec rm -r {} \;"
+#            # Резервная копия
+#            - pipe: atlassian/ssh-run:0.4.0
+#              variables:
+#                SSH_USER: $PROD_SSH_USER
+#                SERVER: $PROD_SSH_SERVER
+#                COMMAND: "mysqldump -P$MYSQL_PORT -u$MYSQL_USER -p$MYSQL_PASSWORD $MYSQL_DATABASE | gzip > $DEST_BACKUP_PATH/$BACKUP_FILE_NAME"
+#                MODE: "command"
+#                DEBUG: "false"
+#                ENV_VARS: >-
+#                  BACKUP_FILE_NAME="pipeline_db_dump_$(date +\%Y-\%m-\%d_\%H\%M\%S).sql.gz"
+#                  MYSQL_HOST=${MYSQL_HOST}
+#                  MYSQL_PORT=${MYSQL_PORT}
+#                  MYSQL_USER=${MYSQL_USER}
+#                  MYSQL_PASSWORD=${MYSQL_PASSWORD}
+#                  MYSQL_DATABASE=${MYSQL_DATABASE}
+#                  MYSQL_VERSION=${MYSQL_VERSION}
+#                  DEST_BACKUP_PATH="/home/user/backup/rmok/database"
 
             # Доставка исходного кода на целевой сервер
             - pipe: atlassian/rsync-deploy:0.7.0
@@ -110,16 +121,16 @@ pipelines:
                 DEBUG: "false"
                 ENV_VARS: >-
                   BITBUCKET_BUILD_NUMBER=${BITBUCKET_BUILD_NUMBER}
-                  MYSQL_HOST="${MYSQL_HOST}"
-                  MYSQL_PORT="${MYSQL_PORT}"
+                  MYSQL_HOST=${MYSQL_HOST}
+                  MYSQL_PORT=${MYSQL_PORT}
                   MYSQL_USER=${MYSQL_USER}
                   MYSQL_PASSWORD=${MYSQL_PASSWORD}
                   MYSQL_DATABASE=${MYSQL_DATABASE}
-                  MYSQL_VERSION="${MYSQL_VERSION}"
-                  PROJECT_NAME="${PROJECT_NAME}"
+                  MYSQL_VERSION=${MYSQL_VERSION}
+                  PROJECT_NAME=${PROJECT_NAME}
                   JWT_KEY=${JWT_KEY}
-                  CORS_ALLOW_ORIGIN="${CORS_ALLOW_ORIGIN}"
-                  MERCURE_DOMAIN="${MERCURE_DOMAIN}"
+                  CORS_ALLOW_ORIGIN=${CORS_ALLOW_ORIGIN}
+                  MERCURE_DOMAIN=${MERCURE_DOMAIN}
                   MERCURE_JWT=${MERCURE_JWT}
                   PHPAMI_HOST=${PHPAMI_HOST}
                   PHPAMI_USERNAME=${PHPAMI_USERNAME}

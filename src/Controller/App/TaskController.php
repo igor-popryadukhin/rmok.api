@@ -5,12 +5,9 @@ namespace App\Controller\App;
 use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
-use App\DBAL\LogActionType;
-use App\Entity as Entity;
-use App\Exception\Http as Http;
 use App\Repository\TaskRepository;
 use App\Service\SSEPublisherService;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\TasksService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,10 +16,9 @@ use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * Class TaskController
  *
- * @package App\Controller\App
  * @Route("/tasks")
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class TaskController extends AbstractController
 {
@@ -36,7 +32,6 @@ class TaskController extends AbstractController
      * @param CommandBus $commandBus
      *
      * @return JsonResponse
-     * @throws \App\Exception\Http\ForbiddenException
      */
     public function getTasks(
         Request    $request,
@@ -67,35 +62,20 @@ class TaskController extends AbstractController
      *     path="/count/pending",
      *     methods={"GET"}
      * )
-     * @param CommandBus $commandBus
+     * @param \App\Service\TasksService $tasksService
      *
      * @return JsonResponse
-     * @throws \App\Exception\Http\ForbiddenException
      */
     public function taskPendingCount(
-        CommandBus $commandBus
+        TasksService $tasksService
     ): JsonResponse
     {
-        $input = new Input();
-
-        // Если у оператора не выбран проект, запрещаем дальнейшее действие.
-        if (!$this->getUser()->getProject() instanceof Entity\Project) {
-            throw new Http\ForbiddenException("Access denied, project required!");
-        }
-
-        // Задачи текущего проекта.
-        $input->setParameter("project_id", $this->getUser()->getProject()->getId());
-        // Только мои задачи.
-        $input->setParameter("owner_id", $this->getUser()->getId());
-
-        $count = $commandBus
-            ->get("TaskPendingCount")
-            ->setup($input)
-            ->handle()
-            ->getData();
-
         return $this->json([
-            "count" => $count
+            "count" => $tasksService->count(
+                user_id: $this->getUser()->getId(),
+                project_id: $this->getUser()->getProject()?->getId() ?? 0,
+                state: "pending"
+            )
         ]);
     }
 
@@ -237,27 +217,27 @@ class TaskController extends AbstractController
      * Устанавливает статус задаче.
      *
      * @Route(
-     *     path="/{task_id}/{state}",
+     *     path="/{id}/{state}",
      *     methods={"GET"}
      * )
-     * @param int                              $task_id
+     * @param int                              $id
      * @param string                           $state
      * @param CommandBus                       $commandBus
      * @param \App\Service\SSEPublisherService $SSEPublisherService
      *
-     * @return JsonResponse
+     * @return \Symfony\Component\HttpFoundation\Response
      */
     public function setState(
-        int                 $task_id,
+        int                 $id,
         string              $state,
         CommandBus          $commandBus,
         SSEPublisherService $SSEPublisherService
-    ): JsonResponse
+    ): Response
     {
         $commandBus
             ->get("TaskSetState")
             ->setup(new Input([
-                "task_id" => $task_id,
+                "id" => $id,
                 "state" => $state,
             ]))->handle();
 
@@ -266,8 +246,6 @@ class TaskController extends AbstractController
             uuid: $this->getUser()->getUuid()
         );
 
-        return $this->json([
-            "message" => "Successfully"
-        ]);
+        return new Response("", Response::HTTP_NO_CONTENT);
     }
 }

@@ -9,78 +9,19 @@ use App\Component\CommandBus\CommandBusValidator;
 use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 use App\Entity as Entity;
-use App\Exception\Http\NotFoundException;
+use App\Exception\Http as HttpException;
 use App\Repository as Repository;
-use App\Service\SSEPublisherService;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Устанавливает статус задаче.
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class TaskSetState extends AbstractCommand
     implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
 {
     use ComputePendingCountTrait;
-
-    /**
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
-     * @param \App\Service\SSEPublisherService                 $SSEPublisherService
-     */
-    public function __construct(
-        private MessageBusInterface $messageBus,
-        private SSEPublisherService $SSEPublisherService
-    )
-    {}
-
-
-        /**
-     * @param \App\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return void
-     */
-    public function beforeHandle(InputInterface $input)
-    {
-        // Отключаю фильтрацию удалённых пользователей системы.
-        if ($this->getEntityManager()->getFilters()->has("user_is_deleted")) {
-            $this->getEntityManager()->getFilters()->disable("user_is_deleted");
-        }
-
-        // Отключаю фильтрацию удалённых проектов.
-        if ($this->getEntityManager()->getFilters()->has("project_is_deleted")) {
-            $this->getEntityManager()->getFilters()->disable("project_is_deleted");
-        }
-    }
-
-    /**
-     * @throws NotFoundException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
-    {
-        /** @var Repository\TaskRepository $taskRepository */
-        $taskRepository = $this->getRepository(Entity\Task::class);
-
-        $task = $taskRepository->find($input->getParameter("task_id"));
-
-        if (!$task instanceof Entity\Task) {
-            throw new NotFoundException("Task not found.");
-        }
-
-        $task->setState($input->getParameter("state"));
-
-        $this->getEntityManager()->flush();
-
-        // Вычисляет количество открытых задач и записывает значение
-        $this->compute($task);
-
-        $this->getEntityManager()->flush();
-
-        $this->SSEPublisherService->emit(
-            name: "tasks:changed",
-            uuid: $task->getOwner()->getUuid(),
-            async: true
-        );
-    }
 
     /**
      * @param InputInterface $input
@@ -94,8 +35,8 @@ class TaskSetState extends AbstractCommand
                 $input->getParameters(),
                 new Assert\Collection([
                     "fields" => [
-                        "task_id" => [
-                            new Assert\NotBlank(),
+                        "id" => [
+                            new Assert\Required(),
                             new Assert\Positive()
                         ],
                         "state" => [
@@ -111,5 +52,47 @@ class TaskSetState extends AbstractCommand
         if (count($violations) > 0) {
             $this->throwBadRequest($violations);
         }
+    }
+
+
+        /**
+     * @param \App\Component\CommandBus\Input\InputInterface $input
+     *
+     * @return void
+     */
+    public function beforeHandle(InputInterface $input): void
+    {
+        // Отключаю фильтрацию удалённых пользователей системы.
+        if ($this->getEntityManager()->getFilters()->has("user_is_deleted")) {
+            $this->getEntityManager()->getFilters()->disable("user_is_deleted");
+        }
+
+        // Отключаю фильтрацию удалённых проектов.
+        if ($this->getEntityManager()->getFilters()->has("project_is_deleted")) {
+            $this->getEntityManager()->getFilters()->disable("project_is_deleted");
+        }
+    }
+
+    /**
+     * @param \App\Component\CommandBus\Input\InputInterface   $input
+     * @param \App\Component\CommandBus\Output\OutputInterface $output
+     *
+     * @return void
+     * @throws \App\Exception\Http\NotFoundException
+     */
+    public function handle(InputInterface $input, OutputInterface $output): void
+    {
+        /** @var Repository\TaskRepository $taskRepository */
+        $taskRepository = $this->getRepository(Entity\Task::class);
+
+        $task = $taskRepository->find($input->getParameter("id"));
+
+        if (!$task instanceof Entity\Task) {
+            throw new HttpException\NotFoundException("Task not found.");
+        }
+
+        $task->setState($input->getParameter("state"));
+
+        $this->getEntityManager()->flush();
     }
 }

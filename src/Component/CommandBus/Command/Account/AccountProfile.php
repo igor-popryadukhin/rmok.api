@@ -4,6 +4,7 @@ namespace App\Component\CommandBus\Command\Account;
 
 use App\Component\CommandBus as CommandBus;
 use App\Entity as Entity;
+use App\Service\TasksService;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Criteria;
@@ -18,6 +19,10 @@ class AccountProfile extends CommandBus\AbstractCommand
     implements
     CommandBus\CommandBusHandleInterface
 {
+    public function __construct(private TasksService $tasksService)
+    {
+    }
+
     /**
      * @param \App\Component\CommandBus\Input\InputInterface   $input
      * @param \App\Component\CommandBus\Output\OutputInterface $output
@@ -113,11 +118,12 @@ class AccountProfile extends CommandBus\AbstractCommand
             });
         }
 
-        // Открытые задачи
-        $normalized["tasks_pending_number"] = $user->getTasks()
-            ->matching(Criteria::create()
-                ->andWhere(Criteria::expr()->eq("state", "pending")))
-            ->count();
+        // Количество открытых задач
+        $normalized["tasks_pending_number"] = $this->tasksService->count(
+            user_id: $this->getUser()->getId(),
+            project_id: $this->getUser()->getProject()?->getId() ?? 0,
+            state: "pending"
+        );
 
         // Страна
         $normalized["country"] = null;
