@@ -1,23 +1,19 @@
 <?php
 
-
 namespace App\DBAL;
-
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class AutodialerProcessStatusType extends Type
 {
+    public const TYPE_NAME = 'autodialer_process_status_type';
 
-    const TYPE_NAME = 'autodialer_process_status_type';
-
-    const PROCESS = 'process';      // Последние звонки.
-    const READY = 'ready';            // Все звонки.
+    public const PROCESS = 'process';      // Последние звонки.
+    public const READY = 'ready';            // Все звонки.
 
     /**
      * @return string[]
@@ -26,26 +22,17 @@ class AutodialerProcessStatusType extends Type
     {
         return [
             self::PROCESS,
-            self::READY
+            self::READY,
         ];
     }
 
-    /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
-     * @return string
-     */
     public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(1)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return string|null
+     * @param mixed $value
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
@@ -56,12 +43,8 @@ class AutodialerProcessStatusType extends Type
         }
     }
 
-
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return int
+     * @param mixed $value
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform): int
     {
@@ -74,8 +57,6 @@ class AutodialerProcessStatusType extends Type
 
     /**
      * @param $value
-     *
-     * @return int
      */
     public static function convertToDBValue($value): int
     {
@@ -86,19 +67,11 @@ class AutodialerProcessStatusType extends Type
         };
     }
 
-    /**
-     * @return string
-     */
     public function getName(): string
     {
         return self::TYPE_NAME;
     }
 
-    /**
-     * @param AbstractPlatform $platform
-     *
-     * @return bool
-     */
     public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;

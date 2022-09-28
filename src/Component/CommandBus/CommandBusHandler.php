@@ -2,34 +2,27 @@
 
 namespace App\Component\CommandBus;
 
-
 use App\Component\CommandBus\Input\Input;
 use App\Component\CommandBus\Output\Output;
+use App\Exception\Http\BadRequestException;
 
 /**
- * CommandBusHandler
+ * CommandBusHandler.
  */
 class CommandBusHandler
 {
-    private CommandBusHandleInterface $busHandle;
     private Input $input;
     private Output $output;
 
-    /**
-     * @param CommandBusHandleInterface $busHandle
-     */
-    public function __construct(CommandBusHandleInterface $busHandle)
+    public function __construct(private readonly CommandBusHandleInterface $busHandle)
     {
-        $this->busHandle = $busHandle;
         $this->output = new Output();
     }
 
     /**
-     * @param \App\Component\CommandBus\Input\Input $input
-     *
      * @return $this
      */
-    public function setup (Input $input): CommandBusHandler
+    public function setup(Input $input): CommandBusHandler
     {
         $this->input = $input;
 
@@ -37,32 +30,47 @@ class CommandBusHandler
     }
 
     /**
-     * @return \App\Component\CommandBus\CommandBusHandler
+     * @throws BadRequestException
      */
-    public function validate (): CommandBusHandler
+    public function validate(): CommandBusHandler
     {
         if ($this->busHandle instanceof CommandBusValidator) {
-            $this->busHandle->validate($this->input ?? $this->input = new Input());
+            $violations = $this->busHandle->validate($this->input ?? $this->input = new Input());
+
+            if (count($violations) > 0) {
+                $errors = [];
+                foreach ($violations as $violation) {
+                    $errors[] = [
+                        'property_name' => $violation->getPropertyPath(),
+                        'value' => $violation->getInvalidValue(),
+                        'message' => $violation->getMessage(),
+                        'code' => $violation->getCode(),
+                    ];
+                }
+
+                throw new BadRequestException('Bad Request', 'bad_request', $errors);
+            }
         }
 
         return $this;
     }
 
     /**
-     * @return \App\Component\CommandBus\CommandBusReader
+     * @throws \Exception
      */
     public function handle(): CommandBusReader
     {
         // Before handle
-        if (method_exists($this->busHandle, "beforeHandle")) {
+        if (method_exists($this->busHandle, 'beforeHandle')) {
             $this->busHandle->beforeHandle($this->input ?? $this->input = new Input());
         }
 
         try {
             $this->busHandle->handle($this->input ?? $this->input = new Input(), $this->output);
+
             return new CommandBusReader($this->output->getData());
         } finally {
-            if (method_exists($this->busHandle, "finallyHandle")) {
+            if (method_exists($this->busHandle, 'finallyHandle')) {
                 $this->busHandle->finallyHandle();
             }
         }

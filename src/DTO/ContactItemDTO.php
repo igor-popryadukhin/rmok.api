@@ -5,11 +5,10 @@ namespace App\DTO;
 use DateTime;
 
 /**
- * ContactItemDTO
+ * ContactItemDTO.
  */
 class ContactItemDTO
 {
-
     public function __construct(
         private $id = null,
         private $name = null,
@@ -31,8 +30,8 @@ class ContactItemDTO
         private $region = null,
         private $city = null,
         private $address = null
-    )
-    {}
+    ) {
+    }
 
     /**
      * @return mixed|null

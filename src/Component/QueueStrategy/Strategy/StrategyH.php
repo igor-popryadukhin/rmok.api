@@ -3,7 +3,7 @@
 namespace App\Component\QueueStrategy\Strategy;
 
 use App\Component\QueueStrategy\StrategyInterface;
-use App\Entity as Entity;
+use App\Entity;
 use Doctrine\Common\Collections\Criteria;
 
 class StrategyH implements StrategyInterface
@@ -12,24 +12,19 @@ class StrategyH implements StrategyInterface
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
 
-    /**
-     * @param array $options
-     */
     public function __construct(array $options = [])
     {
-        $this->weight = $options["weight"] ?? 0;
-        $this->color = $options["color"] ?? null;
+        $this->weight = $options['weight'] ?? 0;
+        $this->color = $options['color'] ?? null;
     }
 
     /**
      * @param $data
-     *
-     * @return bool
      */
     public function support($data): bool
     {
         if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
-            return $data->getProject()->getName() == "Халва - активации";
+            return 'Халва - активации' == $data->getProject()->getName();
         }
 
         return false;
@@ -45,10 +40,9 @@ class StrategyH implements StrategyInterface
 
     /**
      * Звоним статус "Обещалка(текущий недозвон)",
-     * т.е. это бывшие статусы "Обещает забрать", которым недозвонились
+     * т.е. это бывшие статусы "Обещает забрать", которым недозвонились.
      *
      * @param \App\Entity\Contact $data
-     *
      */
     public function doAlgorithm($data): bool
     {
@@ -58,8 +52,7 @@ class StrategyH implements StrategyInterface
 
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
-                if ($contactHistory->getStatus()->getName() == "Обещалка(текущий недозвон )") {
-
+                if ('Обещалка(текущий недозвон )' == $contactHistory->getStatus()->getName()) {
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);
@@ -69,10 +62,10 @@ class StrategyH implements StrategyInterface
                     if ($task instanceof Entity\Task) {
                         // Скрыть контакт до определённого времени.
                         $this->queue->setVisibleAfter($task->getPlannedFor());
-                        $this->queue->setIcon("mdi-clock-outline");
+                        $this->queue->setIcon('mdi-clock-outline');
                     }
 
-                     return true;
+                    return true;
                 }
             }
         }
@@ -83,16 +76,16 @@ class StrategyH implements StrategyInterface
     /**
      * @param \Src\Entity\Contact $contact
      *
-     * @return \Src\Entity\Task|null|bool
+     * @return \Src\Entity\Task|bool|null
      */
     private function getPendingTask(Entity\Contact $contact)
     {
         $criteria = Criteria::create();
         $criteria
             // Открытые задачи
-            ->andWhere(Criteria::expr()->eq("state", "pending"))
+            ->andWhere(Criteria::expr()->eq('state', 'pending'))
             ->orderBy([
-                "planned_for" => "ASC" // Самая ближайшая задача.
+                'planned_for' => 'ASC', // Самая ближайшая задача.
             ]);
 
         try {

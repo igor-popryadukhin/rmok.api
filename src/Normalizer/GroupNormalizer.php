@@ -1,8 +1,6 @@
 <?php
 
-
 namespace App\Normalizer;
-
 
 use App\Entity\Organization;
 use App\Entity\User;
@@ -10,22 +8,17 @@ use App\Entity\UserGroup;
 use Exception;
 use Symfony\Component\Security\Core\Security;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
-use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * Class GroupNormalizer
- *
- * @package App\Normalizer
+ * Class GroupNormalizer.
  */
-class GroupNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
+class GroupNormalizer implements NormalizerInterface, CacheableSupportsMethodInterface
 {
-
     private Security $security;
 
     /**
      * GroupNormalizer constructor.
-     *
-     * @param Security $security
      */
     public function __construct(Security $security)
     {
@@ -33,11 +26,7 @@ class GroupNormalizer implements ContextAwareNormalizerInterface, CacheableSuppo
     }
 
     /**
-     * @param UserGroup   $object
-     * @param string|null $format
-     * @param array       $context
-     *
-     * @return array|null
+     * @param UserGroup $object
      */
     public function normalize($object, string $format = null, array $context = []): ?array
     {
@@ -45,34 +34,34 @@ class GroupNormalizer implements ContextAwareNormalizerInterface, CacheableSuppo
         $user = $this->security->getUser();
 
         $normalized = [
-            "id" => $object->getId(),
-            "name" => $object->getName(),
+            'id' => $object->getId(),
+            'name' => $object->getName(),
         ];
 
         // Организация
-        if (in_array("organization", $context) and $user->isSuperAdmin()) {
-            $normalized["organization"] = null;
+        if (in_array('organization', $context) and $user->isSuperAdmin()) {
+            $normalized['organization'] = null;
             if ($object->getOrganization() instanceof Organization) {
-                $normalized["organization"] = [
-                    "id" => $object->getOrganization()->getId(),
-                    "name" => $object->getOrganization()->getName()
+                $normalized['organization'] = [
+                    'id' => $object->getOrganization()->getId(),
+                    'name' => $object->getOrganization()->getName(),
                 ];
             }
         }
 
-        if (in_array("responsible", $context)) {
-            $normalized["responsible"] = null;
+        if (in_array('responsible', $context)) {
+            $normalized['responsible'] = null;
             try {
                 if ($object->getTeamLeader() instanceof User) {
-                    $normalized["responsible"] = [
-                        "id" => $object->getTeamLeader()->getId(),
-                        "first_name" => $object->getTeamLeader()->getFirstName(),
-                        "last_name" => $object->getTeamLeader()->getLastName(),
-                        "middle_name" => $object->getTeamLeader()->getMiddleName()
+                    $normalized['responsible'] = [
+                        'id' => $object->getTeamLeader()->getId(),
+                        'first_name' => $object->getTeamLeader()->getFirstName(),
+                        'last_name' => $object->getTeamLeader()->getLastName(),
+                        'middle_name' => $object->getTeamLeader()->getMiddleName(),
                     ];
                 }
             } catch (Exception $exception) {
-                $normalized["responsible"] = null;
+                $normalized['responsible'] = null;
             }
         }
 

@@ -1,47 +1,32 @@
 <?php
 
-
 namespace App\Normalizer;
-
 
 use App\Entity\UserPBXConfig;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
-use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * Class UserPBXConfigNormalizer
- *
- * @package App\Normalizer
+ * Class UserPBXConfigNormalizer.
  */
-class UserPBXConfigNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
+class UserPBXConfigNormalizer implements NormalizerInterface, CacheableSupportsMethodInterface
 {
-    
-
     /**
      * @param UserPBXConfig $object
-     * @param string|null   $format
-     * @param array         $context
-     *
-     * @return array|null
      */
     public function normalize($object, string $format = null, array $context = []): ?array
     {
-
         return [
-            "display_name" => $object->getDisplayName(),
-            "login" => $object->getLogin(),
-            "password" => $object->getPassword(),
-            "server" => $object->getServer(),
-            "port" => $object->getPort(),
+            'display_name' => $object->getDisplayName(),
+            'login' => $object->getLogin(),
+            'password' => $object->getPassword(),
+            'server' => $object->getServer(),
+            'port' => $object->getPort(),
         ];
     }
 
     /**
-     * @param mixed       $data
-     * @param string|null $format
-     * @param array       $context
-     *
-     * @return bool
+     * @param mixed $data
      */
     public function supportsNormalization($data, string $format = null, array $context = []): bool
     {

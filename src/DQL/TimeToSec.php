@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\DQL;
 
 use Doctrine\ORM\Query\AST\Functions\FunctionNode;
@@ -9,9 +8,7 @@ use Doctrine\ORM\Query\Parser;
 use Doctrine\ORM\Query\SqlWalker;
 
 /**
- * Class TimestampDiff
- *
- * @package App\DQL
+ * Class TimestampDiff.
  */
 class TimeToSec extends FunctionNode
 {
@@ -19,24 +16,17 @@ class TimeToSec extends FunctionNode
     public $secondDateExpression = null;
 
     /**
-     * @param SqlWalker $sqlWalker
-     *
      * @return string
      */
-    public function getSql(SqlWalker $sqlWalker)
+    public function getSql(SqlWalker $sqlWalker): string
     {
-        return 'TIME_TO_SEC(' .
-            $this->firstDateExpression->dispatch($sqlWalker) . ', ' .
-            $this->secondDateExpression->dispatch($sqlWalker) .
+        return 'TIME_TO_SEC('.
+            $this->firstDateExpression->dispatch($sqlWalker).', '.
+            $this->secondDateExpression->dispatch($sqlWalker).
             ')'; // (7)
     }
 
-    /**
-     * @param Parser $parser
-     *
-     * @return void
-     */
-    public function parse(Parser $parser)
+    public function parse(Parser $parser): void
     {
         $parser->match(Lexer::T_IDENTIFIER); // (2)
         $parser->match(Lexer::T_OPEN_PARENTHESIS); // (3)

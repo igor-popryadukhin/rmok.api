@@ -3,12 +3,10 @@
 namespace PHPAMI\Action;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class CommandAction extends ActionMessage
 {
-
     /**
      * @param $command
      *
@@ -16,8 +14,8 @@ class CommandAction extends ActionMessage
      */
     public function __construct($command)
     {
-        parent::__construct(Action: "Command");
-        $this->setKey("Command", $command);
-        $this->setResponseHandler("Command");
+        parent::__construct(Action: 'Command');
+        $this->setKey('Command', $command);
+        $this->setResponseHandler('Command');
     }
 }

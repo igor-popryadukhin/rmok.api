@@ -3,15 +3,17 @@
 namespace App\Component\QueueStrategy\Strategy;
 
 use App\Component\QueueStrategy\StrategyInterface;
-use App\Entity as Entity;
+use App\Entity;
 use DateInterval;
 use DateTime;
 
 /**
- * Если ставим "Финальный недозвон", то лид должен уходить на завтра
+ * Если ставим "Финальный недозвон", то лид должен уходить на завтра.
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ *
  * @version 0.0.1
+ *
  * @copyright Ильмир Билалов
  */
 class StrategyL implements StrategyInterface
@@ -20,24 +22,19 @@ class StrategyL implements StrategyInterface
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
 
-    /**
-     * @param array $options
-     */
     public function __construct(array $options = [])
     {
-        $this->weight = $options["weight"] ?? 0;
-        $this->color = $options["color"] ?? null;
+        $this->weight = $options['weight'] ?? 0;
+        $this->color = $options['color'] ?? null;
     }
 
     /**
      * @param $data
-     *
-     * @return bool
      */
     public function support($data): bool
     {
         if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
-            return $data->getProject()->getName() == "Халва - активации";
+            return 'Халва - активации' == $data->getProject()->getName();
         }
 
         return false;
@@ -52,7 +49,7 @@ class StrategyL implements StrategyInterface
     }
 
     /**
-     * Финальный недозвон на завтра
+     * Финальный недозвон на завтра.
      *
      * @param \App\Entity\Contact $data
      *
@@ -65,16 +62,15 @@ class StrategyL implements StrategyInterface
 
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
-                if ($contactHistory->getStatus()->getName() == "Финальный недозвон") {
-
+                if ('Финальный недозвон' == $contactHistory->getStatus()->getName()) {
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);
 
                     if (!$this->queue->getVisibleAfter() instanceof DateTime) {
                         // Теперь контакт увидим только завтра.
-                        $visibleAfter = new DateTime("now");
-                        $visibleAfter->add(DateInterval::createFromDateString("1 day"));
+                        $visibleAfter = new DateTime('now');
+                        $visibleAfter->add(DateInterval::createFromDateString('1 day'));
                         $visibleAfter->setTime(0, 0);
 
                         $this->queue->setVisibleAfter($visibleAfter);

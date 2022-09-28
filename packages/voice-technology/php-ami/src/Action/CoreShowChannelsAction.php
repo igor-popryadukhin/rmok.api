@@ -3,7 +3,6 @@
 namespace PHPAMI\Action;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class CoreShowChannelsAction extends ActionMessage
@@ -13,7 +12,7 @@ class CoreShowChannelsAction extends ActionMessage
      */
     public function __construct()
     {
-        parent::__construct(Action: "CoreShowChannels");
-        $this->setResponseHandler("CoreShowChannels");
+        parent::__construct(Action: 'CoreShowChannels');
+        $this->setResponseHandler('CoreShowChannels');
     }
 }

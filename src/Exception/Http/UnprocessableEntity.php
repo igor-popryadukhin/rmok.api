@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Exception\Http;
 
 use Exception;
@@ -12,12 +11,10 @@ use Exception;
  * инструкции содержимого.
  *
  * Class UnprocessableEntity
- *
- * @package App\Exception\Http
  */
 class UnprocessableEntity extends Exception implements IHTTPStatus
 {
-    const STATUS_CODE = 422;
+    public const STATUS_CODE = 422;
 
     private $error_message;
     private $error_code;
@@ -31,7 +28,7 @@ class UnprocessableEntity extends Exception implements IHTTPStatus
      * @param array $errors
      * @param       $previous
      */
-    public function __construct($error_message = "Unprocessable Entity", $error_code = "unprocessable_entity", $errors = [], $previous = null)
+    public function __construct($error_message = 'Unprocessable Entity', $error_code = 'unprocessable_entity', $errors = [], $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 

@@ -1,4 +1,6 @@
-<h1 align="center"><a href="https://mercure.rocks"><img src="public/mercure.svg" alt="Mercure: Real-time Made Easy" title="Live Updates Made Easy"></a></h1>
+<h1 align="center">
+    RMOK-API
+</h1>
 
 *Protocol and Reference Implementation*
 

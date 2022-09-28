@@ -2,82 +2,67 @@
 
 namespace App\Component\CommandBus\Command\Project;
 
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
-use App\Entity as Entity;
-use App\Exception\Http as Http;
-use App\Service as Service;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Exception\Http;
+use App\Service;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Исключить одного и более участников из проекта.
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+class ProjectDeleteMembers extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
     public function __construct(
         private Service\PHPAMIClientService $PHPAMIClientService
-    )
-    {}
+    ) {
+    }
 
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
+     *
      * @throws \App\Exception\Http\BadRequestException
      */
-    public function validate(InputInterface $input): void
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations =  $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "project_id" => [
+                    'fields' => [
+                        'project_id' => [
                             new Assert\Required(),
-                            new Assert\Positive()
+                            new Assert\Positive(),
                         ],
 
-                        "user_ids" => [
+                        'user_ids' => [
                             new Assert\Required(),
-                            new Assert\Type("array")
-                        ]
-                    ]
+                            new Assert\Type('array'),
+                        ],
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-
-    /**
-     *
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \App\Exception\Http\NotFoundException
-     * @throws \PHPAMI\Client\PHPAMIClientException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        $projectRepository =  $this->getEntityManager()->getRepository(Entity\Project::class);
-        $userRepository =  $this->getEntityManager()->getRepository(Entity\User::class);
-        $contactIntegrationRepository =  $this->getEntityManager()->getRepository(Entity\ContactIntegration::class);
+        $projectRepository = $this->getEntityManager()->getRepository(Entity\Project::class);
+        $userRepository = $this->getEntityManager()->getRepository(Entity\User::class);
+        $contactIntegrationRepository = $this->getEntityManager()->getRepository(Entity\ContactIntegration::class);
 
-        $project = $projectRepository->find($input->getParameter("project_id"));
+        $project = $projectRepository->find($input->getParameter('project_id'));
 
         if (!$project instanceof Entity\Project) {
-            throw new Http\NotFoundException("Project deleted or locked.", "project_deleted_or_locked");
+            throw new Http\NotFoundException('Project deleted or locked.', 'project_deleted_or_locked');
         }
 
         $members = $userRepository->findBy([
-            "id" => $input->getParameter("user_ids")
+            'id' => $input->getParameter('user_ids'),
         ]);
 
         if (!$this->PHPAMIClientService->isOpen()) {
@@ -86,7 +71,6 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
 
         // Удаление ассоциаций.
         foreach ($members as $member) {
-
             // Отключаю текущий проект пользователя.
             $member->setProject(null);
             // Отменяю членство.
@@ -94,8 +78,8 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
 
             // Удаление параметра интеграции если есть.
             $contactIntegration = $contactIntegrationRepository->findOneBy([
-                "user" => $member->getId(),
-                "project" => $project->getId()
+                'user' => $member->getId(),
+                'project' => $project->getId(),
             ]);
 
             if ($contactIntegration instanceof Entity\ContactIntegration) {
@@ -107,7 +91,7 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
                     // Удаление из очереди
                     $this->PHPAMIClientService->removeFromQueue(
                         queue: $project->getQueueNumber(),
-                        interface: sprintf("PJSIP/%s", $member->getPbxConfig()->getLogin())
+                        interface: sprintf('PJSIP/%s', $member->getPbxConfig()->getLogin())
                     );
                 } catch (\Exception $exception) {
                     // TODO: Сообщить о проблеме вызванной при попытке удаления из очереди.

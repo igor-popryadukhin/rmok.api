@@ -3,11 +3,10 @@
 namespace App\Component\QueueStrategy\Strategy;
 
 use App\Component\QueueStrategy\StrategyInterface;
-use App\Entity as Entity;
+use App\Entity;
 use Doctrine\Common\Collections\Criteria;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class StrategyJ implements StrategyInterface
@@ -16,24 +15,19 @@ class StrategyJ implements StrategyInterface
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
 
-    /**
-     * @param array $options
-     */
     public function __construct(array $options = [])
     {
-        $this->weight = $options["weight"] ?? 0;
-        $this->color = $options["color"] ?? null;
+        $this->weight = $options['weight'] ?? 0;
+        $this->color = $options['color'] ?? null;
     }
 
     /**
      * @param $data
-     *
-     * @return bool
      */
     public function support($data): bool
     {
         if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
-            return $data->getProject()->getName() == "Халва - активации";
+            return 'Халва - активации' == $data->getProject()->getName();
         }
 
         return false;
@@ -51,7 +45,6 @@ class StrategyJ implements StrategyInterface
      * Недозвон, от вчерашних к старым
      *
      * @param \App\Entity\Contact $data
-     *
      */
     public function doAlgorithm($data): bool
     {
@@ -61,8 +54,7 @@ class StrategyJ implements StrategyInterface
 
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
-                if ($contactHistory->getStatus()->getName() == "Недозвон") {
-
+                if ('Недозвон' == $contactHistory->getStatus()->getName()) {
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setVisibleAfter(null);
@@ -72,7 +64,7 @@ class StrategyJ implements StrategyInterface
                     $task = $this->getPendingTask($data);
                     if ($task instanceof Entity\Task) {
                         $this->queue->setVisibleAfter($task->getPlannedFor());
-                        $this->queue->setIcon("mdi-clock-outline");
+                        $this->queue->setIcon('mdi-clock-outline');
                     }
 
                     return true;
@@ -86,16 +78,16 @@ class StrategyJ implements StrategyInterface
     /**
      * @param \App\Entity\Contact $contact
      *
-     * @return \App\Entity\Task|null|bool
+     * @return \App\Entity\Task|bool|null
      */
     private function getPendingTask(Entity\Contact $contact)
     {
         $criteria = Criteria::create();
         $criteria
             // Открытые задачи
-            ->andWhere(Criteria::expr()->eq("state", "pending"))
+            ->andWhere(Criteria::expr()->eq('state', 'pending'))
             ->orderBy([
-                "planned_for" => "ASC" // Самая ближайшая задача.
+                'planned_for' => 'ASC', // Самая ближайшая задача.
             ]);
 
         try {

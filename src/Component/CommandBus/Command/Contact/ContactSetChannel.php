@@ -1,104 +1,74 @@
 <?php
 
-
 namespace App\Component\CommandBus\Command\Contact;
 
-
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
-use App\Entity as Entity;
+use App\Component\CommandBus;
+use App\Entity;
 use App\Exception\Http as HttpException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
-
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class ContactSetChannel
-    extends AbstractCommand
-    implements CommandBusHandleInterface, CommandBusValidator
+class ContactSetChannel extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
     use MatchAgainst;
 
     private MessageBusInterface $messageBus;
 
-    /**
-     * @param MessageBusInterface $messageBus
-     */
     public function __construct(MessageBusInterface $messageBus)
     {
         $this->messageBus = $messageBus;
     }
 
-    /**
-     *
-     * @param InputInterface $input
-     *
-     * @return void
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "channel_id" => [
+                    'fields' => [
+                        'channel_id' => [
                             new Assert\Required(),
-                            new Assert\Positive()
-                        ]
-                    ]
+                            new Assert\Positive(),
+                        ],
+                    ],
                 ])
             );
-
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param InputInterface  $input
-     * @param OutputInterface $output
-     *
-     * @throws \Exception
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         // Поиск контактной информации по идентификатору
         $contactDetails = $this->getRepository(Entity\ContactDetails::class)
-            ->find($input->getParameter("channel_id"));
+            ->find($input->getParameter('channel_id'));
 
         if (is_null($contactDetails)) {
             // Говорим клиенту, что запрашиваемый канал не найден.
-            throw new HttpException\NotFoundException("Channel not found");
+            throw new HttpException\NotFoundException('Channel not found');
         }
 
         // Нахожу мессенджер
         $messenger = $this->findMessenger($contactDetails->getType());
 
         if (is_null($messenger)) {
-            throw new HttpException\ConflictException("Messenger not available");
+            throw new HttpException\ConflictException('Messenger not available');
         }
 
         // Нахожу активный канал общения
         $contactChannel = $this->getRepository(Entity\ContactMessenger::class)
             ->findOneBy([
-                "contact" => $contactDetails->getContact()
+                'contact' => $contactDetails->getContact(),
             ]);
 
         if (is_null($contactChannel)) {
             // Создаю канал если активный канал не найден.
             $contactChannel = new Entity\ContactMessenger(
-                 contact: $contactDetails->getContact(),
-                 contact_details: $contactDetails,
-                 messenger: $messenger
+                contact: $contactDetails->getContact(),
+                contact_details: $contactDetails,
+                messenger: $messenger
             );
 
             $this->getEntityManager()->persist($contactChannel);
@@ -111,15 +81,13 @@ class ContactSetChannel
     }
 
     /**
-     * @param string $string_id
-     *
      * @return \App\Entity\ChatMessenger|null
      */
-    private function findMessenger (string $string_id): ?Entity\ChatMessenger
+    private function findMessenger(string $string_id): ?Entity\ChatMessenger
     {
         return $this->getRepository(Entity\ChatMessenger::class)
             ->findOneBy([
-                "string_id" => $string_id
+                'string_id' => $string_id,
             ]);
     }
 }

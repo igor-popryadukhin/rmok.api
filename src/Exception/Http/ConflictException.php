@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Exception\Http;
 
 use Exception;
@@ -13,12 +12,10 @@ use Exception;
  * конфликту управления версиями.
  *
  * Class ConflictException
- *
- * @package App\Exception\Http
  */
 class ConflictException extends Exception implements IHTTPStatus
 {
-    const STATUS_CODE = 409;
+    public const STATUS_CODE = 409;
 
     private $error_message;
     private $error_code;
@@ -32,7 +29,7 @@ class ConflictException extends Exception implements IHTTPStatus
      * @param array $errors
      * @param null  $previous
      */
-    public function __construct($error_message, $error_code = "conflict", $errors = [], $previous = null)
+    public function __construct($error_message, $error_code = 'conflict', $errors = [], $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 
@@ -46,7 +43,7 @@ class ConflictException extends Exception implements IHTTPStatus
      */
     public function getErrorMessage()
     {
-        return $this->error_message ?? "Запрос не может быть выполнен из-за конфликтного обращения к ресурсу.";
+        return $this->error_message ?? 'Запрос не может быть выполнен из-за конфликтного обращения к ресурсу.';
     }
 
     /**
@@ -54,7 +51,7 @@ class ConflictException extends Exception implements IHTTPStatus
      */
     public function getErrorCode()
     {
-        return $this->error_code ?? "conflict";
+        return $this->error_code ?? 'conflict';
     }
 
     /**

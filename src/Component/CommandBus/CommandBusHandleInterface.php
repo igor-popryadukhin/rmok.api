@@ -6,7 +6,7 @@ use App\Component\CommandBus\Input\InputInterface;
 use App\Component\CommandBus\Output\OutputInterface;
 
 /**
- * CommandBusHandleInterface
+ * CommandBusHandleInterface.
  */
 interface CommandBusHandleInterface
 {

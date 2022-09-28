@@ -8,129 +8,87 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * Контактные данные.
  *
- * @ORM\Entity(repositoryClass=ContactDetailsRepository::class)
- * @ORM\Table(name="contacts_details", indexes={
- *     @ORM\Index(columns={"value", "type"})
- *    })
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
+#[ORM\Table(name: 'contacts_details')]
+#[ORM\Index(columns: ['value', 'type'])]
+#[ORM\Entity(repositoryClass: ContactDetailsRepository::class)]
 class ContactDetails
 {
-    /**
-     * @var int|null
-     * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="bigint")
-     */
-    private ?int $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'bigint')]
+    private ?int $id = null;
 
     /**
      * Тип контакта.
-     *
-     * @var string|null
-     * @ORM\Column(name="`type`", type="contact_details_type", nullable=true)
      */
+    #[ORM\Column(name: '`type`', type: 'contact_details_type', nullable: true)]
     private ?string $type;
 
     /**
      * Метка.
-     *
-     * @ORM\Column(type="string", length=255, nullable=true)
      */
-    private ?string $label;
+    #[ORM\Column(type: 'string', length: 255, nullable: true)]
+    private ?string $label = null;
 
     /**
      * Произвольные данные.
-     *
-     * @var string|null
-     * @ORM\Column(type="string", length=255)
      */
+    #[ORM\Column(type: 'string', length: 255)]
     private ?string $value;
 
     /**
      * Контакт.
-     *
-     * @var Contact|null
-     * @ORM\ManyToOne(targetEntity="Contact", cascade={"persist"}, inversedBy="contact_details")
      */
+    #[ORM\ManyToOne(targetEntity: 'Contact', cascade: ['persist'], inversedBy: 'contact_details')]
     private ?Contact $contact;
 
-    /**
-     * @param \App\Entity\Contact $contact
-     * @param string              $type
-     * @param string              $value
-     */
     public function __construct(
         Contact $contact,
-        string  $type,
-        string  $value
-    )
-    {
+        string $type,
+        string $value
+    ) {
         $this->contact = $contact;
         $this->type = $type;
         $this->value = $value;
     }
 
-    /**
-     * @return int|null
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return string|null
-     */
     public function getType(): ?string
     {
         return $this->type;
     }
 
-    /**
-     * @param string|null $type
-     */
     public function setType(?string $type): void
     {
         $this->type = $type;
     }
 
-    /**
-     * @return string|null
-     */
     public function getValue(): ?string
     {
         return $this->value;
     }
 
-    /**
-     * @param string|null $value
-     */
     public function setValue(?string $value): void
     {
         $this->value = $value;
     }
 
-    /**
-     * @return \App\Entity\Contact|null
-     */
     public function getContact(): ?Contact
     {
         return $this->contact;
     }
 
-    /**
-     * @param string|null $label
-     */
     public function setLabel(?string $label): void
     {
         $this->label = $label;
     }
 
-    /**
-     * @return string|null
-     */
     public function getLabel(): ?string
     {
         return $this->label;

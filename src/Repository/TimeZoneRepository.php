@@ -3,7 +3,6 @@
 namespace App\Repository;
 
 use App\Entity\TimeZone;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -12,7 +11,7 @@ use Doctrine\Persistence\ManagerRegistry;
  * @method TimeZone[]    findAll()
  * @method TimeZone[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
-class TimeZoneRepository extends ServiceEntityRepository
+class TimeZoneRepository extends AbstractRepository
 {
     public function __construct(ManagerRegistry $registry)
     {

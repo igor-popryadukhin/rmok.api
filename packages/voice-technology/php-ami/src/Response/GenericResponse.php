@@ -5,7 +5,6 @@ namespace PHPAMI\Response;
 use PHPAMI\ResponseMessage;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class GenericResponse extends ResponseMessage

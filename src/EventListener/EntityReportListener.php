@@ -1,17 +1,13 @@
 <?php
 
-
 namespace App\EventListener;
 
-use App\Entity as Entity;
+use App\Entity;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
 
 /**
- *
- * Class EntityReportListener
- *
- * @package App\Listeners
+ * Class EntityReportListener.
  */
 class EntityReportListener
 {
@@ -19,8 +15,6 @@ class EntityReportListener
 
     /**
      * EntityTaskListener constructor.
-     *
-     * @param \Symfony\Component\HttpKernel\KernelInterface $kernel
      */
     public function __construct(KernelInterface $kernel)
     {
@@ -34,7 +28,8 @@ class EntityReportListener
     {
         $ownerId = $entity->getOwner()->getId();
 
-        $pFileName = sprintf("%s/data/reports/%d/%s",
+        $pFileName = sprintf(
+            '%s/data/reports/%d/%s',
             $this->kernel->getProjectDir(),
             $ownerId,
             $entity->getFileName()

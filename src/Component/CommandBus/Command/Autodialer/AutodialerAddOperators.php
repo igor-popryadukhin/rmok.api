@@ -2,92 +2,73 @@
 
 namespace App\Component\CommandBus\Command\Autodialer;
 
-use App\Component\CommandBus as CommandBus;
-use App\Entity as Entity;
-use App\Exception\Http as Http;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Entity\User;
+use App\Exception\Http;
 use App\Service\PHPAMIClientService;
 use Doctrine\Common\Collections\Criteria;
-use PHPAMI\Action as Action;
-use Symfony\Component\{Validator\Constraints as Assert};
+use PHPAMI\Action;
+use PHPAMI\Client\PHPAMIClientException;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- * Добавляет операторов в автодозвон
+ * Добавляет операторов в автодозвон.
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class AutodialerAddOperators extends CommandBus\AbstractCommand
-    implements
-    CommandBus\CommandBusHandleInterface,
-    CommandBus\CommandBusValidator
+class AutodialerAddOperators extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
     public function __construct(private PHPAMIClientService $phpAMIClientService)
     {
         $this->phpAMIClientService->open();
     }
 
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return void
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(CommandBus\Input\InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "autodialer_id" => [
+                    'fields' => [
+                        'autodialer_id' => [
                             new Assert\Required(),
-                            new Assert\Positive()
+                            new Assert\Positive(),
                         ],
-                        "user_ids" => [
+                        'user_ids' => [
                             new Assert\Required(),
-                            new Assert\Type("array")
+                            new Assert\Type('array'),
                         ],
-                    ]
+                    ],
                 ])
             );
-
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @return void
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
-     * @throws \App\Exception\Http\NotFoundException
-     */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $autodialer = $this->getRepository(Entity\Autodialer::class)
-            ->find($input->getParameter("autodialer_id"));
+            ->find($input->getParameter('autodialer_id'));
 
         if (!$autodialer instanceof Entity\Autodialer) {
-            throw new Http\NotFoundException("Autodialer not found");
+            throw new Http\NotFoundException('Autodialer not found');
         }
 
         $autodialerOperatorRepository = $this->getEntityManager()->getRepository(Entity\AutodialerOperator::class);
 
-        $iterator = $this->getEntityManager()->getRepository(Entity\User::class)
+        $iterator = $this->getEntityManager()->getRepository(User::class)
             ->toIterable(Criteria::create()
                 ->where(Criteria::expr()
-                    ->in("id", $input->getParameter("user_ids"))));
+                    ->in('id', $input->getParameter('user_ids'))));
 
         while ($iterator->valid()) {
-            /** @var \App\Entity\User $user */
+            /** @var User $user */
             $user = $iterator->current();
 
             if ($user->getPbxConfig() instanceof Entity\UserPBXConfig) {
                 $this->addToQueue(
                     queue: $autodialer->getQueueName(),
-                    interface: sprintf("PJSIP/%s", $user->getPbxConfig()->getLogin()),
+                    interface: sprintf('PJSIP/%s', $user->getPbxConfig()->getLogin()),
                     memberName: $user->getLogin()
                 );
             }
@@ -101,8 +82,9 @@ class AutodialerAddOperators extends CommandBus\AbstractCommand
             $this->getEntityManager()
                 ->persist(
                     new Entity\AutodialerJournal(
-                        $autodialer, $this->getUser(),
-                        sprintf("Добавлен пользователь \"%s\"", $user->getFullName())
+                        $autodialer,
+                        $this->getUser(),
+                        sprintf('Добавлен пользователь "%s"', $user->getFullName())
                     )
                 );
 
@@ -115,24 +97,19 @@ class AutodialerAddOperators extends CommandBus\AbstractCommand
     /**
      * Добавляет агента в очередь.
      *
-     * @param string $queue
-     * @param string $interface
-     * @param string $memberName
-     * @param int    $penalty
-     * @param bool   $paused
-     *
      * @return void
-     * @throws \PHPAMI\Client\PHPAMIClientException
+     *
+     * @throws PHPAMIClientException
      */
     private function addToQueue(string $queue, string $interface, string $memberName, int $penalty = 1, bool $paused = false)
     {
         $this->phpAMIClientService->send(new Action\ActionMessage(
-            Action: "QueueAdd",
+            Action: 'QueueAdd',
             Queue: $queue,
             Interface: $interface,
             MemberName: $memberName,
             Penalty: $penalty,
-            Paused: $paused ? "on" : "off"
+            Paused: $paused ? 'on' : 'off'
         ));
     }
 }

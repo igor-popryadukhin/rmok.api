@@ -6,7 +6,6 @@ use PHPAMI\Exception\PHPAMIException;
 use PHPAMI\OutgoingMessage;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class ActionMessage extends OutgoingMessage
@@ -14,7 +13,7 @@ class ActionMessage extends OutgoingMessage
     /**
      * Constructor.
      *
-     * @param string $what Action command.
+     * @param string $what action command
      *
      * @return void
      */
@@ -28,7 +27,7 @@ class ActionMessage extends OutgoingMessage
             }
         }
 
-        $this->setKey("ActionID", uniqid("aid-", true));
+        $this->setKey('ActionID', uniqid('aid-', true));
     }
 
     /**
@@ -42,18 +41,19 @@ class ActionMessage extends OutgoingMessage
      * @param string $actionID ID Действия, по которому это действие будет известно
      *
      * @return void
+     *
      * @throws PHPAMIException Если ActionID превышает 69 символов
      */
     public function setActionID(string $actionID)
     {
         if (0 == strlen($actionID)) {
-            throw new PHPAMIException("ActionID cannot be empty.");
+            throw new PHPAMIException('ActionID cannot be empty.');
         }
 
         if (strlen($actionID) > 69) {
-            throw new PHPAMIException("ActionID can be at most 69 characters long.");
+            throw new PHPAMIException('ActionID can be at most 69 characters long.');
         }
 
-        $this->setKey("ActionID", $actionID);
+        $this->setKey('ActionID', $actionID);
     }
 }

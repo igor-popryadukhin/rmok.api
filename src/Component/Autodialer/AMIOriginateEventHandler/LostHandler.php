@@ -6,7 +6,7 @@ use App\Component\Autodialer\AbstractOriginateHandler;
 use App\Component\Autodialer\DBAL\DialStatusType;
 use App\Component\Autodialer\Message\AMIOriginateEvent;
 use App\Component\Autodialer\OriginateHandler;
-use App\Entity as Entity;
+use App\Entity;
 use DateInterval;
 use DateTime;
 
@@ -18,22 +18,21 @@ use DateTime;
 class LostHandler extends AbstractOriginateHandler implements OriginateHandler
 {
     public function handle(
-        Entity\AutodialerCall                     $call,
+        Entity\AutodialerCall $call,
         Entity\AutodialerCallResultProcessingRule $settings,
-        AMIOriginateEvent                         $message,
-    ): void
-    {
-        $external = $message->get("external");
-        $internal = $message->get("internal");
+        AMIOriginateEvent $message,
+    ): void {
+        $external = $message->get('external');
+        $internal = $message->get('internal');
 
         if (
-            $external === DialStatusType::ANSWER && // Внешний ответил
-            $internal !== DialStatusType::ANSWER && // Внутренний нет
-            $settings->getSystemStatusCode()->getCode() === "lost" // Правило потерянного
+            DialStatusType::ANSWER === $external && // Внешний ответил
+            DialStatusType::ANSWER !== $internal && // Внутренний нет
+            'lost' === $settings->getSystemStatusCode()->getCode() // Правило потерянного
         ) {
             // Устанавливаю время следующего вызова.
             $dateTime = (new DateTime())
-                ->add(DateInterval::createFromDateString(sprintf("%d minutes", $settings->getInterval())));
+                ->add(DateInterval::createFromDateString(sprintf('%d minutes', $settings->getInterval())));
 
             // Запланирую следующий вызов
             $call->setNextCallInAt($dateTime);

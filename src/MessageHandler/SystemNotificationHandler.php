@@ -10,23 +10,15 @@ use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
-/**
- *
- */
-class SystemNotificationHandler  implements MessageHandlerInterface
+class SystemNotificationHandler implements MessageHandlerInterface
 {
     private EntityManagerInterface $entityManager;
     private SSEPublisherService $SSEPublisher;
 
-    /**
-     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
-     * @param \App\Service\SSEPublisherService     $SSEPublisher
-     */
     public function __construct(
         EntityManagerInterface $entityManager,
         SSEPublisherService $SSEPublisher
-    )
-    {
+    ) {
         $this->entityManager = $entityManager;
         $this->SSEPublisher = $SSEPublisher;
     }
@@ -46,13 +38,8 @@ class SystemNotificationHandler  implements MessageHandlerInterface
             // Послать уведомление всем пользователям.
             $this->sendNotificationsToEveryone($message);
         }
-
     }
 
-    /**
-     * @param \App\Entity\User                $user
-     * @param \App\Message\SystemNotification $message
-     */
     private function sendNotification(User $user, SystemNotification $message)
     {
         $notification = new Notification($user, $message->getMessage());
@@ -64,14 +51,12 @@ class SystemNotificationHandler  implements MessageHandlerInterface
         $this->entityManager->flush();
 
         if ($user->isOnline()) {
-            $this->SSEPublisher->emitToTopic("system-notification", [], $user->getId());
+            $this->SSEPublisher->emitToTopic('system-notification', [], $user->getId());
         }
     }
 
     /**
      * Отсылает уведомление всем пользователям.
-     *
-     * @param \App\Message\SystemNotification $message
      */
     private function sendNotificationsToEveryone(SystemNotification $message)
     {
@@ -98,8 +83,8 @@ class SystemNotificationHandler  implements MessageHandlerInterface
             if ($user->isOnline()) {
                 // Информируем браузер.
                 $this->SSEPublisher->emit(
-                    name: "system-notification",
-                    uuid: $user->getUuid()
+                    name: 'system-notification',
+                    uuid: $user->getUuid()->toString()
                 );
             }
 
@@ -118,14 +103,11 @@ class SystemNotificationHandler  implements MessageHandlerInterface
         $this->entityManager->clear();
     }
 
-    /**
-     * @return iterable
-     */
     private function getUserIterator(): iterable
     {
         return $this->entityManager->createQueryBuilder()
-            ->select("u")
-            ->from(User::class, "u")
+            ->select('u')
+            ->from(User::class, 'u')
             ->getQuery()
             ->toIterable();
     }

@@ -2,76 +2,58 @@
 
 namespace App\Component\CommandBus\Command\Autodialer;
 
-use App\Component\CommandBus as CommandBus;
-use App\Entity as Entity;
-use Symfony\Component\{Serializer\Normalizer\NormalizerInterface, Validator\Constraints as Assert};
+use App\Component\CommandBus;
+use App\Entity;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Операторы автодозвона.
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class AutodialerGetOperators extends CommandBus\AbstractCommand
-    implements
-    CommandBus\CommandBusHandleInterface,
-    CommandBus\CommandBusValidator
+class AutodialerGetOperators extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
     public function __construct(private NormalizerInterface $objectNormalizer)
     {
     }
 
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return void
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(CommandBus\Input\InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "autodialer_id" => [
+                    'fields' => [
+                        'autodialer_id' => [
                             new Assert\Required(),
-                            new Assert\Positive()
+                            new Assert\Positive(),
                         ],
-                        "offset" => [
-                            new Assert\Optional()
+                        'offset' => [
+                            new Assert\Optional(),
                         ],
-                        "count" => [
-                            new Assert\Optional()
+                        'count' => [
+                            new Assert\Optional(),
                         ],
-                    ]
+                    ],
                 ])
             );
-
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @return void
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
-     */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $operators = $this->getRepository(Entity\AutodialerOperator::class)
-            ->findBy([
-                "autodialer" => $input->getParameter("autodialer_id"),
-                "excluded" => false
-            ],
-            [
-                "last_call_at" => "DESC"
-            ],
-                $input->getParameter("count", 50),
-                $input->getParameter("offset", 0)
+            ->findBy(
+                [
+                    'autodialer' => $input->getParameter('autodialer_id'),
+                    'excluded' => false,
+                ],
+                [
+                    'last_call_at' => 'DESC',
+                ],
+                $input->getParameter('count', 50),
+                $input->getParameter('offset', 0)
             );
 
         $operatorsNormalized = [];
@@ -80,36 +62,34 @@ class AutodialerGetOperators extends CommandBus\AbstractCommand
         }
 
         $output->write([
-            "meta" => [
-                "count" => $this->getEntityManager()->getRepository(Entity\AutodialerOperator::class)
+            'meta' => [
+                'count' => $this->getEntityManager()->getRepository(Entity\AutodialerOperator::class)
                     ->count([
-                        "autodialer" => $input->getParameter("autodialer_id"),
-                        "excluded" => false
-                    ])
+                        'autodialer' => $input->getParameter('autodialer_id'),
+                        'excluded' => false,
+                    ]),
             ],
-            "data" => $operatorsNormalized
+            'data' => $operatorsNormalized,
         ]);
     }
 
     /**
      * @param \App\Entity\AutodialerOperator $object
-     *
-     * @return array
      */
     private function normalize(Entity\AutodialerOperator $object): array
     {
         return [
-            "id" => $object->getId(),
-            "operator_id" => $object->getUser()->getId(),
-            "operator_abbreviation" => $object->getUser()->getAbbreviation(),
-            "operator_full_name" => $object->getUser()->getFullName(),
-            "operator_first_name" => $object->getUser()->getFirstName(),
-            "operator_last_name" => $object->getUser()->getLastName(),
-            "operator_middle_name" => $object->getUser()->getMiddleName(),
-            "operator_online" => $object->getUser()->isOnline(),
-            "operator_status" => $object->getUser()->getStatus(),
-            "call_count" => $object->getCallCount(),
-            "last_call_at" => $object->getLastCallAt(),
+            'id' => $object->getId(),
+            'operator_id' => $object->getUser()->getId(),
+            'operator_abbreviation' => $object->getUser()->getAbbreviation(),
+            'operator_full_name' => $object->getUser()->getFullName(),
+            'operator_first_name' => $object->getUser()->getFirstName(),
+            'operator_last_name' => $object->getUser()->getLastName(),
+            'operator_middle_name' => $object->getUser()->getMiddleName(),
+            'operator_online' => $object->getUser()->isOnline(),
+            'operator_status' => $object->getUser()->getStatus(),
+            'call_count' => $object->getCallCount(),
+            'last_call_at' => $object->getLastCallAt(),
         ];
     }
 }

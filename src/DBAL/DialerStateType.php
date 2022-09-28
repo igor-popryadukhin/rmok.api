@@ -1,24 +1,20 @@
 <?php
 
-
 namespace App\DBAL;
-
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class DialerStateType extends Type
 {
+    public const TYPE_NAME = 'dialer_state';
 
-    const TYPE_NAME = "dialer_state";
-
-    const NOT_INUSE = "not_inuse";
-    const INUSE = "inuse";
-    const UNAVAILABLE = "unavailable";
+    public const NOT_INUSE = 'not_inuse';
+    public const INUSE = 'inuse';
+    public const UNAVAILABLE = 'unavailable';
 
     /**
      * @return string[]
@@ -28,26 +24,20 @@ class DialerStateType extends Type
         return [
             self::NOT_INUSE,
             self::INUSE,
-            self::UNAVAILABLE
+            self::UNAVAILABLE,
         ];
     }
 
     /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
      * @return string
      */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(1)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return string|null
+     * @param mixed $value
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
@@ -60,8 +50,7 @@ class DialerStateType extends Type
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
@@ -70,11 +59,6 @@ class DialerStateType extends Type
         return self::convertToDBValue($value);
     }
 
-    /**
-     * @param string $value
-     *
-     * @return int|null
-     */
     public static function convertToDBValue(string $value): ?int
     {
         switch ($value) {
@@ -85,19 +69,11 @@ class DialerStateType extends Type
         }
     }
 
-    /**
-     * @return string
-     */
     public function getName(): string
     {
         return self::TYPE_NAME;
     }
 
-    /**
-     * @param AbstractPlatform $platform
-     *
-     * @return bool
-     */
     public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;

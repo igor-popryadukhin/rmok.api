@@ -3,11 +3,11 @@
 namespace App\Component\QueueStrategy\Strategy;
 
 use App\Component\QueueStrategy\StrategyInterface;
-use App\Entity as Entity;
+use App\Entity;
 use Doctrine\Common\Collections\Criteria;
 
 /**
- * Новые лиды
+ * Новые лиды.
  */
 class StrategyB implements StrategyInterface
 {
@@ -15,24 +15,19 @@ class StrategyB implements StrategyInterface
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
 
-    /**
-     * @param array $options
-     */
     public function __construct(array $options = [])
     {
-        $this->weight = $options["weight"] ?? 0;
-        $this->color = $options["color"] ?? null;
+        $this->weight = $options['weight'] ?? 0;
+        $this->color = $options['color'] ?? null;
     }
 
     /**
      * @param $data
-     *
-     * @return bool
      */
     public function support($data): bool
     {
         if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
-            return $data->getProject()->getName() == "Халва - активации";
+            return 'Халва - активации' == $data->getProject()->getName();
         }
 
         return false;
@@ -50,8 +45,6 @@ class StrategyB implements StrategyInterface
      * Контакты без статуса - новый лиды, сортировка такая же, как и у поздних лидов.
      *
      * @param \App\Entity\Contact $data
-     *
-     * @return bool
      */
     public function doAlgorithm($data): bool
     {
@@ -59,10 +52,9 @@ class StrategyB implements StrategyInterface
 
         // В текущем проекте
         $criteria = Criteria::create()
-            ->where(Criteria::expr()->eq("project", $data->getProject()));
+            ->where(Criteria::expr()->eq('project', $data->getProject()));
 
-        if ($data->getHistory()->matching($criteria)->count() == 0) {
-
+        if (0 == $data->getHistory()->matching($criteria)->count()) {
             $this->queue->setWeight($this->weight);
             $this->queue->setColor($this->color);
 

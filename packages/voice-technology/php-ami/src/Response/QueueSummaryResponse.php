@@ -5,25 +5,22 @@ namespace PHPAMI\Response;
 use PHPAMI\ResponseMessage;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class QueueSummaryResponse extends ResponseMessage
 {
     /**
      * Возвращает true, если этот ответ содержит сообщение: вывод команды следует
-     *
-     * @return boolean
      */
     public function isCommandFinished(): bool
     {
-        return stristr($this->getMessage(), "Queue summary will follow") !== false;
+        return false !== stristr($this->getMessage(), 'Queue summary will follow');
     }
 
     /**
      * Constructor.
      *
-     * @param string $rawContent Literal message as received from ami.
+     * @param string $rawContent literal message as received from ami
      *
      * @return void
      */

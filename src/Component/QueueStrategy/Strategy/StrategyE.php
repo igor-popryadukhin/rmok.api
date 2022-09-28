@@ -3,12 +3,12 @@
 namespace App\Component\QueueStrategy\Strategy;
 
 use App\Component\QueueStrategy\StrategyInterface;
-use App\Entity as Entity;
+use App\Entity;
 use Doctrine\Common\Collections\Criteria;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ *
  * @version 0.0.2
  */
 class StrategyE implements StrategyInterface
@@ -17,25 +17,20 @@ class StrategyE implements StrategyInterface
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
 
-    /**
-     * @param array $options
-     */
     public function __construct(array $options = [])
     {
-        $this->weight = $options["weight"] ?? 0;
-        $this->color = $options["color"] ?? null;
-        $this->limit = $options["limit"] ?? 0;
+        $this->weight = $options['weight'] ?? 0;
+        $this->color = $options['color'] ?? null;
+        $this->limit = $options['limit'] ?? 0;
     }
 
     /**
      * @param $data
-     *
-     * @return bool
      */
     public function support($data): bool
     {
         if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
-            return $data->getProject()->getName() == "Халва - активации";
+            return 'Халва - активации' == $data->getProject()->getName();
         }
 
         return false;
@@ -50,10 +45,8 @@ class StrategyE implements StrategyInterface
     }
 
     /**
-     *
      * @param \App\Entity\Contact $data
      *
-     * @return bool
      * @throws \Exception
      */
     public function doAlgorithm($data): bool
@@ -63,19 +56,20 @@ class StrategyE implements StrategyInterface
         $contactHistory = $data->getHistory()->last();
 
         // Извлекаю два последних элемента истории
-        $elements = $data->getHistory()->matching(Criteria::create()
+        $elements = $data->getHistory()->matching(
+            Criteria::create()
             ->orderBy([
-            "id" => "DESC"
+                'id' => 'DESC',
             ])->setMaxResults(2)
         );
 
         if (count($elements) > 1) {
-            if ( $elements->first()->getStatus() instanceof Entity\Status && $elements->last()->getStatus() instanceof Entity\Status) {
+            if ($elements->first()->getStatus() instanceof Entity\Status && $elements->last()->getStatus() instanceof Entity\Status) {
                 // Если два последних элемента истории имеют статусы в заданном порядке.
                 // 1 - Текущий недозвон
                 // 2 - Недозвон
                 // То текущее состояние не является верным для стратегии и нам необходимо вернуть false
-                if ($elements->first()->getStatus()->getName() == "Текущий недозвон" && $elements->last()->getStatus()->getName() == "Недозвон") {
+                if ('Текущий недозвон' == $elements->first()->getStatus()->getName() && 'Недозвон' == $elements->last()->getStatus()->getName()) {
                     return false;
                 }
             }
@@ -85,23 +79,21 @@ class StrategyE implements StrategyInterface
 
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
-
                 $statuses = [
-                    "Текущий недозвон"
+                    'Текущий недозвон',
                 ];
 
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
-
                     // Посчитай сколько статусов Текущий недозвон
                     $CurrentUncalledCount = $data->getHistory()
                         ->matching(Criteria::create()
-                            ->where(Criteria::expr()->eq("status_result", "Текущий недозвон"))
-                            ->andWhere(Criteria::expr()->eq("project", $data->getProject())))
+                            ->where(Criteria::expr()->eq('status_result', 'Текущий недозвон'))
+                            ->andWhere(Criteria::expr()->eq('project', $data->getProject())))
                         ->count();
 
                     $task = $this->getPendingTask($data);
                     if ($task instanceof Entity\Task) {
-                        $this->queue->setIcon("mdi-clock-outline");
+                        $this->queue->setIcon('mdi-clock-outline');
                         $this->queue->setVisibleAfter($task->getPlannedFor());
                     }
 
@@ -130,16 +122,16 @@ class StrategyE implements StrategyInterface
     /**
      * @param \App\Entity\Contact $contact
      *
-     * @return \App\Entity\Task|null|bool
+     * @return \App\Entity\Task|bool|null
      */
     private function getPendingTask(Entity\Contact $contact)
     {
         $criteria = Criteria::create();
         $criteria
             // Открытые задачи
-            ->andWhere(Criteria::expr()->eq("state", "pending"))
+            ->andWhere(Criteria::expr()->eq('state', 'pending'))
             ->orderBy([
-                "planned_for" => "ASC" // Самая ближайшая задача.
+                'planned_for' => 'ASC', // Самая ближайшая задача.
             ]);
 
         try {

@@ -9,36 +9,28 @@ use libphonenumber\PhoneNumberUtil;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Class ContactTagScheme
- *
- * @package App\Validator\PropertyValidator\Constraints
+ * Class ContactTagScheme.
  */
 class ContactTagScheme implements ConstraintInterface
 {
     /**
-     * @param ConstraintBuilder $builder
-     * @param null              $options
+     * @param null $options
      */
     public function build(ConstraintBuilder $builder, $options = null)
     {
-        $builder->add("name", [
-            new Assert\Length(["max" => 50, "min" => 1])
+        $builder->add('name', [
+            new Assert\Length(['max' => 50, 'min' => 1]),
         ]);
 
-        $builder->add("color", [
-            new Assert\Length(["max" => 9])
+        $builder->add('color', [
+            new Assert\Length(['max' => 9]),
         ]);
-
     }
 
-
     /**
-     * @param string $text
      * @param string $defaultRegion
-     *
-     * @return bool
      */
-    private function ValidatePhoneNumber(string $text, $defaultRegion = "RU"): bool
+    private function ValidatePhoneNumber(string $text, $defaultRegion = 'RU'): bool
     {
         $util = PhoneNumberUtil::getInstance();
         try {

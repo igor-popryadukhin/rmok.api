@@ -6,17 +6,13 @@ use nomelodic\NCL\lib\NCL;
 use nomelodic\NCL\NCLNameCaseRu;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class FIOAnalyzerHelper
 {
-// приставки к тюркским отчествам
-    private array $prefixMiddle = ["ОГЛЫ", "ОГЛУ", "УЛЫ", "УУЛУ", "КЫЗЫ", "ГЫЗЫ"];
+    // приставки к тюркским отчествам
+    private array $prefixMiddle = ['ОГЛЫ', 'ОГЛУ', 'УЛЫ', 'УУЛУ', 'КЫЗЫ', 'ГЫЗЫ'];
 
-    /**
-     * @var NCLNameCaseRu
-     */
     private NCLNameCaseRu $NCLNameCaseRu;
 
     /**
@@ -29,21 +25,20 @@ class FIOAnalyzerHelper
 
     /**
      * @param string|null $fullName
-     * @param bool                $uppercase
      *
      * @return array|string[]
      */
     public function fioNormalizer(string $fullName, bool $uppercase = true): array
     {
         $fioNormal = [
-            "last_name" => "",
-            "first_name" => "",
-            "middle_name" => ""
+            'last_name' => '',
+            'first_name' => '',
+            'middle_name' => '',
         ];
 
         if ($fullName) {
             // Чистим строку от всех символов кроме букв и пробела
-            $fullName = preg_replace("/[^А-яёЁA-z\s+]/su", "", $fullName);
+            $fullName = preg_replace("/[^А-яёЁA-z\s+]/su", '', $fullName);
 
             if ($uppercase) {
                 $fullName = mb_strtoupper(trim($fullName));
@@ -52,7 +47,7 @@ class FIOAnalyzerHelper
             $fullFIO = $this->clearPrefixMiddle($fullName);
 
             // Склоняем слово любыми методами
-            $this->NCLNameCaseRu->fullReset()->q($fullFIO["fio"]);
+            $this->NCLNameCaseRu->fullReset()->q($fullFIO['fio']);
 
             $fullName = $this->NCLNameCaseRu->getWordsArray();
 
@@ -60,57 +55,53 @@ class FIOAnalyzerHelper
 
             // S – фамилия F – отчество N – имя
             foreach ($fullName as $item) {
-                if ($item->getNamePart() === "S" && $item->getNameCase(NCL::$IMENITLN)) {
-                    $fioNormal["last_name"] = $item->getNameCase(NCL::$IMENITLN);
+                if ('S' === $item->getNamePart() && $item->getNameCase(NCL::$IMENITLN)) {
+                    $fioNormal['last_name'] = $item->getNameCase(NCL::$IMENITLN);
                 }
 
-                if ($item->getNamePart() === "N" && $item->getNameCase(NCL::$IMENITLN)) {
-                    $fioNormal["first_name"] = $item->getNameCase(NCL::$IMENITLN);
+                if ('N' === $item->getNamePart() && $item->getNameCase(NCL::$IMENITLN)) {
+                    $fioNormal['first_name'] = $item->getNameCase(NCL::$IMENITLN);
                 }
 
-                if ($item->getNamePart() === "F" && $item->getNameCase(NCL::$IMENITLN)) {
-                    if ($fullFIO["index"] !== false) {
-                        $fioNormal["middle_name"] = $item->getNameCase(NCL::$IMENITLN) . " " . $this->prefixMiddle[$fullFIO["index"]];
+                if ('F' === $item->getNamePart() && $item->getNameCase(NCL::$IMENITLN)) {
+                    if (false !== $fullFIO['index']) {
+                        $fioNormal['middle_name'] = $item->getNameCase(NCL::$IMENITLN).' '.$this->prefixMiddle[$fullFIO['index']];
                     } else {
-                        $fioNormal["middle_name"] = $item->getNameCase(NCL::$IMENITLN);
+                        $fioNormal['middle_name'] = $item->getNameCase(NCL::$IMENITLN);
                     }
                 }
             }
 
             // Если не смогли исправить ФИО – то возвращаем пустую строку
             $fioNormal = [
-                "last_name" => $fioNormal["last_name"] ?? "",
-                "first_name" => $fioNormal["first_name"] ?? "",
-                "middle_name" => $fioNormal["middle_name"] ?? ""
+                'last_name' => $fioNormal['last_name'] ?? '',
+                'first_name' => $fioNormal['first_name'] ?? '',
+                'middle_name' => $fioNormal['middle_name'] ?? '',
             ];
         }
 
         return $fioNormal;
     }
 
-    /**
-     * @param string $fullName
-     *
-     * @return array
-     */
     private function clearPrefixMiddle(string $fullName): array
     {
         $index = null;
         foreach ($this->prefixMiddle as $key => $value) {
             // Может быть 0 позиция, поэтому проверяем так
-            if (mb_stripos($fullName, $value) !== false) {
+            if (false !== mb_stripos($fullName, $value)) {
                 $index = $key;
             }
         }
 
         // Может быть 0, поэтому проверяем строго
-        if ($index !== false && !is_null($index)) {
-            $clearFIO = str_ireplace($this->prefixMiddle[$index],"", $fullName);
+        if (false !== $index && !is_null($index)) {
+            $clearFIO = str_ireplace($this->prefixMiddle[$index], '', $fullName);
             // Удаляем все лишние пробелы
-            $clearFIO = preg_replace("/^ +| +$|( ) +/m", "$1", $clearFIO);
-            return ["fio" => $clearFIO, "index" => $index];
+            $clearFIO = preg_replace('/^ +| +$|( ) +/m', '$1', $clearFIO);
+
+            return ['fio' => $clearFIO, 'index' => $index];
         }
 
-        return ["fio" => $fullName, "index" => false];
+        return ['fio' => $fullName, 'index' => false];
     }
 }

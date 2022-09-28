@@ -2,45 +2,39 @@
 
 namespace App\Component\CommandBus\Command\Autodialer;
 
-use App\Component\CommandBus as CommandBus;
-use App\Entity as Entity;
+use App\Component\CommandBus;
+use App\Entity;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Статистика онлайн.
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class AutodialerGetStatisticOnline extends CommandBus\AbstractCommand
-    implements
-    CommandBus\CommandBusHandleInterface,
-    CommandBus\CommandBusValidator
+class AutodialerGetStatisticOnline extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
+     *
      * @throws \App\Exception\Http\BadRequestException
      */
-    public function validate(CommandBus\Input\InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "id" => [
+                    'fields' => [
+                        'id' => [
                             new Assert\Required(),
-                            new Assert\Positive()
+                            new Assert\Positive(),
                         ],
-                    ]
+                    ],
                 ])
             );
-
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
     /**
@@ -52,12 +46,16 @@ class AutodialerGetStatisticOnline extends CommandBus\AbstractCommand
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $collection = $this->getRepository(Entity\AutodialerStatsOnline::class)
-            ->findBy([
-                "autodialer" => $input->getParameter("id")
-            ],
-            [
-                "id" => "desc"
-            ], $input->getParameter("count", 50), $input->getParameter("offset", 0));
+            ->findBy(
+                [
+                    'autodialer' => $input->getParameter('id'),
+                ],
+                [
+                    'id' => 'desc',
+                ],
+                $input->getParameter('count', 50),
+                $input->getParameter('offset', 0)
+            );
 
         $response = [];
         foreach ($collection as $item) {
@@ -69,15 +67,13 @@ class AutodialerGetStatisticOnline extends CommandBus\AbstractCommand
 
     /**
      * @param \App\Entity\AutodialerStatsOnline $object
-     *
-     * @return array
      */
     private function normalize(Entity\AutodialerStatsOnline $object): array
     {
         return [
-            "id" => $object->getId(),
-            "text" => $object->getCount(),
-            "created_at" => $object->getCreatedAt()->getTimestamp(),
+            'id' => $object->getId(),
+            'text' => $object->getCount(),
+            'created_at' => $object->getCreatedAt()->getTimestamp(),
         ];
     }
 }

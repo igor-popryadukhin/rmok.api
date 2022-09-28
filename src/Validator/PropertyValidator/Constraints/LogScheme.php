@@ -8,83 +8,81 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * Class LogScheme
- *
- * @package App\Validator\PropertyValidator\Constraints
+ * Class LogScheme.
  */
 class LogScheme implements ConstraintInterface
 {
-
     public function build(ConstraintBuilder $builder, $options = null)
     {
-        $builder->add("creator_id", [
+        $builder->add('creator_id', [
             new Assert\Optional([
-                "constraints" => [
-                    new Assert\PositiveOrZero()
-                ]
-            ])
+                'constraints' => [
+                    new Assert\PositiveOrZero(),
+                ],
+            ]),
         ]);
 
-        $builder->add("action", [
-            new Assert\Optional()
+        $builder->add('action', [
+            new Assert\Optional(),
         ]);
 
         $builder->add(
-            "http_method", [
+            'http_method',
+            [
+                new Assert\Optional([
+                    'constraints' => [
+                        new Assert\Choice([
+                            'choices' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+                            'multiple' => false,
+                        ]),
+                    ],
+                ]),
+            ]
+        );
+
+        $builder->add('log_created_at', [
             new Assert\Optional([
-                "constraints" => [
-                    new Assert\Choice([
-                        "choices" => ["GET", "POST", "PUT", "PATCH", "DELETE"],
-                        "multiple" => false
-                    ])
-                ]
-            ])
+                'constraints' => [
+                    new Assert\Positive(),
+                ],
+            ]),
         ]);
 
-        $builder->add("log_created_at", [
+        $builder->add('period', [
             new Assert\Optional([
-                "constraints" => [
-                    new Assert\Positive()
-                ]
-            ])
-        ]);
-
-        $builder->add("period", [
-            new Assert\Optional([
-                "constraints" => [
+                'constraints' => [
                     new Assert\Callback([
-                        "callback" => function ($object, ExecutionContextInterface $context) {
-
-                            if (preg_match("/\d+,\d+$/s", $object) == 1) {
+                        'callback' => function ($object, ExecutionContextInterface $context) {
+                            if (1 == preg_match("/\d+,\d+$/s", $object)) {
                                 return;
-                            } else if (preg_match("/\d+$/s", $object) == 1) {
+                            } elseif (1 == preg_match("/\d+$/s", $object)) {
                                 return;
                             }
 
                             $context
-                                ->buildViolation("Invalid parameter value, only allowed: params")
-                                ->setParameter("params", "\d+,\d+|\d+ pattern")
+                                ->buildViolation('Invalid parameter value, only allowed: params')
+                                ->setParameter('params', "\d+,\d+|\d+ pattern")
                                 ->addViolation();
-                        }
-                    ])
-                ]
-            ])
+                        },
+                    ]),
+                ],
+            ]),
         ]);
 
-        $builder->add("offset", [
+        $builder->add('offset', [
             new Assert\Optional([
-                "constraints" => [
-                    new Assert\PositiveOrZero()
-                ]
-            ])
+                'constraints' => [
+                    new Assert\PositiveOrZero(),
+                ],
+            ]),
         ]);
 
-        $builder->add("count", [
+        $builder->add('count', [
             new Assert\Optional([
-                "constraints" => [
-                    new Assert\Positive()
-                ]
-            ])
+                'constraints' => [
+                    new Assert\Positive(),
+                ],
+            ]),
         ]);
     }
 }

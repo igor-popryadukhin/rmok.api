@@ -2,26 +2,14 @@
 
 namespace App\Component\CommandBus\Command\WebHook;
 
-use App\Component\CommandBus\{AbstractCommand, CommandBusHandleInterface, Input\InputInterface, Output\OutputInterface};
+use App\Component\CommandBus;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class WebHookTelegram
-    extends AbstractCommand
-    implements CommandBusHandleInterface
+class WebHookTelegram extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface
 {
-
-    /**
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \Doctrine\DBAL\Exception\DriverException
-     * @throws \App\Exception\Http\ConflictException
-     * @throws \App\Exception\Http\InternalServerError
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         // TODO: Webhook telegram handler
     }

@@ -1,8 +1,6 @@
 <?php
 
-
 namespace App\Validator\RequestResolver;
-
 
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Security;

@@ -10,19 +10,13 @@ use Psr\Log\NullLogger;
 use SDC\DaemonCommand;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 abstract class AbstractWorker extends DaemonCommand
 {
-    /**
-     * @var \Doctrine\Persistence\ManagerRegistry
-     */
     public ManagerRegistry $managerRegistry;
     private ?LoggerInterface $logger = null;
 
-    /**
-     */
     public function __construct()
     {
         parent::__construct();
@@ -39,8 +33,6 @@ abstract class AbstractWorker extends DaemonCommand
      * зависящий от этого диспетчера объектов, будет содержать устаревшую ссылку.
      * Вместо этого вы можете внедрить реестр, чтобы избежать этой проблемы.
      *
-     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
-     *
      * @return void
      */
     public function pingConnection(EntityManagerInterface $entityManager)
@@ -56,32 +48,23 @@ abstract class AbstractWorker extends DaemonCommand
         }
 
         if (!$connection->isConnected()) {
-            $this->getLogger()->warning("Reset entity manager");
-            $this->managerRegistry->resetManager("default");
+            $this->getLogger()->warning('Reset entity manager');
+            $this->managerRegistry->resetManager('default');
         }
     }
 
-    /**
-     * @required
-     * @param \Doctrine\Persistence\ManagerRegistry $managerRegistry
-     */
+    #[\Symfony\Contracts\Service\Attribute\Required]
     public function setManagerRegistry(ManagerRegistry $managerRegistry): void
     {
         $this->managerRegistry = $managerRegistry;
     }
 
-    /**
-     * @return \Psr\Log\LoggerInterface|null
-     */
     public function getLogger(): ?LoggerInterface
     {
         return $this->logger ?? new NullLogger();
     }
 
-    /**
-     * @param \Psr\Log\LoggerInterface $logger
-     * @required
-     */
+    #[\Symfony\Contracts\Service\Attribute\Required]
     public function setLogger(LoggerInterface $logger): void
     {
         $this->logger = $logger;

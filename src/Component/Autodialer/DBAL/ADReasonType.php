@@ -6,88 +6,86 @@ use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class ADReasonType extends Type
 {
-
-    const TYPE_NAME = "ad_reason";
+    public const TYPE_NAME = 'ad_reason';
 
     /** Other end has hungup */
-    const AST_CONTROL_HANGUP = "ast_control_hangup";
+    public const AST_CONTROL_HANGUP = 'ast_control_hangup';
     /** Local ring */
-    const AST_CONTROL_RING = "ast_control_ring";
+    public const AST_CONTROL_RING = 'ast_control_ring';
     /** Remote end is ringing */
-    const AST_CONTROL_RINGING = "ast_control_ringing";
+    public const AST_CONTROL_RINGING = 'ast_control_ringing';
     /** Remote end has answered */
-    const AST_CONTROL_ANSWER = "ast_control_answer";
+    public const AST_CONTROL_ANSWER = 'ast_control_answer';
     /** Remote end is busy */
-    const AST_CONTROL_BUSY = "ast_control_busy";
+    public const AST_CONTROL_BUSY = 'ast_control_busy';
     /** Make it go off hook */
-    const AST_CONTROL_TAKEOFFHOOK = "ast_control_takeoffhook";
+    public const AST_CONTROL_TAKEOFFHOOK = 'ast_control_takeoffhook';
     /** Make it go off hook */
-    const AST_CONTROL_OFFHOOK = "ast_control_offhook";
+    public const AST_CONTROL_OFFHOOK = 'ast_control_offhook';
     /** Congestion (circuits busy) */
-    const AST_CONTROL_CONGESTION = "ast_control_congestion";
+    public const AST_CONTROL_CONGESTION = 'ast_control_congestion';
     /** Flash hook */
-    const AST_CONTROL_FLASH = "ast_control_flash";
+    public const AST_CONTROL_FLASH = 'ast_control_flash';
     /** Wink */
-    const AST_CONTROL_WINK = "ast_control_wink";
+    public const AST_CONTROL_WINK = 'ast_control_wink';
     /** Set a low-level option */
-    const AST_CONTROL_OPTION = "ast_control_option";
+    public const AST_CONTROL_OPTION = 'ast_control_option';
     /** Key Radio */
-    const AST_CONTROL_RADIO_KEY = "ast_control_radio_key";
+    public const AST_CONTROL_RADIO_KEY = 'ast_control_radio_key';
     /** Un-Key Radio */
-    const AST_CONTROL_RADIO_UNKEY = "ast_control_radio_unkey";
+    public const AST_CONTROL_RADIO_UNKEY = 'ast_control_radio_unkey';
     /** Indicate PROGRESS */
-    const AST_CONTROL_PROGRESS = "ast_control_progress";
+    public const AST_CONTROL_PROGRESS = 'ast_control_progress';
     /** Indicate CALL PROCEEDING */
-    const AST_CONTROL_PROCEEDING = "ast_control_proceeding";
+    public const AST_CONTROL_PROCEEDING = 'ast_control_proceeding';
     /** Indicate call is placed on hold */
-    const AST_CONTROL_HOLD = "ast_control_hold";
+    public const AST_CONTROL_HOLD = 'ast_control_hold';
     /** Indicate call is left from hold */
-    const AST_CONTROL_UNHOLD = "ast_control_unhold";
+    public const AST_CONTROL_UNHOLD = 'ast_control_unhold';
     /** Indicate video frame update */
-    const AST_CONTROL_VIDUPDATE = "ast_control_vidupdate";
+    public const AST_CONTROL_VIDUPDATE = 'ast_control_vidupdate';
     /** T38 state change request/notification \deprecated This is no longer supported. Use AST_CONTROL_T38_PARAMETERS instead. */
-    const _XXX_AST_CONTROL_T38 = "_xxx_ast_control_t38";
+    public const _XXX_AST_CONTROL_T38 = '_xxx_ast_control_t38';
     /** Indicate source of media has changed */
-    const AST_CONTROL_SRCUPDATE = "ast_control_srcupdate";
+    public const AST_CONTROL_SRCUPDATE = 'ast_control_srcupdate';
     /** Indicate status of a transfer request */
-    const AST_CONTROL_TRANSFER = "ast_control_transfer";
+    public const AST_CONTROL_TRANSFER = 'ast_control_transfer';
     /** Indicate connected line has changed */
-    const AST_CONTROL_CONNECTED_LINE = "ast_control_connected_line";
+    public const AST_CONTROL_CONNECTED_LINE = 'ast_control_connected_line';
     /** Indicate redirecting id has changed */
-    const AST_CONTROL_REDIRECTING = "ast_control_redirecting";
+    public const AST_CONTROL_REDIRECTING = 'ast_control_redirecting';
     /** T38 state change request/notification with parameters */
-    const AST_CONTROL_T38_PARAMETERS = "ast_control_t38_parameters";
+    public const AST_CONTROL_T38_PARAMETERS = 'ast_control_t38_parameters';
     /** Indication that Call completion service is possible */
-    const AST_CONTROL_CC = "ast_control_cc";
+    public const AST_CONTROL_CC = 'ast_control_cc';
     /** Media source has changed and requires a new RTP SSRC */
-    const AST_CONTROL_SRCCHANGE = "ast_control_srcchange";
+    public const AST_CONTROL_SRCCHANGE = 'ast_control_srcchange';
     /** Tell ast_read to take a specific action */
-    const AST_CONTROL_READ_ACTION = "ast_control_read_action";
+    public const AST_CONTROL_READ_ACTION = 'ast_control_read_action';
     /** Advice of Charge with encoded generic AOC payload */
-    const AST_CONTROL_AOC = "ast_control_aoc";
+    public const AST_CONTROL_AOC = 'ast_control_aoc';
     /** Indicate that this position was the end of the channel queue for a softhangup. */
-    const AST_CONTROL_END_OF_Q = "ast_control_end_of_q";
+    public const AST_CONTROL_END_OF_Q = 'ast_control_end_of_q';
     /** Indication that the extension dialed is incomplete */
-    const AST_CONTROL_INCOMPLETE = "ast_control_incomplete";
+    public const AST_CONTROL_INCOMPLETE = 'ast_control_incomplete';
     /** Indicate that the caller is being malicious. */
-    const AST_CONTROL_MCID = "ast_control_mcid";
+    public const AST_CONTROL_MCID = 'ast_control_mcid';
     /** Interrupt the bridge and have it update the peer */
-    const AST_CONTROL_UPDATE_RTP_PEER = "ast_control_update_rtp_peer";
+    public const AST_CONTROL_UPDATE_RTP_PEER = 'ast_control_update_rtp_peer';
     /** Contains an update to the protocol-specific cause-code stored for branching dials */
-    const AST_CONTROL_PVT_CAUSE_CODE = "ast_control_pvt_cause_code";
+    public const AST_CONTROL_PVT_CAUSE_CODE = 'ast_control_pvt_cause_code';
     /** A masquerade is about to begin/end. (Never sent as a frame but directly with ast_indicate_data().) */
-    const AST_CONTROL_MASQUERADE_NOTIFY = "ast_control_masquerade_notify";
+    public const AST_CONTROL_MASQUERADE_NOTIFY = 'ast_control_masquerade_notify';
     /** Channel indication that a stream topology change has been requested */
-    const AST_CONTROL_STREAM_TOPOLOGY_REQUEST_CHANGE = "ast_control_stream_topology_request_change";
+    public const AST_CONTROL_STREAM_TOPOLOGY_REQUEST_CHANGE = 'ast_control_stream_topology_request_change';
     /** Channel indication that a stream topology change has occurred */
-    const AST_CONTROL_STREAM_TOPOLOGY_CHANGED = "ast_control_stream_topology_changed";
+    public const AST_CONTROL_STREAM_TOPOLOGY_CHANGED = 'ast_control_stream_topology_changed';
     /** Channel indication that one of the source streams has changed its source */
-    const AST_CONTROL_STREAM_TOPOLOGY_SOURCE_CHANGED = "ast_control_stream_topology_source_changed";
+    public const AST_CONTROL_STREAM_TOPOLOGY_SOURCE_CHANGED = 'ast_control_stream_topology_source_changed';
 
     /**
      * @return string[]
@@ -135,11 +133,6 @@ class ADReasonType extends Type
         ];
     }
 
-    /**
-     * @param mixed $value
-     *
-     * @return string|null
-     */
     public static function convertToString(mixed $value): ?string
     {
         switch ($value) {
@@ -185,21 +178,15 @@ class ADReasonType extends Type
     }
 
     /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
      * @return string
      */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(1)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return string|null
+     * @param mixed $value
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
@@ -207,8 +194,7 @@ class ADReasonType extends Type
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
@@ -219,8 +205,6 @@ class ADReasonType extends Type
 
     /**
      * @param $value
-     *
-     * @return int|null
      */
     public static function convertToInt($value): ?int
     {
@@ -267,19 +251,11 @@ class ADReasonType extends Type
         }
     }
 
-    /**
-     * @return string
-     */
     public function getName(): string
     {
         return self::TYPE_NAME;
     }
 
-    /**
-     * @param AbstractPlatform $platform
-     *
-     * @return bool
-     */
     public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;

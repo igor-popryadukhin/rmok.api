@@ -3,11 +3,10 @@
 namespace App\Service;
 
 use App\Component\Autodialer\DBAL\CallStateProgressType;
-use App\Entity as Entity;
+use App\Entity;
 use Doctrine\Common\Collections\Criteria;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class AutodialerCalculator
@@ -24,29 +23,31 @@ class AutodialerCalculator
     }
 
     /**
-     * Перерасчёт процента завершённых
+     * Перерасчёт процента завершённых.
+     *
      * @param \App\Entity\Autodialer $autodialer
      *
      * @return void
      */
-    private function recalculationOfThePercentageOfCompleted (Entity\Autodialer $autodialer)
+    private function recalculationOfThePercentageOfCompleted(Entity\Autodialer $autodialer)
     {
         // Перерасчёт процента завершённых
         $numberOfComplete = $autodialer->getCalls()
-            ->matching(Criteria::create()
-                ->andWhere(Criteria::expr()->eq("progress", CallStateProgressType::COMPLETE))
+            ->matching(
+                Criteria::create()
+                ->andWhere(Criteria::expr()->eq('progress', CallStateProgressType::COMPLETE))
             )->count();
         $autodialer->setCompletedCasesPercentage(($numberOfComplete / $autodialer->getCalls()->count()) * 100);
     }
 
     /**
-     * Перерасчёт количества контактов в автодозвоне
+     * Перерасчёт количества контактов в автодозвоне.
      *
      * @param \App\Entity\Autodialer $autodialer
      *
      * @return void
      */
-    private function recalculationCalls (Entity\Autodialer $autodialer)
+    private function recalculationCalls(Entity\Autodialer $autodialer)
     {
         $autodialer->setContactsCount($autodialer->getCalls()->count());
     }

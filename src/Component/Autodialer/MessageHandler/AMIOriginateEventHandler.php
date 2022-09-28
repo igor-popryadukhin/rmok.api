@@ -2,28 +2,32 @@
 
 namespace App\Component\Autodialer\MessageHandler;
 
-use App\Component\{Autodialer\AMIOriginateEventHandler\AnswerAnswerHandler,
-    Autodialer\AMIOriginateEventHandler\AnswerMachineHandler,
-    Autodialer\AMIOriginateEventHandler\BusyHandler,
-    Autodialer\AMIOriginateEventHandler\CancelHandler,
-    Autodialer\AMIOriginateEventHandler\LostHandler,
-    Autodialer\AMIOriginateEventHandler\NoAnswerHandler,
-    Autodialer\DBAL\CallStateProgressType,
-    Autodialer\DBAL\DialStatusType,
-    Autodialer\Message\AMIOriginateEvent,
-    Autodialer\OriginateHandlerInterface};
+use App\Component\Autodialer\AMIOriginateEventHandler\AnswerAnswerHandler;
+use App\Component\Autodialer\AMIOriginateEventHandler\AnswerMachineHandler;
+use App\Component\Autodialer\AMIOriginateEventHandler\BusyHandler;
+use App\Component\Autodialer\AMIOriginateEventHandler\CancelHandler;
+use App\Component\Autodialer\AMIOriginateEventHandler\LostHandler;
+use App\Component\Autodialer\AMIOriginateEventHandler\NoAnswerHandler;
+use App\Component\Autodialer\DBAL\CallStateProgressType;
+use App\Component\Autodialer\DBAL\DialStatusType;
+use App\Component\Autodialer\Message\AMIOriginateEvent;
+use App\Component\Autodialer\OriginateHandlerInterface;
 use App\DBAL\ContactCallDirectionType;
 use App\DBAL\ContactCallOriginatorType;
 use App\DBAL\ContactHistoryType;
-use App\Entity as Entity;
+use App\Entity;
+use App\Entity\AutodialerCall;
+use App\Entity\AutodialerCallResultProcessingRule;
 use App\Service\AutodialerCalculator;
+use App\Service\SSEPublisherService;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
 /**
- * Обработчик результатов события "OriginateResponseEvent"
+ * Обработчик результатов события "OriginateResponseEvent".
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
@@ -32,14 +36,12 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
     private OriginateHandlerInterface|null $originateHandler = null;
 
     /**
-     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
-     * @param \App\Service\SSEPublisherService     $SSEPublisherService
+     * @param SSEPublisherService $SSEPublisherService
      */
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private AutodialerCalculator   $autodialerCalculator
-    )
-    {
+        private AutodialerCalculator $autodialerCalculator
+    ) {
         $this->originateHandler = new BusyHandler();
         $this->originateHandler
             ->setNext(new AnswerAnswerHandler())
@@ -49,39 +51,37 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
             ->setNext(new NoAnswerHandler());
     }
 
-
     /**
-     * @param \App\Component\Autodialer\Message\AMIOriginateEvent $message
-     *
      * @return void
-     * @throws \Exception
+     *
+     * @throws Exception
      */
     public function __invoke(AMIOriginateEvent $message)
     {
-        $call = $this->entityManager->getRepository(Entity\AutodialerCall::class)
-            ->find($message->get("call_id"));
+        $call = $this->entityManager->getRepository(AutodialerCall::class)
+            ->find($message->get('call_id'));
 
-        if (!$call instanceof Entity\AutodialerCall) {
-            throw new UnrecoverableMessageHandlingException("Call not found");
+        if (!$call instanceof AutodialerCall) {
+            throw new UnrecoverableMessageHandlingException('Call not found');
         }
 
-        $external = $message->get("external");
-        $internal = $message->get("internal");
+        $external = $message->get('external');
+        $internal = $message->get('internal');
 
-        if ($message->has("operator") && $external === DialStatusType::ANSWER && $internal === DialStatusType::ANSWER) {
+        if ($message->has('operator') && DialStatusType::ANSWER === $external && DialStatusType::ANSWER === $internal) {
             // Если оба абонента ответили.
 
             // Нахожу пользователя системы по логину.
             $user = $this->entityManager
                 ->getRepository(Entity\User::class)
-                ->findOneBy(["login" => $message->get("operator")]);
+                ->findOneBy(['login' => $message->get('operator')]);
 
             // Нахожу оператора в автодозвоне.
             $operator = $this->entityManager
                 ->getRepository(Entity\AutodialerOperator::class)
                 ->findOneBy([
-                    "autodialer" => $call->getAutodialer(),
-                    "user" => $user
+                    'autodialer' => $call->getAutodialer(),
+                    'user' => $user,
                 ]);
 
             // Увеличиваю количество звонков.
@@ -98,7 +98,7 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
         // Параметры
         $repeatCallSettings = $call->getAutodialer()->getCallsProcessingrules();
 
-        /** @var \App\Entity\AutodialerCallResultProcessingRule $item */
+        /** @var AutodialerCallResultProcessingRule $item */
         foreach ($repeatCallSettings->getIterator() as $item) {
             $this->originateHandler->handle($call, $item, $message);
         }
@@ -115,17 +115,17 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
         $call->getAutodialer()->setCallCount($call->getAutodialer()->getCallCount() + 1);
         $this->autodialerCalculator->calculate($call->getAutodialer());
 
-        $call->setLastExternalStatus($message->get("external"));
-        $call->setLastInternalStatus($message->get("internal"));
-        $call->setDetectedMachine($message->get("detected_machine", false));
+        $call->setLastExternalStatus($message->get('external'));
+        $call->setLastInternalStatus($message->get('internal'));
+        $call->setDetectedMachine($message->get('detected_machine', false));
         $call->setIsCalling(false);
         $call->setLastCallAt(new DateTime());
         $call->getContact()->setLastCallAt(new DateTime());
 
         $callResult = new Entity\AutodialerCallResult($call);
-        $callResult->setExternalStatus($message->get("external"));
-        $callResult->setInternalStatus($message->get("internal"));
-        $callResult->setDetectedMachine($message->get("detected_machine", false));
+        $callResult->setExternalStatus($message->get('external'));
+        $callResult->setInternalStatus($message->get('internal'));
+        $callResult->setDetectedMachine($message->get('detected_machine', false));
 
         $this->entityManager->persist($callResult);
         $this->entityManager->flush();
@@ -133,29 +133,24 @@ class AMIOriginateEventHandler implements MessageHandlerInterface
     }
 
     /**
-     * @param \App\Component\Autodialer\Message\AMIOriginateEvent $message
-     * @param \App\Entity\AutodialerCall                          $call
+     * @param AutodialerCall $call
      *
-     * @return void
-     * @throws \Exception
+     * @throws Exception
      */
-    private function writeToHistory(AMIOriginateEvent $message, Entity\AutodialerCall $call): void
+    private function writeToHistory(AMIOriginateEvent $message, AutodialerCall $call): void
     {
         $contactHistory = new Entity\ContactHistory($call->getContact());
         $contactHistory->setType(ContactHistoryType::CALL);
         $contactHistory->setOriginator(ContactCallOriginatorType::LOCAL);
         $contactHistory->setCause(null);
         $contactHistory->setDirection(ContactCallDirectionType::OUTGOING);
-        $contactHistory->setTarget($call->getContact()?->getContactDetailsDefault()?->getValue() ?? "");
+        $contactHistory->setTarget($call->getContact()?->getContactDetailsDefault()?->getValue() ?? '');
         $contactHistory->setOwner(null);
         $contactHistory->setAutodialer($call->getAutodialer());
 
-        if ($message->has("call_start_time") && $message->has("call_end_time")) {
-            $contactHistory->setCallStartTime(new DateTime($message->get("call_start_time")));
-            $contactHistory->setCallEndTime(new DateTime($message->get("call_end_time")));
-
-            $contactHistory->setSessionStartTime($contactHistory->getCallStartTime());
-            $contactHistory->setSessionEndTime($contactHistory->getCallEndTime());
+        if ($message->has('call_start_time') && $message->has('call_end_time')) {
+            $contactHistory->setCallStartTime(new DateTime($message->get('call_start_time')));
+            $contactHistory->setCallEndTime(new DateTime($message->get('call_end_time')));
         }
 
         $this->entityManager->persist($contactHistory);

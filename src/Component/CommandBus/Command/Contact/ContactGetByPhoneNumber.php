@@ -2,20 +2,17 @@
 
 namespace App\Component\CommandBus\Command\Contact;
 
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
+use App\Component\CommandBus;
 use App\DBAL\ContactDetailsType;
-use App\Entity as Entity;
+use App\Entity;
 use App\Exception\Http as HttpException;
-use App\Service as Service;
+use App\Service;
 use Doctrine\Common\Collections\Criteria;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Возвращает информацию о контакте по номеру телефона.
@@ -23,9 +20,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class ContactGetByPhoneNumber
-    extends AbstractCommand
-    implements CommandBusHandleInterface, CommandBusValidator
+class ContactGetByPhoneNumber extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
     use MatchAgainst;
     use ContactNormalizer;
@@ -33,60 +28,44 @@ class ContactGetByPhoneNumber
     public function __construct(
         private Service\ContactsTimezone $contactsTimezoneService,
         private LoggerInterface $logger
-    )
-    {}
+    ) {
+    }
 
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface $input
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "number" => [
+                    'fields' => [
+                        'number' => [
                             new Assert\Required(),
                             new Assert\NotBlank(),
-                            new Assert\Type("string")
+                            new Assert\Type('string'),
                         ],
-                        "project_id" => [
+                        'project_id' => [
                             new Assert\Optional([
-                                new Assert\Positive()
-                            ])
-                        ]
-                    ]
+                                new Assert\Positive(),
+                            ]),
+                        ],
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     * @throws \libphonenumber\NumberParseException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $phoneNumber = PhoneNumberUtil::getInstance()
-            ->parse($input->getParameter("number"), "RU");
+            ->parse($input->getParameter('number'), 'RU');
 
         if (!PhoneNumberUtil::getInstance()->isValidNumber($phoneNumber)) {
-            throw new HttpException\BadRequestException("The phone number is incorrect");
+            throw new HttpException\BadRequestException('The phone number is incorrect');
         }
 
         $contact = $this->getRepository(Entity\Contact::class)
             ->findByPhoneNumber(
                 phone: PhoneNumberUtil::getInstance()->format($phoneNumber, PhoneNumberFormat::E164),
-                project_id: $input->getParameter("project_id", 0)
+                project_id: $input->getParameter('project_id', 0)
             );
 
         $flush = false;
@@ -102,7 +81,7 @@ class ContactGetByPhoneNumber
                 value: PhoneNumberUtil::getInstance()
                     ->format($phoneNumber, PhoneNumberFormat::E164)
             );
-            $contactDetails->setLabel("Мобильный");
+            $contactDetails->setLabel('Мобильный');
             $this->getEntityManager()->persist($contactDetails);
 
             $contact->getContactDetails()->add($contactDetails);
@@ -120,9 +99,10 @@ class ContactGetByPhoneNumber
 
             $details = $contact
                 ->getContactDetails()
-                ->matching(Criteria::create()
+                ->matching(
+                    Criteria::create()
                     ->andWhere(Criteria::expr()
-                        ->eq("type", "phone"))
+                        ->eq('type', 'phone'))
                 )->first();
 
             if (!is_null($details)) {

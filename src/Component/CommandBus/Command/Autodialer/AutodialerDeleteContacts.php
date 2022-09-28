@@ -2,80 +2,60 @@
 
 namespace App\Component\CommandBus\Command\Autodialer;
 
-use App\Component\CommandBus as CommandBus;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Entity as Entity;
-use App\Exception\Http as Http;
-use Symfony\Component\{Validator\Constraints as Assert};
+use App\Component\CommandBus;
+use App\Entity;
+use App\Exception\Http;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- * Удаляет контакты из автодозвон
+ * Удаляет контакты из автодозвон.
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class AutodialerDeleteContacts extends CommandBus\AbstractCommand
-    implements
-    CommandBus\CommandBusHandleInterface,
-    CommandBus\CommandBusValidator
+class AutodialerDeleteContacts extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface $input
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "autodialer_id" => [
-                            new Assert\Positive()
+                    'fields' => [
+                        'autodialer_id' => [
+                            new Assert\Positive(),
                         ],
-                        "ids" => [
+                        'ids' => [
                             new Assert\Required(),
-                            new Assert\Type("array")
+                            new Assert\Type('array'),
                         ],
-                    ]
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @return void
-     * @throws \App\Exception\Http\NotFoundException
-     */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $autodialer = $this->getRepository(Entity\Autodialer::class)
-            ->find($input->getParameter("autodialer_id"));
+            ->find($input->getParameter('autodialer_id'));
 
         if (!$autodialer instanceof Entity\Autodialer) {
-            throw new Http\NotFoundException("Autodialer not found");
+            throw new Http\NotFoundException('Autodialer not found');
         }
 
-        $this->deleteCalls($input->getParameter("ids"));
+        $this->deleteCalls($input->getParameter('ids'));
     }
 
     /**
      * Функция удаляет записи по их идентификаторам при условии что, если нет связанных с ними записями.
      *
-     * @param array $ids
-     *
      * @return void
+     *
      * @throws \Doctrine\DBAL\Exception
      */
-    private function deleteCalls (array $ids)
+    private function deleteCalls(array $ids)
     {
-        $in = join(",", $ids);
+        $in = join(',', $ids);
         $sql = "DELETE FROM autodialers_calls 
                 WHERE id IN (
                 SELECT temp.id FROM (

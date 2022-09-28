@@ -6,16 +6,9 @@ use Psr\Log\LoggerInterface;
 
 trait LoggerTrait
 {
-    /**
-     * @var LoggerInterface|null
-     */
     private ?LoggerInterface $logger;
 
-    /**
-     * @required
-     *
-     * @param LoggerInterface $dbLogger
-     */
+    #[\Symfony\Contracts\Service\Attribute\Required]
     public function setLogger(LoggerInterface $dbLogger)
     {
         $this->logger = $dbLogger;

@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Command;
 
 use App\Repository\StatisticManagerEmploymentRepository;
@@ -9,17 +10,12 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class UpdateStatsPreviousDiff extends Command
 {
-    /** @var EntityManagerInterface $entityManager */
     private EntityManagerInterface $entityManager;
 
-    /** @var StatisticManagerEmploymentRepository $repository */
     private StatisticManagerEmploymentRepository $repository;
 
     /**
      * MakeUser UpdateStatsPreviousDiff.
-     *
-     * @param EntityManagerInterface $entityManager
-     * @param StatisticManagerEmploymentRepository $repository
      */
     public function __construct(EntityManagerInterface $entityManager, StatisticManagerEmploymentRepository $repository)
     {
@@ -31,15 +27,13 @@ class UpdateStatsPreviousDiff extends Command
     protected function configure(): void
     {
         $this
-            ->setName("app:update-stats-previous-diff")
-            ->setDescription("Установить поле stats_activities.previos_diff пауса от последнего звонка")
-            ->setHelp("Эта команда позволит вам установить поле stats_activities.previos_diff, пауса от последнего звонка");
-
+            ->setName('app:update-stats-previous-diff')
+            ->setDescription('Установить поле stats_activities.previos_diff пауса от последнего звонка')
+            ->setHelp('Эта команда позволит вам установить поле stats_activities.previos_diff, пауса от последнего звонка');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-
         echo "Loading data...\r\n";
 
         $conn = $this->entityManager->getConnection();
@@ -49,17 +43,15 @@ class UpdateStatsPreviousDiff extends Command
         $stmt = $conn->prepare($sql);
         $stmt->execute();
         $result = $stmt->fetch();
-        $total = (int)$result['count'];
+        $total = (int) $result['count'];
 
-        echo "Start process for " . $total . " rows:\r\n";
+        echo 'Start process for '.$total." rows:\r\n";
         $loaded = 0;
         $fixed = 0;
 
-
         $conn2 = $this->entityManager->getConnection();
-        while(1) {
-
-            echo " Loading...";
+        while (1) {
+            echo ' Loading...';
 
             $sql = '
             SELECT id,
@@ -85,7 +77,7 @@ class UpdateStatsPreviousDiff extends Command
                 $id = $data['id'];
                 $diff_prev = $data['diff_prev'];
 
-                $fixed += $conn2->exec("UPDATE stats_activities SET previous_diff=" . $diff_prev . " WHERE id=".$id);
+                $fixed += $conn2->exec('UPDATE stats_activities SET previous_diff='.$diff_prev.' WHERE id='.$id);
 
                 /*$activity = $this->repository->find($id);
 
@@ -99,12 +91,12 @@ class UpdateStatsPreviousDiff extends Command
                 } */
 
                 echo "\r Total:$total  loaded: $loaded  fixed: $fixed ";
-                if($fixed >= $total) {
+                if ($fixed >= $total) {
                     break;
                 }
             }
 
-            if($count == 0 || $loaded >= $total || $fixed >= $total) {
+            if (0 == $count || $loaded >= $total || $fixed >= $total) {
                 break;
             }
         }

@@ -19,27 +19,19 @@ class PhpDocumentorCommand extends Command
     public function __construct(
         private KernelInterface $kernel,
         private Filesystem $filesystem
-    )
-    {
+    ) {
         parent::__construct();
     }
 
-    /**
-     *
-     */
     protected function configure()
     {
         $this
-            ->setName("app:php:documentor")
-            ->setDescription("Генерирует документацию для текущего проекта.")
+            ->setName('app:php:documentor')
+            ->setDescription('Генерирует документацию для текущего проекта.')
             ->setHidden(false);
     }
 
     /**
-     * @param InputInterface  $input
-     * @param OutputInterface $output
-     *
-     * @return int
      * @throws \Exception
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -47,12 +39,12 @@ class PhpDocumentorCommand extends Command
         $this->checkPhpDocumentor();
 
         $process = new Process([
-            "php",
-            "./bin/phpDocumentor.phar",
-            "-d",
-            "./src",
-            "-t",
-            "./docs/this",
+            'php',
+            './bin/phpDocumentor.phar',
+            '-d',
+            './src',
+            '-t',
+            './docs/this',
         ], $this->kernel->getProjectDir(), null, null, 0);
 
         $process->start(function ($type, $buffer) use ($output) {
@@ -69,19 +61,18 @@ class PhpDocumentorCommand extends Command
      */
     private function checkPhpDocumentor()
     {
-        $phpDocumentorPath = sprintf("%s/%s", $this->kernel->getProjectDir(), "bin");
-        $phpDocumentorFileName = sprintf("%s/%s", $phpDocumentorPath, "phpDocumentor.phar");
+        $phpDocumentorPath = sprintf('%s/%s', $this->kernel->getProjectDir(), 'bin');
+        $phpDocumentorFileName = sprintf('%s/%s', $phpDocumentorPath, 'phpDocumentor.phar');
 
         if (!$this->filesystem->exists($phpDocumentorFileName)) {
-
             if (!$this->filesystem->exists($phpDocumentorPath)) {
                 $this->filesystem->mkdir($phpDocumentorPath);
             }
 
             $options = [
-                "ssl" => [
-                    "verify_peer" => false,
-                    "verify_peer_name" => false,
+                'ssl' => [
+                    'verify_peer' => false,
+                    'verify_peer_name' => false,
                 ],
             ];
 
@@ -89,10 +80,11 @@ class PhpDocumentorCommand extends Command
             file_put_contents(
                 $phpDocumentorFileName,
                 file_get_contents(
-                    "https://phpdoc.org/phpDocumentor.phar",
+                    'https://phpdoc.org/phpDocumentor.phar',
                     false,
-                    stream_context_create($options)));
+                    stream_context_create($options)
+                )
+            );
         }
     }
-
 }

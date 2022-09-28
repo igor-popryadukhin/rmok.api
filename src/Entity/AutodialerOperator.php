@@ -5,74 +5,54 @@ namespace App\Entity;
 use App\Repository\AutodialerOperatorRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
+use Ramsey\Uuid\Uuid;
 
 /**
  * Оператор.
  *
- * @ORM\Entity(repositoryClass=AutodialerOperatorRepository::class)
- * @ORM\Table(name="autodialers_operators",
- *     uniqueConstraints={@ORM\UniqueConstraint(columns={"autodialer_id", "user_id"})}
- *     )
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
+#[ORM\Table(name: 'autodialers_operators')]
+#[ORM\UniqueConstraint(columns: ['autodialer_id', 'user_id'])]
+#[ORM\Entity(repositoryClass: AutodialerOperatorRepository::class)]
 class AutodialerOperator
 {
-    /**
-     *
-     * @var int|null
-     * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="bigint")
-     */
-    private ?int $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'bigint')]
+    private ?int $id = null;
 
     /**
-     * Параметр автообзвона
-     *
-     * @var \App\Entity\Autodialer|null
-     * @ORM\ManyToOne(targetEntity="Autodialer",  inversedBy="operators")
+     * Параметр автообзвона.
      */
+    #[ORM\ManyToOne(targetEntity: 'Autodialer', inversedBy: 'operators')]
     private ?Autodialer $autodialer;
 
     /**
      * Оператор.
-     *
-     * @var User|null
-     * @ORM\ManyToOne(targetEntity="User")
-     * @ORM\JoinColumn (unique=true)
      */
+    #[ORM\ManyToOne(targetEntity: 'User')]
+    #[ORM\JoinColumn(unique: true)]
     private ?User $user;
 
     /**
      * Оператор исключён, но в будущем может вернуться и продолжить свою работу.
-     *
-     * @var bool
-     * @ORM\Column (type="boolean", nullable=true, options={"default": 0})
      */
+    #[ORM\Column(type: 'boolean', nullable: true, options: ['default' => 0])]
     private bool $excluded = false;
 
     /**
      * Число вызовов совершенных текущим оператором в этом автодозвоне.
-     *
-     * @var int|null
-     * @ORM\Column (type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private ?int $call_count;
 
     /**
      * Дата и время последнего совершенного вызова текущим оператором.
-     *
-     * @var \Datetime|null
-     * @ORM\Column(type="datetime", nullable=true)
      */
+    #[ORM\Column(type: 'datetime', nullable: true)]
     private ?DateTime $last_call_at;
 
-
-    /**
-     * @param \App\Entity\Autodialer $autodialer
-     * @param \App\Entity\User       $user
-     */
     public function __construct(Autodialer $autodialer, User $user)
     {
         $this->autodialer = $autodialer;
@@ -80,100 +60,66 @@ class AutodialerOperator
     }
 
     /**
-     * @return int|null
+     * @return Uuid|null
      */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return \App\Entity\Autodialer|null
-     */
     public function getAutodialer(): ?Autodialer
     {
         return $this->autodialer;
     }
 
-    /**
-     * @param \App\Entity\Autodialer|null $autodialer
-     *
-     * @return AutodialerOperator
-     */
     public function setAutodialer(?Autodialer $autodialer): AutodialerOperator
     {
         $this->autodialer = $autodialer;
+
         return $this;
     }
 
-    /**
-     * @return \App\Entity\User|null
-     */
     public function getUser(): ?User
     {
         return $this->user;
     }
 
-    /**
-     * @param \App\Entity\User|null $user
-     *
-     * @return AutodialerOperator
-     */
     public function setUser(?User $user): AutodialerOperator
     {
         $this->user = $user;
+
         return $this;
     }
 
-    /**
-     * @return int|null
-     */
     public function getCallCount(): ?int
     {
         return $this->call_count;
     }
 
-    /**
-     * @param int|null $call_count
-     *
-     * @return AutodialerOperator
-     */
     public function setCallCount(?int $call_count): AutodialerOperator
     {
         $this->call_count = $call_count;
+
         return $this;
     }
 
-    /**
-     * @return \Datetime|null
-     */
     public function getLastCallAt(): ?DateTime
     {
         return $this->last_call_at;
     }
 
-    /**
-     * @param \Datetime|null $last_call_at
-     *
-     * @return AutodialerOperator
-     */
     public function setLastCallAt(?DateTime $last_call_at): AutodialerOperator
     {
         $this->last_call_at = $last_call_at;
+
         return $this;
     }
 
-    /**
-     * @return bool
-     */
     public function isExcluded(): bool
     {
         return $this->excluded;
     }
 
-    /**
-     * @param bool $excluded
-     */
     public function setExcluded(bool $excluded): void
     {
         $this->excluded = $excluded;
@@ -181,11 +127,9 @@ class AutodialerOperator
 
     /**
      * Возвращает внутренний номер телефона оператора.
-     *
-     * @return bool|string
      */
     public function getNumber(): bool|string
     {
-        return $this?->user?->getPbxConfig()?->getLogin() ?? false;
+        return $this->user?->getPbxConfig()?->getLogin() ?? false;
     }
 }

@@ -1,45 +1,30 @@
 <?php
 
-
 namespace App\Normalizer;
 
-
-use App\Entity as Entity;
-use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
+use App\Entity;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * Class UserPBXConfigNormalizer
- *
- * @package App\Normalizer
+ * Class UserPBXConfigNormalizer.
  */
-class ReportNormalizer implements ContextAwareNormalizerInterface
+class ReportNormalizer implements NormalizerInterface
 {
-    
-
     /**
      * @param Entity\Report $object
-     * @param string|null   $format
-     * @param array         $context
-     *
-     * @return array|null
      */
     public function normalize($object, string $format = null, array $context = []): ?array
     {
-
         return [
-            "id" => $object->getId(),
-            "file" => $object->getFileName(),
-            "is_new" => $object->isIsNew(),
-            "created_at" => $object->getCreatedAt()->getTimestamp()
+            'id' => $object->getId(),
+            'file' => $object->getFileName(),
+            'is_new' => $object->isIsNew(),
+            'created_at' => $object->getCreatedAt()->getTimestamp(),
         ];
     }
 
     /**
-     * @param mixed       $data
-     * @param string|null $format
-     * @param array       $context
-     *
-     * @return bool
+     * @param mixed $data
      */
     public function supportsNormalization($data, string $format = null, array $context = []): bool
     {

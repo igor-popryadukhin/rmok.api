@@ -2,353 +2,323 @@
 
 namespace App\Component\CommandBus\Command\User;
 
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
-use App\Entity as Entity;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Entity\UserGroup;
 use App\Exception\Http\AccessDeniedException;
 use App\Exception\Http\InternalServerError;
 use App\Exception\Http\NotFoundException;
 use App\Service\SSEPublisherService;
-use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
 use stdClass;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Редактирует информацию пользователя.
  *
  * UserEdit
  */
-class UserEdit
-    extends AbstractCommand
-    implements CommandBusHandleInterface, CommandBusValidator
+class UserEdit extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-    /**
-     * @param \App\Service\SSEPublisherService $SSEPublisher
-     */
     public function __construct(
         private SSEPublisherService $SSEPublisher
-    )
-    {
+    ) {
     }
 
-    /**
-     *
-     * @param InputInterface $input
-     *
-     * @return void
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input): void
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "user_id" => [
+                    'user_id' => [
                         new Assert\Required(),
-                        new Assert\Positive()
+                        new Assert\Positive(),
                     ],
-                    "first_name" => [
+                    'first_name' => [
                         new Assert\Optional([
                             new Assert\NotBlank(),
-                            new Assert\Length(["min" => 1, "max" => 255])
-                        ])
+                            new Assert\Length(['min' => 1, 'max' => 255]),
+                        ]),
                     ],
-                    "last_name" => [
+                    'last_name' => [
                         new Assert\Optional([
                             new Assert\NotBlank(),
-                            new Assert\Length(["min" => 1, "max" => 255])
-                        ])
+                            new Assert\Length(['min' => 1, 'max' => 255]),
+                        ]),
                     ],
-                    "middle_name" => [
+                    'middle_name' => [
                         new Assert\Optional([
-                            new Assert\Length(["max" => 255])
-                        ])
+                            new Assert\Length(['max' => 255]),
+                        ]),
                     ],
-                    "login" => [
+                    'login' => [
                         new Assert\Optional([
-                            new Assert\Length(["max" => 255])
-                        ])
+                            new Assert\Length(['max' => 255]),
+                        ]),
                     ],
-                    "project_ids" => [
+                    'project_ids' => [
                         new Assert\Optional([
-                            new Assert\Type("array")
-                        ])
+                            new Assert\Type('array'),
+                        ]),
                     ],
-                    "project_id" => [
+                    'project_id' => [
                         new Assert\Optional([
-                            new Assert\Positive()
-                        ])
+                            new Assert\Positive(),
+                        ]),
                     ],
-                    "group_ids" => [
+                    'group_ids' => [
                         new Assert\Optional([
-                            new Assert\Type("array")
-                        ])
+                            new Assert\Type('array'),
+                        ]),
                     ],
-                    "country_id" => [
+                    'country_id' => [
                         new Assert\Optional([
-                            new Assert\Positive()
-                        ])
+                            new Assert\Positive(),
+                        ]),
                     ],
-                    "phone" => [
-                        new Assert\Optional([])
+                    'phone' => [
+                        new Assert\Optional([]),
                     ],
-                    "email" => [
+                    'email' => [
                         new Assert\Optional([
-                            new Assert\Email()
-                        ])
+                            new Assert\Email(),
+                        ]),
                     ],
-                    "role" => [
+                    'role' => [
                         new Assert\Required(),
                         new Assert\Choice([
-                            "choices" => [
-                                "ROLE_ADMIN",
-                                "ROLE_CCM",
-                                "ROLE_TEAM_LEADER",
-                                "ROLE_OPERATOR"
-                            ]
-                        ])
+                            'choices' => [
+                                'ROLE_ADMIN',
+                                'ROLE_CCM',
+                                'ROLE_TEAM_LEADER',
+                                'ROLE_OPERATOR',
+                            ],
+                        ]),
                     ],
-                    "pbx_configuration" => [
+                    'pbx_configuration' => [
                         new Assert\Optional([
                             new Assert\Collection([
-                                "rtc_configuration" => [
+                                'rtc_configuration' => [
                                     new Assert\Optional([
                                         new Assert\Collection([
-                                            "fields" => [
-                                                "bundle_policy" => [
+                                            'fields' => [
+                                                'bundle_policy' => [
                                                     new Assert\Optional([
                                                         new Assert\Choice([
-                                                            "multiple" => false,
-                                                            "choices" => [
-                                                                "balanced",
-                                                                "max-bundle",
-                                                                "max-compat"
-                                                            ]
-                                                        ])
-                                                    ])
+                                                            'multiple' => false,
+                                                            'choices' => [
+                                                                'balanced',
+                                                                'max-bundle',
+                                                                'max-compat',
+                                                            ],
+                                                        ]),
+                                                    ]),
                                                 ],
-                                                "rtcp_mux_policy" => [
+                                                'rtcp_mux_policy' => [
                                                     new Assert\Optional([
                                                         new Assert\Choice([
-                                                            "multiple" => false,
-                                                            "choices" => [
+                                                            'multiple' => false,
+                                                            'choices' => [
                                                                 null,
-                                                                "require"
-                                                            ]
-                                                        ])
-                                                    ])
+                                                                'require',
+                                                            ],
+                                                        ]),
+                                                    ]),
                                                 ],
-                                                "ice_servers" => [
+                                                'ice_servers' => [
                                                     new Assert\Optional([
                                                         new Assert\All([
                                                             new Assert\Collection([
-                                                                "fields" => [
-                                                                    "username" => [
-                                                                        new Assert\Optional([])
+                                                                'fields' => [
+                                                                    'username' => [
+                                                                        new Assert\Optional([]),
                                                                     ],
-                                                                    "credential" => [
-                                                                        new Assert\Optional([])
+                                                                    'credential' => [
+                                                                        new Assert\Optional([]),
                                                                     ],
-                                                                    "credential_type" => [
+                                                                    'credential_type' => [
                                                                         new Assert\Optional([
                                                                             new Assert\Choice([
-                                                                                "multiple" => false,
-                                                                                "choices" => ["password"]
-                                                                            ])
-                                                                        ])
+                                                                                'multiple' => false,
+                                                                                'choices' => ['password'],
+                                                                            ]),
+                                                                        ]),
                                                                     ],
-                                                                    "urls" => [
+                                                                    'urls' => [
                                                                         new Assert\All(
                                                                             new Assert\Regex([
-                                                                                "pattern" => "/(stun|turn|turns)\:((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9][a-z0-9-]{0,61}[a-z0-9])(?::(\d+)){0,9}/i"
+                                                                                'pattern' => "/(stun|turn|turns)\:((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9][a-z0-9-]{0,61}[a-z0-9])(?::(\d+)){0,9}/i",
                                                                             ])
-                                                                        )
-                                                                    ]
-                                                                ]
-                                                            ])
-                                                        ])
-                                                    ])
+                                                                        ),
+                                                                    ],
+                                                                ],
+                                                            ]),
+                                                        ]),
+                                                    ]),
                                                 ],
-                                                "ice_transport_policy" => [
+                                                'ice_transport_policy' => [
                                                     new Assert\Choice([
-                                                        "multiple" => false,
-                                                        "choices" => [
-                                                            "all",
-                                                            "relay"
-                                                        ]
-                                                    ])
+                                                        'multiple' => false,
+                                                        'choices' => [
+                                                            'all',
+                                                            'relay',
+                                                        ],
+                                                    ]),
                                                 ],
-                                                "ice_candidate_pool_size" => [
+                                                'ice_candidate_pool_size' => [
                                                     new Assert\Optional([
-                                                        new Assert\PositiveOrZero()
-                                                    ])
+                                                        new Assert\PositiveOrZero(),
+                                                    ]),
                                                 ],
-                                                "certificates" => [
-                                                    new Assert\Optional([])
+                                                'certificates' => [
+                                                    new Assert\Optional([]),
                                                 ],
-                                                "candidate_ready_timeout" => [
+                                                'candidate_ready_timeout' => [
                                                     new Assert\Optional([
-                                                        new Assert\PositiveOrZero()
-                                                    ])
+                                                        new Assert\PositiveOrZero(),
+                                                    ]),
                                                 ],
-                                            ]
-                                        ])
-                                    ])
+                                            ],
+                                        ]),
+                                    ]),
                                 ],
 
-                                "credentials" => [
+                                'credentials' => [
                                     new Assert\Optional([
                                         new Assert\Collection([
-                                            "fields" => [
-                                                "display_name" => [
+                                            'fields' => [
+                                                'display_name' => [
                                                     new Assert\Optional([
-                                                        new Assert\Length(["max" => 10])
-                                                    ])
+                                                        new Assert\Length(['max' => 10]),
+                                                    ]),
                                                 ],
-                                                "login" => [
+                                                'login' => [
                                                     new Assert\Required(),
-                                                    new Assert\Length(["max" => 255])
+                                                    new Assert\Length(['max' => 255]),
                                                 ],
-                                                "password" => [
+                                                'password' => [
                                                     new Assert\Required(),
                                                     new Assert\Optional([
-                                                        new Assert\Length(["max" => 255])
-                                                    ])
+                                                        new Assert\Length(['max' => 255]),
+                                                    ]),
                                                 ],
-                                                "schema" => [
+                                                'schema' => [
                                                     new Assert\Required(),
                                                     new Assert\Choice([
-                                                        "multiple" => false,
-                                                        "choices" => [
-                                                            "ws",
-                                                            "wss",
-                                                            "http",
-                                                            "https",
-                                                        ]
-                                                    ])
+                                                        'multiple' => false,
+                                                        'choices' => [
+                                                            'ws',
+                                                            'wss',
+                                                            'http',
+                                                            'https',
+                                                        ],
+                                                    ]),
                                                 ],
-                                                "server" => [
-                                                    new Assert\Required()
-                                                ],
-                                                "port" => [
+                                                'server' => [
                                                     new Assert\Required(),
-                                                    new Assert\Positive()
-                                                ]
-                                            ]
-                                        ])
-                                    ])
+                                                ],
+                                                'port' => [
+                                                    new Assert\Required(),
+                                                    new Assert\Positive(),
+                                                ],
+                                            ],
+                                        ]),
+                                    ]),
                                 ],
-
-
-                            ])
-                        ])
+                            ]),
+                        ]),
                     ],
-                    "tz" => [
+                    'tz' => [
                         new Assert\Optional([
                             new Assert\Choice([
-                                "multiple" => false,
-                                "choices" => DateTimeZone::listIdentifiers()
-                            ])
-                        ])
+                                'multiple' => false,
+                                'choices' => DateTimeZone::listIdentifiers(),
+                            ]),
+                        ]),
                     ],
 
-                    "schedule" => [
-                        new Assert\Optional()
+                    'schedule' => [
+                        new Assert\Optional(),
                     ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \App\Exception\Http\InternalServerError
-     * @throws \App\Exception\Http\NotFoundException
-     * @throws \App\Exception\Http\AccessDeniedException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $userRepository = $this->getRepository(Entity\User::class);
         $tzRepository = $this->getRepository(Entity\TimeZone::class);
 
-        $targetUser = $userRepository->find($input->getParameter("user_id"));
+        $targetUser = $userRepository->find($input->getParameter('user_id'));
 
         if (!$targetUser instanceof Entity\User) {
-            throw new NotFoundException("User not found.");
+            throw new NotFoundException('User not found.');
         }
 
-        $targetUser->setLogin($input->getParameter("login", $targetUser->getLogin()));
+        $targetUser->setLogin($input->getParameter('login', $targetUser->getLogin()));
 
-        if ($input->hasParameter("password")) {
-            $targetUser->setPassword(password_hash($input->getParameter("password"), PASSWORD_BCRYPT));
+        if ($input->hasParameter('password')) {
+            $targetUser->setPassword(password_hash($input->getParameter('password'), PASSWORD_BCRYPT));
         }
 
-        $targetUser->setFirstName($input->getParameter("first_name", $targetUser->getFirstName()));
-        $targetUser->setLastName($input->getParameter("last_name", $targetUser->getLastName()));
-        $targetUser->setMiddleName($input->getParameter("middle_name", $targetUser->getMiddleName()));
-        $targetUser->setEmail($input->getParameter("email", $targetUser->getEmail()));
-        $targetUser->setPhone($input->getParameter("phone", $targetUser->getPhone()));
+        $targetUser->setFirstName($input->getParameter('first_name', $targetUser->getFirstName()));
+        $targetUser->setLastName($input->getParameter('last_name', $targetUser->getLastName()));
+        $targetUser->setMiddleName($input->getParameter('middle_name', $targetUser->getMiddleName()));
+        $targetUser->setEmail($input->getParameter('email', $targetUser->getEmail()));
+        $targetUser->setPhone($input->getParameter('phone', $targetUser->getPhone()));
 
-        if ($input->hasParameter("tz")) {
-            $timeZone = $tzRepository->findOneBy(["name" => $input->getParameter("tz", "Europe/Moscow")]);
+        if ($input->hasParameter('tz')) {
+            $timeZone = $tzRepository->findOneBy(['name' => $input->getParameter('tz', 'Europe/Moscow')]);
             if ($timeZone instanceof Entity\TimeZone) {
                 $targetUser->setTimezone($timeZone);
             }
         }
 
         // идентификатор страны пользователя.
-        if ($input->hasParameter("country_id")) {
-            $country = $this->getRepository(Entity\Country::class)->find(($input->getParameter("country_id")));
+        if ($input->hasParameter('country_id')) {
+            $country = $this->getRepository(Entity\Country::class)->find($input->getParameter('country_id'));
 
             if (!$country instanceof Entity\Country) {
-                throw new InternalServerError("Country unavailable");
+                throw new InternalServerError('Country unavailable');
             }
 
             $targetUser->setCountry($country);
         }
 
         // Role
-        if ($input->hasParameter("role")) {
-            $targetUser->setRoles([$input->getParameter("role")]);
+        if ($input->hasParameter('role')) {
+            $targetUser->setRoles([$input->getParameter('role')]);
         }
 
         // Project
-        if ($input->hasParameter("project_id")) {
+        if ($input->hasParameter('project_id')) {
             $project = $this->getRepository(Entity\Project::class)
-                ->find($input->getParameter("project_id"));
+                ->find($input->getParameter('project_id'));
 
             if (!$project instanceof Entity\Project) {
-                throw new InternalServerError("Project unavailable");
+                throw new InternalServerError('Project unavailable');
             }
 
             if (!$targetUser->getProjects()->contains($project)) {
-                throw new AccessDeniedException("Не является участником проекта");
+                throw new AccessDeniedException('Не является участником проекта');
             }
 
             $targetUser->setProject($project);
         }
 
         // Группа
-        if ($input->hasParameter("group_ids")) {
-            $groupCollection = new ArrayCollection($this->getRepository(Entity\UserGroup::class)
+        if ($input->hasParameter('group_ids')) {
+            $groupCollection = new ArrayCollection($this->getRepository(UserGroup::class)
                 ->findBy([
-                    "id" => $input->getParameter("group_ids")
+                    'id' => $input->getParameter('group_ids'),
                 ]));
 
             /**
              * Удаляю связи групп пользователя не вошедшие в новую коллекцию.
              *
-             * @var \App\Entity\UserGroup $userGroup
+             * @var UserGroup $userGroup
              */
             foreach ($targetUser->getGroups() as $userGroup) {
                 if (!$groupCollection->contains($userGroup)) {
@@ -360,7 +330,7 @@ class UserEdit
             /**
              * Создаю новые связи групп с пользователем
              *
-             * @var \App\Entity\UserGroup $group
+             * @var UserGroup $group
              */
             foreach ($groupCollection as $group) {
                 if (!$targetUser->getGroups()->contains($group)) {
@@ -371,47 +341,47 @@ class UserEdit
         }
 
         // Страна
-        if ($input->hasParameter("country_id")) {
-            $country = $this->getRepository(Entity\Country::class)->find($input->getParameter("country_id"));
+        if ($input->hasParameter('country_id')) {
+            $country = $this->getRepository(Entity\Country::class)->find($input->getParameter('country_id'));
             $targetUser->setCountry($country);
         }
 
         // PBX Config
-        if ($input->hasParameter("pbx_configuration")) {
-            $pbxConfiguration = $input->getParameter("pbx_configuration");
+        if ($input->hasParameter('pbx_configuration')) {
+            $pbxConfiguration = $input->getParameter('pbx_configuration');
             $PBXConfig = $targetUser->getPbxConfig() ?? new Entity\UserPBXConfig($targetUser);
 
             // Credentials
-            if (key_exists("credentials", $pbxConfiguration)) {
-                $PBXConfig->setDisplayName($pbxConfiguration["credentials"]["display_name"]);
-                $PBXConfig->setLogin($pbxConfiguration["credentials"]["login"]);
-                $PBXConfig->setPassword($pbxConfiguration["credentials"]["password"]);
-                $PBXConfig->setSchema($pbxConfiguration["credentials"]["schema"] ?? "wss");
-                $PBXConfig->setServer($pbxConfiguration["credentials"]["server"]);
-                $PBXConfig->setPort($pbxConfiguration["credentials"]["port"]);
+            if (key_exists('credentials', $pbxConfiguration)) {
+                $PBXConfig->setDisplayName($pbxConfiguration['credentials']['display_name']);
+                $PBXConfig->setLogin($pbxConfiguration['credentials']['login']);
+                $PBXConfig->setPassword($pbxConfiguration['credentials']['password']);
+                $PBXConfig->setSchema($pbxConfiguration['credentials']['schema'] ?? 'wss');
+                $PBXConfig->setServer($pbxConfiguration['credentials']['server']);
+                $PBXConfig->setPort($pbxConfiguration['credentials']['port']);
             }
 
             // RTC Configuration
-            if (key_exists("rtc_configuration", $pbxConfiguration)) {
+            if (key_exists('rtc_configuration', $pbxConfiguration)) {
                 $rtcConfiguration = new stdClass();
-                $rtcConfiguration->bundle_policy = $pbxConfiguration["rtc_configuration"]["bundle_policy"] ?? "balanced";
-                $rtcConfiguration->ice_candidate_pool_size = $pbxConfiguration["rtc_configuration"]["ice_candidate_pool_size"] ?? 0;
-                $rtcConfiguration->ice_transport_policy = $pbxConfiguration["rtc_configuration"]["ice_transport_policy"] ?? "all";
-                $rtcConfiguration->rtcp_mux_policy = $pbxConfiguration["rtc_configuration"]["rtcp_mux_policy"] ?? null;
+                $rtcConfiguration->bundle_policy = $pbxConfiguration['rtc_configuration']['bundle_policy'] ?? 'balanced';
+                $rtcConfiguration->ice_candidate_pool_size = $pbxConfiguration['rtc_configuration']['ice_candidate_pool_size'] ?? 0;
+                $rtcConfiguration->ice_transport_policy = $pbxConfiguration['rtc_configuration']['ice_transport_policy'] ?? 'all';
+                $rtcConfiguration->rtcp_mux_policy = $pbxConfiguration['rtc_configuration']['rtcp_mux_policy'] ?? null;
                 $rtcConfiguration->certificates = [];
-                $rtcConfiguration->candidate_ready_timeout = $pbxConfiguration["rtc_configuration"]["candidate_ready_timeout"] ?? 0;
+                $rtcConfiguration->candidate_ready_timeout = $pbxConfiguration['rtc_configuration']['candidate_ready_timeout'] ?? 0;
 
                 $rtcConfiguration->ice_servers = [];
-                foreach ($pbxConfiguration["rtc_configuration"]["ice_servers"] ?? [] as $ice_server) {
+                foreach ($pbxConfiguration['rtc_configuration']['ice_servers'] ?? [] as $ice_server) {
                     $iceServer = new stdClass();
 
-                    if (isset($ice_server["credential"]) && isset($ice_server["username"])) {
-                        $iceServer->username = $ice_server["username"];
-                        $iceServer->credential = $ice_server["credential"];
-                        $iceServer->credential_type = $ice_server["credential_type"] ?? "password";
+                    if (isset($ice_server['credential']) && isset($ice_server['username'])) {
+                        $iceServer->username = $ice_server['username'];
+                        $iceServer->credential = $ice_server['credential'];
+                        $iceServer->credential_type = $ice_server['credential_type'] ?? 'password';
                     }
 
-                    $iceServer->urls = $ice_server["urls"] ?? [];
+                    $iceServer->urls = $ice_server['urls'] ?? [];
 
                     $rtcConfiguration->ice_servers[] = $iceServer;
                 }
@@ -423,15 +393,15 @@ class UserEdit
         }
 
         // PBX Config
-        if ($input->hasParameter("schedule")) {
-            $targetUser->setSchedule($input->getParameter("schedule"));
+        if ($input->hasParameter('schedule')) {
+            $targetUser->setSchedule($input->getParameter('schedule'));
         }
 
         $this->getEntityManager()->flush();
 
         $this->SSEPublisher->emit(
-            name: "profile:changed",
-            uuid: $targetUser->getUuid(),
+            name: 'profile:changed',
+            uuid: $targetUser->getUuid()->toString(),
             async: true
         );
     }

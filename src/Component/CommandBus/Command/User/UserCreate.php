@@ -3,152 +3,135 @@
 namespace App\Component\CommandBus\Command\User;
 
 use App\Assert as CustomAssert;
-use App\Component\CommandBus\{AbstractCommand,
-    CommandBusHandleInterface,
-    CommandBusValidator,
-    Input\InputInterface,
-    Output\OutputInterface};
+use App\Component\CommandBus;
 use App\DBAL\UserStatusType;
-use App\Entity as Entity;
-use App\Exception\Http\{ConflictException, InternalServerError};
+use App\Entity;
+use App\Entity\UserGroup;
+use App\Exception\Http\ConflictException;
+use App\Exception\Http\InternalServerError;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Exception\DriverException;
 use Exception;
-use libphonenumber\{PhoneNumberFormat, PhoneNumberUtil};
-use Symfony\Component\Validator\{Constraints as Assert};
+use libphonenumber\PhoneNumberFormat;
+use libphonenumber\PhoneNumberUtil;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Создаёт нового пользователя.
  *
  * UserCreate
  */
-class UserCreate extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+class UserCreate extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-    /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
-     *
-     * @param InputInterface $input
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "first_name" => [
+                    'first_name' => [
                         new Assert\Optional([
-                            new Assert\NotBlank(["message" => "Please enter your name"]),
-                            new Assert\Length(["max" => 255])
-                        ])
+                            new Assert\NotBlank(['message' => 'Please enter your name']),
+                            new Assert\Length(['max' => 255]),
+                        ]),
                     ],
 
-                    "last_name" => [
+                    'last_name' => [
                         new Assert\Optional([
-                            new Assert\NotBlank(["message" => "Please enter your last name"]),
-                            new Assert\Length(["max" => 255])
-                        ])
+                            new Assert\NotBlank(['message' => 'Please enter your last name']),
+                            new Assert\Length(['max' => 255]),
+                        ]),
                     ],
 
-                    "middle_name" => [
+                    'middle_name' => [
                         new Assert\Optional([
-                            new Assert\Length(["max" => 255])
-                        ])
+                            new Assert\Length(['max' => 255]),
+                        ]),
                     ],
 
-                    "login" => [
+                    'login' => [
                         new Assert\Optional([
-                            new Assert\NotBlank(["message" => "Come up with a login"]),
-                            new Assert\Length(["max" => 255]),
-                            new Assert\Regex("/^[A-z0-9-_.@]+$/")
-                        ])
+                            new Assert\NotBlank(['message' => 'Come up with a login']),
+                            new Assert\Length(['max' => 255]),
+                            new Assert\Regex('/^[A-z0-9-_.@]+$/'),
+                        ]),
                     ],
 
-                    "password" => [
+                    'password' => [
                         new Assert\Optional([
                             new Assert\NotBlank(),
-                            new Assert\NotCompromisedPassword()
-                        ])
+                            new Assert\NotCompromisedPassword(),
+                        ]),
                     ],
 
-                    "role" => [
+                    'role' => [
                         new Assert\Required(),
                         new Assert\Choice([
-                            "choices" => [
-                                "ROLE_ADMIN",
-                                "ROLE_CCM",
-                                "ROLE_TEAM_LEADER",
-                                "ROLE_OPERATOR"
-                            ]
-                        ])
+                            'choices' => [
+                                'ROLE_ADMIN',
+                                'ROLE_CCM',
+                                'ROLE_TEAM_LEADER',
+                                'ROLE_OPERATOR',
+                            ],
+                        ]),
                     ],
 
-                    "group_ids" => [
+                    'group_ids' => [
                         new Assert\Optional([
-                            new Assert\Type("array")
-                        ])
+                            new Assert\Type('array'),
+                        ]),
                     ],
 
-                    "country_id" => [
+                    'country_id' => [
                         new Assert\Optional([
-                            new Assert\Positive()
-                        ])
+                            new Assert\Positive(),
+                        ]),
                     ],
 
-                    "phone" => [
+                    'phone' => [
                         new Assert\Optional([
-                            new CustomAssert\PhoneNumber()
-                        ])
+                            new CustomAssert\PhoneNumber(),
+                        ]),
                     ],
 
-                    "email" => [
+                    'email' => [
                         new Assert\Optional([
-                            new Assert\Email()
-                        ])
+                            new Assert\Email(),
+                        ]),
                     ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \Doctrine\DBAL\Exception\DriverException
-     * @throws \App\Exception\Http\ConflictException
-     * @throws \App\Exception\Http\InternalServerError
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        $newUser = new Entity\User();
-        $newUser->setLogin($input->getParameter("login"));
-        $newUser->setPassword(password_hash($input->getParameter("password"), PASSWORD_BCRYPT));
-        $newUser->setFirstName($input->getParameter("first_name"));
-        $newUser->setLastName($input->getParameter("last_name"));
-        $newUser->setMiddleName($input->getParameter("middle_name"));
-        $newUser->setEmail($input->getParameter("email"));
-        $newUser->setPhone($this->phoneNumberNormalize($input->getParameter("phone")));
+        $newUser = new Entity\User(
+            organization: $this->getUser()->getOrganization()
+        );
+        $newUser->setLogin($input->getParameter('login'));
+        $newUser->setPassword(password_hash($input->getParameter('password'), PASSWORD_BCRYPT));
+        $newUser->setFirstName($input->getParameter('first_name'));
+        $newUser->setLastName($input->getParameter('last_name'));
+        $newUser->setMiddleName($input->getParameter('middle_name'));
+        $newUser->setEmail($input->getParameter('email'));
+        $newUser->setPhone($this->phoneNumberNormalize($input->getParameter('phone')));
         $newUser->setStatus(UserStatusType::AWAY);
-        $newUser->setOrganization($this->getUser()->getOrganization());
 
         // Расписание по умолчанию Пн-Пт с 10:00 по 19:00
         $newUser->setSchedule(json_decode('[{"day": 1, "time": "10:00"}, {"day": 1, "time": "11:00"}, {"day": 1, "time": "12:00"}, {"day": 1, "time": "13:00"}, {"day": 1, "time": "14:00"}, {"day": 1, "time": "15:00"}, {"day": 1, "time": "16:00"}, {"day": 1, "time": "17:00"}, {"day": 1, "time": "18:00"}, {"day": 1, "time": "19:00"}, {"day": 2, "time": "10:00"}, {"day": 2, "time": "11:00"}, {"day": 2, "time": "12:00"}, {"day": 2, "time": "13:00"}, {"day": 2, "time": "14:00"}, {"day": 2, "time": "15:00"}, {"day": 2, "time": "16:00"}, {"day": 2, "time": "17:00"}, {"day": 2, "time": "18:00"}, {"day": 2, "time": "19:00"}, {"day": 3, "time": "10:00"}, {"day": 3, "time": "11:00"}, {"day": 3, "time": "12:00"}, {"day": 3, "time": "13:00"}, {"day": 3, "time": "14:00"}, {"day": 3, "time": "15:00"}, {"day": 3, "time": "16:00"}, {"day": 3, "time": "17:00"}, {"day": 3, "time": "18:00"}, {"day": 3, "time": "19:00"}, {"day": 4, "time": "10:00"}, {"day": 4, "time": "11:00"}, {"day": 4, "time": "12:00"}, {"day": 4, "time": "13:00"}, {"day": 4, "time": "14:00"}, {"day": 4, "time": "15:00"}, {"day": 4, "time": "16:00"}, {"day": 4, "time": "17:00"}, {"day": 4, "time": "18:00"}, {"day": 4, "time": "19:00"}, {"day": 5, "time": "10:00"}, {"day": 5, "time": "11:00"}, {"day": 5, "time": "12:00"}, {"day": 5, "time": "13:00"}, {"day": 5, "time": "14:00"}, {"day": 5, "time": "15:00"}, {"day": 5, "time": "16:00"}, {"day": 5, "time": "17:00"}, {"day": 5, "time": "18:00"}, {"day": 5, "time": "19:00"}]'));
-        
+
         // Группа
-        if ($input->hasParameter("group_ids")) {
-            $groupCollection = new ArrayCollection($this->getRepository(Entity\UserGroup::class)
+        if ($input->hasParameter('group_ids')) {
+            $groupCollection = new ArrayCollection($this->getRepository(UserGroup::class)
                 ->findBy([
-                    "id" => $input->getParameter("group_ids")
+                    'id' => $input->getParameter('group_ids'),
                 ]));
 
             /**
              * Создаю новые связи групп с пользователем
-             * @var \App\Entity\UserGroup $group
+             *
+             * @var UserGroup $group
              */
             foreach ($groupCollection as $group) {
                 if (!$newUser->getGroups()->contains($group)) {
@@ -159,27 +142,27 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
         }
 
         // Страна
-        if ($input->hasParameter("country_id")) {
+        if ($input->hasParameter('country_id')) {
             $country = $this->getRepository(Entity\Country::class)
-                ->find($input->getParameter("country_id"));
+                ->find($input->getParameter('country_id'));
 
             if (is_null($country)) {
-                throw new InternalServerError("The selected country is not available");
+                throw new InternalServerError('The selected country is not available');
             }
 
             $newUser->setCountry($country);
         }
 
         // Роль
-        $newUser->setRoles([$input->getParameter("role")]);
+        $newUser->setRoles([$input->getParameter('role')]);
 
         try {
             $this->getEntityManager()->persist($newUser);
             $this->getEntityManager()->flush();
         } catch (Exception $exception) {
             if ($exception instanceof DriverException) {
-                if ($exception->getErrorCode() == 1062) {
-                    throw new ConflictException("The user already exists.");
+                if (1062 == $exception->getErrorCode()) {
+                    throw new ConflictException('The user already exists.');
                 }
             }
 
@@ -187,16 +170,10 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
         }
 
         $output->write([
-            "id" => $newUser->getId()
+            'id' => $newUser->getId(),
         ]);
     }
 
-    /**
-     * @param string|null $number
-     *
-     * @return string|null
-     * @throws \libphonenumber\NumberParseException
-     */
     private function phoneNumberNormalize(string|null $number): string|null
     {
         if (is_null($number)) {
@@ -205,6 +182,7 @@ class UserCreate extends AbstractCommand implements CommandBusHandleInterface, C
 
         $phoneNumberUtil = PhoneNumberUtil::getInstance();
         $phoneNumber = $phoneNumberUtil->parse($number);
+
         return $phoneNumberUtil->format($phoneNumber, PhoneNumberFormat::E164);
     }
 }

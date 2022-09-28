@@ -3,12 +3,12 @@
 namespace App\Service;
 
 use App\Component\QueueStrategy\QueueStrategy;
-use App\Component\QueueStrategy\Strategy as Strategy;
-use App\Entity as Entity;
+use App\Component\QueueStrategy\Strategy;
+use App\Entity;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Service QueueStrategyCompute
+ * Service QueueStrategyCompute.
  */
 class QueueStrategyCompute
 {
@@ -17,14 +17,10 @@ class QueueStrategyCompute
     private EntityManagerInterface $entityManager;
     private array $storage = [];
 
-    /**
-     *
-     */
     public function __construct(
         EntityManagerInterface $entityManager,
         QueueStrategyStorage $queueStrategyStorage
-    )
-    {
+    ) {
         $this->entityManager = $entityManager;
         $this->queueStrategy = new QueueStrategy(new Strategy\StrategyA());
 
@@ -33,76 +29,76 @@ class QueueStrategyCompute
             // Код уточнения данных Кросс МТС
             // @draft
             new Strategy\StrategyA([
-                "weight" => 13,
-                "color" => "#D90E0E"
+                'weight' => 13,
+                'color' => '#D90E0E',
             ]),
 
             // Поздний лид
             // Поздний лид (недозвон)
             new Strategy\StrategyA1([
-                "weight" => 12,
-                "color" => "#F56161"
+                'weight' => 12,
+                'color' => '#F56161',
             ]),
 
             // Новые лиды
             new Strategy\StrategyB([
-                "weight" => 11
+                'weight' => 11,
             ]),
 
             // Поздний лид (текущий недозвон)
             new Strategy\StrategyC([
-                "weight" => 10,
-                "color" => "#FF8000"
+                'weight' => 10,
+                'color' => '#FF8000',
             ]),
 
             // Обещает забрать
             new Strategy\StrategyD([
-                "weight" => 9,
-                "color" => "#72CC12",
-                "storage" => $queueStrategyStorage
-                ]),
+                'weight' => 9,
+                'color' => '#72CC12',
+                'storage' => $queueStrategyStorage,
+            ]),
 
             // Текущий недозвон
             new Strategy\StrategyE([
-                "weight" => 8,
-                "color" => "#12CC88",
-                "storage" => $queueStrategyStorage
+                'weight' => 8,
+                'color' => '#12CC88',
+                'storage' => $queueStrategyStorage,
             ]),
 
             // ??????
-//            new Strategy\StrategyF([
-//                "weight" => 8,
-//                "color" => "#1272CC"
-//            ]),
+            //            new Strategy\StrategyF([
+            //                "weight" => 8,
+            //                "color" => "#1272CC"
+            //            ]),
 
             // Обещалка(текущий недозвон )
             new Strategy\StrategyH([
-                "weight" => 5,
-                "color" => "#1272CC"
+                'weight' => 5,
+                'color' => '#1272CC',
             ]),
 
             // Обещалка(недозвон )
             new Strategy\StrategyI([
-                "weight" => 4,
-                "color" => "#1272CC"
+                'weight' => 4,
+                'color' => '#1272CC',
             ]),
 
             // Недозвон
             new Strategy\StrategyJ([
-                "weight" => 3,
-                "color" => "#1272CC"
+                'weight' => 3,
+                'color' => '#1272CC',
             ]),
 
             // Текущий недозвон после недозвона
             new Strategy\StrategyK([
-                "weight" => 2,
-                "color" => "#1272CC"
+                'weight' => 2,
+                'color' => '#1272CC',
             ]),
 
             // Финальный недозвон
             new Strategy\StrategyL([
-                "weight" => 1,
-                "color" => "#1272CC"
+                'weight' => 1,
+                'color' => '#1272CC',
             ]),
         ];
     }
@@ -118,8 +114,7 @@ class QueueStrategyCompute
     {
         $isChecked = false;
         /** @var \App\Component\QueueStrategy\StrategyInterface $strategy */
-        foreach ($this->strategies as $strategy)
-        {
+        foreach ($this->strategies as $strategy) {
             $this->queueStrategy->setStrategy($strategy); // Устанавливаю стратегию оценки.
 
             // Проверю, поддерживает ли стратегия передаваемый объект.
@@ -133,7 +128,7 @@ class QueueStrategyCompute
         }
 
         // Если ни одна стратегия не подошла, удаляем из очереди.
-        if ($isChecked == false) {
+        if (false == $isChecked) {
             if ($contact->getQueue() instanceof Entity\ContactsQueue) {
                 $this->entityManager->remove($contact->getQueue());
             }

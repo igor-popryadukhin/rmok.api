@@ -3,7 +3,6 @@
 namespace App\Repository;
 
 use App\Entity\ContactDetails;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -12,7 +11,7 @@ use Doctrine\Persistence\ManagerRegistry;
  * @method ContactDetails[]    findAll()
  * @method ContactDetails[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
-class ContactDetailsRepository extends ServiceEntityRepository
+class ContactDetailsRepository extends AbstractRepository
 {
     public function __construct(ManagerRegistry $registry)
     {

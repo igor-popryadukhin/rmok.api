@@ -1,9 +1,8 @@
 <?php
 
-
 namespace App\Command;
 
-use App\Entity as Entity;
+use App\Entity;
 use App\Service\TimeZoneByPhone;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\PhoneNumberFormat;
@@ -18,10 +17,9 @@ class ContactSetupTimeZone extends Command
     /**
      * MakeUser constructor.
      *
-     * @param EntityManagerInterface $entityManager
-     * @param TimeZoneByPhone        $timeZoneByPhone
+     * @param TimeZoneByPhone $timeZoneByPhone
      */
-    public function __construct(private EntityManagerInterface $entityManager,)
+    public function __construct(private EntityManagerInterface $entityManager)
     {
         parent::__construct();
     }
@@ -29,14 +27,14 @@ class ContactSetupTimeZone extends Command
     protected function configure()
     {
         $this
-            ->setName("app:contacts:setup-timezone")
-            ->setDescription("Заполнить поле timezone у контактов на основе номера телефона по умолчанию")
-            ->setHelp("Эта команда позволит вам заполнить поле timezone у контактов на основе номера телефона по умолчанию");
+            ->setName('app:contacts:setup-timezone')
+            ->setDescription('Заполнить поле timezone у контактов на основе номера телефона по умолчанию')
+            ->setHelp('Эта команда позволит вам заполнить поле timezone у контактов на основе номера телефона по умолчанию');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        ini_set("memory_limit", "-1");
+        ini_set('memory_limit', '-1');
 
         $contactsTotal = $this->getContactTotal();
         $contactsIterator = $this->getContactIterator();
@@ -56,20 +54,23 @@ class ContactSetupTimeZone extends Command
         while ($contactsIterator->valid()) {
             $contact = $contactsIterator->current();
 
-            $phoneNumber =  PhoneNumberUtil::getInstance()->parse($contact["number"], "RU");
+            $phoneNumber = PhoneNumberUtil::getInstance()->parse($contact['number'], 'RU');
 
             if (PhoneNumberUtil::getInstance()->isValidNumber($phoneNumber)) {
                 $countryCode = $phoneNumber->getCountryCode();
-                $number = str_replace("+$countryCode", "" , PhoneNumberUtil::getInstance()
+                $number = str_replace(
+                    "+$countryCode",
+                    '',
+                    PhoneNumberUtil::getInstance()
                     ->format($phoneNumber, PhoneNumberFormat::E164)
                 );
 
                 $plan = $this->entityManager
-                    ->getRepository(Entity\PhoneNumbersPlan::class)
+                    ->getRepository(Entity\PhoneNumberResource::class)
                     ->getPlanByPhoneNumber($number);
 
                 if (!is_null($plan) && $plan->getTimezone() instanceof Entity\TimeZone) {
-                    $this->setTimeZone($contact["id"], $plan->getTimezone()->getId());
+                    $this->setTimeZone($contact['id'], $plan->getTimezone()->getId());
                 }
 
                 unset($plan);
@@ -110,14 +111,13 @@ class ContactSetupTimeZone extends Command
                     WHERE 
                       c.timezone_id IS NULL  AND cd.`type` = 1
 SQL
-
             )
             ->iterateAssociative();
     }
 
-
     /**
      * @return false|mixed
+     *
      * @throws \Doctrine\DBAL\Exception
      */
     private function getContactTotal()
@@ -133,7 +133,6 @@ SQL
                     WHERE 
                       c.timezone_id IS NULL  AND cd.`type` = 1
 SQL
-
             )
             ->fetchOne();
     }
@@ -154,10 +153,10 @@ SQL
                   id = :id
                 
 SQL,
-
-            [
-                "id" => $contactId,
-                "timezone_id" => $timezoneId
-            ]);
+                [
+                    'id' => $contactId,
+                    'timezone_id' => $timezoneId,
+                ]
+            );
     }
 }

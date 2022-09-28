@@ -9,20 +9,13 @@ use Psr\Log\LoggerInterface;
 use SDC\DaemonCommand;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 abstract class AbstractDaemonCommand extends DaemonCommand
 {
-    /**
-     * @var \Doctrine\Persistence\ManagerRegistry
-     */
     public ManagerRegistry $managerRegistry;
     private ?LoggerInterface $logger = null;
 
-    /**
-     * @param string|null $name
-     */
     public function __construct(string $name = null)
     {
         parent::__construct($name);
@@ -39,8 +32,6 @@ abstract class AbstractDaemonCommand extends DaemonCommand
      * зависящий от этого диспетчера объектов, будет содержать устаревшую ссылку.
      * Вместо этого вы можете внедрить реестр, чтобы избежать этой проблемы.
      *
-     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
-     *
      * @return void
      */
     public function pingConnection(EntityManagerInterface $entityManager)
@@ -56,32 +47,23 @@ abstract class AbstractDaemonCommand extends DaemonCommand
         }
 
         if (!$connection->isConnected()) {
-            $this->getLogger()->warning("Reset entity manager");
-            $this->managerRegistry->resetManager("default");
+            $this->getLogger()->warning('Reset entity manager');
+            $this->managerRegistry->resetManager('default');
         }
     }
 
-    /**
-     * @required
-     * @param \Doctrine\Persistence\ManagerRegistry $managerRegistry
-     */
+    #[\Symfony\Contracts\Service\Attribute\Required]
     public function setManagerRegistry(ManagerRegistry $managerRegistry): void
     {
         $this->managerRegistry = $managerRegistry;
     }
 
-    /**
-     * @return \Psr\Log\LoggerInterface|null
-     */
     public function getLogger(): ?LoggerInterface
     {
         return $this->logger;
     }
 
-    /**
-     * @param \Psr\Log\LoggerInterface $logger
-     * @required
-     */
+    #[\Symfony\Contracts\Service\Attribute\Required]
     public function setLogger(LoggerInterface $logger): void
     {
         $this->logger = $logger;

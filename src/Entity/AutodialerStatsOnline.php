@@ -5,51 +5,35 @@ namespace App\Entity;
 use App\Repository\AutodialerStatsOnlineRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
+use Ramsey\Uuid\Uuid;
 
 /**
- *
- * @ORM\Entity(repositoryClass=AutodialerStatsOnlineRepository::class)
- * @ORM\Table(name="autodialers_stats_online")
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
+#[ORM\Table(name: 'autodialers_stats_online')]
+#[ORM\Entity(repositoryClass: AutodialerStatsOnlineRepository::class)]
 class AutodialerStatsOnline
 {
-    /**
-     *
-     * @var int|null
-     * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="bigint")
-     */
-    private ?int $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'bigint')]
+    private ?int $id = null;
 
     /**
-     * Параметр автообзвона
-     *
-     * @var \App\Entity\Autodialer|null
-     * @ORM\ManyToOne(targetEntity="Autodialer")
+     * Параметр автообзвона.
      */
+    #[ORM\ManyToOne(targetEntity: 'Autodialer')]
     private ?Autodialer $autodialer;
 
-    /**
-     *
-     * @ORM\Column(type="integer", nullable=true)
-     */
+    #[ORM\Column(type: 'integer', nullable: true)]
     private ?int $count = 0;
 
     /**
-     * Дата и время создания записи
-     *
-     * @var \DateTime
-     * @ORM\Column(type="datetime")
+     * Дата и время создания записи.
      */
+    #[ORM\Column(type: 'datetime')]
     private DateTime $created_at;
 
-    /**
-     * @param \App\Entity\Autodialer $autodialer
-     * @param int                    $count
-     */
     public function __construct(Autodialer $autodialer, int $count)
     {
         $this->autodialer = $autodialer;
@@ -58,32 +42,23 @@ class AutodialerStatsOnline
     }
 
     /**
-     * @return int|null
+     * @return Uuid|null
      */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return \App\Entity\Autodialer|null
-     */
     public function getAutodialer(): ?Autodialer
     {
         return $this->autodialer;
     }
 
-    /**
-     * @return \DateTime
-     */
     public function getCreatedAt(): DateTime
     {
         return $this->created_at;
     }
 
-    /**
-     * @return int|null
-     */
     public function getCount(): ?int
     {
         return $this->count;

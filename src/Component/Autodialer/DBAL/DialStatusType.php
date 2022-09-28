@@ -6,31 +6,28 @@ use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class DialStatusType extends Type
 {
+    public const TYPE_NAME = 'dial_status';
 
-    const TYPE_NAME = "dial_status";
-
-    const NO_CALL = "no_call";
-    const CHANUNAVAIL = "chanunavail";
+    public const NO_CALL = 'no_call';
+    public const CHANUNAVAIL = 'chanunavail';
     /** @var string Канал перегружен */
-    const CONGESTION = "congestion";
+    public const CONGESTION = 'congestion';
     /** @var string На вызов не ответили */
-    const NOANSWER = "no_answer";
+    public const NOANSWER = 'no_answer';
     /** @var string Занят */
-    const BUSY = "busy";
+    public const BUSY = 'busy';
     /** @var string На вызов был получен ответ */
-    const ANSWER = "answer";
+    public const ANSWER = 'answer';
     /** @var string Вызов отменен */
-    const CANCEL = "cancel";
+    public const CANCEL = 'cancel';
     /** @var string Занят */
-    const DONTCALL = "dont_call";
-    const TORTURE = "torture";
-    const INVALIDARGS = "invalid_args";
-
+    public const DONTCALL = 'dont_call';
+    public const TORTURE = 'torture';
+    public const INVALIDARGS = 'invalid_args';
 
     /**
      * @return string[]
@@ -51,11 +48,6 @@ class DialStatusType extends Type
         ];
     }
 
-    /**
-     * @param mixed $value
-     *
-     * @return string|null
-     */
     public static function convertToString(mixed $value): ?string
     {
         switch ($value) {
@@ -83,22 +75,13 @@ class DialStatusType extends Type
         }
     }
 
-    /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
-     * @return string
-     */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(1)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return string|null
+     * @param mixed $value
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
@@ -106,8 +89,7 @@ class DialStatusType extends Type
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
@@ -118,8 +100,6 @@ class DialStatusType extends Type
 
     /**
      * @param $value
-     *
-     * @return int|null
      */
     public static function convertToInt($value): ?int
     {
@@ -148,19 +128,11 @@ class DialStatusType extends Type
         }
     }
 
-    /**
-     * @return string
-     */
     public function getName(): string
     {
         return self::TYPE_NAME;
     }
 
-    /**
-     * @param AbstractPlatform $platform
-     *
-     * @return bool
-     */
     public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;

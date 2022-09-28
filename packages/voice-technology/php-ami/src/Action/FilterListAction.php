@@ -3,12 +3,10 @@
 namespace PHPAMI\Action;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class FilterListAction extends ActionMessage
 {
-
     /**
      * @param $command
      *
@@ -16,7 +14,7 @@ class FilterListAction extends ActionMessage
      */
     public function __construct()
     {
-        parent::__construct(Action: "FilterList");
-        $this->setResponseHandler("FilterList");
+        parent::__construct(Action: 'FilterList');
+        $this->setResponseHandler('FilterList');
     }
 }

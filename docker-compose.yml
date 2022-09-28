@@ -1,72 +1,49 @@
 version: "3.7"
 
-networks:
-  symfony:
-
 volumes:
   sse_data:
   sse_config:
+  symfony-var:
+  symfony-vendor:
 
 services:
 
-  app:
-    container_name: rmok-dev.app
-    image: rmok-dev/app:latest
+  php-fpm:
+    container_name: rmok.php
+    image: rmok/php-fpm:dev
     restart: always
     build:
       context: .
-      dockerfile: docker/dev/php/Dockerfile
+      dockerfile: docker/php-fpm/Dockerfile
     volumes:
-      - .:/www
+      - .:/srv/www
+      - symfony-var:/srv/www/var
+      - symfony-vendor:/srv/www/vendor
     depends_on:
       - db
-    networks:
-      - symfony
     expose:
       - 9000
-    env_file:
-      - docker/dev/php/.env
     environment:
       TZ: "Europe/Moscow"
-      XDEBUG_CONFIG: "client_host=6.tcp.ngrok.io client_port=16030 mode=debug idekey=PHPSTORM"
+      XDEBUG_CONFIG: "client_host=7.tcp.eu.ngrok.io client_port=10649 idekey=PHPSTORM"
+      XDEBUG_MODE: "off"
     logging:
       driver: "json-file"
       options:
         max-size: "1m"
         max-file: "1"
 
-  app-consume-high:
-    container_name: rmok-dev.app-consume-high
-    image: rmok-dev/app:latest
+  php-consume-high:
+    container_name: rmok.php-consume-high
+    image: rmok/php-fpm:dev
     restart: always
-    entrypoint: ["sh", "docker/dev/php/message_async_high.sh"] ##
-    volumes:
-      - .:/www
-    networks:
-      - symfony
+    entrypoint: [ "sh", "docker/php-fpm/message_async_low.sh" ]
     depends_on:
-      - app
-    environment:
-      MESSENGER_CONSUMER_NAME: 'app-consume-high'
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "1m"
-        max-file: "1"
-
-  app-consume-low:
-    container_name: rmok-dev.app-consume-low
-    image: rmok-dev/app:latest
-    restart: always
-    entrypoint: [ "sh", "docker/dev/php/message_async_low.sh" ]
+      - php-fpm
     volumes:
-      - .:/www
-    networks:
-      - symfony
-    depends_on:
-      - app
+      - .:/srv/www
     environment:
-      MESSENGER_CONSUMER_NAME: 'app-consume-low'
+      MESSENGER_CONSUMER_NAME: 'php-consume-high'
 #      XDEBUG_CONFIG: "client_host=8.tcp.ngrok.io client_port=16940 mode=debug idekey=PHPSTORM"
     logging:
       driver: "json-file"
@@ -74,81 +51,90 @@ services:
         max-size: "1m"
         max-file: "1"
 
-  app-auto-dialer:
-    container_name: rmok-dev.app-auto-dialer
-    image: rmok-dev/app:latest
+  php-consume-low:
+    container_name: rmok.php-consume-low
+    image: rmok/php-fpm:dev
     restart: always
-    entrypoint: [ "sh", "docker/dev/php/auto-dialer.sh" ]
-    volumes:
-      - .:/www
-    networks:
-      - symfony
+    entrypoint: [ "sh", "docker/php-fpm/message_async_low.sh" ]
     depends_on:
-      - app
-#    environment:
-#      XDEBUG_CONFIG: "client_host=4.tcp.ngrok.io client_port=15200 mode=debug idekey=PHPSTORM"
+      - php-fpm
+    volumes:
+      - .:/srv/www
+    environment:
+      MESSENGER_CONSUMER_NAME: 'php-consume-low'
+#      XDEBUG_CONFIG: "client_host=8.tcp.ngrok.io client_port=16940 mode=debug idekey=PHPSTORM"
     logging:
       driver: "json-file"
       options:
         max-size: "1m"
         max-file: "1"
+#
+#  php-auto-dialer:
+#    container_name: rmok.php-auto-dialer
+#    image: rmok/php:dev
+#    restart: always
+#    entrypoint: [ "sh", "docker/dev/php/auto-dialer.sh" ]
+#    volumes:
+#      - symfony:/srv/www
+#    depends_on:
+#      - php
+##    environment:
+##      XDEBUG_CONFIG: "client_host=4.tcp.ngrok.io client_port=15200 mode=debug idekey=PHPSTORM"
+#    logging:
+#      driver: "json-file"
+#      options:
+#        max-size: "1m"
+#        max-file: "1"
 
   db:
-    container_name: rmok-dev.db
-    image: library/mysql:8.0.23
+    container_name: rmok.db
+    image: postgres:latest
     restart: always
     ports:
-      - "3366:3306"
+      - "0.0.0.0:5432:5432"
     expose:
-      - 3306
-    networks:
-      - symfony
-    env_file:
-      - docker/dev/db/.env
+      - "5432"
     environment:
-      TZ: "Europe/Moscow"
+      POSTGRES_DB: "rmok"
+      POSTGRES_USER: "rmok"
+      POSTGRES_PASSWORD: "7jH8wj2Aqkpc2C29sA7w"
     logging:
       driver: "json-file"
       options:
         max-size: "1m"
         max-file: "1"
 
-  nginx-app:
-    container_name: rmok-dev.nginx-app
-    image: rmok-dev/nginx-app:latest
+  db-test:
+    container_name: rmok-db-test.db
+    image: postgres:latest
+    restart: always
+    expose:
+      - "5432"
+    environment:
+      POSTGRES_DB: "rmok"
+      POSTGRES_USER: "rmok"
+      POSTGRES_PASSWORD: "7jH8wj2Aqkpc2C29sA7w"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+  nginx:
+    container_name: rmok.nginx
+    image: rmok/nginx:dev
     build:
-      context: docker/dev/nginx/app
+      context: ./docker/nginx
       dockerfile: Dockerfile
     restart: always
     ports:
-      - "8901:80"
+      - "8000:80"
     depends_on:
-      - app
+      - php-fpm
     expose:
-      - 80
-    networks:
-      - symfony
-    environment:
-      TZ: "Europe/Moscow"
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "1m"
-        max-file: "1"
-
-  nginx-open:
-    container_name: rmok-dev.nginx-open
-    image: rmok-dev/nginx-open:latest
-    build: docker/dev/nginx/open
-    restart: always
-    ports:
-      - "8902:80"
-    depends_on:
-      - app
-    expose:
-      - 80
-    networks:
-      - symfony
+      - "80"
+    volumes:
+      - .:/srv/www:r
     environment:
       TZ: "Europe/Moscow"
     logging:
@@ -158,11 +144,9 @@ services:
         max-file: "1"
 
   redis:
-    container_name: rmok-dev.redis
+    container_name: rmok.redis
     image: redis:latest
     restart: always
-    networks:
-      - symfony
     logging:
       driver: "json-file"
       options:
@@ -170,7 +154,7 @@ services:
         max-file: "1"
 
   mercure:
-    container_name: rmok-dev.mercure
+    container_name: rmok.mercure
     image: dunglas/mercure:latest
     restart: always
     environment:
@@ -184,14 +168,14 @@ services:
       MERCURE_EXTRA_DIRECTIVES: |
         anonymous 1
         subscriptions 1
-        cors_origins "https://rmok.space"
+        cors_origins "https://gui.rmok.space"
         ui 1
         demo 1
 
     # Uncomment the following line to enable the development mode
     #command: /usr/bin/caddy run -config /etc/caddy/Caddyfile.dev
     ports:
-      - "8903:80"
+      - "8100:80"
     volumes:
       - sse_data:/data
       - sse_config:/config

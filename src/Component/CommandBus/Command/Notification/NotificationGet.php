@@ -2,28 +2,16 @@
 
 namespace App\Component\CommandBus\Command\Notification;
 
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
-use App\Entity as Entity;
+use App\Component\CommandBus;
+use App\Entity;
 use App\Repository\NotificationRepository;
 
 /**
  * Возвращает список оповещений текущего пользователя.
  */
-class NotificationGet extends AbstractCommand implements CommandBusHandleInterface
+class NotificationGet extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface
 {
-
-
-    /**
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @return void
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         /** @var NotificationRepository $notificationRepository */
         $notificationRepository = $this->getRepository(Entity\Notification::class);
@@ -31,22 +19,23 @@ class NotificationGet extends AbstractCommand implements CommandBusHandleInterfa
         $notifications = $notificationRepository
             ->findBy(
                 [
-                    "owner" => $this->getUser()->getId()
+                    'owner' => $this->getUser()->getId(),
                 ],
                 null,
-                $input->getParameter("count", 50),
-                $input->getParameter("offset", 0));
+                $input->getParameter('count', 50),
+                $input->getParameter('offset', 0)
+            );
 
         $notificationsNormalized = $this->normalizer->normalize($notifications);
 
         $output->write([
-            "meta" => [
-                "count" => $notificationRepository->count([
-                    "owner" => $this->getUser()->getId()
-                ])
+            'meta' => [
+                'count' => $notificationRepository->count([
+                    'owner' => $this->getUser()->getId(),
+                ]),
             ],
 
-            "data" => $notificationsNormalized
+            'data' => $notificationsNormalized,
         ]);
     }
 }

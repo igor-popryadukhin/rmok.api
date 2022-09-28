@@ -8,80 +8,77 @@ use App\Validator\PropertyValidator\ConstraintInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Class UserSearchScheme
- *
- * @package App\Validator\PropertyValidator\Constraints
+ * Class UserSearchScheme.
  */
 class UserSearchScheme implements ConstraintInterface
 {
     /**
-     * @param ConstraintBuilder $builder
-     * @param null              $options
+     * @param null $options
      */
     public function build(ConstraintBuilder $builder, $options = null)
     {
-        $builder->add("q", [
+        $builder->add('q', [
             new Assert\Optional([
-                "constraints" => [
-                    new Assert\Type(["type" => "string"]),
-                    new Assert\Length(["max" => 255])
-                ]
-            ])
+                'constraints' => [
+                    new Assert\Type(['type' => 'string']),
+                    new Assert\Length(['max' => 255]),
+                ],
+            ]),
         ])
-            ->add("target_users", [
+            ->add('target_users', [
                 new Assert\Optional(
-                    new Assert\Type(["type" => "array"])
-                )
+                    new Assert\Type(['type' => 'array'])
+                ),
             ])
-            ->add("group_id", [
-                new Assert\Optional()
+            ->add('group_id', [
+                new Assert\Optional(),
             ])
-            ->add("project_id", [
-                new Assert\Optional()
+            ->add('project_id', [
+                new Assert\Optional(),
             ])
-            ->add("organization_id", [
-                new Assert\Optional()
+            ->add('organization_id', [
+                new Assert\Optional(),
             ])
-            ->add("role_use", [
-                new Assert\Optional(
-                    new Assert\Choice([
-                        "choices" => RoleUseType::toArray(),
-                        "multiple" => false,
-                        "min" => 1,
-                    ])
-                )
-            ])
-            ->add("props", [
+            ->add('role_use', [
                 new Assert\Optional(
                     new Assert\Choice([
-                        "choices" => ["organization", "role", "pbx_config", "projects", "project", "group"],
-                        "multiple" => true,
-                        "min" => 1,
+                        'choices' => RoleUseType::toArray(),
+                        'multiple' => false,
+                        'min' => 1,
                     ])
-                )
+                ),
             ])
-            ->add("order_by", [
-                new Assert\Optional(["constraints" => [
-                    new Assert\Type(["type" => "array"]),
+            ->add('props', [
+                new Assert\Optional(
                     new Assert\Choice([
-                        "choices" => ["asc", "desc"],
-                        "multiple" => true
+                        'choices' => ['organization', 'role', 'pbx_config', 'projects', 'project', 'group'],
+                        'multiple' => true,
+                        'min' => 1,
                     ])
-                ]])
+                ),
             ])
-            ->add("offset", [
+            ->add('order_by', [
+                new Assert\Optional(['constraints' => [
+                    new Assert\Type(['type' => 'array']),
+                    new Assert\Choice([
+                        'choices' => ['asc', 'desc'],
+                        'multiple' => true,
+                    ]),
+                ]]),
+            ])
+            ->add('offset', [
                 new Assert\Optional([
-                    "constraints" => [
-                        new Assert\PositiveOrZero()
-                    ]
-                ])
+                    'constraints' => [
+                        new Assert\PositiveOrZero(),
+                    ],
+                ]),
             ])
-            ->add("count", [
+            ->add('count', [
                 new Assert\Optional([
-                    "constraints" => [
-                        new Assert\PositiveOrZero()
-                    ]
-                ])
+                    'constraints' => [
+                        new Assert\PositiveOrZero(),
+                    ],
+                ]),
             ]);
     }
 }

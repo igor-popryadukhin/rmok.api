@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+echo "Dropping database..."
+docker compose exec php-fpm php bin/console doctrine:database:drop --env=test --if-exists -f
+
+echo "Create database"
+docker compose exec php-fpm php bin/console doctrine:database:create --env=test
+
+echo "Update schema..."
+docker compose exec php-fpm php bin/console doctrine:schema:create --env=test
+
+echo "Load fixtures..."
+docker compose exec php-fpm php bin/console doctrine:fixtures:load --env=test --no-interaction
+
+echo "Testing..."
+docker compose exec php-fpm php bin/phpunit "$@"

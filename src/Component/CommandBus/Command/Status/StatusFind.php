@@ -2,91 +2,66 @@
 
 namespace App\Component\CommandBus\Command\Status;
 
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
-use App\Entity as Entity;
-use App\Repository as Repository;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Repository;
 use Symfony\Component\Validator\Constraints as Assert;
-
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Выполняет поиск статусов.
+ *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class StatusFind extends AbstractCommand
-    implements CommandBusHandleInterface, CommandBusValidator
+class StatusFind extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return void
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "q" => [
+                    'q' => [
                         new Assert\Optional([
-                            new Assert\Type("string")
-                        ])
+                            new Assert\Type('string'),
+                        ]),
                     ],
-                    "project_id" => [
+                    'project_id' => [
                         new Assert\Optional([
-                            new Assert\Positive()
-                        ])
-                    ]
+                            new Assert\PositiveOrZero(),
+                        ]),
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-
-    /**
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         /** @var Repository\StatusRepository $statusRepository */
         $statusRepository = $this->getRepository(Entity\Status::class);
 
         $statuses = $statusRepository->fetch(
-            name: $input->getParameter("q"),
-            project_id: $input->getParameter("project_id", 0)
+            name: $input->getParameter('q'),
+            project_id: $input->getParameter('project_id')
         );
 
-        $output->write(array_map(fn($item) => $this->normalize($item), $statuses));
+        $output->write(array_map(fn ($item) => $this->normalize($item), $statuses));
     }
 
-    /**
-     * @param array $item
-     *
-     * @return array
-     */
-    private function normalize (array $item): array
+    private function normalize(array $item): array
     {
         return [
-            "id" => $item["id"],
-            "name" => $item["name"],
-            "color" => $item["color"],
-            "project" => [
-                "id" => intval($item["project_id"]),
-                "name" => $item["project_name"]
+            'id' => intval($item['id']),
+            'name' => $item['name'],
+            'color' => $item['color'],
+            'project' => [
+                'id' => $item['project_id'],
+                'name' => $item['project_name'],
             ],
-            "group" => [
-                "id" => $item["group_id"],
-                "name" => $item["group_name"]
-            ]
+            'group' => [
+                'id' => intval($item['group_id']),
+                'name' => $item['group_name'],
+            ],
         ];
     }
 }

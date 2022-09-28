@@ -1,85 +1,55 @@
 <?php
 
-
 namespace App\Component\CommandBus\Command\Contact;
 
-
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
-use App\Entity as Entity;
+use App\Component\CommandBus;
+use App\Entity;
 use App\Exception\Http\InternalServerError;
 use Exception;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
-/**
- *
- */
-class ContactGetQueueList extends AbstractCommand
-    implements CommandBusHandleInterface, CommandBusValidator
+class ContactGetQueueList extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
     private LoggerInterface $logger;
 
-    /**
-     * @param \Psr\Log\LoggerInterface $logger
-     */
     public function __construct(LoggerInterface $logger)
     {
         $this->logger = $logger;
     }
 
-    /**
-     *
-     * @param InputInterface $input
-     *
-     * @return void
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "owner_id" => [
+                    'fields' => [
+                        'owner_id' => [
                             new Assert\Required(),
                             new Assert\Positive(),
                         ],
-                        "project_id" => [
+                        'project_id' => [
                             new Assert\Required(),
                             new Assert\Positive(),
                         ],
-                        "offset" => [
+                        'offset' => [
                             new Assert\Optional([
                                 new Assert\PositiveOrZero(),
-                            ])
+                            ]),
                         ],
-                        "count" => [
+                        'count' => [
                             new Assert\Optional([
                                 new Assert\Positive(),
-                            ])
-                        ]
-                    ]
+                            ]),
+                        ],
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
-     * @throws \App\Exception\Http\InternalServerError
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         /** @var \App\Repository\ContactsQueueRepository $contactQueRepository */
         $contactQueRepository = $this->getRepository(Entity\ContactsQueue::class);
@@ -88,26 +58,26 @@ class ContactGetQueueList extends AbstractCommand
             // Получить список контактов очереди.
             $paginator = $contactQueRepository
                 ->fetch(
-                    project_id: (int)$input->getParameter("project_id", 0),
-                    owner_id: (int)$input->getParameter("owner_id", 0),
-                    offset: (int)$input->getParameter("offset", 0),
-                    count: (int)$input->getParameter("count", 0)
+                    project_id: (int) $input->getParameter('project_id', 0),
+                    owner_id: (int) $input->getParameter('owner_id', 0),
+                    offset: (int) $input->getParameter('offset', 0),
+                    count: (int) $input->getParameter('count', 0)
                 );
         } catch (Exception $e) {
             $this->logger->critical($e->getMessage(), [
-                "code" => $e->getCode(),
-                "file" => $e->getFile(),
-                "line" => $e->getLine(),
-                "trace" => $e->getTrace()
+                'code' => $e->getCode(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTrace(),
             ]);
-            throw new InternalServerError("При получении списка произошла ошибка!");
+            throw new InternalServerError('При получении списка произошла ошибка!');
         }
 
         $output->write([
-            "meta" => [
-                "count" => $paginator->count()
+            'meta' => [
+                'count' => $paginator->count(),
             ],
-            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
+            'data' => $this->normalizer->normalize($paginator->getQuery()->getResult()),
         ]);
     }
 }

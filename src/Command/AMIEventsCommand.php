@@ -1,11 +1,10 @@
 <?php
 
-
 namespace App\Command;
 
-use App\Service as Service;
+use App\Service;
 use Exception;
-use PHPAMI\Action as Action;
+use PHPAMI\Action;
 use PHPAMI\Event\EventMessage;
 use SDC\DaemonCommand;
 use Symfony\Component\Console\Input\InputInterface;
@@ -13,7 +12,6 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class AMIEventsCommand extends DaemonCommand
@@ -25,15 +23,15 @@ class AMIEventsCommand extends DaemonCommand
     protected function configure()
     {
         $this
-            ->setName("app:ami:events")
+            ->setName('app:ami:events')
             ->addOption(
-                "filter",
-                "f",
+                'filter',
+                'f',
                 InputOption::VALUE_OPTIONAL | InputOption::VALUE_IS_ARRAY,
-                "Фильтры",
+                'Фильтры',
                 []
             )
-            ->setDescription("")
+            ->setDescription('')
             ->setHidden(false);
     }
 
@@ -43,10 +41,10 @@ class AMIEventsCommand extends DaemonCommand
         $this->output = $output;
 
         $this->setTimeout(1);
-        $this->PHPAMIClient->registerEventListener([$this, "onAMIDeviceStateChangeHandler"]);
+        $this->PHPAMIClient->registerEventListener([$this, 'onAMIDeviceStateChangeHandler']);
         $this->PHPAMIClient->open();
 
-        foreach ($input->getOption("filter") as $item) {
+        foreach ($input->getOption('filter') as $item) {
             $this->PHPAMIClient->send(new Action\FilterAction($item));
         }
 
@@ -61,24 +59,21 @@ class AMIEventsCommand extends DaemonCommand
     }
 
     /**
-     * @param InputInterface  $input
-     * @param OutputInterface $output
-     *
-     * @return int
      * @throws Exception
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $this->PHPAMIClient->process();
+
         return 0;
     }
 
     /**
      * @param \App\Service\PHPAMIClientService $PHPAMIClient
      *
-     * @required
      * @return void
      */
+    #[\Symfony\Contracts\Service\Attribute\Required]
     public function setPHPAMIClient(Service\PHPAMIClientService $PHPAMIClient)
     {
         $this->PHPAMIClient = $PHPAMIClient;
@@ -87,9 +82,9 @@ class AMIEventsCommand extends DaemonCommand
     public function onAMIDeviceStateChangeHandler(EventMessage $event)
     {
         $this->output->writeln([
-            "",
+            '',
             $event->getRawContent(),
-            ""
+            '',
         ]);
     }
 }

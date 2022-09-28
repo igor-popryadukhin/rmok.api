@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "name_local": {
+          "type": "string"
+        },
+        "offset_winter": {
+          "type": "integer"
+        },
+        "offset_summer": {
+          "type": "integer"
+        },
+        "offset_string": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "name_local",
+        "offset_winter",
+        "offset_summer",
+        "offset_string"
+      ]
+    }
+  ]
+}

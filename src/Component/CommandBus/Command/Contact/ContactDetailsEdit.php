@@ -2,15 +2,11 @@
 
 namespace App\Component\CommandBus\Command\Contact;
 
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
-use App\Entity as Entity;
+use App\Component\CommandBus;
+use App\Entity;
 use App\Exception\Http\NotFoundException;
-use App\Exception\Http\UnprocessableEntity;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Обновляет контактные данные контакта.
@@ -19,65 +15,43 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class ContactDetailsEdit
-    extends AbstractCommand
-    implements CommandBusHandleInterface, CommandBusValidator
+class ContactDetailsEdit extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-
-    /**
-     * @param InputInterface $input
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "id" => [
+                    'id' => [
                         new Assert\Required(),
-                        new Assert\Positive()
-
+                        new Assert\Positive(),
                     ],
-                    "label" => [
+                    'label' => [
                         new Assert\Optional([
-                            "constraints" => [
-                                new Assert\Length(["max" => 255])
-                            ]
-                        ])
+                            new Assert\Length(['max' => 255]),
+                        ]),
                     ],
-                    "value" => [
+                    'value' => [
                         new Assert\Optional([
-                            "constraints" => [
-                                new Assert\Length(["max" => 255])
-                            ]
-                        ])
-                    ]
+                            new Assert\Length(['max' => 255]),
+                        ]),
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @throws UnprocessableEntity
-     * @throws \App\Exception\Http\NotFoundException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        /** @var \App\Entity\ContactDetails $contactDetails */
         $contactDetails = $this->getRepository(Entity\ContactDetails::class)
-            ->find($input->getParameter("id"));
+            ->find($input->getParameter('id'));
 
         if (is_null($contactDetails)) {
-            throw new NotFoundException("Contact details not found");
+            throw new NotFoundException('Contact details not found');
         }
 
-        $contactDetails->setLabel($input->getParameter("label", $contactDetails->getLabel()));
-        $contactDetails->setValue($input->getParameter("value", $contactDetails->getValue()));
+        $contactDetails->setLabel($input->getParameter('label', $contactDetails->getLabel()));
+        $contactDetails->setValue($input->getParameter('value', $contactDetails->getValue()));
 
         $this->getEntityManager()->flush();
     }

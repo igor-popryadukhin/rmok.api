@@ -1,8 +1,6 @@
 <?php
 
-
 namespace App\DBAL;
-
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
@@ -10,49 +8,41 @@ use Doctrine\DBAL\Types\DateTimeType;
 use Exception;
 
 /**
- * ArrayCollectionType
+ * ArrayCollectionType.
  */
 class ArrayCollectionType extends DateTimeType
 {
-
-    /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
-     * @return string
-     */
     public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
         return $platform->getJsonTypeDeclarationSQL($column);
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return false|string
+     *
      * @throws Exception
      */
-    public function convertToDatabaseValue($value, AbstractPlatform $platform)
+    public function convertToDatabaseValue($value, AbstractPlatform $platform): bool|string
     {
         if (!is_array($value)) {
-            throw new Exception("Invalid type");
+            throw new Exception('Invalid type');
         }
 
         return json_encode($value);
     }
 
     /**
-     * @param mixed            $value
+     * @param mixed $value
      * @param AbstractPlatform $platform
-     *
      * @return mixed
      */
-    public function convertToPHPValue($value, AbstractPlatform $platform)
+    public function convertToPHPValue($value, AbstractPlatform $platform): mixed
     {
         $array = json_decode($value);
 
-        if ($array === null) {
+        if (null === $array) {
             return new ArrayCollection();
         }
 

@@ -1,0 +1,145 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "count"
+      ]
+    },
+    "data": {
+      "type": "array",
+      "items": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "description": {
+              "type": ["null", "string"]
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "planned_for": {
+              "type": "string"
+            },
+            "contact": {
+              "type": ["null", "object"],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "full_name": {
+                  "type": "string"
+                },
+                "first_name": {
+                  "type": "string"
+                },
+                "last_name": {
+                  "type": "string"
+                },
+                "middle_name": {
+                  "type": "null"
+                },
+                "status": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "id",
+                "full_name",
+                "first_name",
+                "last_name",
+                "middle_name",
+                "status"
+              ]
+            },
+            "owner": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "full_name": {
+                  "type": "string"
+                },
+                "first_name": {
+                  "type": "string"
+                },
+                "last_name": {
+                  "type": "string"
+                },
+                "middle_name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "full_name",
+                "first_name",
+                "last_name",
+                "middle_name"
+              ]
+            },
+            "author": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "full_name": {
+                  "type": "string"
+                },
+                "first_name": {
+                  "type": "string"
+                },
+                "last_name": {
+                  "type": "string"
+                },
+                "middle_name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "full_name",
+                "first_name",
+                "last_name",
+                "middle_name"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "state",
+            "type",
+            "description",
+            "created_at",
+            "planned_for",
+            "contact",
+            "owner",
+            "author"
+          ]
+        }
+      ]
+    }
+  },
+  "required": [
+    "meta",
+    "data"
+  ]
+}

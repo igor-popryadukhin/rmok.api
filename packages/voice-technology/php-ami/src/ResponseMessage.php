@@ -5,7 +5,6 @@ namespace PHPAMI;
 use PHPAMI\Event\EventMessage;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class ResponseMessage extends IncomingMessage
@@ -19,15 +18,13 @@ class ResponseMessage extends IncomingMessage
 
     /**
      * Is this response completed? (with all its events).
-     *
-     * @var boolean
      */
     protected bool $completed;
 
     /**
      * Constructor.
      *
-     * @param string $rawContent Literal message as received from ami.
+     * @param string $rawContent literal message as received from ami
      *
      * @return void
      */
@@ -46,8 +43,9 @@ class ResponseMessage extends IncomingMessage
     public function __sleep()
     {
         $ret = parent::__sleep();
-        $ret[] = "completed";
-        $ret[] = "events";
+        $ret[] = 'completed';
+        $ret[] = 'events';
+
         return $ret;
     }
 
@@ -56,7 +54,7 @@ class ResponseMessage extends IncomingMessage
      * if it"s not a list OR it"s a list with its last child event containing
      * an EventList = Complete.
      *
-     * @return boolean
+     * @return bool
      */
     public function isComplete()
     {
@@ -66,17 +64,17 @@ class ResponseMessage extends IncomingMessage
     /**
      * Adds an event to this response.
      *
-     * @param EventMessage $event Child event to add.
+     * @param EventMessage $event child event to add
      *
      * @return void
      */
     public function addEvent(EventMessage $event)
     {
         $this->events[] = $event;
-        if (stristr($event->getEventList(), "complete") !== false
-            || stristr($event->getName(), "complete") !== false
-            || stristr($event->getName(), "complete") !== false
-            || stristr($event->getName(), "DBGetResponse") !== false
+        if (false !== stristr($event->getEventList(), 'complete')
+            || false !== stristr($event->getName(), 'complete')
+            || false !== stristr($event->getName(), 'complete')
+            || false !== stristr($event->getName(), 'DBGetResponse')
         ) {
             $this->completed = true;
         }
@@ -95,25 +93,25 @@ class ResponseMessage extends IncomingMessage
     /**
      * Checks if the Response field has the word Error in it.
      *
-     * @return boolean
+     * @return bool
      */
     public function isSuccess()
     {
-        return stristr($this->getKey("Response"), "Error") === false;
+        return false === stristr($this->getKey('Response'), 'Error');
     }
 
     /**
      * Returns true if this response contains the key EventList with the
      * word "start" in it. Another way is to have a Message key, like:
-     * Message: Result will follow
+     * Message: Result will follow.
      *
-     * @return boolean
+     * @return bool
      */
     public function isList()
     {
         return
-            mb_stristr(($this->getKey("EventList") ?? ""), "start") !== false
-            || mb_stristr(($this->getMessage() ?? ""), "follow") !== false;
+            false !== mb_stristr($this->getKey('EventList') ?? '', 'start')
+            || false !== mb_stristr($this->getMessage() ?? '', 'follow');
     }
 
     /**
@@ -123,19 +121,19 @@ class ResponseMessage extends IncomingMessage
      */
     public function getMessage()
     {
-        return $this->getKey("Message");
+        return $this->getKey('Message');
     }
 
     /**
      * Sets an action id. This should not be necessary, but asterisk sometimes
      * decides to not send the Response: or Event: headers.
      *
-     * @param string $actionId New ActionId.
+     * @param string $actionId new ActionId
      *
      * @return void
      */
     public function setActionId($actionId)
     {
-        $this->setKey("ActionId", $actionId);
+        $this->setKey('ActionId', $actionId);
     }
 }

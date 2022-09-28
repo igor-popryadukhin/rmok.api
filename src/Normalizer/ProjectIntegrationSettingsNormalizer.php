@@ -1,23 +1,19 @@
 <?php
 
-
 namespace App\Normalizer;
-
 
 use App\Entity\ProjectIntegrationSettings;
 use App\Entity\User;
 use Exception;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Security\Core\Security;
-use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 
 /**
- * Class ContactNormalizer
- *
- * @package App\Normalizer
+ * Class ContactNormalizer.
  */
-class ProjectIntegrationSettingsNormalizer implements ContextAwareNormalizerInterface
+class ProjectIntegrationSettingsNormalizer implements NormalizerInterface
 {
     use TraitNormalizer;
 
@@ -28,10 +24,6 @@ class ProjectIntegrationSettingsNormalizer implements ContextAwareNormalizerInte
 
     /**
      * ProjectNormalizer constructor.
-     *
-     * @param Security         $security
-     * @param LoggerInterface  $logger
-     * @param ObjectNormalizer $normalizer
      */
     public function __construct(Security $security, LoggerInterface $logger, ObjectNormalizer $normalizer)
     {
@@ -42,40 +34,31 @@ class ProjectIntegrationSettingsNormalizer implements ContextAwareNormalizerInte
     }
 
     /**
-     * @param ProjectIntegrationSettings     $object
-     * @param string|null $format
-     * @param array       $context
+     * @param ProjectIntegrationSettings $object
      *
-     * @return array|null
      * @throws Exception
      */
     public function normalize($object, string $format = null, array $context = []): ?array
     {
         $normalized = [
-            "id" => $object->getId(),
-            "name" => $object->getName(),
-            "main_project" => array('id'=>$object->getMainProject()->getId()),
-            "half_project" => array('id'=>$object->getHalfProject()->getId()),
-            "cross_project" => array('id'=>$object->getCrossProject()->getId()),
-            "half_cross_project" => array('id'=>$object->getHalfCrossProject()->getId()),
-            "half_cross_tag" => $object->getHalfCrossTag(),
-            "half_tag" => $object->getHalfTag(),
-            "cross_tag" => $object->getCrossTag(),
-            "main_tag" => $object->getMainTag(),
-            "external_project_id" => $object->getExternalProjectId(),
+            'id' => $object->getId(),
+            'name' => $object->getName(),
+            'main_project' => ['id' => $object->getMainProject()->getId()],
+            'half_project' => ['id' => $object->getHalfProject()->getId()],
+            'cross_project' => ['id' => $object->getCrossProject()->getId()],
+            'half_cross_project' => ['id' => $object->getHalfCrossProject()->getId()],
+            'half_cross_tag' => $object->getHalfCrossTag(),
+            'half_tag' => $object->getHalfTag(),
+            'cross_tag' => $object->getCrossTag(),
+            'main_tag' => $object->getMainTag(),
+            'external_project_id' => $object->getExternalProjectId(),
         ];
-
 
         return $normalized;
     }
 
-
     /**
-     * @param mixed       $data
-     * @param string|null $format
-     * @param array       $context
-     *
-     * @return bool
+     * @param mixed $data
      */
     public function supportsNormalization($data, string $format = null, array $context = []): bool
     {

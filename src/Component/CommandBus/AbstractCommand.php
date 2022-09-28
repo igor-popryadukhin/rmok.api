@@ -5,9 +5,14 @@ namespace App\Component\CommandBus;
 use App\Entity\User;
 use App\Exception\Http\BadRequestException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use LogicException;
+use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
+use Psr\Container\NotFoundExceptionInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -26,32 +31,33 @@ use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Core\Security;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Contracts\Service\Attribute\Required;
 use Throwable;
 use Twig\Environment;
 
 /**
- * AbstractCommand
+ * AbstractCommand.
  */
 class AbstractCommand
 {
-    /**
-     * @required
-     */
-    public ContainerInterface $container;
-    /**
-     * @required
-     */
-    public ValidatorInterface $validator;
+    protected ContainerInterface|null $container = null;
+    protected ValidatorInterface|null $validator = null;
+    protected NormalizerInterface|null $normalizer = null;
+    protected EntityManagerInterface|null $entityManager = null;
+    private Security|null $security = null;
+    private LoggerInterface|null $logger = null;
 
-    /**
-     * @required
-     */
-    public NormalizerInterface $normalizer;
+    public function getLogger(): ?LoggerInterface
+    {
+        return $this->logger ?? new NullLogger();
+    }
 
     /**
      * Gets a container parameter by its name.
@@ -73,19 +79,19 @@ class AbstractCommand
     public static function getSubscribedServices()
     {
         return [
-            'router' => '?' . RouterInterface::class,
-            'request_stack' => '?' . RequestStack::class,
-            'http_kernel' => '?' . HttpKernelInterface::class,
-            'serializer' => '?' . SerializerInterface::class,
-            'session' => '?' . SessionInterface::class,
-            'security.authorization_checker' => '?' . AuthorizationCheckerInterface::class,
-            'twig' => '?' . Environment::class,
-            'doctrine' => '?' . ManagerRegistry::class,
-            'security.token_storage' => '?' . TokenStorageInterface::class,
-            'security.csrf.token_manager' => '?' . CsrfTokenManagerInterface::class,
-            'parameter_bag' => '?' . ContainerBagInterface::class,
-            'message_bus' => '?' . MessageBusInterface::class,
-            'messenger.default_bus' => '?' . MessageBusInterface::class,
+            'router' => '?'.RouterInterface::class,
+            'request_stack' => '?'.RequestStack::class,
+            'http_kernel' => '?'.HttpKernelInterface::class,
+            'serializer' => '?'.SerializerInterface::class,
+            'session' => '?'.SessionInterface::class,
+            'security.authorization_checker' => '?'.AuthorizationCheckerInterface::class,
+            'twig' => '?'.Environment::class,
+            'doctrine' => '?'.ManagerRegistry::class,
+            'security.token_storage' => '?'.TokenStorageInterface::class,
+            'security.csrf.token_manager' => '?'.CsrfTokenManagerInterface::class,
+            'parameter_bag' => '?'.ContainerBagInterface::class,
+            'message_bus' => '?'.MessageBusInterface::class,
+            'messenger.default_bus' => '?'.MessageBusInterface::class,
         ];
     }
 
@@ -184,11 +190,7 @@ class AbstractCommand
      */
     protected function isGranted($attribute, $subject = null): bool
     {
-        if (!$this->container->has('security.authorization_checker')) {
-            throw new LogicException('The SecurityBundle is not registered in your application. Try running "composer require symfony/security-bundle".');
-        }
-
-        return $this->container->get('security.authorization_checker')->isGranted($attribute, $subject);
+        return $this->security->isGranted($attribute, $subject);
     }
 
     /**
@@ -253,55 +255,24 @@ class AbstractCommand
     }
 
     /**
-     * @return EntityManagerInterface
-     */
-    protected function getEntityManager(): EntityManagerInterface
-    {
-        return $this->getDoctrine()->getManager();
-    }
-
-    /**
      * Gets the repository for a class.
-     *
-     * @param string $className
-     *
-     * @return \Doctrine\ORM\EntityRepository|\Doctrine\Persistence\ObjectRepository
-     * @template T
      */
-    protected function getRepository(string $className)
+    protected function getRepository(string $className): EntityRepository
     {
         return $this->getEntityManager()->getRepository($className);
     }
 
     /**
-     * Get a user from the Security Token Storage.
-     *
-     * @return User|object|null
-     *
-     * @throws LogicException If SecurityBundle is not available
-     *
-     * @see TokenInterface::getUser()
+     * @return User|UserInterface|null
      */
-    protected function getUser()
+    protected function getUser(): ?UserInterface
     {
-        if (!$this->container->has('security.token_storage')) {
-            throw new LogicException('The SecurityBundle is not registered in your application. Try running "composer require symfony/security-bundle".');
-        }
-
-        if (null === $token = $this->container->get('security.token_storage')->getToken()) {
-            return null;
-        }
-
-        if (!is_object($user = $token->getUser())) {
-            // e.g. anonymous authentication
-            return null;
-        }
-
-        return $user;
+        return $this->security->getUser();
     }
 
     /**
-     * @return Request|null
+     * @throws ContainerExceptionInterface
+     * @throws NotFoundExceptionInterface
      */
     protected function request(): ?Request
     {
@@ -309,24 +280,63 @@ class AbstractCommand
     }
 
     /**
-     * @param \Symfony\Component\Validator\ConstraintViolationListInterface $violations
-     * @param string                                                        $message
-     * @param int|string                                                    $code
+     * @param int|string $code
      *
-     * @throws \App\Exception\Http\BadRequestException
+     * @throws BadRequestException
      */
-    protected function throwBadRequest(ConstraintViolationListInterface $violations, string $message = "Bad Request", $code = "bad_request")
+    protected function throwBadRequest(ConstraintViolationListInterface $violations, string $message = 'Bad Request', $code = 'bad_request')
     {
         $errors = [];
         foreach ($violations as $violation) {
             $errors[] = [
-                "property_name" => $violation->getPropertyPath(),
-                "value" => $violation->getInvalidValue(),
-                "message" => $violation->getMessage(),
-                "code" => $violation->getCode()
+                'property_name' => $violation->getPropertyPath(),
+                'value' => $violation->getInvalidValue(),
+                'message' => $violation->getMessage(),
+                'code' => $violation->getCode(),
             ];
         }
 
         throw new BadRequestException($message, $code, $errors);
+    }
+
+    #[Required]
+    public function setLogger(LoggerInterface $logger): void
+    {
+        $this->logger = $logger;
+    }
+
+    #[Required]
+    public function setSecurity(Security $security): void
+    {
+        $this->security = $security;
+    }
+
+    #[Required]
+    public function setContainer(ContainerInterface $parameterBag): void
+    {
+        $this->container = $parameterBag;
+    }
+
+    #[Required]
+    public function setValidator(ValidatorInterface $validator): void
+    {
+        $this->validator = $validator;
+    }
+
+    #[Required]
+    public function setNormalizer(NormalizerInterface $normalizer): void
+    {
+        $this->normalizer = $normalizer;
+    }
+
+    #[Required]
+    public function setEntityManager(EntityManagerInterface $entityManager): void
+    {
+        $this->entityManager = $entityManager;
+    }
+
+    public function getEntityManager(): EntityManagerInterface
+    {
+        return $this->entityManager;
     }
 }

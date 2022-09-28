@@ -2,50 +2,43 @@
 
 namespace App\Component\CommandBus\Command\Autodialer;
 
-use App\Component\CommandBus as CommandBus;
-use App\Entity as Entity;
+use App\Component\CommandBus;
+use App\Entity;
 use App\Service\SSEPublisherService;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class AutodialerWriteLogs extends CommandBus\AbstractCommand
-    implements
-    CommandBus\CommandBusHandleInterface,
-    CommandBus\CommandBusValidator
+class AutodialerWriteLogs extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
     public function __construct(
         private SSEPublisherService $SSEPublisher
-    )
-    {
+    ) {
     }
 
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
+     *
      * @throws \App\Exception\Http\BadRequestException
      */
-    public function validate(CommandBus\Input\InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "id" => [
+                    'fields' => [
+                        'id' => [
                             new Assert\Required(),
-                            new Assert\Positive()
+                            new Assert\Positive(),
                         ],
-                    ]
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
     /**
@@ -57,16 +50,16 @@ class AutodialerWriteLogs extends CommandBus\AbstractCommand
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $autodialer = $this->getRepository(Entity\Autodialer::class)
-            ->find($input->getParameter("id"));
+            ->find($input->getParameter('id'));
 
-        $autodialer->setStatus("process");
+        $autodialer->setStatus('process');
 
         $this->getEntityManager()
             ->persist(
-                new Entity\AutodialerJournal($autodialer, $this->getUser(), "Запустил процесс автообзвона")
+                new Entity\AutodialerJournal($autodialer, $this->getUser(), 'Запустил процесс автообзвона')
             );
 
-        $this->SSEPublisher->emitAdministration("autodialer-journal-change", []);
+        $this->SSEPublisher->emitAdministration('autodialer-journal-change', []);
 
         $this->getEntityManager()->flush();
     }

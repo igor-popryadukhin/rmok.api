@@ -2,42 +2,34 @@
 
 namespace App\Component\CommandBus\Command\Chat;
 
-use App\Component\CommandBus as CommandBus;
-use App\Entity as Entity;
-use App\Exception\Http as Http;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Exception\Http;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- * Создаем сессию
- *
+ * Создаем сессию.
  */
-class ChatIntegrationSessionCreate extends CommandBus\AbstractCommand
-    implements
-    CommandBus\CommandBusHandleInterface,
-    CommandBus\CommandBusValidator
+class ChatIntegrationSessionCreate extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
     /**
      * @param \App\Component\CommandBus\Input\InputInterface $input
      *
      * @return void
+     *
      * @throws \App\Exception\Http\BadRequestException
      */
-    public function validate(CommandBus\Input\InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-
-                    ]
+                    'fields' => [
+                    ],
                 ])
             );
-
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
     /**
@@ -45,6 +37,7 @@ class ChatIntegrationSessionCreate extends CommandBus\AbstractCommand
      * @param \App\Component\CommandBus\Output\OutputInterface $output
      *
      * @return void
+     *
      * @throws \App\Exception\Http\ConflictException
      * @throws \App\Exception\Http\InternalServerError
      */
@@ -52,15 +45,13 @@ class ChatIntegrationSessionCreate extends CommandBus\AbstractCommand
     {
         $messengerIntegration = $this
             ->getRepository(Entity\ChatMessengerIntegration::class)
-            ->find($input->getParameter("id"));
+            ->find($input->getParameter('id'));
 
         if (!$messengerIntegration instanceof Entity\ChatMessengerIntegration) {
-            throw new Http\InternalServerError("The messenger integration params is not available");
+            throw new Http\InternalServerError('The messenger integration params is not available');
         }
 
         // Запрос к сервису АПИ. Если получены параметры, то отправляем их на клиент.
         // QR-CODE или статус успешности для смс кода
-
-
     }
 }

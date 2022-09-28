@@ -2,13 +2,16 @@
 
 namespace App\Component\CommandBus\Command\Account;
 
-use App\Component\CommandBus as CommandBus;
-use App\Entity as Entity;
-use App\Exception\Http as Http;
+use App\Component\CommandBus;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
+use App\Entity;
+use App\Exception\Http\UnauthorizedException;
 use App\Service\JWT;
 use DateTime;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Для работы со всеми методами API Вам необходимо передавать в
@@ -18,90 +21,71 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class AccountAuthorization extends CommandBus\AbstractCommand
-    implements
-    CommandBus\CommandBusHandleInterface,
-    CommandBus\CommandBusValidator
+class AccountAuthorization extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-    public function __construct(private JWT $JWT)
-    {}
-
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return void
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(CommandBus\Input\InputInterface $input)
+    public function __construct(private JWT\JWTService $JWTService)
     {
-        $violations = $this->validator
-            ->validate(
-                $input->getParameters(),
-                new Assert\Collection([
-                    "fields" => [
-                        "login" => [
-                            new Assert\Required()
-                        ],
-                        "password" => [
-                            new Assert\Required()
-                        ],
-                        "meta" => [
-                            new Assert\Optional()
-                        ],
-                    ]
-                ])
-            );
-
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
     /**
-     * @param \App\Component\CommandBus\Input\InputInterface   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
+     * @param InputInterface $input
+     */
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
+    {
+        return $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    'fields' => [
+                        'login' => [
+                            new Assert\Required(),
+                        ],
+                        'password' => [
+                            new Assert\Required(),
+                        ],
+                        'meta' => [
+                            new Assert\Optional(),
+                        ],
+                    ],
+                ])
+            );
+    }
+
+    /**
+     * @param InputInterface  $input
+     * @param OutputInterface $output
      *
      * @return void
-     * @throws \App\Exception\Http\ConflictException
-     * @throws \App\Exception\Http\InternalServerError
-     * @throws \App\Exception\Http\UnauthorizedException
+     *
+     * @throws UnauthorizedException
      */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $user = $this->getEntityManager()->getRepository(Entity\User::class)
-            ->findOneBy(["login" => $input->getParameter("login")]);
+            ->findOneBy(['login' => $input->getParameter('login')]);
 
         if (!$user instanceof Entity\User) {
-            throw new Http\UnauthorizedException("User is not found", "user_not_found");
+            throw new UnauthorizedException('User is not found', 'user_not_found');
         }
 
-        $password_hash = $user->getPassword();
-        $password = $input->getParameter("password");
+        $password = $input->getParameter('password');
 
-        if (password_verify($password, $password_hash)) {
-
-            $access_token = $this->JWT->makeAccessToken([
-                "user_id" => $user->getId(),
-                "user_uuid" => $user->getUuid(),
-                "organization_id" => $user->getOrganization()->getId(),
-                "login" => $user->getLogin(),
-                "mercure" => [
-                    "subscribe" => [
-                        "*"
-                    ]
-                ]
-            ]);
+        if (password_verify($password, $user->getPassword())) {
+            $access_token = $this->JWTService
+                ->encode(new JWT\JWTPublicClaims(
+                    user_uuid: $user->getUuid()->toString(),
+                    organization_uuid: $user->getOrganization()->getUuid()->toString()
+                ));
 
             // make refresh token
-            $refresh_token = sha1(uniqid(sprintf("%d_", $user->getId()), true));
+            $refresh_token = sha1(uniqid(sprintf('%d_', $user->getUuid()->toString()), true));
             $user->setRefreshToken($refresh_token);
 
             // Пишем дату входа
             $user->setLastLogin(new DateTime());
 
             // Если всего один проект, устанавливаем его по умолчанию.
-            if ($user->getProjects()->count() === 1) {
+            if (1 === $user->getProjects()->count()) {
                 $user->setProject($user->getProjects()->first());
             }
 
@@ -110,41 +94,42 @@ class AccountAuthorization extends CommandBus\AbstractCommand
                 $user,
                 $refresh_token,
                 $rqs->getClientIp(),
-                $rqs->headers->get("User-Agent")
+                $rqs->headers->get('User-Agent')
             );
 
-            $browser = $input->getParameter("meta", []);
+            $browser = $input->getParameter('meta', []);
 
-            if (key_exists("browser", $browser)) {
-                if ( key_exists("name", $browser["browser"])) {
-                    $userSession->setBrowserName($browser["browser"]["name"] ?? null);
+            if (key_exists('browser', $browser)) {
+                if (key_exists('name', $browser['browser'])) {
+                    $userSession->setBrowserName($browser['browser']['name'] ?? null);
                 }
-                if ( key_exists("version", $browser["browser"])) {
-                    $userSession->setBrowserVersion($browser["browser"]["version"] ?? null);
+                if (key_exists('version', $browser['browser'])) {
+                    $userSession->setBrowserVersion($browser['browser']['version'] ?? null);
                 }
             }
 
-            if (key_exists("os", $browser)) {
-                if ( key_exists("name", $browser["os"])) {
-                    $userSession->setOsName($browser["os"]["name"] ?? null);
+            if (key_exists('os', $browser)) {
+                if (key_exists('name', $browser['os'])) {
+                    $userSession->setOsName($browser['os']['name'] ?? null);
                 }
-                if ( key_exists("version", $browser["os"])) {
-                    $userSession->setOsVersion($browser["os"]["version"] ?? null);
+                if (key_exists('version', $browser['os'])) {
+                    $userSession->setOsVersion($browser['os']['version'] ?? null);
                 }
             }
 
             $user->getSessions()->add($userSession);
+            $user->setCurrentSession($userSession);
 
             $this->getEntityManager()->flush();
 
             $output->write([
-                "access_token" => $access_token,
-                "expires_in" => $this->JWT->getJwtExp(),
-                "token_type" => "Bearer",
-                "refresh_token" => $refresh_token
+                'access_token' => $access_token,
+                'expires_in' => $this->JWTService->decode($access_token)->getPrivateClaims()->getExp(),
+                'token_type' => 'Bearer',
+                'refresh_token' => $refresh_token,
             ]);
         } else {
-            throw new Http\UnauthorizedException("Incorrect login or password", "invalid_client");
+            throw new UnauthorizedException('Incorrect login or password', 'invalid_client');
         }
     }
 }

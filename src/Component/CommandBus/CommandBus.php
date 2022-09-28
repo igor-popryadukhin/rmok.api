@@ -2,43 +2,38 @@
 
 namespace App\Component\CommandBus;
 
+use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
+use Psr\Container\NotFoundExceptionInterface;
+use Symfony\Contracts\Service\Attribute\Required;
 use Symfony\Contracts\Service\ServiceSubscriberInterface;
 
 /**
- * CommandBus
+ * CommandBus.
  */
 class CommandBus implements ServiceSubscriberInterface
 {
-    private ContainerInterface $locator;
     private static $services = [];
+    private ContainerInterface $container;
 
-    /**
-     * @param ContainerInterface  $locator
-     */
-    public function __construct(ContainerInterface $locator)
-    {
-        $this->locator = $locator;
-    }
-
-    /**
-     * @param string $id
-     *
-     * @return bool
-     */
     public function has(string $id): bool
     {
-        return $this->locator->has($id);
+        return $this->container->has($id);
     }
 
     /**
-     * @param string $id
-     *
-     * @return CommandBusHandler
+     * @throws ContainerExceptionInterface
+     * @throws NotFoundExceptionInterface
      */
     public function get(string $id): CommandBusHandler
     {
-        return new CommandBusHandler($this->locator->get($id));
+        return new CommandBusHandler($this->container->get($id));
+    }
+
+    #[Required]
+    public function setContainer(ContainerInterface $container)
+    {
+        $this->container = $container;
     }
 
     /**
@@ -50,7 +45,7 @@ class CommandBus implements ServiceSubscriberInterface
     {
         foreach (get_declared_classes() as $className) {
             if (in_array(CommandBusHandleInterface::class, class_implements($className))) {
-                $names = explode("\\", $className);
+                $names = explode('\\', $className);
                 self::$services[$names[array_key_last($names)]] = $className;
             }
         }

@@ -4,16 +4,11 @@ namespace App\MessageHandler;
 
 use Doctrine\ORM\EntityManagerInterface;
 
-/**
- *
- */
 trait DisableEntityListeners
 {
     /**
-     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
-     * @param string                               $entityClassName
-     *
      * @return void
+     *
      * @throws \Doctrine\Persistence\Mapping\MappingException
      * @throws \ReflectionException
      */

@@ -6,196 +6,136 @@ use App\Repository\ContactHistoryRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Entity(repositoryClass=ContactHistoryRepository::class)
- * @ORM\Table(name="contacts_history", indexes={
- *     @ORM\Index(columns={"organization_id", "contact_id", "project_id"}),
- *     @ORM\Index(columns={"organization_id", "contact_id", "project_id", "created_at"}),
- *     @ORM\Index(columns={"created_at"}),
- *     @ORM\Index(columns={"missed"})
- * })
- */
+#[ORM\Table(name: 'contacts_history')]
+#[ORM\Index(columns: ['organization_id', 'contact_id', 'project_id'])]
+#[ORM\Index(columns: ['organization_id', 'contact_id', 'project_id', 'created_at'])]
+#[ORM\Index(columns: ['created_at'])]
+#[ORM\Index(columns: ['missed'])]
+#[ORM\Entity(repositoryClass: ContactHistoryRepository::class)]
 class ContactHistory implements OrganizationFilterableInterface
 {
-
-    /**
-     * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="bigint")
-     */
-    private ?int $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'integer')]
+    private ?int $id = null;
 
     /**
      * Контакт, которому принадлежит запись.
-     *
-     * @var Contact|null
-     * @ORM\ManyToOne(targetEntity="Contact", inversedBy="history", cascade={"persist"}, fetch="EAGER")
      */
+    #[ORM\ManyToOne(targetEntity: 'Contact', inversedBy: 'history', cascade: ['persist'], fetch: 'EAGER')]
     private ?Contact $contact;
 
     /**
-     * Сессия, время начала действия звонка, после того как кнопка позвонить была нажата.
-     *
-     * @var DateTime|null
-     * @ORM\Column(type="datetime", nullable=true)
-     */
-    private ?DateTime $session_start_time = null;
-
-    /**
-     * Сессия, время завершения после того как все вызовы завершены.
-     *
-     * @var DateTime|null
-     * @ORM\Column(type="datetime", nullable=true)
-     */
-    private ?DateTime $session_end_time = null;
-
-    /**
      * Время начала звонка, непосредственно разговор.
-     *
-     * @var DateTime|null
-     * @ORM\Column(type="datetime", nullable=true)
      */
+    #[ORM\Column(type: 'datetime', nullable: true)]
     private ?DateTime $call_start_time = null;
 
     /**
      * Время завершения звонка, непосредственно разговор.
-     *
-     * @var DateTime|null
-     * @ORM\Column(type="datetime", nullable=true)
      */
+    #[ORM\Column(type: 'datetime', nullable: true)]
     private ?DateTime $call_end_time = null;
 
     /**
      * Направление звонка
-     * Подробнее в классе App\DBAL\ContactCallDirectionType
-     *
-     * @var string|null
-     * @ORM\Column(type="contact_call_direction_type", nullable=true)
+     * Подробнее в классе App\DBAL\ContactCallDirectionType.
      */
+    #[ORM\Column(type: 'contact_call_direction_type', nullable: true)]
     private ?string $direction;
 
     /**
-     * Пропущенный
+     * Пропущенный.
      *
      * @var bool
-     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
      */
+    #[ORM\Column(type: 'boolean', nullable: true, options: ['default' => 0])]
     private ?bool $missed = false;
 
     /**
-     * Подробнее в классе App\DBAL\ContactCallOriginatorType
-     *
-     * @var string|null
-     * @ORM\Column(type="contact_call_originator_type", nullable=true)
+     * Подробнее в классе App\DBAL\ContactCallOriginatorType.
      */
+    #[ORM\Column(type: 'contact_call_originator_type', nullable: true)]
     private ?string $originator = null;
 
     /**
-     * Причина
+     * Причина.
      *
      * Подробнее в классе App\DBAL\ContactCallCauseType
-     *
-     * @var string|null
-     * @ORM\Column(type="contact_call_cause_type", nullable=true, options={"default": 0})
      */
+    #[ORM\Column(type: 'contact_call_cause_type', nullable: true, options: ['default' => 0])]
     private ?string $cause;
 
     /**
-     * Номер телефона +79250000000
-     *
-     * @ORM\Column(type="string", nullable=true)
+     * Номер телефона +79250000000.
      */
+    #[ORM\Column(type: 'string', nullable: true)]
     private ?string $target = null;
 
     /**
-     * Комментарий
-     *
-     * @ORM\Column(type="text", nullable=true)
+     * Комментарий.
      */
+    #[ORM\Column(type: 'text', nullable: true)]
     private ?string $comment = null;
 
     /**
-     * Владелец истории (пользователь системы)
-     *
-     * @var User|null
-     * @ORM\ManyToOne(targetEntity="User")
-     * @ORM\Cache("READ_ONLY")
+     * Владелец истории (пользователь системы).
      */
+    #[ORM\ManyToOne(targetEntity: 'User')]
+    #[ORM\Cache('READ_ONLY')]
     private ?User $owner;
 
-    /**
-     * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization")
-     * @ORM\Cache("READ_ONLY")
-     */
+    #[ORM\ManyToOne(targetEntity: 'Organization')]
+    #[ORM\Cache('READ_ONLY')]
     private ?Organization $organization = null;
 
-    /**
-     * @var Project|null
-     * @ORM\ManyToOne(targetEntity="Project")
-     * @ORM\Cache("NONSTRICT_READ_WRITE")
-     */
+    #[ORM\ManyToOne(targetEntity: 'Project')]
+    #[ORM\Cache('NONSTRICT_READ_WRITE')]
     private ?Project $project;
 
     /**
      * Статус
-     *
-     * @ORM\ManyToOne(targetEntity="Status")
-     * @ORM\Cache("NONSTRICT_READ_WRITE")
      */
+    #[ORM\ManyToOne(targetEntity: 'Status')]
+    #[ORM\Cache('NONSTRICT_READ_WRITE')]
     private ?Status $status = null;
 
     /**
      * Результат
-     *
-     * @ORM\Column(type="string", length=100, nullable=true)
      */
+    #[ORM\Column(type: 'string', length: 100, nullable: true)]
     private ?string $status_result = null;
 
     /**
-     * Цвет статуса (Цвет задаётся на этапе создания статусов в проекте)
-     *
-     * @ORM\Column(type="string", length=9, nullable=true)
-     */
-    private ?string $status_color = null;
-
-    /**
      * Тип исторической записи
-     * Подробнее в классе App\DBAL\ContactHistoryType
-     *
-     * @ORM\Column(name="`type`", type="contact_history_type", nullable=true)
+     * Подробнее в классе App\DBAL\ContactHistoryType.
      */
+    #[ORM\Column(name: '`type`', type: 'contact_history_type', nullable: true)]
     private ?string $type;
 
     /**
-     * Дата и время создания исторической записи
-     *
-     * @var DateTime|null
-     * @ORM\Column(type="datetime", nullable=true)
+     * Дата и время создания исторической записи.
      */
+    #[ORM\Column(type: 'datetime', nullable: true)]
     private ?DateTime $created_at;
 
     /**
-     * ID записи аудио файла
-     *
-     * @var string|null
-     * @ORM\Column(type="string", length=36, nullable=true)
+     * ID записи аудио файла.
      */
+    #[ORM\Column(type: 'string', length: 36, nullable: true)]
     private ?string $audio_recording_id = null;
 
     /**
      * Действие выполнено.
      * Для исключения повторного выполнения действий.
-     *
-     * @ORM\Column(type="boolean", nullable=true, options={"default": 0})
      */
+    #[ORM\Column(type: 'boolean', nullable: true, options: ['default' => 0])]
     private bool $executive_action = false;
 
     /**
      * Автодозвон.
-     * @var \App\Entity\Autodialer|null
-     * @ORM\ManyToOne(targetEntity="Autodialer")
      */
+    #[ORM\ManyToOne(targetEntity: 'Autodialer')]
     private ?Autodialer $autodialer = null;
 
     /**
@@ -204,9 +144,6 @@ class ContactHistory implements OrganizationFilterableInterface
     public function __construct(Contact $contact)
     {
         $this->contact = $contact;
-
-        $this->call_start_time = new DateTime();
-        $this->call_end_time = new DateTime();
         $this->created_at = new DateTime();
 
         $this->organization = $contact->getOrganization();
@@ -214,113 +151,71 @@ class ContactHistory implements OrganizationFilterableInterface
         $this->owner = $contact->getOwner();
     }
 
-    /**
-     * @return mixed
-     */
-    public function getId()
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return Contact|null
-     */
     public function getContact(): ?Contact
     {
         return $this->contact;
     }
 
-    /**
-     * @return DateTime|null
-     */
     public function getCallStartTime(): ?DateTime
     {
         return $this->call_start_time;
     }
 
-    /**
-     * @param DateTime|null $call_start_time
-     */
     public function setCallStartTime(?DateTime $call_start_time): void
     {
         $this->call_start_time = $call_start_time;
     }
 
-    /**
-     * @return string|null
-     */
     public function getDirection(): ?string
     {
         return $this->direction;
     }
 
-    /**
-     * @param string|null $direction
-     */
     public function setDirection(?string $direction): void
     {
         $this->direction = $direction;
     }
 
-    /**
-     * @return bool
-     */
     public function isMissed(): bool
     {
-        return (bool)$this->missed;
+        return (bool) $this->missed;
     }
 
-    /**
-     * @param bool $missed
-     */
     public function setMissed(bool $missed): void
     {
         $this->missed = $missed;
     }
 
-    /**
-     * @return DateTime|null
-     */
     public function getCallEndTime(): ?DateTime
     {
         return $this->call_end_time;
     }
 
-    /**
-     * @param DateTime|null $call_end_time
-     */
     public function setCallEndTime(?DateTime $call_end_time): void
     {
         $this->call_end_time = $call_end_time;
     }
 
-    /**
-     * @return string|null
-     */
     public function getTarget(): ?string
     {
         return $this->target;
     }
 
-    /**
-     * @param string|null $target
-     */
     public function setTarget(?string $target): void
     {
         $this->target = $target;
     }
 
-    /**
-     * @return User|null
-     */
     public function getOwner(): ?User
     {
         return $this->owner;
     }
 
-    /**
-     * @return Organization|null
-     */
     public function getOrganization(): ?Organization
     {
         return $this->organization;
@@ -334,222 +229,108 @@ class ContactHistory implements OrganizationFilterableInterface
         return $this->comment;
     }
 
-    /**
-     * @param string|null $comment
-     */
     public function setComment(?string $comment): void
     {
         $this->comment = $comment;
     }
 
-    /**
-     * @return string|null
-     */
     public function getStatusResult(): ?string
     {
         return $this->status_result;
     }
 
-    /**
-     * @param string|null $status_result
-     */
     public function setStatusResult(?string $status_result): void
     {
         $this->status_result = $status_result;
     }
 
-    /**
-     * @return string|null
-     */
     public function getType(): ?string
     {
         return $this->type;
     }
 
-    /**
-     * @param string|null $type
-     */
     public function setType(?string $type): void
     {
         $this->type = $type;
     }
 
-    /**
-     * @return DateTime|null
-     */
-    public function getSessionStartTime(): ?DateTime
-    {
-        return $this->session_start_time;
-    }
-
-    /**
-     * @param DateTime|null $session_start_time
-     */
-    public function setSessionStartTime(?DateTime $session_start_time): void
-    {
-        $this->session_start_time = $session_start_time;
-    }
-
-    /**
-     * @return DateTime|null
-     */
-    public function getSessionEndTime(): ?DateTime
-    {
-        return $this->session_end_time;
-    }
-
-    /**
-     * @param DateTime|null $session_end_time
-     */
-    public function setSessionEndTime(?DateTime $session_end_time): void
-    {
-        $this->session_end_time = $session_end_time;
-    }
-
-    /**
-     * @param bool $timestamp
-     *
-     * @return \DateTime|null
-     */
     public function getCreatedAt(bool $timestamp = false): ?DateTime
     {
         return $this->created_at;
     }
 
-    /**
-     * @return string|null
-     */
-    public function getStatusColor(): ?string
-    {
-        return $this->status_color;
-    }
-
-    /**
-     * @param string|null $status_color
-     */
-    public function setStatusColor(?string $status_color): void
-    {
-        $this->status_color = $status_color;
-    }
-
-    /**
-     * @return string|null
-     */
     public function getAudioRecordingId(): ?string
     {
         return $this->audio_recording_id;
     }
 
-    /**
-     * @param string|null $audio_recording_id
-     */
     public function setAudioRecordingId(?string $audio_recording_id): void
     {
         $this->audio_recording_id = $audio_recording_id;
     }
 
-    /**
-     * @return Status|null
-     */
     public function getStatus(): ?Status
     {
         return $this->status;
     }
 
-    /**
-     * @param Status|null $status
-     */
     public function setStatus(?Status $status): void
     {
         $this->status = $status;
     }
 
-    /**
-     * @return string|null
-     */
     public function getOriginator(): ?string
     {
         return $this->originator;
     }
 
-    /**
-     * @param string|null $originator
-     */
     public function setOriginator(?string $originator): void
     {
         $this->originator = $originator;
     }
 
-    /**
-     * @return string|null
-     */
     public function getCause(): ?string
     {
         return $this->cause;
     }
 
-    /**
-     * @param string|null $cause
-     */
     public function setCause(?string $cause): void
     {
         $this->cause = $cause;
     }
 
-    /**
-     * @return Project|null
-     */
     public function getProject(): ?Project
     {
         return $this->project;
     }
 
-    /**
-     * @return bool
-     */
     public function isExecutiveAction(): bool
     {
         return $this->executive_action;
     }
 
-    /**
-     * @param bool $executive_action
-     */
     public function setExecutiveAction(bool $executive_action): void
     {
         $this->executive_action = $executive_action;
     }
 
-    /**
-     * @param \App\Entity\User|null $owner
-     */
     public function setOwner(?User $owner): void
     {
         $this->owner = $owner;
     }
 
-    /**
-     * @return \App\Entity\Autodialer|null
-     */
     public function getAutodialer(): ?Autodialer
     {
         return $this->autodialer;
     }
 
-    /**
-     * @param \App\Entity\Autodialer|null $autodialer
-     */
     public function setAutodialer(?Autodialer $autodialer): void
     {
         $this->autodialer = $autodialer;
     }
 
-    /**
-     * @param \App\Entity\Project|null $project
-     */
     public function setProject(?Project $project): void
     {
         $this->project = $project;
     }
-
 }

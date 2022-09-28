@@ -6,68 +6,50 @@ use App\Repository\ContactLastActionRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Entity(repositoryClass=ContactLastActionRepository::class)
- * @ORM\Table(name="contacts_last_actions")
- */
+#[ORM\Table(name: 'contacts_last_actions')]
+#[ORM\Entity(repositoryClass: ContactLastActionRepository::class)]
 class ContactLastAction
 {
-    /**
-     * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="bigint")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'bigint')]
+    private $id = null;
 
     /**
-     * Владелец последнего действия
-     *
-     * @ORM\ManyToOne(targetEntity="User")
+     * Владелец последнего действия.
      */
+    #[ORM\ManyToOne(targetEntity: 'User')]
     private ?User $owner;
 
     /**
      * Контакт
-     *
-     * @ORM\ManyToOne(targetEntity="Contact")
      */
+    #[ORM\ManyToOne(targetEntity: 'Contact')]
     private ?Contact $contact;
 
     /**
      * Тип действия.
-     *
-     * @var string|null
-     * @ORM\Column(type="contact_last_action_type", nullable=true, options={"default": null})
      */
+    #[ORM\Column(type: 'contact_last_action_type', nullable: true, options: ['default' => null])]
     private ?string $action = null;
 
     /**
-     * Возможные значения последнего действия
-     *
-     * @var string|null
-     * @ORM\Column(type="text", nullable=true, options={"default": null})
+     * Возможные значения последнего действия.
      */
+    #[ORM\Column(type: 'text', nullable: true, options: ['default' => null])]
     private ?string $value = null;
 
     /**
      * Дата и время создания записи.
-     *
-     * @var DateTime|null
-     * @ORM\Column(type="datetime")
      */
+    #[ORM\Column(type: 'datetime')]
     private ?DateTime $created_at;
 
-    /**
-     * @param Contact $contact
-     * @param User    $owner
-     * @param string  $action
-     */
     public function __construct(
-        Contact       $contact,
-        User          $owner,
-        string        $action
-    )
-    {
+        Contact $contact,
+        User $owner,
+        string $action
+    ) {
         $this->contact = $contact;
         $this->owner = $owner;
         $this->action = $action;
@@ -96,33 +78,21 @@ class ContactLastAction
         return $this->contact;
     }
 
-    /**
-     * @return \DateTime|null
-     */
     public function getCreatedAt(): ?DateTime
     {
         return $this->created_at;
     }
 
-    /**
-     * @return string|null
-     */
     public function getValue(): ?string
     {
         return $this->value;
     }
 
-    /**
-     * @param string|null $value
-     */
     public function setValue(?string $value): void
     {
         $this->value = $value;
     }
 
-    /**
-     * @return string|null
-     */
     public function getAction(): ?string
     {
         return $this->action;

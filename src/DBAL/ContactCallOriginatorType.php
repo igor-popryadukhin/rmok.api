@@ -1,25 +1,20 @@
 <?php
 
-
 namespace App\DBAL;
-
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- * Class ContactCallOriginatorType
- *
- * @package App\DBAL
+ * Class ContactCallOriginatorType.
  */
 class ContactCallOriginatorType extends Type
 {
+    public const TYPE_NAME = 'contact_call_originator_type';
 
-    const TYPE_NAME = 'contact_call_originator_type';
-
-    const REMOTE = 'remote';  // Удалённый
-    const LOCAL = 'local';   // Локальный
-    const UNDEFINED = 'undefined';   // Неопределенный
+    public const REMOTE = 'remote';  // Удалённый
+    public const LOCAL = 'local';   // Локальный
+    public const UNDEFINED = 'undefined';   // Неопределенный
 
     /**
      * @return string[]
@@ -29,24 +24,20 @@ class ContactCallOriginatorType extends Type
         return [
             self::UNDEFINED,
             self::REMOTE,
-            self::LOCAL
+            self::LOCAL,
         ];
     }
 
     /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
      * @return string
      */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(3)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
@@ -63,8 +54,7 @@ class ContactCallOriginatorType extends Type
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
@@ -89,8 +79,6 @@ class ContactCallOriginatorType extends Type
     }
 
     /**
-     * @param AbstractPlatform $platform
-     *
      * @return bool
      */
     public function requiresSQLCommentHint(AbstractPlatform $platform)

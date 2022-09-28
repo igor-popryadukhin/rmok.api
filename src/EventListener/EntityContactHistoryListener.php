@@ -1,33 +1,28 @@
 <?php
 
-
 namespace App\EventListener;
 
-use App\Entity as Entity;
+use App\Entity;
+use App\Entity\ContactHistory;
+use DateTime;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Слушатель
+ * Слушатель.
  *
  * Class EntityContactHistoryListener
- *
- * @package App\Listeners
  */
 class EntityContactHistoryListener
 {
-
     private EntityManagerInterface $entityManager;
 
     /**
      * ContactHistoryListener constructor.
-     *
-     * @param EntityManagerInterface $entityManager
      */
     public function __construct(
         EntityManagerInterface $entityManager
-    )
-    {
+    ) {
         $this->entityManager = $entityManager;
     }
 
@@ -36,29 +31,25 @@ class EntityContactHistoryListener
      * Оно будет вызываться после операций вставки в базу данных.
      * Сгенерированные значения первичного ключа доступны в событии postPersist.
      *
-     * @param \App\Entity\ContactHistory $contactHistory
+     * @param ContactHistory $contactHistory
      */
-    public function postPersist(Entity\ContactHistory $contactHistory): void
+    public function postPersist(ContactHistory $contactHistory): void
     {
         $this->contactHistorySynchronize($contactHistory);
     }
 
     /**
      * Событие postUpdate происходит после операций обновления базы данных до данных объекта.
-     * @param Entity\ContactHistory $contactHistory
      */
-    public function postUpdate(Entity\ContactHistory $contactHistory): void
+    public function postUpdate(ContactHistory $contactHistory): void
     {
         $this->contactHistorySynchronize($contactHistory);
     }
 
     /**
-     *
-     * @param \App\Entity\ContactHistory $contactHistory
-     *
-     * @return void
+     * @param ContactHistory $contactHistory
      */
-    private function contactHistorySynchronize (Entity\ContactHistory $contactHistory): void
+    private function contactHistorySynchronize(ContactHistory $contactHistory): void
     {
         // Для дальнейшей работы требуется проект.
         if (is_null($contactHistory->getContact()->getProject())) {
@@ -69,16 +60,17 @@ class EntityContactHistoryListener
         $contactHistoryLast = $contactHistory
             ->getContact()
             ->getHistory()
-            ->matching(Criteria::create()
+            ->matching(
+                Criteria::create()
                 ->andWhere(Criteria::expr()
-                    ->eq("project", $contactHistory->getContact()->getProject()))
+                    ->eq('project', $contactHistory->getContact()->getProject()))
             )->last();
 
-        if ($contactHistoryLast instanceof Entity\ContactHistory) {
+        if ($contactHistoryLast instanceof ContactHistory) {
             $recentCall = $this->entityManager->getRepository(Entity\ContactHistoryRecentCall::class)
                 ->findOneBy([
-                    "contact" => $contactHistoryLast->getContact()->getId(),
-                    "project" => $contactHistoryLast->getProject()->getId()
+                    'contact' => $contactHistoryLast->getContact()->getId(),
+                    'project' => $contactHistoryLast->getProject()->getId(),
                 ]);
 
             if (is_null($recentCall)) {
@@ -91,13 +83,11 @@ class EntityContactHistoryListener
             $recentCall->setOwner($contactHistoryLast->getOwner());
             $recentCall->setStatus($contactHistoryLast->getStatus());
             $recentCall->setAudioRecordId($contactHistoryLast->getAudioRecordingId());
-            $recentCall->setSessionStartTime($contactHistoryLast->getSessionStartTime());
-            $recentCall->setSessionEndTime($contactHistoryLast->getSessionEndTime());
             $recentCall->setCallStartTime($contactHistoryLast->getCallStartTime());
             $recentCall->setCallEndTime($contactHistoryLast->getCallEndTime());
             $recentCall->setComment($contactHistoryLast->getComment());
             $recentCall->setCreatedAt($contactHistoryLast->getCreatedAt());
-            $recentCall->setUpdatedAt(new \DateTime());
+            $recentCall->setUpdatedAt(new DateTime());
 
             if (!$this->entityManager->contains($recentCall)) {
                 $this->entityManager->persist($recentCall);
@@ -190,6 +180,4 @@ class EntityContactHistoryListener
 //
 //        $this->entityManager->persist($stats_activity);
 //    }
-
-
 }

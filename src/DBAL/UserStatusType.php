@@ -1,25 +1,20 @@
 <?php
 
-
 namespace App\DBAL;
-
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- * Class UserStatusType
- *
- * @package App\DBAL
+ * Class UserStatusType.
  */
 class UserStatusType extends Type
 {
+    public const TYPE_NAME = 'user_status';
 
-    const TYPE_NAME = "user_status";
-
-    const NORMAL = "normal";
-    const DND = "dnd";
-    const AWAY = "away";
+    public const NORMAL = 'normal';
+    public const DND = 'dnd';
+    public const AWAY = 'away';
 
     /**
      * @return string[]
@@ -29,26 +24,20 @@ class UserStatusType extends Type
         return [
             self::NORMAL,
             self::DND,
-            self::AWAY
+            self::AWAY,
         ];
     }
 
     /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
      * @return string
      */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(1)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return string|null
+     * @param mixed $value
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
@@ -61,8 +50,7 @@ class UserStatusType extends Type
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
@@ -71,11 +59,6 @@ class UserStatusType extends Type
         return self::convert($value);
     }
 
-    /**
-     * @param string $value
-     *
-     * @return int|null
-     */
     public static function convert(string $value): ?int
     {
         return match ($value) {
@@ -86,19 +69,11 @@ class UserStatusType extends Type
         };
     }
 
-    /**
-     * @return string
-     */
     public function getName(): string
     {
         return self::TYPE_NAME;
     }
 
-    /**
-     * @param AbstractPlatform $platform
-     *
-     * @return bool
-     */
     public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;

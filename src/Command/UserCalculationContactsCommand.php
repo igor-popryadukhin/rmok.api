@@ -1,8 +1,6 @@
 <?php
 
-
 namespace App\Command;
-
 
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
@@ -12,9 +10,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Class UserCalculationContactsCommand
- *
- * @package App\Command
+ * Class UserCalculationContactsCommand.
  */
 class UserCalculationContactsCommand extends Command
 {
@@ -22,8 +18,6 @@ class UserCalculationContactsCommand extends Command
 
     /**
      * MakeUser constructor.
-     *
-     * @param EntityManagerInterface $entityManager
      */
     public function __construct(EntityManagerInterface $entityManager)
     {
@@ -31,34 +25,27 @@ class UserCalculationContactsCommand extends Command
         $this->entityManager = $entityManager;
     }
 
-    /**
-     *
-     */
     protected function configure()
     {
         $this
-            ->setName("user:contact:calculate-count")
-            ->setDescription("Выполнит пересчёт количества контактов для каждого пользователя")
-            ->setHelp("Эта команда позволит вам подсчитать количество контактов для каждого пользователя в системе");
+            ->setName('user:contact:calculate-count')
+            ->setDescription('Выполнит пересчёт количества контактов для каждого пользователя')
+            ->setHelp('Эта команда позволит вам подсчитать количество контактов для каждого пользователя в системе');
     }
 
     /**
-     * @param InputInterface  $input
-     * @param OutputInterface $output
-     *
-     * @return int
      * @throws Exception
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $usersIterable = $this->entityManager
             ->createQueryBuilder()
-            ->select("u")
-            ->from(User::class, "u")
+            ->select('u')
+            ->from(User::class, 'u')
             ->getQuery()
             ->iterate();
 
-        /** @var  $obj */
+        /* @var  $obj */
         foreach ($usersIterable as $row) {
             /** @var User $user */
             $user = $row[0];
@@ -66,7 +53,6 @@ class UserCalculationContactsCommand extends Command
         }
 
         $this->entityManager->flush();
-
 
         return 0;
     }

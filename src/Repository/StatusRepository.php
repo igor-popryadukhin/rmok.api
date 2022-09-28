@@ -3,7 +3,6 @@
 namespace App\Repository;
 
 use App\Entity\Status;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -12,12 +11,10 @@ use Doctrine\Persistence\ManagerRegistry;
  * @method Status[]    findAll()
  * @method Status[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
-class StatusRepository extends ServiceEntityRepository
+class StatusRepository extends AbstractRepository
 {
     /**
      * StatusRepository constructor.
-     *
-     * @param ManagerRegistry $registry
      */
     public function __construct(ManagerRegistry $registry)
     {
@@ -25,43 +22,38 @@ class StatusRepository extends ServiceEntityRepository
     }
 
     /**
-     *
      * @param string|null $name       Наименование статуса
-     * @param int         $project_id Идентификатор проекта
-     *
-     * @return array
+     * @param string|null $project_id Идентификатор проекта
      */
     public function fetch(
         string|null $name = null,
-        int         $project_id = 0
-    ): array
-    {
-        $qb = $this->createQueryBuilder("s");
-        $qb = $qb->select("s.id as id");
-        $qb = $qb->addSelect("s.name as name");
-        $qb = $qb->addSelect("g.color as color");
-        $qb = $qb->addSelect("g.id as group_id");
-        $qb = $qb->addSelect("g.name as group_name");
-        $qb = $qb->addSelect("project.id as project_id");
-        $qb = $qb->addSelect("project.name as project_name");
+        string|null $project_id = null
+    ): array {
+        $qb = $this->createQueryBuilder('s');
+        $qb = $qb->select('s.id as id');
+        $qb = $qb->addSelect('s.name as name');
+        $qb = $qb->addSelect('g.color as color');
+        $qb = $qb->addSelect('g.id as group_id');
+        $qb = $qb->addSelect('g.name as group_name');
+        $qb = $qb->addSelect('project.id as project_id');
+        $qb = $qb->addSelect('project.name as project_name');
 
-        $qb = $qb->leftJoin("s.group", "g");
-        $qb = $qb->leftJoin("s.project", "project");
+        $qb = $qb->leftJoin('s.group', 'g');
+        $qb = $qb->leftJoin('s.project', 'project');
 
-        if (!is_null($name)) {
+        if (!empty($name)) {
             $qb = $qb
-                ->andWhere($qb->expr()->like("s.name", ":name"))
-                ->setParameter("name", "%$name%");
+                ->andWhere($qb->expr()->like('s.name', ':name'))
+                ->setParameter('name', "%$name%");
         }
 
-        if ($project_id > 0) {
+        if (!empty($project_id)) {
             $qb = $qb
-                ->andWhere("s.project = :project_id")
-                ->setParameter("project_id", $project_id);
+                ->andWhere('s.project = :project_id')
+                ->setParameter('project_id', $project_id);
         }
 
         return $qb->getQuery()
             ->getArrayResult();
     }
-
 }

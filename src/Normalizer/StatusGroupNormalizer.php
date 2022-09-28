@@ -1,30 +1,23 @@
 <?php
 
-
 namespace App\Normalizer;
-
 
 use App\Entity\Status;
 use App\Entity\StatusGroup;
 use Doctrine\ORM\PersistentCollection;
 use Symfony\Component\Security\Core\Security;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
-use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * Class StatusGroupNormalizer
- *
- * @package App\Normalizer
+ * Class StatusGroupNormalizer.
  */
-class StatusGroupNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
+class StatusGroupNormalizer implements NormalizerInterface, CacheableSupportsMethodInterface
 {
-
     private Security $security;
 
     /**
      * GroupNormalizer constructor.
-     *
-     * @param Security $security
      */
     public function __construct(Security $security)
     {
@@ -33,37 +26,30 @@ class StatusGroupNormalizer implements ContextAwareNormalizerInterface, Cacheabl
 
     /**
      * @param StatusGroup $object
-     * @param string|null $format
-     * @param array       $context
-     *
-     * @return array|null
      */
     public function normalize($object, string $format = null, array $context = []): ?array
     {
         $normalized = [
-            "id" => $object->getId(),
-            "name" => $object->getName(),
-            "color" => $object->getColor()
+            'id' => $object->getId(),
+            'name' => $object->getName(),
+            'color' => $object->getColor(),
         ];
 
         if ($object->getStatuses() instanceof PersistentCollection) {
-            $normalized["children"] = $object->getStatuses()->map(function (Status $status) {
+            $normalized['children'] = $object->getStatuses()->map(function (Status $status) {
                 return [
-                    "id" => $status->getId(),
-                    "name" => $status->getName(),
-                    "actions" => $status->getActions()
+                    'id' => $status->getId(),
+                    'name' => $status->getName(),
+                    'actions' => $status->getActions(),
                 ];
             });
         }
+
         return $normalized;
     }
 
     /**
-     * @param mixed       $data
-     * @param string|null $format
-     * @param array       $context
-     *
-     * @return bool
+     * @param mixed $data
      */
     public function supportsNormalization($data, string $format = null, array $context = []): bool
     {

@@ -3,10 +3,10 @@
 namespace App\Component\QueueStrategy\Strategy;
 
 use App\Component\QueueStrategy\StrategyInterface;
-use App\Entity as Entity;
+use App\Entity;
 
 /**
- * Strategy C
+ * Strategy C.
  */
 class StrategyC implements StrategyInterface
 {
@@ -14,24 +14,19 @@ class StrategyC implements StrategyInterface
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
 
-    /**
-     * @param array $options
-     */
     public function __construct(array $options = [])
     {
-        $this->weight = $options["weight"] ?? 0;
-        $this->color = $options["color"] ?? null;
+        $this->weight = $options['weight'] ?? 0;
+        $this->color = $options['color'] ?? null;
     }
 
     /**
      * @param $data
-     *
-     * @return bool
      */
     public function support($data): bool
     {
         if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
-            return $data->getProject()->getName() == "Халва - активации";
+            return 'Халва - активации' == $data->getProject()->getName();
         }
 
         return false;
@@ -46,10 +41,7 @@ class StrategyC implements StrategyInterface
     }
 
     /**
-     *
      * @param $data
-     *
-     * @return bool
      */
     public function doAlgorithm($data): bool
     {
@@ -60,10 +52,9 @@ class StrategyC implements StrategyInterface
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 $statuses = [
-                    "Поздний лид (текущий недозвон)"
+                    'Поздний лид (текущий недозвон)',
                 ];
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
-
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);

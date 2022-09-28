@@ -1,24 +1,19 @@
 <?php
 
-
 namespace App\DBAL;
-
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- * Class ReportType
- *
- * @package App\DBAL
+ * Class ReportType.
  */
 class ReportType extends Type
 {
+    public const TYPE_NAME = 'report_type';
 
-    const TYPE_NAME = 'report_type';
-
-    const RECENT_CALLS = 'recent_calls';      // Последние звонки.
-    const ALL_CALLS = 'all_calls';            // Все звонки.
+    public const RECENT_CALLS = 'recent_calls';      // Последние звонки.
+    public const ALL_CALLS = 'all_calls';            // Все звонки.
 
     /**
      * @return string[]
@@ -27,26 +22,17 @@ class ReportType extends Type
     {
         return [
             self::RECENT_CALLS,
-            self::ALL_CALLS
+            self::ALL_CALLS,
         ];
     }
 
-    /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
-     * @return string
-     */
     public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(3)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return string|null
+     * @param mixed $value
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
@@ -60,15 +46,12 @@ class ReportType extends Type
         }
     }
 
-
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
-    public
-    function convertToDatabaseValue($value, AbstractPlatform $platform)
+    public function convertToDatabaseValue($value, AbstractPlatform $platform)
     {
         switch ($value) {
             case self::RECENT_CALLS:
@@ -83,19 +66,12 @@ class ReportType extends Type
     /**
      * @return string
      */
-    public
-    function getName()
+    public function getName()
     {
         return self::TYPE_NAME;
     }
 
-    /**
-     * @param AbstractPlatform $platform
-     *
-     * @return bool
-     */
-    public
-    function requiresSQLCommentHint(AbstractPlatform $platform): bool
+    public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;
     }

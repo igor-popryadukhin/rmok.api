@@ -2,118 +2,99 @@
 
 namespace App\Component\CommandBus\Command\ContactHistory;
 
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus;
 use App\Component\CommandBus\Output\OutputInterface;
+use App\DBAL\ContactCallCauseType;
+use App\DBAL\ContactCallDirectionType;
 use App\DBAL\ContactCallOriginatorType;
 use App\DBAL\ContactHistoryType;
-use App\Entity as Entity;
-use App\Exception\Http as HttpException;
+use App\Entity;
+use App\Exception\Http\NotFoundException;
 use DateTime;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Создаёт историю контакта.
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class ContactHistoryCreate extends AbstractCommand implements
-    CommandBusHandleInterface,
-    CommandBusValidator
+class ContactHistoryCreate extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-
-    /**
-     * @param InputInterface $input
-     *
-     * @return void
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "contact_id" => [
+                    'fields' => [
+                        'contact_id' => [
                             new Assert\Required(),
-                            new Assert\Positive()
+                            new Assert\Positive(),
                         ],
-                        "type" => [
+                        'type' => [
                             new Assert\Optional([
                                 new Assert\Choice([
-                                    "multiple" => false,
-                                    "min" => 1,
-                                    "choices" => ContactHistoryType::toArray()
-                                ])
-                            ])
+                                    'multiple' => false,
+                                    'min' => 1,
+                                    'choices' => ContactHistoryType::toArray(),
+                                ]),
+                            ]),
                         ],
-                        "originator" => [
+                        'originator' => [
                             new Assert\Optional([
                                 new Assert\Choice([
-                                    "multiple" => false,
-                                    "min" => 1,
-                                    "choices" => ContactCallOriginatorType::toArray()
-                                ])
-                            ])
+                                    'multiple' => false,
+                                    'min' => 1,
+                                    'choices' => ContactCallOriginatorType::toArray(),
+                                ]),
+                            ]),
                         ],
-                        "session_start_time" => [
-                            new Assert\Optional([])
-                        ],
-                        "session_end_time" => [
-                            new Assert\Optional([])
-                        ],
-                        "start_timestamp" => [
-                            new Assert\Optional([])
-                        ],
-                        "end_timestamp" => [
-                            new Assert\Optional([])
-                        ],
-                        "cause" => [
+                        'call_start_time' => [
                             new Assert\Optional([
-                                new Assert\NotBlank()
-                            ])
+                                new Assert\DateTime('Y-m-d\TH:i:s'),
+                            ]),
                         ],
-                        "direction" => [
+                        'call_end_time' => [
                             new Assert\Optional([
-                                new Assert\NotBlank()
-                            ])
+                                new Assert\DateTime('Y-m-d\TH:i:s'),
+                            ]),
                         ],
-                        "target" => [
-                            new Assert\Optional([])
+                        'cause' => [
+                            new Assert\Optional([
+                                new Assert\NotBlank(),
+                            ]),
                         ],
-                        "comment" => [
-                            new Assert\Optional([])
+                        'direction' => [
+                            new Assert\Required(),
+                            new Assert\NotBlank(),
+                            new Assert\Choice([
+                                'choices' => ContactCallDirectionType::toArray(),
+                                'min' => 1,
+                                'multiple' => false,
+                            ]),
                         ],
-                        "audio_record_id" => [
-                            new Assert\Optional([])
+                        'target' => [
+                            new Assert\Optional([]),
                         ],
-                    ]
+                        'comment' => [
+                            new Assert\Optional([]),
+                        ],
+                        'audio_record_id' => [
+                            new Assert\Optional([]),
+                        ],
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     * @throws \App\Exception\Http\ForbiddenException
-     * @throws \App\Exception\Http\NotFoundException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, OutputInterface $output)
     {
         $contact = $this->getRepository(Entity\Contact::class)
-            ->find($input->getParameter("contact_id"));
+            ->find($input->getParameter('contact_id'));
 
         if (!$contact instanceof Entity\Contact) {
-            throw new HttpException\NotFoundException("Contact not found");
+            throw new NotFoundException('Contact not found');
         }
 
         // Если нет проекта, установить текущий проект пользователя.
@@ -130,57 +111,24 @@ class ContactHistoryCreate extends AbstractCommand implements
         $contactHistory->setOwner($this->getUser());
         $contactHistory->setProject($contact->getProject());
 
-        // Session time
-        if ($input->getParameter("type") == ContactHistoryType::CALL) {
-            if (!$input->hasParameter("session_start_time") or !$input->hasParameter("session_end_time")) {
-                throw new HttpException\BadRequestException("Incorrectly worded request");
-            }
-            $sessionStartTime = new DateTime();
-            $sessionStartTime->setTimestamp($input->getParameter("session_start_time"));
-
-            $sessionEndTime = new DateTime();
-            $sessionEndTime->setTimestamp($input->getParameter("session_end_time"));
-
-            $contactHistory->setSessionStartTime($sessionStartTime);
-            $contactHistory->setSessionEndTime($sessionEndTime);
+        if ($input->hasParameter('call_start_time') and $input->hasParameter('call_end_time')) {
+            $contactHistory->setCallStartTime(DateTime::createFromFormat('Y-m-d\TH:i:s', $input->getParameter('call_start_time')));
+            $contactHistory->setCallEndTime(DateTime::createFromFormat('Y-m-d\TH:i:s', $input->getParameter('call_end_time')));
         }
 
-        if ($input->getParameter("type") == ContactHistoryType::DIALOG_CLOSE) {
-            // TODO Специфичные действия на закрытие диалога
-        }
-
-        if ($input->getParameter("type") == ContactHistoryType::DIALOG_OPEN) {
-            // TODO Специфичные действия на открытие диалога
-        }
-
-        $callStartTime = null;
-        $callEndTime = null;
-
-        if ($input->hasParameter("start_timestamp") and $input->hasParameter("end_timestamp")) {
-            // Объект Date, указывающий время начала сеанса звонка.
-            $callStartTime = new DateTime();
-            $callStartTime->setTimestamp($input->getParameter("start_timestamp", $callStartTime->getTimestamp()));
-
-            // Объект Date, указывающий время окончания сеанса звонка.
-            $callEndTime = new DateTime();
-            $callEndTime->setTimestamp($input->getParameter("end_timestamp", $callEndTime->getTimestamp()));
-        }
-
-        $contactHistory->setCallStartTime($callStartTime);
-        $contactHistory->setCallEndTime($callEndTime);
-        $contactHistory->setType($input->getParameter("type"));
-        $contactHistory->setOriginator($input->getParameter("originator", ContactCallOriginatorType::UNDEFINED));
-        $contactHistory->setCause($input->getParameter("cause", 0));
-        $contactHistory->setDirection($input->getParameter("direction"));
-        $contactHistory->setTarget($input->getParameter("target"));
-        $contactHistory->setComment($input->getParameter("comment"));
-        $contactHistory->setAudioRecordingId($input->getParameter("audio_record_id"));
+        $contactHistory->setType($input->getParameter('type'));
+        $contactHistory->setOriginator($input->getParameter('originator', ContactCallOriginatorType::UNDEFINED));
+        $contactHistory->setCause($input->getParameter('cause', ContactCallCauseType::UNKNOWN));
+        $contactHistory->setDirection($input->getParameter('direction'));
+        $contactHistory->setTarget($input->getParameter('target'));
+        $contactHistory->setComment($input->getParameter('comment'));
+        $contactHistory->setAudioRecordingId($input->getParameter('audio_record_id'));
 
         $this->getEntityManager()->persist($contactHistory);
         $this->getEntityManager()->flush();
 
         $output->write([
-            "id" => $contactHistory->getId()
+            'id' => $contactHistory->getId(),
         ]);
     }
 }

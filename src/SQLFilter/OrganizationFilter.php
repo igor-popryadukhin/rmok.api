@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\SQLFilter;
 
 use App\Entity\OrganizationFilterableInterface;
@@ -9,7 +8,7 @@ use Doctrine\ORM\Query\Filter\SQLFilter;
 use LogicException;
 
 /**
- * Class OrganizationFilter
+ * Class OrganizationFilter.
  *
  * Этот класс нужен в первую очередь для безопасности данных.
  * Любая выборка данных, реализующая OrganizationInterface подвергается фильтрации по organization_id
@@ -18,27 +17,23 @@ use LogicException;
  * могут и не имеют прав получить данных связанные с организацией "В"
  * Этот фильтр релизует данный функционал безопасности.
  * Сам механизм является частью Symfony и выполняется на низком уровне: на уровне SQL-запроса
- *
- * @package App\SQLFilter
  */
 class OrganizationFilter extends SQLFilter
 {
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
-    public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias)
+    public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias): string
     {
         // Check if the entity implements the LocalAware interface
         if (!$targetEntity->reflClass->implementsInterface(OrganizationFilterableInterface::class)) {
-            return "";
+            return '';
         }
 
-        if (!$this->hasParameter("organization_id")) {
-            throw new LogicException("Further logic assumes that the parameter must be!");
+        if (!$this->hasParameter('organization_id')) {
+            throw new LogicException('Further logic assumes that the parameter must be!');
         }
 
-        $val = (int)str_replace('\'', '', $this->getParameter("organization_id"));
-        return sprintf('%s.organization_id = %s', $targetTableAlias, $val);
+        return sprintf('%s.organization_id = %s', $targetTableAlias, $this->getParameter('organization_id'));
     }
-
 }

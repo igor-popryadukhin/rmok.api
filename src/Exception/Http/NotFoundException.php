@@ -1,19 +1,15 @@
 <?php
 
-
 namespace App\Exception\Http;
-
 
 use Exception;
 
 /**
- * Class NotFoundException
- *
- * @package App\Exception\Http
+ * Class NotFoundException.
  */
 class NotFoundException extends Exception implements IHTTPStatus
 {
-    const STATUS_CODE = 404;
+    public const STATUS_CODE = 404;
 
     private $error_message;
     private $error_code;
@@ -27,7 +23,7 @@ class NotFoundException extends Exception implements IHTTPStatus
      * @param array $errors
      * @param       $previous
      */
-    public function __construct($error_message, $error_code = "not_found", $errors = [], $previous = null)
+    public function __construct($error_message, $error_code = 'not_found', $errors = [], $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 

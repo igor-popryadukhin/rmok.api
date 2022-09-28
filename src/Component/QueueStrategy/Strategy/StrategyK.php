@@ -3,11 +3,11 @@
 namespace App\Component\QueueStrategy\Strategy;
 
 use App\Component\QueueStrategy\StrategyInterface;
-use App\Entity as Entity;
+use App\Entity;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ *
  * @version 0.0.1
  */
 class StrategyK implements StrategyInterface
@@ -16,24 +16,19 @@ class StrategyK implements StrategyInterface
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
 
-    /**
-     * @param array $options
-     */
     public function __construct(array $options = [])
     {
-        $this->weight = $options["weight"] ?? 0;
-        $this->color = $options["color"] ?? null;
+        $this->weight = $options['weight'] ?? 0;
+        $this->color = $options['color'] ?? null;
     }
 
     /**
      * @param $data
-     *
-     * @return bool
      */
     public function support($data): bool
     {
         if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
-            return $data->getProject()->getName() == "Халва - активации";
+            return 'Халва - активации' == $data->getProject()->getName();
         }
 
         return false;
@@ -48,7 +43,7 @@ class StrategyK implements StrategyInterface
     }
 
     /**
-     * Финальный недозвон на завтра
+     * Финальный недозвон на завтра.
      *
      * @param \App\Entity\Contact $data
      *
@@ -61,8 +56,7 @@ class StrategyK implements StrategyInterface
 
         if ($contactHistory instanceof Entity\ContactHistory) {
             if ($contactHistory->getStatus() instanceof Entity\Status) {
-                if ($contactHistory->getStatus()->getName() == "Текущий недозвон") {
-
+                if ('Текущий недозвон' == $contactHistory->getStatus()->getName()) {
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);

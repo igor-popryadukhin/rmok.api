@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\SQLFilter;
 
 use App\Entity\ContactInProject;
@@ -8,27 +7,24 @@ use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
 
 /**
- * Class ContactProjectFilter
- *
- * @package App\SQLFilter
+ * Class ContactProjectFilter.
  */
 class ContactProjectFilter extends SQLFilter
 {
-
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
-    public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias)
+    public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias): string
     {
         // Check if the entity implements the LocalAware interface
         if (!$targetEntity->reflClass->implementsInterface(ContactInProject::class)) {
-            return "";
+            return '';
         }
 
-        if ($this->hasParameter("project_id")) {
-            return sprintf('%s.project_id = %s', $targetTableAlias, $this->getParameter("project_id"));
+        if ($this->hasParameter('project_id')) {
+            return sprintf('%s.project_id = %s', $targetTableAlias, $this->getParameter('project_id'));
         }
 
-        return "";
+        return '';
     }
 }

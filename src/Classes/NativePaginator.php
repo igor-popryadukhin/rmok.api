@@ -3,10 +3,10 @@
 namespace App\Classes;
 
 use Doctrine\Common\Cache\Cache;
-use Doctrine\ORM as ORM;
+use Doctrine\ORM;
 
 /**
- * NativePaginator
+ * NativePaginator.
  */
 class NativePaginator
 {
@@ -31,16 +31,12 @@ class NativePaginator
     /**
      * Returns the total number of rows in the result set.
      *
-     * @param bool $useCache
-     * @param int  $cacheLifeTime
-     *
-     * @return integer
      * @throws \Doctrine\DBAL\Exception
      */
     public function count(bool $useCache = false, int $cacheLifeTime = 60): int
     {
         $sql = $this->query->getSql();
-        $sql = preg_replace("/(limit\s+(\d+|:\w+)|offset\s+(\d+|:\w+)).*?$/is", "", $sql);
+        $sql = preg_replace("/(limit\s+(\d+|:\w+)|offset\s+(\d+|:\w+)).*?$/is", '', $sql);
 
         $db = $this->query->getEntityManager()->getConnection();
         $params = [];
@@ -51,11 +47,11 @@ class NativePaginator
         }
 
         if ($useCache) {
-            $cache_key = "count_result_" . $this->generateCacheKeys($sql, $params, $types);
+            $cache_key = 'count_result_'.$this->generateCacheKeys($sql, $params, $types);
             $this->count = $this->cache->fetch($cache_key) ?? 0;
         }
 
-        if(!$this->count) {
+        if (!$this->count) {
             // Определить наличие признака группирования.
             if (preg_match("/FROM.*?GROUP\s+BY/is", $sql)) {
                 $sql = "SELECT COUNT(*) FROM ($sql) t";
@@ -76,7 +72,6 @@ class NativePaginator
     }
 
     /**
-     *
      * @return \Doctrine\ORM\NativeQuery
      */
     public function getQuery(): ORM\NativeQuery
@@ -84,20 +79,12 @@ class NativePaginator
         return $this->query;
     }
 
-    /**
-     * @param string $sql
-     * @param array  $params
-     * @param array  $types
-     * @param array  $connectionParams
-     *
-     * @return string
-     */
     public function generateCacheKeys(string $sql, array $params, array $types, array $connectionParams = []): string
     {
-        $realCacheKey = 'query=' . $sql .
-            '&params=' . serialize($params) .
-            '&types=' . serialize($types) .
-            '&connectionParams=' . hash('sha256', serialize($connectionParams));
+        $realCacheKey = 'query='.$sql.
+            '&params='.serialize($params).
+            '&types='.serialize($types).
+            '&connectionParams='.hash('sha256', serialize($connectionParams));
 
         return sha1($realCacheKey);
     }

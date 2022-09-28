@@ -5,86 +5,59 @@ namespace App\Entity;
 use App\Repository\StatusRepository;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Entity(repositoryClass=StatusRepository::class)
- * @ORM\Table(name="statuses")
- * @ORM\Cache("NONSTRICT_READ_WRITE")
- */
+#[ORM\Table(name: 'statuses')]
+#[ORM\Entity(repositoryClass: StatusRepository::class)]
+#[ORM\Cache('NONSTRICT_READ_WRITE')]
 class Status implements OrganizationFilterableInterface
 {
-    /**
-     * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="integer")
-     */
-    private ?int $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'bigint')]
+    private ?int $id = null;
 
-    /**
-     * @ORM\Column(type="string", length=100)
-     */
+    #[ORM\Column(type: 'string', length: 100)]
     private ?string $name;
 
-    /**
-     * @ORM\Column(type="json", nullable=true)
-     */
+    #[ORM\Column(type: 'json', nullable: true)]
     private array $actions = [];
 
-    /**
-     * @var Project|null
-     * @ORM\ManyToOne(targetEntity="Project", inversedBy="statuses")
-     */
+    #[ORM\ManyToOne(targetEntity: 'Project', inversedBy: 'statuses')]
     private ?Project $project;
 
-    /**
-     * @var StatusGroup|null
-     * @ORM\ManyToOne(targetEntity="StatusGroup", inversedBy="statuses")
-     */
+    #[ORM\ManyToOne(targetEntity: 'StatusGroup', inversedBy: 'statuses')]
     private ?StatusGroup $group = null;
 
-    /**
-     * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization")
-     */
+    #[ORM\ManyToOne(targetEntity: 'Organization')]
     private ?Organization $organization;
 
-    /**
-     * @return int|null
-     */
+    public function __construct(
+        string $name,
+        StatusGroup $group
+    ) {
+        $this->name = $name;
+        $this->group = $group;
+        $this->organization = $group->getOrganization();
+        $this->project = $group->getProject();
+    }
+
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return string|null
-     */
     public function getName(): ?string
     {
         return $this->name;
     }
 
-    /**
-     * @param string|null $name
-     */
     public function setName(?string $name): void
     {
         $this->name = $name;
     }
 
-    /**
-     * @return StatusGroup|null
-     */
     public function getGroup(): ?StatusGroup
     {
         return $this->group;
-    }
-
-    /**
-     * @param StatusGroup|null $group
-     */
-    public function setGroup(?StatusGroup $group): void
-    {
-        $this->group = $group;
     }
 
     /**
@@ -95,43 +68,18 @@ class Status implements OrganizationFilterableInterface
         return $this->actions;
     }
 
-    /**
-     * @param array $actions
-     */
     public function setActions(array $actions): void
     {
         $this->actions = $actions;
     }
 
-    /**
-     * @return Organization|null
-     */
     public function getOrganization(): ?Organization
     {
         return $this->organization;
     }
 
-    /**
-     * @param Organization|null $organization
-     */
-    public function setOrganization(?Organization $organization): void
-    {
-        $this->organization = $organization;
-    }
-
-    /**
-     * @return Project|null
-     */
     public function getProject(): ?Project
     {
         return $this->project;
-    }
-
-    /**
-     * @param Project|null $project
-     */
-    public function setProject(?Project $project): void
-    {
-        $this->project = $project;
     }
 }

@@ -3,18 +3,15 @@
 namespace App\Component\Autodialer;
 
 use App\Component\Autodialer\Message\AMIOriginateEvent;
-use App\Entity as Entity;
+use App\Entity;
 
-/**
- *
- */
 interface OriginateHandlerInterface
 {
     public function setNext(OriginateHandlerInterface $handler): OriginateHandlerInterface;
 
     public function handle(
-        Entity\AutodialerCall                     $call,
+        Entity\AutodialerCall $call,
         Entity\AutodialerCallResultProcessingRule $settings,
-        AMIOriginateEvent                         $message,
+        AMIOriginateEvent $message,
     ): void;
 }

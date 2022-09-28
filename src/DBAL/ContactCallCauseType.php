@@ -1,46 +1,41 @@
 <?php
 
-
 namespace App\DBAL;
-
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- * Class ContactCallOriginatorType
- *
- * @package App\DBAL
+ * Class ContactCallOriginatorType.
  */
 class ContactCallCauseType extends Type
 {
+    public const TYPE_NAME = 'contact_call_cause_type';
 
-    const TYPE_NAME = 'contact_call_cause_type';
-
-    const ADDRESS_INCOMPLETE = "Address Incomplete";
-    const AUTHENTICATION_ERROR = "Authentication Error";
-    const BAD_MEDIA_DESCRIPTION = "Bad Media Description";
-    const BUSY = "Busy";
-    const BYE = "Terminated";
-    const CANCELED = "Canceled";
-    const CONNECTION_ERROR = "Connection Error";
-    const DIALOG_ERROR = "Dialog Error";
-    const EXPIRES = "Expires";
-    const INCOMPATIBLE_SDP = "Incompatible SDP";
-    const INTERNAL_ERROR = "Internal Error";
-    const MISSING_SDP = "Missing SDP";
-    const NOT_FOUND = "Not Found";
-    const NO_ACK = "No ACK";
-    const NO_ANSWER = "No Answer";
-    const REDIRECTED = "Redirected";
-    const REJECTED = "Rejected";
-    const REQUEST_TIMEOUT = "Request Timeout";
-    const RTP_TIMEOUT = "RTP Timeout";
-    const SIP_FAILURE_CODE = "SIP Failure Code";
-    const UNAVAILABLE = "Unavailable";
-    const USER_DENIED_MEDIA_ACCESS = "User Denied Media Access";
-    const WEBRTC_ERROR = "WebRTC Error";
-    const UNKNOWN = "Unknown";
+    public const ADDRESS_INCOMPLETE = 'Address Incomplete';
+    public const AUTHENTICATION_ERROR = 'Authentication Error';
+    public const BAD_MEDIA_DESCRIPTION = 'Bad Media Description';
+    public const BUSY = 'Busy';
+    public const BYE = 'Terminated';
+    public const CANCELED = 'Canceled';
+    public const CONNECTION_ERROR = 'Connection Error';
+    public const DIALOG_ERROR = 'Dialog Error';
+    public const EXPIRES = 'Expires';
+    public const INCOMPATIBLE_SDP = 'Incompatible SDP';
+    public const INTERNAL_ERROR = 'Internal Error';
+    public const MISSING_SDP = 'Missing SDP';
+    public const NOT_FOUND = 'Not Found';
+    public const NO_ACK = 'No ACK';
+    public const NO_ANSWER = 'No Answer';
+    public const REDIRECTED = 'Redirected';
+    public const REJECTED = 'Rejected';
+    public const REQUEST_TIMEOUT = 'Request Timeout';
+    public const RTP_TIMEOUT = 'RTP Timeout';
+    public const SIP_FAILURE_CODE = 'SIP Failure Code';
+    public const UNAVAILABLE = 'Unavailable';
+    public const USER_DENIED_MEDIA_ACCESS = 'User Denied Media Access';
+    public const WEBRTC_ERROR = 'WebRTC Error';
+    public const UNKNOWN = 'Unknown';
 
     /**
      * @return string[]
@@ -75,23 +70,19 @@ class ContactCallCauseType extends Type
     }
 
     /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
      * @return string
      */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(3)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
-    public function convertToPHPValue($value, AbstractPlatform $platform)
+    public function convertToPHPValue($value, AbstractPlatform $platform): mixed
     {
         switch ($value) {
             case 1:
@@ -146,12 +137,11 @@ class ContactCallCauseType extends Type
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
-    public function convertToDatabaseValue($value, AbstractPlatform $platform)
+    public function convertToDatabaseValue($value, AbstractPlatform $platform): mixed
     {
         switch ($value) {
             case self::ADDRESS_INCOMPLETE:
@@ -214,11 +204,9 @@ class ContactCallCauseType extends Type
     }
 
     /**
-     * @param AbstractPlatform $platform
-     *
      * @return bool
      */
-    public function requiresSQLCommentHint(AbstractPlatform $platform)
+    public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;
     }

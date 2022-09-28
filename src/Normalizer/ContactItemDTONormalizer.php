@@ -1,82 +1,69 @@
 <?php
 
-
 namespace App\Normalizer;
-
 
 use App\DTO\ContactItemDTO;
 use DateTime;
 use Exception;
-use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * Class ContactItemDTONormalizer
- *
- * @package App\Normalizer
+ * Class ContactItemDTONormalizer.
  */
-class ContactItemDTONormalizer implements ContextAwareNormalizerInterface
+class ContactItemDTONormalizer implements NormalizerInterface
 {
-
     /**
      * @param ContactItemDTO $object
-     * @param string|null    $format
-     * @param array          $context
      *
-     * @return array|null
      * @throws Exception
      */
     public function normalize($object, string $format = null, array $context = []): ?array
     {
         $normalized = [
-            "id" => $object->getId(),
-            "name" => $object->getName(),
-            "owner" => [
-                "id" => $object->getOwnerId(),
-                "first_name" => $object->getOwnerFirstName(),
-                "last_name" => $object->getOwnerLastName(),
-                "middle_name" => $object->getOwnerMiddleName(),
-                "full_name" => trim(join(" ", [$object->getOwnerFirstName(), $object->getOwnerLastName(), $object->getOwnerMiddleName()])),
+            'id' => $object->getId(),
+            'name' => $object->getName(),
+            'owner' => [
+                'id' => $object->getOwnerId(),
+                'first_name' => $object->getOwnerFirstName(),
+                'last_name' => $object->getOwnerLastName(),
+                'middle_name' => $object->getOwnerMiddleName(),
+                'full_name' => trim(join(' ', [$object->getOwnerFirstName(), $object->getOwnerLastName(), $object->getOwnerMiddleName()])),
             ],
-            "tz" => $object->getTimezone() ?? "Europe/Moscow",
+            'tz' => $object->getTimezone() ?? 'Europe/Moscow',
         ];
 
-        if (empty($normalized["name"])) {
-            $normalized["name"] = "Без имени";
+        if (empty($normalized['name'])) {
+            $normalized['name'] = 'Без имени';
         }
 
-        $normalized["project"] = null;
+        $normalized['project'] = null;
         if ($object->getProjectId() ?? $object->getProjectName()) {
-            $normalized["project"]["id"] = $object->getProjectId();
-            $normalized["project"]["name"] = $object->getProjectName();
+            $normalized['project']['id'] = $object->getProjectId();
+            $normalized['project']['name'] = $object->getProjectName();
         }
 
-        $normalized["last_status"] = null;
+        $normalized['last_status'] = null;
         if ($object->getStatusId()) {
-            $normalized["last_status"]["id"] = $object->getStatusId();
-            $normalized["last_status"]["name"] = $object->getStatusName();
-            $normalized["last_status"]["color"] = $object->getStatusColor();
+            $normalized['last_status']['id'] = $object->getStatusId();
+            $normalized['last_status']['name'] = $object->getStatusName();
+            $normalized['last_status']['color'] = $object->getStatusColor();
         }
 
-        $normalized["last_call_at"] = null;
+        $normalized['last_call_at'] = null;
         if ($object->getLastCallAt() instanceof DateTime) {
-            $normalized["last_call_at"] = $object->getLastCallAt();
+            $normalized['last_call_at'] = $object->getLastCallAt();
         }
 
-        $normalized["created_at"] = null;
+        $normalized['created_at'] = null;
         if ($object->getCreatedAt() instanceof DateTime) {
-            $normalized["created_at"] = $object->getCreatedAt();
+            $normalized['created_at'] = $object->getCreatedAt();
         }
 
         return $normalized;
     }
 
-
     /**
-     * @param mixed       $data
-     * @param string|null $format
-     * @param array       $context
-     *
-     * @return bool
+     * @param mixed $data
      */
     public function supportsNormalization($data, string $format = null, array $context = []): bool
     {

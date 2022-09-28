@@ -1,48 +1,54 @@
 <?php
+
 namespace PHPAMI;
 
 use PHPAMI\Exception\PHPAMIException;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 abstract class Message
 {
     /**
      * End Of Line means this token.
+     *
      * @var string
      */
-    const EOL = "\r\n";
+    public const EOL = "\r\n";
 
     /**
      * End Of Message means this token.
+     *
      * @var string
      */
-    const EOM = "\r\n\r\n";
+    public const EOM = "\r\n\r\n";
 
     /**
      * Message content, line by line. This is what it gets sent
      * or received literally.
+     *
      * @var string[]
      */
     protected $lines;
 
     /**
      * Metadata. Message variables (key/value).
+     *
      * @var string[]
      */
     protected $variables;
 
     /**
-     * Metadata. Message "keys" i.e: Action: login
+     * Metadata. Message "keys" i.e: Action: login.
+     *
      * @var string[]
      */
     protected $keys;
 
     /**
      * Created date (unix timestamp).
-     * @var integer
+     *
+     * @var int
      */
     protected $createdDate;
 
@@ -53,13 +59,13 @@ abstract class Message
      */
     public function __sleep()
     {
-        return array("lines", "variables", "keys", "createdDate");
+        return ['lines', 'variables', 'keys', 'createdDate'];
     }
 
     /**
      * Returns created date.
      *
-     * @return integer
+     * @return int
      */
     public function getCreatedDate()
     {
@@ -69,8 +75,8 @@ abstract class Message
     /**
      * Adds a variable to this message.
      *
-     * @param string $key   Variable name.
-     * @param string $value Variable value.
+     * @param string $key   variable name
+     * @param string $value variable value
      *
      * @return void
      */
@@ -82,7 +88,7 @@ abstract class Message
     /**
      * Returns a variable by name.
      *
-     * @param string $key Variable name.
+     * @param string $key variable name
      *
      * @return string
      */
@@ -91,24 +97,26 @@ abstract class Message
         if (!isset($this->variables[$key])) {
             return null;
         }
+
         return $this->variables[$key];
     }
 
     /**
-     * Sanitize incoming value
+     * Sanitize incoming value.
      *
-     * @param string $value Key value.
+     * @param string $value key value
      *
      * @return bool|float|int|string|null and sanitized value
+     *
      * @throws \PHPAMI\Exception\PHPAMIException
      */
     protected function sanitizeInput($value)
     {
-        if (!isset($value) || $value === null || strlen($value) == 0) {
+        if (!isset($value) || null === $value || 0 == strlen($value)) {
             return null;
         } elseif (is_numeric($value)) {
             // index access is safe as is_numeric("") === false
-            if ($value[0] === "0" || $value[0] === "+") {
+            if ('0' === $value[0] || '+' === $value[0]) {
                 // Return as string if there"s a leading zero or plus sign to avoid losing information
                 return $value;
             }
@@ -116,27 +124,28 @@ abstract class Message
                 return intval($value, 0);
             }
             if (filter_var($value, FILTER_VALIDATE_FLOAT, FILTER_FLAG_ALLOW_FRACTION | FILTER_FLAG_ALLOW_THOUSAND | FILTER_FLAG_ALLOW_SCIENTIFIC)) {
-                return (float)$value;
+                return (float) $value;
             }
-            return (double)$value;
+
+            return (float) $value;
         } elseif (is_string($value)) {
-            //if (filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE))
+            // if (filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE))
             //    return (boolean)$value;
-            if (strcasecmp($value, "on") === 0 || strcasecmp($value, "true") === 0 || strcasecmp($value, "yes") === 0) {
+            if (0 === strcasecmp($value, 'on') || 0 === strcasecmp($value, 'true') || 0 === strcasecmp($value, 'yes')) {
                 return true;
             }
-            if (strcasecmp($value, "off") === 0 || strcasecmp($value, "false") === 0 || strcasecmp($value, "no") === 0) {
+            if (0 === strcasecmp($value, 'off') || 0 === strcasecmp($value, 'false') || 0 === strcasecmp($value, 'no')) {
                 return false;
             }
             if (filter_var($value, FILTER_UNSAFE_RAW, FILTER_NULL_ON_FAILURE)) {
-                return (string)$value;
+                return (string) $value;
             }
             if (filter_var($value, FILTER_SANITIZE_FULL_SPECIAL_CHARS, FILTER_NULL_ON_FAILURE)) {
                 return htmlspecialchars($value, ENT_QUOTES);
             }
-            throw new PHPAMIException("Incoming String is not sanitary. Skipping: '" . $value . "'\n");
+            throw new PHPAMIException("Incoming String is not sanitary. Skipping: '".$value."'\n");
         } else {
-            throw new PHPAMIException("Don't know how to convert: '" . $value . "'\n");
+            throw new PHPAMIException("Don't know how to convert: '".$value."'\n");
         }
     }
 
@@ -144,46 +153,47 @@ abstract class Message
      * Adds a variable to this message.
      *
      * @param string $key   Key name (i.e: Action).
-     * @param string $value Key value.
+     * @param string $value key value
      *
      * @return void
      */
     protected function setKey($key, $value)
     {
-        $key = strtolower(trim((string)$key));
-        $this->keys[$key] = trim((string)$value);
+        $key = strtolower(trim((string) $key));
+        $this->keys[$key] = trim((string) $value);
     }
 
     /**
      * Adds a variable to this message after sanitizing it first.
      *
      * @param string $key   Key name (i.e: Action).
-     * @param string $value Key value.
+     * @param string $value key value
      *
      * @return void
+     *
      * @throws \PHPAMI\Exception\PHPAMIException
      */
     protected function setSanitizedKey($key, $value)
     {
-        $key = strtolower((string)$key);
+        $key = strtolower((string) $key);
 
         // Игнорировать дезинфекцию
         $ignoreSanitization = [
-            "actionid",
-            "uniqueid",
-            "linkedid",
-            "accountcode",
-            "calleridnum",
-            "destcalleridnum",
-            "destconnectedlinenum",
-            "destuniqueid",
-            "destlinkedid",
-            "destexten",
-            "destaccountcode",
-            "connectedlinenum",
-            "calleridnum",
-            "exten",
-            "extension"
+            'actionid',
+            'uniqueid',
+            'linkedid',
+            'accountcode',
+            'calleridnum',
+            'destcalleridnum',
+            'destconnectedlinenum',
+            'destuniqueid',
+            'destlinkedid',
+            'destexten',
+            'destaccountcode',
+            'connectedlinenum',
+            'calleridnum',
+            'exten',
+            'extension',
         ];
         if (in_array($key, $ignoreSanitization)) {
             $this->keys[$key] = $value;
@@ -195,8 +205,6 @@ abstract class Message
     /**
      * Возвращает значение по ключу.
      *
-     * @param string $key
-     *
      * @return string
      */
     public function getKey(string $key): mixed
@@ -205,6 +213,7 @@ abstract class Message
         if (!isset($this->keys[$key])) {
             return null;
         }
+
         return $this->keys[$key];
     }
 
@@ -212,7 +221,6 @@ abstract class Message
      * Проверяет, существует ли указанный ключ.
      *
      * @param string $key Key name (i.e: Action).
-     *
      */
     public function hasKey(string $key): bool
     {
@@ -243,11 +251,12 @@ abstract class Message
      * Returns the end of message token appended to the end of a given message.
      *
      * @param $message
+     *
      * @return string
      */
     protected function finishMessage($message)
     {
-        return $message . self::EOL . self::EOL;
+        return $message.self::EOL.self::EOL;
     }
 
     /**
@@ -271,9 +280,9 @@ abstract class Message
      */
     public function serialize()
     {
-        $result = array();
+        $result = [];
         foreach ($this->getKeys() as $k => $v) {
-            $result[] = $k . ": " . $v;
+            $result[] = $k.': '.$v;
         }
         foreach ($this->getVariables() as $k => $v) {
             if (is_array($v)) {
@@ -285,6 +294,7 @@ abstract class Message
             }
         }
         $mStr = $this->finishMessage(implode(self::EOL, $result));
+
         return $mStr;
     }
 
@@ -295,7 +305,7 @@ abstract class Message
      */
     public function getActionID()
     {
-        return $this->getKey("ActionID");
+        return $this->getKey('ActionID');
     }
 
     /**
@@ -305,9 +315,9 @@ abstract class Message
      */
     public function __construct()
     {
-        $this->lines = array();
-        $this->variables = array();
-        $this->keys = array();
+        $this->lines = [];
+        $this->variables = [];
+        $this->keys = [];
         $this->createdDate = time();
     }
 }

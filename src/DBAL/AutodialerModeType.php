@@ -1,23 +1,20 @@
 <?php
 
-
 namespace App\DBAL;
 
-
+use DDBALPostgres\Doctrine\DBAL\Types\TsVector;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class AutodialerModeType extends Type
 {
+    public const TYPE_NAME = 'autodialer_mode_type';
 
-    const TYPE_NAME = "autodialer_mode_type";
-
-    const PREDICTIVE = "predictive";
-    const PROGRESSIVE = "progressive";
+    public const PREDICTIVE = 'predictive';
+    public const PROGRESSIVE = 'progressive';
 
     /**
      * @return string[]
@@ -26,26 +23,19 @@ class AutodialerModeType extends Type
     {
         return [
             self::PREDICTIVE,
-            self::PROGRESSIVE
+            self::PROGRESSIVE,
         ];
     }
 
-    /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
-     * @return string
-     */
     public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(1)";
+        $x = TsVector::class;
+
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return string|null
+     * @param mixed $value
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
@@ -56,12 +46,8 @@ class AutodialerModeType extends Type
         }
     }
 
-
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return int
+     * @param mixed $value
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform): int
     {
@@ -72,19 +58,11 @@ class AutodialerModeType extends Type
         }
     }
 
-    /**
-     * @return string
-     */
     public function getName(): string
     {
         return self::TYPE_NAME;
     }
 
-    /**
-     * @param AbstractPlatform $platform
-     *
-     * @return bool
-     */
     public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;

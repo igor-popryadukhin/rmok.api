@@ -3,7 +3,7 @@
 namespace App\Component\QueueStrategy\Strategy;
 
 use App\Component\QueueStrategy\StrategyInterface;
-use App\Entity as Entity;
+use App\Entity;
 
 class StrategyG implements StrategyInterface
 {
@@ -11,24 +11,19 @@ class StrategyG implements StrategyInterface
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
 
-    /**
-     * @param array $options
-     */
     public function __construct(array $options = [])
     {
-        $this->weight = $options["weight"] ?? 0;
-        $this->color = $options["color"] ?? null;
+        $this->weight = $options['weight'] ?? 0;
+        $this->color = $options['color'] ?? null;
     }
 
     /**
      * @param $data
-     *
-     * @return bool
      */
     public function support($data): bool
     {
         if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
-            return $data->getProject()->getName() == "Халва - активации";
+            return 'Халва - активации' == $data->getProject()->getName();
         }
 
         return false;
@@ -44,10 +39,9 @@ class StrategyG implements StrategyInterface
 
     /**
      * Третий раз звоним новым лидам, критерии те же, что и в шаге 5, отличие в том,
-     * что в истории уже два звонка было
+     * что в истории уже два звонка было.
      *
      * @param \App\Entity\Contact $data
-     *
      */
     public function doAlgorithm($data): bool
     {
@@ -59,13 +53,11 @@ class StrategyG implements StrategyInterface
             $contactHistory = $data->getHistory()->last();
 
             if ($contactHistory->getStatus() instanceof Entity\Status) {
-
                 $statuses = [
-                    "Текущий недозвон"
+                    'Текущий недозвон',
                 ];
 
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
-
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);

@@ -1,8 +1,6 @@
 <?php
 
-
 namespace App\Assert;
-
 
 use Exception;
 use libphonenumber\PhoneNumberUtil;
@@ -10,14 +8,12 @@ use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class PhoneNumberValidator extends ConstraintValidator
 {
     /**
-     * @param mixed      $value
-     * @param Constraint $constraint
+     * @param mixed $value
      */
     public function validate($value, Constraint $constraint)
     {
@@ -26,13 +22,7 @@ class PhoneNumberValidator extends ConstraintValidator
         }
     }
 
-    /**
-     * @param string $text
-     * @param string $defaultRegion
-     *
-     * @return bool
-     */
-    private function ValidatePhoneNumber(string $text, string $defaultRegion = "RU"): bool
+    private function ValidatePhoneNumber(string $text, string $defaultRegion = 'RU'): bool
     {
         $util = PhoneNumberUtil::getInstance();
         try {

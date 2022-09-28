@@ -7,17 +7,14 @@ use App\Validator\PropertyValidator\ConstraintInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Class PBXConfigScheme
- *
- * @package App\Validator\ConstrainsScheme
+ * Class PBXConfigScheme.
  */
 class OpenApiCheckProjectsScheme implements ConstraintInterface
 {
-
     public function build(ConstraintBuilder $builder, $options = null)
     {
-        $builder->add("id", [
-            new Assert\NotBlank()
+        $builder->add('id', [
+            new Assert\NotBlank(),
         ]);
     }
 }

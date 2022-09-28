@@ -3,32 +3,29 @@
 namespace App\DataFixtures;
 
 use App\Entity\TimeZone;
+use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class TimeZonesFixtures extends Fixture implements FixtureGroupInterface
 {
-    /**
-     * @param \Doctrine\Persistence\ObjectManager $manager
-     *
-     * @return void
-     */
     public function load(ObjectManager $manager): void
     {
-        $codes = file_get_contents(__DIR__ . "/../../static/timezones.json");
-        $timezones = json_decode($codes, true);
+        foreach (DateTimeZone::listIdentifiers() as $identifier) {
+            $winter = new DateTimeImmutable('2022-12-21', new DateTimeZone($identifier));
+            $summer = new DateTimeImmutable('2022-06-21', new DateTimeZone($identifier));
 
-        foreach ($timezones as $item) {
-            $timezone = new TimeZone($item["Name"]);
-            $timezone->setNameLocal($item["NameLocal"]);
-            $timezone->setOffsetWinter($item["OffsetWinter"]);
-            $timezone->setOffsetSummer($item["OffsetSummer"]);
-            $timezone->setOffsetString($item["OffsetString"]);
+            $timezone = new TimeZone($identifier);
+            $timezone->setOffsetWinter($winter->getOffset());
+            $timezone->setOffsetSummer($summer->getOffset());
+            $timezone->setOffsetString(sprintf('%s (%s)', $winter->format('T'), $summer->format('T')));
+
+            $this->setReference($identifier, $timezone);
 
             $manager->persist($timezone);
         }
@@ -36,14 +33,8 @@ class TimeZonesFixtures extends Fixture implements FixtureGroupInterface
         $manager->flush();
     }
 
-    /**
-     * This method must return an array of groups
-     * on which the implementing class belongs to
-     *
-     * @return string[]
-     */
     public static function getGroups(): array
     {
-        return ["handbooks"];
+        return ['virgin'];
     }
 }

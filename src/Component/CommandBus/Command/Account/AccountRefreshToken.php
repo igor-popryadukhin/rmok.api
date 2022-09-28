@@ -2,12 +2,13 @@
 
 namespace App\Component\CommandBus\Command\Account;
 
-use App\Component\CommandBus as CommandBus;
-use App\Entity as Entity;
-use App\Exception\Http as Http;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Exception\Http;
 use App\Service\JWT;
 use DateTime;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Обновляет пару access token и refresh token.
@@ -19,92 +20,60 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class AccountRefreshToken extends CommandBus\AbstractCommand
-    implements
-    CommandBus\CommandBusHandleInterface,
-    CommandBus\CommandBusValidator
+class AccountRefreshToken extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-    public function __construct(private JWT $JWT)
-    {}
-
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return void
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(CommandBus\Input\InputInterface $input)
+    public function __construct(private readonly JWT\JWTService $JWTService)
     {
-        $violations = $this->validator
+    }
+
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
+    {
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "refresh_token" => [
-                            new Assert\Required()
+                    'fields' => [
+                        'refresh_token' => [
+                            new Assert\Required(),
+                            new Assert\Type('string'),
                         ],
-                        "meta" => [
-                            new Assert\Optional()
-                        ],
-                    ]
+                    ],
                 ])
             );
-
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @return void
-     * @throws \App\Exception\Http\ConflictException
-     * @throws \App\Exception\Http\InternalServerError
-     * @throws \App\Exception\Http\UnauthorizedException
-     */
-    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output): void
     {
         $userSession = $this->getEntityManager()->getRepository(Entity\UserSession::class)
-            ->findOneBy(["refresh_token" => $input->getParameter("refresh_token")]);
+            ->findOneBy([
+                'refresh_token' => $input->getParameter('refresh_token'),
+                'actual' => true,
+            ]);
 
         if (!$userSession instanceof Entity\UserSession) {
-            throw new Http\UnauthorizedException("User is not found", "user_not_found");
+            throw new Http\UnauthorizedException('Session not valid, if you have valid login information, please log in again.');
         }
 
-        $access_token = $this->JWT->makeAccessToken([
-            "user_id" => $userSession->getUser()->getId(),
-            "user_uuid" => $userSession->getUser()->getUuid(),
-            "organization_id" => $userSession->getUser()->getOrganization()->getId(),
-            "login" => $userSession->getUser()->getLogin(),
-            "mercure" => [
-                "subscribe" => [
-                    "*"
-                ]
-            ]
-        ]);
+        $access_token = $this->JWTService
+            ->encode(new JWT\JWTPublicClaims(
+                user_uuid: $userSession->getUser()->getUuid()->toString(),
+                organization_uuid: $userSession->getUser()->getOrganization()->getUuid()->toString()
+            ));
 
         // make refresh token
-        $refresh_token = sha1(uniqid(sprintf("%d_", $userSession->getId()), true));
+        $refresh_token = sha1(uniqid(sprintf('%d_', $userSession->getUser()->getUuid()->toString()), true));
         $userSession->setRefreshToken($refresh_token);
 
         // Дата и время последнего обновления.
         $userSession->setRefreshTokenAt(new DateTime());
 
-        // Если всего один проект, устанавливаем его по умолчанию.
-        if ($userSession->getUser()->getProjects()->count() === 1) {
-            $userSession->getUser()->setProject($userSession->getUser()->getProjects()->first());
-        }
-
         $this->getEntityManager()->flush();
 
         $output->write([
-            "access_token" => $access_token,
-            "expires_in" => $this->JWT->getJwtExp(),
-            "token_type" => "Bearer",
-            "refresh_token" => $refresh_token
+            'access_token' => $access_token,
+            'expires_in' => $this->JWTService->decode($access_token)->getPrivateClaims()->getExp(),
+            'token_type' => 'Bearer',
+            'refresh_token' => $refresh_token,
         ]);
     }
 }

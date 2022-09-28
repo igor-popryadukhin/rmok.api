@@ -1,22 +1,18 @@
 <?php
 
-
 namespace App\Service;
 
 use App\Classes\RegionTimezone;
-use App\Entity\PhoneNumbersPlan;
+use App\Entity\PhoneNumberResource;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberUtil;
 
 /**
- * Class TimeZoneByPhone
- *
- * @package App\Service
+ * Class TimeZoneByPhone.
  */
 class TimeZoneByPhone
 {
-
     private PhoneNumberUtil $phone_util;
 
     private EntityManagerInterface $entityManager;
@@ -30,25 +26,18 @@ class TimeZoneByPhone
         $this->entityManager = $entityManager;
     }
 
-
     /**
-     * @param string $phone
-     *
-     * @return string
      * @throws NumberParseException
      */
     public function getTimeZoneByPhone(string $phone): string
     {
-
         $phone = $this->phone_util->parse($phone);
 
         $onlyNumber = $phone->getNationalNumber();
         $zoneNumber = substr($onlyNumber, -10, -7);
 
-        $region = $this->entityManager->getRepository(PhoneNumbersPlan::class)->getPlanByPhoneNumber($zoneNumber, $onlyNumber);
+        $region = $this->entityManager->getRepository(PhoneNumberResource::class)->getPlanByPhoneNumber($zoneNumber, $onlyNumber);
 
         return RegionTimezone::getIATA($region);
-
     }
-
 }

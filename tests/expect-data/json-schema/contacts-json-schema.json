@@ -1,0 +1,129 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "count"
+      ]
+    },
+    "data": {
+      "type": "array",
+      "items": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "first_name": {
+              "type": "string"
+            },
+            "last_name": {
+              "type": "string"
+            },
+            "middle_name": {
+              "type": "null"
+            },
+            "last_call_at": {
+              "type": ["string", "null"]
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "is_new": {
+              "type": "boolean"
+            },
+            "full_name": {
+              "type": "string"
+            },
+            "status": {
+              "type": ["object", "null"],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "color"
+              ]
+            },
+            "project": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "owner": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "first_name": {
+                  "type": "string"
+                },
+                "last_name": {
+                  "type": "string"
+                },
+                "middle_name": {
+                  "type": "string"
+                },
+                "full_name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "first_name",
+                "last_name",
+                "middle_name",
+                "full_name"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "first_name",
+            "last_name",
+            "middle_name",
+            "last_call_at",
+            "created_at",
+            "is_new",
+            "full_name",
+            "status",
+            "project",
+            "owner"
+          ]
+        }
+      ]
+    }
+  },
+  "required": [
+    "meta",
+    "data"
+  ]
+}

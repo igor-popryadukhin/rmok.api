@@ -1,46 +1,36 @@
 <?php
 
-
 namespace App\EventListener;
 
-use App\Entity as Entity;
+use App\Entity\Task;
 use App\Service\SSEPublisherService;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class EntityTaskListener
 {
     /**
      * EntityTaskListener constructor.
-     *
-     * @param \App\Service\SSEPublisherService $SSEPublisherService
      */
     public function __construct(private SSEPublisherService $SSEPublisherService)
     {
     }
 
-    /**
-     * @param \App\Entity\Task $task
-     */
-    public function postPersist(Entity\Task $task): void
+    public function postPersist(Task $task): void
     {
         if ($task->getOwner()->isOnline()) {
-            $this->sendSSE($task->getOwner()->getUuid());
+            $this->sendSSE($task->getOwner()->getUuid()->toString());
         }
 
-        if ($task->getOwner()->getUuid() !== $task->getAuthor()->getUuid()) {
+        if ($task->getOwner()->getUuid()->toString() !== $task->getAuthor()->getUuid()->toString()) {
             if ($task->getAuthor()->isOnline()) {
-                $this->sendSSE($task->getAuthor()->getUuid());
+                $this->sendSSE($task->getAuthor()->getUuid()->toString());
             }
         }
     }
 
-    /**
-     * @param \App\Entity\Task $task
-     */
-    public function postUpdate(Entity\Task $task): void
+    public function postUpdate(Task $task): void
     {
         $ownerId = $task->getOwner()->getId();
         $authorId = $task->getAuthor()->getId();
@@ -58,15 +48,11 @@ class EntityTaskListener
 
     /**
      * Ставит в очередь на отправку уведомлений.
-     *
-     * @param string $uuid
-     *
-     * @return void
      */
     private function sendSSE(string $uuid): void
     {
         $this->SSEPublisherService->emit(
-            name: "tasks:changed",
+            name: 'tasks:changed',
             uuid: $uuid,
             async: true
         );

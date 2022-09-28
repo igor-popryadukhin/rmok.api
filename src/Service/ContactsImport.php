@@ -3,43 +3,40 @@
 namespace App\Service;
 
 use App\DBAL\ContactDetailsType;
-use App\Entity as Entity;
+use App\Entity;
 use App\Exception\Http\BadRequestException;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
-use PhpOffice as PhpOffice;
+use PhpOffice;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ *
+ * @deprecated
  */
-class ContactsImport extends AbstractService
+class ContactsImport
 {
     private array $columnMap = [
-        "fio" => "A",
-        "tags" => "C",
-        "phones" => "B",
-        "city" => "F",
-        "region" => "G",
-        "address" => "H",
-        "notes" => "I",
+        'fio' => 'A',
+        'tags' => 'C',
+        'phones' => 'B',
+        'city' => 'F',
+        'region' => 'G',
+        'address' => 'H',
+        'notes' => 'I',
     ];
     private array $tags = [];
 
     public function __construct(
-        private KernelInterface   $kernel,
+        private KernelInterface $kernel,
         private FIOAnalyzerHelper $fioAnalyzerHelper
-    )
-    {
+    ) {
     }
 
     /**
-     * @param \Symfony\Component\HttpFoundation\Request $request
-     *
-     * @return void
      * @throws \App\Exception\Http\AccessDeniedException
      * @throws \App\Exception\Http\BadRequestException
      * @throws \Psr\Container\ContainerExceptionInterface
@@ -52,7 +49,7 @@ class ContactsImport extends AbstractService
         $this->validateRequest($request);
 
         /** @var \Symfony\Component\HttpFoundation\File\UploadedFile $file */
-        $file = $request->files->get("file");
+        $file = $request->files->get('file');
 
         $this->getEntityManager()->getConnection()->getConfiguration()->setSQLLogger(null);
         $spreadsheet = PhpOffice\PhpSpreadsheet\IOFactory::load($file->getRealPath());
@@ -64,7 +61,7 @@ class ContactsImport extends AbstractService
         $i = 1;
         $total = $spreadsheet->getActiveSheet()->getHighestDataRow(); // Общее количество строк в активной книге.
 
-        //<editor-fold desc="Перебор строк активной книги.">
+        // <editor-fold desc="Перебор строк активной книги.">
         while ($rowIterator->valid()) {
             $row = $rowIterator->current();
             $cellIterator = $row->getCellIterator();
@@ -75,24 +72,22 @@ class ContactsImport extends AbstractService
                 $cell = $cellIterator->current();
 
                 switch ($cell->getColumn()) {
-                    case $this->columnMap["fio"]:
-                    {
+                    case $this->columnMap['fio']:
                         if (!empty($cell->getValue())) {
                             $nameArray = $this->fioAnalyzerHelper->fioNormalizer($cell->getValue());
-                            $contact->setFirstName($nameArray["first_name"]);
-                            $contact->setLastName($nameArray["last_name"]);
-                            $contact->setMiddleName($nameArray["middle_name"]);
+                            $contact->setFirstName($nameArray['first_name']);
+                            $contact->setLastName($nameArray['last_name']);
+                            $contact->setMiddleName($nameArray['middle_name']);
                         }
                         break;
-                    }
-                    case $this->columnMap["phones"]:
-                    {
-                        $contactsValues = explode(",", $cell->getValue());
-                        $contactsValues = array_map("trim", $contactsValues);
+
+                    case $this->columnMap['phones']:
+                        $contactsValues = explode(',', $cell->getValue());
+                        $contactsValues = array_map('trim', $contactsValues);
 
                         foreach ($contactsValues as $value) {
                             $pn = PhoneNumberUtil::getInstance()
-                                ->parse($value, "RU");
+                                ->parse($value, 'RU');
 
                             $contactDetails = new Entity\ContactDetails(
                                 contact: $contact,
@@ -100,37 +95,32 @@ class ContactsImport extends AbstractService
                                 value: PhoneNumberUtil::getInstance()->format($pn, PhoneNumberFormat::E164)
                             );
 
-                            $contactDetails->setLabel("Номер телефона");
+                            $contactDetails->setLabel('Номер телефона');
                             $contact->getContactDetails()->add($contactDetails);
 
                             unset($pn);
                         }
                         break;
-                    }
-                    case $this->columnMap["region"]:
-                    {
+
+                    case $this->columnMap['region']:
                         $contact->setRegion($cell->getValue());
                         break;
-                    }
-                    case $this->columnMap["city"]:
-                    {
+
+                    case $this->columnMap['city']:
                         $contact->setCity($cell->getValue());
                         break;
-                    }
-                    case $this->columnMap["address"]:
-                    {
+
+                    case $this->columnMap['address']:
                         $contact->setAddress($cell->getValue());
                         break;
-                    }
-                    case $this->columnMap["notes"]:
-                    {
+
+                    case $this->columnMap['notes']:
                         $contact->setNotes($cell->getValue());
                         break;
-                    }
-                    case $this->columnMap["tags"]:
-                    {
+
+                    case $this->columnMap['tags']:
                         if (is_string($cell->getValue()) and !empty($cell->getValue())) {
-                            $tagNames = explode(",", $cell->getValue());
+                            $tagNames = explode(',', $cell->getValue());
                             $tagNames = array_map(function ($e) {
                                 return trim($e);
                             }, $tagNames);
@@ -144,7 +134,6 @@ class ContactsImport extends AbstractService
                             unset($tagNames);
                         }
                         break;
-                    }
                 }
 
                 $cellIterator->next();
@@ -158,65 +147,61 @@ class ContactsImport extends AbstractService
                 $this->getEntityManager()->flush();
             }
 
-            $i++;
+            ++$i;
 
             $rowIterator->next();
         }
-        //</editor-fold>
+        // </editor-fold>
 
         // Сохранять объекты, которые не составляли целую партию
         $this->getEntityManager()->flush();
     }
 
     /**
-     * @param \Symfony\Component\HttpFoundation\Request $request
-     *
-     * @return void
      * @throws \App\Exception\Http\BadRequestException
      */
     private function validateRequest(Request $request): void
     {
         $violations = $this->validator
-            ->validate([
-                "file" => $request->files->get("file")
-            ],
+            ->validate(
+                [
+                    'file' => $request->files->get('file'),
+                ],
                 new Assert\Collection([
-                    "fields" => [
-                        "file" => [
+                    'fields' => [
+                        'file' => [
                             new Assert\File([
-                                "maxSize" => ini_get("upload_max_filesize"),
-                                "mimeTypes" => [
-                                    "application/vnd.ms-excel",
-                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                    "text/plain",
-                                    "text/csv"
-                                ]
-                            ])
+                                'maxSize' => ini_get('upload_max_filesize'),
+                                'mimeTypes' => [
+                                    'application/vnd.ms-excel',
+                                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                    'text/plain',
+                                    'text/csv',
+                                ],
+                            ]),
                         ],
-                    ]
+                    ],
                 ])
             );
-
 
         if (count($violations) > 0) {
             $errors = [];
             foreach ($violations as $violation) {
                 $errors[] = [
-                    "property_name" => $violation->getPropertyPath(),
-                    "value" => $violation->getInvalidValue(),
-                    "message" => $violation->getMessage(),
-                    "code" => $violation->getCode()
+                    'property_name' => $violation->getPropertyPath(),
+                    'value' => $violation->getInvalidValue(),
+                    'message' => $violation->getMessage(),
+                    'code' => $violation->getCode(),
                 ];
             }
 
-            throw new BadRequestException("Bad Request", "bad_request", $errors);
+            throw new BadRequestException('Bad Request', 'bad_request', $errors);
         }
     }
 
     /**
-     * @param string $name
-     *
      * @return \App\Entity\ContactTag
+     *
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      */
@@ -228,12 +213,12 @@ class ContactsImport extends AbstractService
 
         $contactTag = $this->getEntityManager()
             ->getRepository(Entity\ContactTag::class)
-            ->findOneBy(["name" => $name]);
+            ->findOneBy(['name' => $name]);
 
         if (!$contactTag instanceof Entity\ContactTag) {
             $contactTag = new Entity\ContactTag();
             $contactTag->setName($name);
-            $contactTag->setColor("#" . str_pad(dechex(mt_rand(0, 0xFFFFFF)), 6, "0", STR_PAD_LEFT));
+            $contactTag->setColor('#'.str_pad(dechex(mt_rand(0, 0xFFFFFF)), 6, '0', STR_PAD_LEFT));
         }
 
         return $this->tags[$name] = $contactTag;

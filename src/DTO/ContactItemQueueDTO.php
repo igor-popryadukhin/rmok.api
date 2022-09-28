@@ -6,7 +6,7 @@ use DateTime;
 use DateTimeZone;
 
 /**
- * ContactItemQueueDTO
+ * ContactItemQueueDTO.
  */
 class ContactItemQueueDTO
 {
@@ -26,22 +26,21 @@ class ContactItemQueueDTO
     private $icon;
 
     public function __construct(
-        ?int          $id = null,
-                      $name = null,
-        ?int          $status_id = null,
-                      $status_name = null,
-                      $status_color = null,
+        ?int $id = null,
+        $name = null,
+        ?int $status_id = null,
+        $status_name = null,
+        $status_color = null,
         ?DateTimeZone $timezone = null,
-        ?DateTime     $last_call_at = null,
-        ?DateTime     $created_at = null,
-                      $region = null,
-                      $city = null,
-                      $address = null,
-                      $weight = null,
-                      $color = null,
-                      $icon = null
-    )
-    {
+        ?DateTime $last_call_at = null,
+        ?DateTime $created_at = null,
+        $region = null,
+        $city = null,
+        $address = null,
+        $weight = null,
+        $color = null,
+        $icon = null
+    ) {
         $this->id = $id;
         $this->name = $name;
         $this->status_id = $status_id;
@@ -63,7 +62,7 @@ class ContactItemQueueDTO
      */
     public function getId()
     {
-        return (int)$this->id;
+        return (int) $this->id;
     }
 
     /**
@@ -79,7 +78,7 @@ class ContactItemQueueDTO
      */
     public function getStatusId()
     {
-        return (int)$this->status_id;
+        return (int) $this->status_id;
     }
 
     /**
@@ -98,25 +97,16 @@ class ContactItemQueueDTO
         return $this->status_color;
     }
 
-    /**
-     * @return \DateTime|null
-     */
     public function getLastCallAt(): ?DateTime
     {
         return $this->last_call_at;
     }
 
-    /**
-     * @return \DateTimeZone|null
-     */
     public function getTimezone(): ?DateTimeZone
     {
         return $this->timezone ?? new DateTimeZone(date_default_timezone_get());
     }
 
-    /**
-     * @return \DateTime|null
-     */
     public function getCreatedAt(): ?DateTime
     {
         return $this->created_at;

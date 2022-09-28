@@ -1,24 +1,20 @@
 <?php
 
-
 namespace App\DBAL;
-
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class GenderType extends Type
 {
+    public const TYPE_NAME = 'gender';
 
-    const TYPE_NAME = "gender";
-
-    const MALE = "male";
-    const FEMALE = "female";
-    const INDETERMINATE = "indeterminate";
+    public const MALE = 'male';
+    public const FEMALE = 'female';
+    public const INDETERMINATE = 'indeterminate';
 
     /**
      * @return string[]
@@ -33,21 +29,15 @@ class GenderType extends Type
     }
 
     /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
      * @return string
      */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(1)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return string|null
+     * @param mixed $value
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
@@ -60,8 +50,7 @@ class GenderType extends Type
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
@@ -70,11 +59,6 @@ class GenderType extends Type
         return self::convertToDBValue($value);
     }
 
-    /**
-     * @param string $value
-     *
-     * @return int|null
-     */
     public static function convertToDBValue(string $value): ?int
     {
         switch ($value) {
@@ -85,19 +69,11 @@ class GenderType extends Type
         }
     }
 
-    /**
-     * @return string
-     */
     public function getName(): string
     {
         return self::TYPE_NAME;
     }
 
-    /**
-     * @param AbstractPlatform $platform
-     *
-     * @return bool
-     */
     public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;

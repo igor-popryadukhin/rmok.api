@@ -2,8 +2,7 @@
 
 namespace App\Repository;
 
-use App\Entity as Entity;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use App\Entity;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -13,13 +12,10 @@ use Doctrine\Persistence\ManagerRegistry;
  * @method Entity\UserSession[]    findAll()
  * @method Entity\UserSession[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
-class UserSessionRepository extends ServiceEntityRepository
+class UserSessionRepository extends AbstractRepository
 {
-
     /**
      * UserRepository constructor.
-     *
-     * @param ManagerRegistry $registry
      */
     public function __construct(ManagerRegistry $registry)
     {
@@ -29,21 +25,19 @@ class UserSessionRepository extends ServiceEntityRepository
     /**
      * Вернёт сессии указанного пользователя.
      *
-     * @param int $id     Идентификатор пользователя системы.
-     * @param int $offset Смещение, необходимое для выборки определенного подмножества сессий.
-     * @param int $count  Количество сессий, которое необходимо получить.
-     *                    Положительное число, по умолчанию 50.
-     *
-     * @return Paginator
+     * @param string $id     идентификатор пользователя системы
+     * @param int    $offset смещение, необходимое для выборки определенного подмножества сессий
+     * @param int    $count  Количество сессий, которое необходимо получить.
+     *                       Положительное число, по умолчанию 50.
      */
-    public function getByUserId(int $id, int $offset = 0, int $count = 50): Paginator
+    public function getByUserId(string $id, int $offset = 0, int $count = 50): Paginator
     {
-        $qb = $this->createQueryBuilder("us");
+        $qb = $this->createQueryBuilder('us');
 
-        $qb = $qb->andWhere("us.user = :user_id");
-        $qb = $qb->setParameter("user_id", $id);
+        $qb = $qb->andWhere('us.user = :user_id');
+        $qb = $qb->setParameter('user_id', $id);
 
-        $qb = $qb->addOrderBy("us.id", "DESC");
+        $qb = $qb->addOrderBy('us.id', 'DESC');
 
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);

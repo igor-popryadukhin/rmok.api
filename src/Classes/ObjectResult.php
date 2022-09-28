@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Classes;
 
 /**
@@ -23,9 +22,6 @@ class ObjectResult
         $this->data = $data;
     }
 
-    /**
-     * @return int
-     */
     public function getCount(): int
     {
         return $this->count;

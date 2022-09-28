@@ -1,9 +1,8 @@
 <?php
 
-
 namespace App\Command;
 
-use App\Entity as Entity;
+use App\Entity;
 use App\Service\QueueStrategyCompute;
 use App\Service\SSEPublisherService;
 use DateInterval;
@@ -19,9 +18,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Class ContactsComputedPendingCommand
- *
- * @package App\Command
+ * Class ContactsComputedPendingCommand.
  */
 class ContactsComputeStrategyCommand extends Command
 {
@@ -33,51 +30,39 @@ class ContactsComputeStrategyCommand extends Command
 
     /**
      * ContactsComputeStrategyCommand constructor.
-     *
-     * @param EntityManagerInterface            $entityManager
-     * @param \App\Service\QueueStrategyCompute $queueStrategyCompute
-     * @param \App\Service\SSEPublisherService  $SSEPublisher
      */
     public function __construct(
         EntityManagerInterface $entityManager,
-        QueueStrategyCompute   $queueStrategyCompute,
+        QueueStrategyCompute $queueStrategyCompute,
         SSEPublisherService $SSEPublisher
-    )
-    {
+    ) {
         parent::__construct();
         $this->entityManager = $entityManager;
         $this->queueStrategyCompute = $queueStrategyCompute;
         $this->SSEPublisher = $SSEPublisher;
     }
 
-    /**
-     *
-     */
     protected function configure()
     {
         $this
-            ->setName("app:contacts:compute-queue")
-            ->addOption("project", "p", InputOption::VALUE_OPTIONAL, "Название проекта.")
-            ->addOption("owner-id", null, InputOption::VALUE_OPTIONAL, "ИД владельца контакта.")
-            ->addOption("owner-login", null, InputOption::VALUE_OPTIONAL, "Логин владельца контакта.")
-            ->addOption("after", null, InputOption::VALUE_OPTIONAL, "", "30 minute")
-            ->addOption("no-progress", null, InputOption::VALUE_NONE, "Скрыть индикатор выполнения.")
+            ->setName('app:contacts:compute-queue')
+            ->addOption('project', 'p', InputOption::VALUE_OPTIONAL, 'Название проекта.')
+            ->addOption('owner-id', null, InputOption::VALUE_OPTIONAL, 'ИД владельца контакта.')
+            ->addOption('owner-login', null, InputOption::VALUE_OPTIONAL, 'Логин владельца контакта.')
+            ->addOption('after', null, InputOption::VALUE_OPTIONAL, '', '30 minute')
+            ->addOption('no-progress', null, InputOption::VALUE_NONE, 'Скрыть индикатор выполнения.')
             ->addOption(
-                "from",
+                'from',
                 null,
                 InputOption::VALUE_OPTIONAL,
-                "Диапазон выборки контактов.",
-                "3 months"
+                'Диапазон выборки контактов.',
+                '3 months'
             )
-            ->setDescription("Вычислить вес контактов.")
-            ->setHelp("Эта команда позволит вычислить вес всех контактов.");
+            ->setDescription('Вычислить вес контактов.')
+            ->setHelp('Эта команда позволит вычислить вес всех контактов.');
     }
 
     /**
-     * @param InputInterface  $input
-     * @param OutputInterface $output
-     *
-     * @return int
      * @throws Exception
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -86,7 +71,7 @@ class ContactsComputeStrategyCommand extends Command
         $this->input = $input;
 
         $start = new DateTime();
-        $start->sub(DateInterval::createFromDateString($input->getOption("from")));
+        $start->sub(DateInterval::createFromDateString($input->getOption('from')));
         $end = new DateTime();
 
         $period = new DatePeriod($start, new DateInterval('P1D'), $end);
@@ -98,12 +83,12 @@ class ContactsComputeStrategyCommand extends Command
         $contactIterator = $paginator->getQuery()->toIterable();
         $entities = [];
 
-        if (!$input->getOption("no-progress")) {
+        if (!$input->getOption('no-progress')) {
             $this->initializeProgressBar($output, $paginator->count());
         }
 
         while ($contactIterator->valid()) {
-            if (!$input->getOption("no-progress")) {
+            if (!$input->getOption('no-progress')) {
                 $this->progressBar->advance();
             }
 
@@ -138,75 +123,70 @@ class ContactsComputeStrategyCommand extends Command
     }
 
     /**
-     *
-     *
-     * @param \DatePeriod $period
-     *
-     * @return \Doctrine\ORM\Tools\Pagination\Paginator
      * @throws \Exception
      */
     private function getContacts(DatePeriod $period): Paginator
     {
         $qb = $this->entityManager->createQueryBuilder();
         $qb = $qb
-            ->select("c")
-            ->from(Entity\Contact::class, "c");
+            ->select('c')
+            ->from(Entity\Contact::class, 'c');
 //            ->andWhere($qb->expr()->between("c.created_at", ":created_at_start", ":created_at_end"))
 //            ->setParameter("created_at_start", $period->getStartDate())
 //            ->setParameter("created_at_end", $period->getEndDate());
 
-        if ($this->input->getOption("after")) {
-            $qb = $qb->andWhere("c.queue_last_computed < :queue_last_computed or c.queue_last_computed is null")
-                ->setParameter("queue_last_computed", (new DateTime())->sub(DateInterval::createFromDateString($this->input->getOption("after"))));
+        if ($this->input->getOption('after')) {
+            $qb = $qb->andWhere('c.queue_last_computed < :queue_last_computed or c.queue_last_computed is null')
+                ->setParameter('queue_last_computed', (new DateTime())->sub(DateInterval::createFromDateString($this->input->getOption('after'))));
         }
 
-        if ($this->input->getOption("project")) {
+        if ($this->input->getOption('project')) {
             $project = $this->entityManager
                 ->getRepository(Entity\Project::class)
                 ->findOneBy([
-                    "name" => $this->input->getOption("project")
+                    'name' => $this->input->getOption('project'),
                 ]);
 
             if (!$project instanceof Entity\Project) {
-                throw new Exception("Проект не найден!");
+                throw new Exception('Проект не найден!');
             }
 
-            $qb = $qb->andWhere("c.project = :project_id")
-                ->setParameter("project_id", $project->getId());
+            $qb = $qb->andWhere('c.project = :project_id')
+                ->setParameter('project_id', $project->getId());
 
             unset($project);
         }
 
-        if ($this->input->getOption("owner-login")) {
+        if ($this->input->getOption('owner-login')) {
             $owner = $this->entityManager
                 ->getRepository(Entity\User::class)
                 ->findOneBy([
-                    "login" => $this->input->getOption("owner-login")
+                    'login' => $this->input->getOption('owner-login'),
                 ]);
 
             if (!$owner instanceof Entity\User) {
-                throw new Exception("Пользователь не найден!");
+                throw new Exception('Пользователь не найден!');
             }
 
-            $qb = $qb->andWhere("c.owner = :owner_id")
-                ->setParameter("owner_id", $owner->getId());
+            $qb = $qb->andWhere('c.owner = :owner_id')
+                ->setParameter('owner_id', $owner->getId());
 
             unset($owner);
         }
 
-        if ($this->input->getOption("owner-id")) {
+        if ($this->input->getOption('owner-id')) {
             $owner = $this->entityManager
                 ->getRepository(Entity\User::class)
                 ->findOneBy([
-                    "id" => $this->input->getOption("owner-id")
+                    'id' => $this->input->getOption('owner-id'),
                 ]);
 
             if (!$owner instanceof Entity\User) {
-                throw new Exception("Пользователь не найден!");
+                throw new Exception('Пользователь не найден!');
             }
 
-            $qb = $qb->andWhere("c.owner = :owner_id")
-                ->setParameter("owner_id", $owner->getId());
+            $qb = $qb->andWhere('c.owner = :owner_id')
+                ->setParameter('owner_id', $owner->getId());
 
             unset($owner);
         }

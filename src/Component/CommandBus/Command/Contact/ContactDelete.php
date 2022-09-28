@@ -1,172 +1,133 @@
 <?php
 
-
 namespace App\Component\CommandBus\Command\Contact;
 
-
 use App\Classes\Helper;
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusBeforeHandle;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
-use App\Exception\Http\BadRequestException;
-use App\Message\DeleteContacts;
+use App\Component\CommandBus;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
-
-/**
- *
- */
-class ContactDelete
-    extends AbstractCommand
-    implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
+class ContactDelete extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator, CommandBus\CommandBusBeforeHandle
 {
     use MatchAgainst;
 
     private MessageBusInterface $messageBus;
 
-    /**
-     * @param MessageBusInterface $messageBus
-     */
     public function __construct(MessageBusInterface $messageBus)
     {
         $this->messageBus = $messageBus;
     }
 
-    /**
-     *
-     * @param InputInterface $input
-     * @return void
-     * @throws BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "ids" => [
-                            new Assert\Optional()
+                    'fields' => [
+                        'ids' => [
+                            new Assert\Optional(),
                         ],
-                        "owner_id" => [
+                        'owner_id' => [
                             new Assert\Optional([
-                                new Assert\Positive()
-                            ])
+                                new Assert\Positive(),
+                            ]),
                         ],
-                        "project_id" => [
+                        'project_id' => [
                             new Assert\Optional([
-                                new Assert\Positive()
-                            ])
+                                new Assert\Positive(),
+                            ]),
                         ],
-                        "user_group_id" => [
+                        'user_group_id' => [
                             new Assert\Optional([
-                                new Assert\Positive()
-                            ])
+                                new Assert\Positive(),
+                            ]),
                         ],
-                        "q" => [
+                        'q' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\Type(['string']),
+                            ]),
                         ],
-                        "task" => [
-                            new Assert\Optional([
-                                new Assert\Choice([
-                                    "multiple" => false,
-                                    "choices" => ["available", "unavailable", "overdue", "not_overdue"]
-                                ])
-                            ])
-                        ],
-                        "calling" => [
+                        'task' => [
                             new Assert\Optional([
                                 new Assert\Choice([
-                                    "choices" => ["yes", "no"],
-                                    "multiple" => false
-                                ])
-                            ])
+                                    'multiple' => false,
+                                    'choices' => ['available', 'unavailable', 'overdue', 'not_overdue'],
+                                ]),
+                            ]),
                         ],
-                        "last_call_at" => [
+                        'calling' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\Choice([
+                                    'choices' => ['yes', 'no'],
+                                    'multiple' => false,
+                                ]),
+                            ]),
                         ],
-                        "contact_created_at" => [
+                        'last_call_at' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\Type(['string']),
+                            ]),
                         ],
-                        "tag_ids" => [
+                        'contact_created_at' => [
                             new Assert\Optional([
-                                new Assert\Type("array")
-                            ])
+                                new Assert\Type(['string']),
+                            ]),
                         ],
-                        "status_ids" => [
+                        'tag_ids' => [
                             new Assert\Optional([
-                                new Assert\Type(["array"])
-                            ])
+                                new Assert\Type('array'),
+                            ]),
                         ],
-                        "utc_offset" => [
+                        'status_ids' => [
+                            new Assert\Optional([
+                                new Assert\Type(['array']),
+                            ]),
+                        ],
+                        'utc_offset' => [
                             new Assert\Optional([
                                 new Assert\Range([
-                                    "min" => -12,
-                                    "max" => 12
-                                ])
-                            ])
-                        ]
-                    ]
+                                    'min' => -12,
+                                    'max' => 12,
+                                ]),
+                            ]),
+                        ],
+                    ],
                 ])
             );
-
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return void
-     * @throws \Exception
-     */
-    public function beforeHandle(InputInterface $input)
+    public function beforeHandle(CommandBus\Input\InputInterface $input): void
     {
-        if ($input->hasParameter("q")) {
-            if (preg_match("/^[0-9+]+/s", $input->getParameter("q"))) {
+        if ($input->hasParameter('q')) {
+            if (preg_match('/^[0-9+]+/s', $input->getParameter('q'))) {
                 // Если номер телефона
-                $input->setParameter("q_by_phone", $input->getParameter("q"));
-                $input->removeParameter("q");
+                $input->setParameter('q_by_phone', $input->getParameter('q'));
+                $input->removeParameter('q');
             } else {
-                $input->setParameter("q", $this->maEq($input->getParameter("q")));
+                $input->setParameter('q', $this->maEq($input->getParameter('q')));
             }
         }
 
-        if ($input->hasParameter("contact_created_at")) {
-            $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
+        if ($input->hasParameter('contact_created_at')) {
+            $input->setParameter('contact_created_at', Helper::unixtimeToDatePeriod($input->getParameter('contact_created_at')));
         }
 
-        if ($input->hasParameter("calling")) {
-            switch ($input->getParameter("calling")) {
-                case "yes":
-                    $input->setParameter("calling", true);
+        if ($input->hasParameter('calling')) {
+            switch ($input->getParameter('calling')) {
+                case 'yes':
+                    $input->setParameter('calling', true);
                     break;
-                case "no":
-                    $input->setParameter("calling", false);
+                case 'no':
+                    $input->setParameter('calling', false);
             }
         }
     }
 
-    /**
-     * @param InputInterface  $input
-     * @param OutputInterface $output
-     *
-     * @throws \Exception
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
+        // TODO: Fix
         $message = new DeleteContacts(
             $input->getParameters(),
             $this->getUser()->getId(),

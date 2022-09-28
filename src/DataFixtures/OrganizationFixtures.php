@@ -7,23 +7,16 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * Class OrganizationFixtures
- *
- * @package App\DataFixtures
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class OrganizationFixtures extends Fixture
 {
+    public static string $ORGANIZATION_REFERENCE = 'organization';
 
-    public static string $ORGANIZATION_REFERENCE = "organization_reference";
-
-    /**
-     * @param ObjectManager $manager
-     */
     public function load(ObjectManager $manager)
     {
-        $organization = new Organization();
-        $organization->setName('ООО "Голосовые технологии"');
-        $organization->setCity("Москва");
+        $organization = new Organization(name: 'ООО "Голосовые технологии"');
+        $organization->setCity('Москва');
 
         $this->setReference(self::$ORGANIZATION_REFERENCE, $organization);
 

@@ -1,23 +1,16 @@
 <?php
 
-
 namespace App\DBAL;
-
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
-/**
- *
- *
- */
 class ChatMessengerSessionType extends Type
 {
+    public const TYPE_NAME = 'chat_session_status_type';
 
-    const TYPE_NAME = "chat_session_status_type";
-
-    const ACTIVE = "active";
-    const INACTIVE = "inactive";
+    public const ACTIVE = 'active';
+    public const INACTIVE = 'inactive';
 
     /**
      * @return string[]
@@ -26,26 +19,17 @@ class ChatMessengerSessionType extends Type
     {
         return [
             self::ACTIVE,
-            self::INACTIVE
+            self::INACTIVE,
         ];
     }
 
-    /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
-     * @return string
-     */
     public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(1)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return string|null
+     * @param mixed $value
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
@@ -56,12 +40,8 @@ class ChatMessengerSessionType extends Type
         }
     }
 
-
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return int
+     * @param mixed $value
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform): int
     {
@@ -72,19 +52,11 @@ class ChatMessengerSessionType extends Type
         }
     }
 
-    /**
-     * @return string
-     */
     public function getName(): string
     {
         return self::TYPE_NAME;
     }
 
-    /**
-     * @param AbstractPlatform $platform
-     *
-     * @return bool
-     */
     public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;

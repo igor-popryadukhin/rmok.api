@@ -2,16 +2,12 @@
 
 namespace App\Service;
 
-/**
- *
- */
 class QueueStrategyStorage
 {
     private array $storage = [];
 
     /**
-     * @param string $name
-     * @param null           $default
+     * @param null $default
      *
      * @return mixed|null
      */
@@ -19,7 +15,6 @@ class QueueStrategyStorage
     {
         return $this->storage[$name] ?? $default;
     }
-
 
     /**
      * @param $name

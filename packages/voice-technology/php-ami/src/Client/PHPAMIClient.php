@@ -15,55 +15,62 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class PHPAMIClient
 {
     /**
      * PSR-3 logger.
+     *
      * @var LoggerInterface
      */
     private $logger;
 
     /**
-     * Hostname
+     * Hostname.
+     *
      * @var string
      */
     private $host;
 
     /**
      * TCP Port.
-     * @var integer
+     *
+     * @var int
      */
     private $port;
 
     /**
-     * Username
+     * Username.
+     *
      * @var string
      */
     private $username;
 
     /**
-     * Password
+     * Password.
+     *
      * @var string
      */
     private $password;
 
     /**
      * Connection timeout, in seconds.
-     * @var integer
+     *
+     * @var int
      */
     private $cTimeout;
 
     /**
-     * Connection scheme, like tcp:// or tls://
+     * Connection scheme, like tcp:// or tls://.
+     *
      * @var string
      */
     private $scheme;
 
     /**
      * Event factory.
+     *
      * @var EventFactory
      */
     private $eventFactory;
@@ -72,30 +79,35 @@ class PHPAMIClient
 
     /**
      * R/W timeout, in milliseconds.
-     * @var integer
+     *
+     * @var int
      */
     private $rTimeout;
 
     /**
      * Our stream socket resource.
+     *
      * @var resource
      */
     private $socket;
 
     /**
      * Our stream context resource.
+     *
      * @var resource
      */
     private $context;
 
     /**
-     * Our event listeners
+     * Our event listeners.
+     *
      * @var EventListenerInterface[]
      */
     private array $eventListeners;
 
     /**
      * The receiving queue.
+     *
      * @var IncomingMessage[]
      */
     private $incomingQueue;
@@ -103,6 +115,7 @@ class PHPAMIClient
     /**
      * Our current received message. May be incomplete, will be completed
      * eventually with an EOM.
+     *
      * @var string
      */
     private $currentProcessingMessage;
@@ -110,12 +123,14 @@ class PHPAMIClient
     /**
      * This should not happen. Asterisk may send responses without a
      * corresponding ActionId.
+     *
      * @var string
      */
     private $lastActionId;
 
     /**
      * Event mask to apply on login action.
+     *
      * @var string|null
      */
     private $eventMask;
@@ -124,19 +139,19 @@ class PHPAMIClient
     /**
      * Constructor.
      *
-     * @param string[] $options Опции для ami client.
+     * @param string[] $options опции для ami client
      */
     public function __construct(...$options)
     {
-        $this->logger = new NullLogger;
-        $this->host = $options["host"];
-        $this->port = (int) $options["port"];
-        $this->username = $options["username"];
-        $this->password = $options["password"];
-        $this->cTimeout = $options["connect_timeout"] ?? 5;
-        $this->rTimeout = $options["read_timeout"] ?? 1000;
-        $this->scheme = ($options["scheme"] ?? "tcp") . "://";
-        $this->eventMask = $options["event_mask"] ?? null;
+        $this->logger = new NullLogger();
+        $this->host = $options['host'];
+        $this->port = (int) $options['port'];
+        $this->username = $options['username'];
+        $this->password = $options['password'];
+        $this->cTimeout = $options['connect_timeout'] ?? 5;
+        $this->rTimeout = $options['read_timeout'] ?? 1000;
+        $this->scheme = ($options['scheme'] ?? 'tcp').'://';
+        $this->eventMask = $options['event_mask'] ?? null;
         $this->eventListeners = [];
         $this->eventFactory = new EventFactory();
         $this->responseFactory = new ResponseFactory();
@@ -145,21 +160,20 @@ class PHPAMIClient
     }
 
     /**
-     * @return void
-     * @throws \PHPAMI\Client\PHPAMIClientException
+     * @throws PHPAMIClientException
      */
-    public function open()
+    public function open(): void
     {
-        $cString = $this->scheme . $this->host . ":" . $this->port;
+        $cString = $this->scheme.$this->host.':'.$this->port;
         // TODO: Draft
         $this->context = stream_context_create([
-            "ssl" => [
-                "verify_peer" => false,
-                "verify_peer_name" => false
-            ]
+            'ssl' => [
+                'verify_peer' => false,
+                'verify_peer_name' => false,
+            ],
         ]);
         $errno = 0;
-        $errstr = "";
+        $errstr = '';
         $this->socket = @stream_socket_client(
             $cString,
             $errno,
@@ -168,40 +182,33 @@ class PHPAMIClient
             STREAM_CLIENT_CONNECT,
             $this->context
         );
-        if ($this->socket === false) {
-            throw new PHPAMIClientException("Error connecting to ami: " . $errstr, $errno);
+        if (false === $this->socket) {
+            throw new PHPAMIClientException('Error connecting to ami: '.$errstr, $errno);
         }
 
         $msg = new ActionMessage(...[
-                "Action" => "Login",
-                "Username" => $this->username,
-                "Secret" => $this->password,
-                "Events" => $this->eventMask
-            ]);
+            'Action' => 'Login',
+            'Username' => $this->username,
+            'Secret' => $this->password,
+            'Events' => $this->eventMask,
+        ]);
 
         $asteriskId = @stream_get_line($this->socket, 1024, Message::EOL);
-        if (strstr($asteriskId, "Asterisk") === false) {
-            throw new PHPAMIClientException(
-                "Unknown peer. Is this an ami?: $asteriskId"
-            );
+        if (false === strstr($asteriskId, 'Asterisk')) {
+            throw new PHPAMIClientException("Unknown peer. Is this an ami?: $asteriskId");
         }
         $response = $this->send($msg);
         if (!$response->isSuccess()) {
-            throw new PHPAMIClientException(
-                "Could not connect: " . $response->getMessage()
-            );
+            throw new PHPAMIClientException('Could not connect: '.$response->getMessage());
         }
         @stream_set_blocking($this->socket, 0);
-        $this->currentProcessingMessage = "";
-        $this->logger->debug("Logged in successfully to ami.");
+        $this->currentProcessingMessage = '';
+        $this->logger->debug('Logged in successfully to ami.');
     }
 
-    /**
-     * @return bool
-     */
     public function isOpen(): bool
     {
-        return !!$this->socket;
+        return (bool) $this->socket;
     }
 
     /**
@@ -210,23 +217,19 @@ class PHPAMIClient
      * Вы можете передать EventListenerInterface, Closure и массив,
      * содержащий объект и имя вызываемого метода.
      * Можно указать необязательный предикат для вызова перед вызовом обратного вызова.
-     *
-     * @param mixed         $listener
-     * @param \Closure|null $predicate
-     *
-     * @return string
      */
     public function registerEventListener(mixed $listener, Closure $predicate = null): string
     {
-        $listenerId = uniqid("phpami-listener-");
-        $this->eventListeners[$listenerId] = array($listener, $predicate);
+        $listenerId = uniqid('phpami-listener-');
+        $this->eventListeners[$listenerId] = [$listener, $predicate];
+
         return $listenerId;
     }
 
     /**
      * Unregisters an event listener.
      *
-     * @param string $listenerId The id returned by registerEventListener.
+     * @param string $listenerId the id returned by registerEventListener
      *
      * @return void
      */
@@ -240,21 +243,22 @@ class PHPAMIClient
     /**
      * Читает полное сообщение в потоке до EOM.
      *
+     * @return string[]
+     *
      * @throws PHPAMIClientException
-     * @return \string[]
      */
     protected function getMessages(): array
     {
         $msgs = [];
         // Read something.
         $read = @fread($this->socket, 8192);
-        if ($read === false || @feof($this->socket)) {
-            throw new PHPAMIClientException("Error reading");
+        if (false === $read || @feof($this->socket)) {
+            throw new PHPAMIClientException('Error reading');
         }
         $this->currentProcessingMessage .= $read;
 
         // Если у нас есть полное сообщение, верните его. Остальное прибереги на потом.
-        while (($marker = strpos($this->currentProcessingMessage, Message::EOM))) {
+        while ($marker = strpos($this->currentProcessingMessage, Message::EOM)) {
             $msg = substr($this->currentProcessingMessage, 0, $marker);
             $this->currentProcessingMessage = substr(
                 $this->currentProcessingMessage,
@@ -262,6 +266,7 @@ class PHPAMIClient
             );
             $msgs[] = $msg;
         }
+
         return $msgs;
     }
 
@@ -270,32 +275,29 @@ class PHPAMIClient
      * вы должны вызвать это в своем собственном приложении,
      * чтобы продолжить чтение событий и ответов от ami.
      *
-     *
-     *
-     * @throws \PHPAMI\Client\PHPAMIClientException
+     * @throws PHPAMIClientException
      */
     public function process()
     {
         $msgs = $this->getMessages();
         foreach ($msgs as $aMsg) {
             $this->logger->debug(
-                "------ Received: ------ " . "\n" . $aMsg . "\n\n"
+                '------ Received: ------ '."\n".$aMsg."\n\n"
             );
-            $resPos = strpos($aMsg, "Response:");
-            $evePos = strpos($aMsg, "Event:");
-            if (($resPos !== false) && (($resPos < $evePos) || $evePos === false)) {
+            $resPos = strpos($aMsg, 'Response:');
+            $evePos = strpos($aMsg, 'Event:');
+            if ((false !== $resPos) && (($resPos < $evePos) || false === $evePos)) {
                 $response = $this->messageToResponse($aMsg);
                 $this->incomingQueue[$response->getActionId()] = $response;
-            } elseif ($evePos !== false) {
-
+            } elseif (false !== $evePos) {
                 $event = $this->messageToEvent($aMsg);
                 $response = $this->findResponse($event);
 
-                if (gettype($response) == "boolean" && $response === false) {
+                if ('boolean' == gettype($response) && false === $response) {
                     $this->dispatch($event);
-                } else if ($response instanceof ResponseMessage) {
+                } elseif ($response instanceof ResponseMessage) {
                     $this->dispatch($event);
-                } else if ($response->isComplete()) {
+                } elseif ($response->isComplete()) {
                     $this->dispatch($event);
                 } else {
                     $response->addEvent($event);
@@ -303,21 +305,20 @@ class PHPAMIClient
             } else {
                 // broken ami.. sending a response with events without
                 // Event and ActionId
-                $bMsg = "Event: ResponseEvent" . "\r\n";
-                $bMsg .= "ActionId: " . $this->lastActionId . "\r\n" . $aMsg;
+                $bMsg = 'Event: ResponseEvent'."\r\n";
+                $bMsg .= 'ActionId: '.$this->lastActionId."\r\n".$aMsg;
                 $event = $this->messageToEvent($bMsg);
                 $response = $this->findResponse($event);
                 $response->addEvent($event);
             }
-            $this->logger->debug("----------------");
+            $this->logger->debug('----------------');
         }
     }
 
     /**
      * Tries to find an associated response for the given message.
      *
-     * @param \PHPAMI\IncomingMessage $message
-     * @return false|mixed|\PHPAMI\IncomingMessage
+     * @return false|mixed|IncomingMessage
      */
     protected function findResponse(IncomingMessage $message): mixed
     {
@@ -325,15 +326,12 @@ class PHPAMIClient
         if (isset($this->incomingQueue[$actionId])) {
             return $this->incomingQueue[$actionId];
         }
+
         return false;
     }
 
     /**
      * Отправляет входящее сообщение обработчику.
-     *
-     * @param \PHPAMI\IncomingMessage $message
-     *
-     * @return void
      */
     protected function dispatch(IncomingMessage $message): void
     {
@@ -356,9 +354,7 @@ class PHPAMIClient
     /**
      * Returns a ResponseMessage from a raw string that came from asterisk.
      *
-     * @param string $msg Raw string.
-     *
-     * @return \PHPAMI\ResponseMessage
+     * @param string $msg raw string
      */
     private function messageToResponse(string $msg): ResponseMessage
     {
@@ -367,6 +363,7 @@ class PHPAMIClient
         if (is_null($actionId)) {
             $response->setActionId($this->lastActionId);
         }
+
         return $response;
     }
 
@@ -386,10 +383,9 @@ class PHPAMIClient
      * Returns a message (response) related to the given message. This uses
      * the ActionID tag (key).
      *
-     * @todo not suitable for multithreaded applications.
-     * @param \PHPAMI\OutgoingMessage $message
+     * @return false|mixed|IncomingMessage
      *
-     * @return false|mixed|\PHPAMI\IncomingMessage
+     *@todo not suitable for multithreaded applications.
      */
     protected function getRelated(OutgoingMessage $message)
     {
@@ -402,16 +398,16 @@ class PHPAMIClient
                 $ret = $response;
             }
         }
+
         return $ret;
     }
 
     /**
      * Sends a message to ami.
      *
-     * @param \PHPAMI\OutgoingMessage $message
+     * @return mixed|IncomingMessage
      *
-     * @return mixed|\PHPAMI\IncomingMessage
-     * @throws \PHPAMI\Client\PHPAMIClientException
+     * @throws PHPAMIClientException
      */
     public function send(OutgoingMessage $message)
     {
@@ -426,12 +422,12 @@ class PHPAMIClient
         $messageToSend = $message->serialize();
         $length = strlen($messageToSend);
         $this->logger->debug(
-            '------ Sending: ------ ' . "\n" . $messageToSend . '----------'
+            '------ Sending: ------ '."\n".$messageToSend.'----------'
         );
         $this->lastActionId = $message->getActionId();
         $this->lastActionClass = $message;
         if (@fwrite($this->socket, $messageToSend) < $length) {
-            throw new PHPAMIClientException("Could not send message");
+            throw new PHPAMIClientException('Could not send message');
         }
         $waituntil = time() + $this->rTimeout;
         while (time() <= $waituntil) {
@@ -442,12 +438,13 @@ class PHPAMIClient
                 break;
             }
             $response = $this->getRelated($message);
-            if ($response != false) {
+            if (false != $response) {
                 $this->_lastActionId = false;
+
                 return $response;
             }
         }
-        throw new PHPAMIClientException("Read timeout");
+        throw new PHPAMIClientException('Read timeout');
     }
 
     /**
@@ -457,17 +454,15 @@ class PHPAMIClient
      */
     public function close()
     {
-        $this->logger->debug("Closing connection to asterisk.");
+        $this->logger->debug('Closing connection to asterisk.');
         @stream_socket_shutdown($this->socket, STREAM_SHUT_RDWR);
     }
 
     /**
-     * @param \Psr\Log\LoggerInterface|null $logger
-     *
      * @return void
      */
     public function setLogger(?LoggerInterface $logger)
     {
-        $this->logger = $logger ?? new NullLogger;
+        $this->logger = $logger ?? new NullLogger();
     }
 }

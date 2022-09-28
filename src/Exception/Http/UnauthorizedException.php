@@ -1,18 +1,15 @@
 <?php
 
-
 namespace App\Exception\Http;
 
 use Exception;
 
 /**
- * Class UnauthorizedException
- *
- * @package App\Exception\Http
+ * Class UnauthorizedException.
  */
 class UnauthorizedException extends Exception implements IHTTPStatus
 {
-    const STATUS_CODE = 401;
+    public const STATUS_CODE = 401;
 
     private $error_message;
     private $error_code;
@@ -26,7 +23,7 @@ class UnauthorizedException extends Exception implements IHTTPStatus
      * @param array $errors
      * @param       $previous
      */
-    public function __construct($error_message, $error_code, $errors = [], $previous = null)
+    public function __construct($error_message, $error_code = 'unauthorized', $errors = [], $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 

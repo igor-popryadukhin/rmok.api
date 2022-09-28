@@ -2,21 +2,14 @@
 
 namespace App\Service;
 
-/**
- *
- */
 class StringUtils
 {
     /**
-     * Преобразование строки в стиль PascalCase
-     *
-     * @param string $str
-     *
-     * @return string
+     * Преобразование строки в стиль PascalCase.
      */
     public function stringToPascalCase(string $str): string
     {
-        $pattern = "/[-_]/s";
+        $pattern = '/[-_]/s';
 
         if (preg_match($pattern, $str)) {
             $collection = preg_split($pattern, $str);
@@ -24,7 +17,7 @@ class StringUtils
                 return ucfirst($s);
             }, $collection);
 
-            return join("", $collection);
+            return join('', $collection);
         }
 
         return ucfirst($str);

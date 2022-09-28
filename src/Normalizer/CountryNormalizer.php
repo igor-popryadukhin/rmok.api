@@ -1,55 +1,39 @@
 <?php
 
-
 namespace App\Normalizer;
 
 use App\Entity\Country;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
-use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * Class CountryNormalizer
- *
- * @package App\Normalizer
+ * Class CountryNormalizer.
  */
-class CountryNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
+class CountryNormalizer implements NormalizerInterface, CacheableSupportsMethodInterface
 {
-
     /**
-     * @param Country     $object
-     * @param string|null $format
-     * @param array       $context
-     *
-     * @return array|null
+     * @param Country $object
      */
     public function normalize($object, string $format = null, array $context = []): ?array
     {
         return [
-            "id" => $object->getId(),
-            "name" => $object->getName(),
-            "full_name" => $object->getFullName(),
-            "code" => $object->getCode(),
+            'id' => $object->getId(),
+            'name' => $object->getName(),
+            'full_name' => $object->getFullName(),
+            'code' => $object->getCode(),
         ];
     }
 
     /**
-     * @param mixed       $data
-     * @param string|null $format
-     * @param array       $context
-     *
-     * @return bool
+     * @param mixed $data
      */
     public function supportsNormalization($data, string $format = null, array $context = []): bool
     {
         return $data instanceof Country;
     }
 
-    /**
-     * @return bool
-     */
     public function hasCacheableSupportsMethod(): bool
     {
         return true;
     }
-
 }

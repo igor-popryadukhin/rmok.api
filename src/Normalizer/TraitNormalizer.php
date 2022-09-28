@@ -1,21 +1,14 @@
 <?php
 
-
 namespace App\Normalizer;
 
-
 /**
- * Trait TraitNormalizer
- *
- * @package App\Normalizer
+ * Trait TraitNormalizer.
  */
 trait TraitNormalizer
 {
     /**
-     * @param string $name
-     * @param        $context
-     *
-     * @return bool
+     * @param $context
      */
     private function hasContextOption(string $name, array $context): bool
     {

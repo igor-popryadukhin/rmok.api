@@ -1,89 +1,66 @@
 <?php
 
 namespace App\Component\CommandBus\Command\User;
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
-use App\Entity as Entity;
-use App\Exception\Http as Http;
+
+use App\Component\CommandBus;
+use App\Entity;
+use App\Exception\Http;
 use App\Repository\UserRepository;
+use App\Repository\UserSessionRepository;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- *
- *
- * UserCreate
+ * UserCreate.
  */
-class UserGetSessions
-    extends AbstractCommand
-    implements CommandBusHandleInterface, CommandBusValidator
+class UserGetSessions extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @return void
-     * @throws \App\Exception\Http\NotFoundException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        /** @var UserRepository $userRepository */
-        $userRepository = $this->getRepository(Entity\User::class);
-        /** @var \App\Repository\UserSessionRepository $userSessionsRepository */
-        $userSessionsRepository = $this->getRepository(Entity\UserSession::class);
-
-        $user = $userRepository->find($input->getParameter("user_id"));
-
-        if (!$user instanceof Entity\User) {
-            throw new Http\NotFoundException("user not found");
-        }
-
-        $paginator = $userSessionsRepository->getByUserId(
-            $user->getId(),
-            $input->getParameter("offset", 0),
-            $input->getParameter("count", 50)
-        );
-
-        $output->write($paginator);
-    }
-
-
-    /**
-     * @param InputInterface $input
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
-    {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "user_id" => [
+                    'fields' => [
+                        'user_id' => [
                             new Assert\Optional([
                                 new Assert\Positive(),
-                            ])
+                            ]),
                         ],
-                        "offset" => [
+                        'offset' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\PositiveOrZero(),
+                            ]),
                         ],
-                        "count" => [
+                        'count' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\Positive(),
+                            ]),
                         ],
-                    ]
+                    ],
                 ])
             );
+    }
 
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
+    {
+        /** @var UserRepository $userRepository */
+        $userRepository = $this->getRepository(Entity\User::class);
+        /** @var UserSessionRepository $userSessionsRepository */
+        $userSessionsRepository = $this->getRepository(Entity\UserSession::class);
+
+        $user = $userRepository->find($input->getParameter('user_id'));
+
+        if (!$user instanceof Entity\User) {
+            throw new Http\NotFoundException('user not found');
         }
+
+        $paginator = $userSessionsRepository->getByUserId(
+            id: $user->getId(),
+            offset: $input->getParameter('offset', 0),
+            count: $input->getParameter('count', 50)
+        );
+
+        $output->write($paginator);
     }
 }

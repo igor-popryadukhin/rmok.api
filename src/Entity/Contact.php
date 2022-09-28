@@ -4,231 +4,151 @@ namespace App\Entity;
 
 use App\Repository\ContactRepository;
 use DateTime;
+use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\PersistentCollection;
 
-/**
- * @ORM\Entity(repositoryClass=ContactRepository::class)
- * @ORM\Table(name="contacts", indexes={
- *     @ORM\Index(name="FULLTEXT_INDEX", columns={"first_name", "last_name", "middle_name"}, flags={"fulltext"}),
- *     @ORM\Index(columns={"first_name", "last_name", "middle_name"}),
- *     @ORM\Index(columns={"created_at", "last_call_at"}),
- *     @ORM\Index(columns={"is_open"})
- *    })
- *
- */
-class Contact implements
-    OrganizationFilterableInterface,
-    ContactDeletedFilterableInterface,
-    ContactInProject,
-    OwnerInterface
+#[ORM\Table(name: 'contacts')]
+#[ORM\Index(columns: ['first_name', 'last_name', 'middle_name'])]
+#[ORM\Index(columns: ['created_at', 'last_call_at'])]
+#[ORM\Index(columns: ['is_open'])]
+#[ORM\Entity(repositoryClass: ContactRepository::class)]
+class Contact implements OrganizationFilterableInterface, ContactDeletedFilterableInterface, ContactInProject, OwnerInterface
 {
-    /**
-     * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="bigint")
-     */
-    private ?int $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'bigint')]
+    private ?int $id = null;
 
     /**
      * Контактные данные.
-     *
-     * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(
-     *     targetEntity="ContactDetails",
-     *     mappedBy="contact",
-     *     orphanRemoval=true,
-     *     cascade={"ALL"},
-     *     fetch="EXTRA_LAZY"
-     * )
      */
+    #[ORM\OneToMany(targetEntity: 'ContactDetails', mappedBy: 'contact', orphanRemoval: true, cascade: ['ALL'], fetch: 'EXTRA_LAZY')]
     private ArrayCollection|PersistentCollection $contact_details;
 
     /**
      * Телефон по умолчанию.
-     *
-     * @var \App\Entity\ContactDetails|null
-     * @ORM\ManyToOne (targetEntity="ContactDetails")
      */
+    #[ORM\ManyToOne(targetEntity: 'ContactDetails')]
     private ?ContactDetails $contact_details_default = null;
 
     /**
-     * Канал для чата по умолчанию
-     *
-     * @var \App\Entity\ContactDetails|null
-     * @ORM\ManyToOne (targetEntity="ContactDetails")
+     * Канал для чата по умолчанию.
      */
+    #[ORM\ManyToOne(targetEntity: 'ContactDetails')]
     private ?ContactDetails $default_chat_channel = null;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
+    #[ORM\Column(type: 'string', nullable: true)]
     private ?string $first_name = null;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
+    #[ORM\Column(type: 'string', nullable: true)]
     private ?string $last_name = null;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
+    #[ORM\Column(type: 'string', nullable: true)]
     private ?string $middle_name = null;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
+    #[ORM\Column(type: 'string', nullable: true)]
     private ?string $city = null;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
+    #[ORM\Column(type: 'string', nullable: true)]
     private ?string $region = null;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
+    #[ORM\Column(type: 'string', nullable: true)]
     private ?string $address = null;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="text", nullable=true)
-     */
+    #[ORM\Column(type: 'text', nullable: true)]
     private ?string $notes = null;
 
-    /**
-     * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="ContactHistory", mappedBy="contact", fetch="EXTRA_LAZY")
-     */
+    #[ORM\OneToMany(targetEntity: 'ContactHistory', mappedBy: 'contact', fetch: 'EXTRA_LAZY')]
     private PersistentCollection|ArrayCollection $history;
 
     /**
-     * Владелец контакта
-     *
-     * @var User|null
-     * @ORM\ManyToOne(targetEntity="User", inversedBy="contacts")
+     * Владелец контакта.
      */
+    #[ORM\ManyToOne(targetEntity: 'User', inversedBy: 'contacts')]
     private ?User $owner;
 
-    /**
-     * @var ArrayCollection|PersistentCollection
-     * @ORM\OneToMany(targetEntity="Task", mappedBy="contact", fetch="EXTRA_LAZY")
-     */
+    #[ORM\OneToMany(targetEntity: 'Task', mappedBy: 'contact', fetch: 'EXTRA_LAZY')]
     private PersistentCollection|ArrayCollection $tasks;
 
     /**
      * Количество открытых задач.
-     *
-     * @ORM\Column(type="smallint")
      */
+    #[ORM\Column(type: 'smallint')]
     private int $tasks_pending_count = 0;
 
-    /**
-     * @var Project|null
-     * @ORM\ManyToOne(targetEntity="Project")
-     */
-    private ?Project $project;
+    #[ORM\ManyToOne(targetEntity: 'Project')]
+    private ?Project $project = null;
 
-    /**
-     * @var DateTime
-     * @ORM\Column(type="datetime")
-     */
+    #[ORM\Column(type: 'datetime')]
     private DateTime $created_at;
 
-    /**
-     * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization")
-     */
+    #[ORM\ManyToOne(targetEntity: 'Organization')]
     private ?Organization $organization;
 
     /**
-     * True = означает, что контакт уже был использован
-     *
-     * @ORM\Column(type="boolean", options={"default": 0})
+     * True = означает, что контакт уже был использован.
      */
+    #[ORM\Column(type: 'boolean', options: ['default' => 0])]
     private ?bool $used = false;
 
-    /**
-     * @var string|null
-     * @ORM\Column(type="string", nullable=true)
-     */
+    #[ORM\Column(type: 'string', nullable: true)]
     private ?string $externalId;
 
     /**
      * Дата и время последнего звонка
-     * Не используется для EMail
-     *
-     * @ORM\Column(type="datetime", nullable=true)
+     * Не используется для EMail.
      */
+    #[ORM\Column(type: 'datetime', nullable: true)]
     private ?DateTime $last_call_at = null;
 
     /**
      * Время удаления контакта, одновременно и флаг - удалён контакт или нет
-     * Контакт не удаляется тз базы а выставляется время удаления
-     *
-     * @var DateTime|null
-     * @ORM\Column(type="datetime", nullable=true)
+     * Контакт не удаляется тз базы а выставляется время удаления.
      */
+    #[ORM\Column(type: 'datetime', nullable: true)]
     private ?DateTime $deleted_at;
 
     /**
      * Последний установленный статус
-     *
-     * @var Status|null
-     * @ORM\ManyToOne(targetEntity="Status")
      */
+    #[ORM\ManyToOne(targetEntity: 'Status')]
     private ?Status $last_status = null;
 
     /**
-     * Теги контактов
-     *
-     * @var ArrayCollection|PersistentCollection
-     * @ORM\ManyToMany(targetEntity="ContactTag", inversedBy="contact", cascade={"persist"})
-     * @ORM\JoinTable(name="contacts_to_tags",
-     *  joinColumns={@ORM\JoinColumn(name="contact_id", referencedColumnName="id")},
-     *  inverseJoinColumns={@ORM\JoinColumn(name="tag_id", referencedColumnName="id")}
-     *  )
+     * Теги контактов.
      */
-    private PersistentCollection|ArrayCollection $tags;
+//    #[ORM\JoinTable(name: 'contacts_to_tags')]
+//    #[ORM\JoinColumn(name: 'contact_id', referencedColumnName: 'id')]
+//    #[ORM\InverseJoinColumn(name: 'tag_id', referencedColumnName: 'id')]
+    #[ORM\OneToMany(targetEntity: ContactTag::class, mappedBy: 'contact', cascade: ['persist'])]
+    private ArrayCollection|PersistentCollection $tags;
 
     /**
      * Временная зона.
-     *
-     * @ORM\ManyToOne (targetEntity="TimeZone")
      */
+    #[ORM\ManyToOne(targetEntity: 'TimeZone')]
     private ?TimeZone $timezone = null;
 
     /**
      * Очередь.
-     *
-     * @ORM\OneToOne (targetEntity="ContactsQueue", mappedBy="contact", cascade={"persist", "remove"}, fetch="EXTRA_LAZY")
      */
+    #[ORM\OneToOne(targetEntity: 'ContactsQueue', mappedBy: 'contact', cascade: ['persist', 'remove'], fetch: 'EXTRA_LAZY')]
     private ?ContactsQueue $queue = null;
 
-    /**
-     *
-     * @ORM\Column(type="datetime", nullable=true)
-     */
+    #[ORM\Column(type: 'datetime', nullable: true)]
     private ?DateTime $queue_last_computed = null;
 
     /**
-     * Статус контакта. "Открытый" или "закрытый"
-     *
-     * @ORM\Column (type="boolean", nullable=true, options={"default": 1})
+     * Статус контакта. "Открытый" или "закрытый".
      */
+    #[ORM\Column(type: 'boolean', nullable: true, options: ['default' => 1])]
     private bool $is_open = true;
 
-    /**
-     * @param \App\Entity\User $owner
-     */
+//    #[ORM\Column(type: 'ts_vector', nullable: true)]
+//    private $fts = null;
+
     public function __construct(User $owner)
     {
         $this->organization = $owner->getOrganization();
@@ -241,57 +161,36 @@ class Contact implements
         $this->created_at = new DateTime();
     }
 
-    /**
-     * @return int|null
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return string|null
-     */
     public function getFirstName(): ?string
     {
         return $this->first_name;
     }
 
-    /**
-     * @param string|null $first_name
-     */
     public function setFirstName(?string $first_name): void
     {
         $this->first_name = $first_name;
     }
 
-    /**
-     * @return string|null
-     */
     public function getLastName(): ?string
     {
         return $this->last_name;
     }
 
-    /**
-     * @param string|null $last_name
-     */
     public function setLastName(?string $last_name): void
     {
         $this->last_name = $last_name;
     }
 
-    /**
-     * @return string|null
-     */
     public function getMiddleName(): ?string
     {
         return $this->middle_name;
     }
 
-    /**
-     * @param string|null $middle_name
-     */
     public function setMiddleName(?string $middle_name): void
     {
         $this->middle_name = $middle_name;
@@ -299,8 +198,6 @@ class Contact implements
 
     /**
      * Полное имя контакта.
-     *
-     * @return string|null
      */
     public function getFullName(): ?string
     {
@@ -318,83 +215,55 @@ class Contact implements
             $chunks[] = $this->middle_name;
         }
 
-        $name = implode(" ", $chunks);
+        $name = implode(' ', $chunks);
 
         if (!empty($name)) {
             return $name;
         }
 
-
-        return "БЕЗ ИМЕНИ";
+        return 'БЕЗ ИМЕНИ';
     }
 
-    /**
-     * @return string|null
-     */
     public function getCity(): ?string
     {
         return $this->city;
     }
 
-    /**
-     * @param string|null $city
-     */
     public function setCity(?string $city): void
     {
         $this->city = $city;
     }
 
-    /**
-     * @return string|null
-     */
     public function getRegion(): ?string
     {
         return $this->region;
     }
 
-    /**
-     * @param string|null $region
-     */
     public function setRegion(?string $region): void
     {
         $this->region = $region;
     }
 
-    /**
-     * @return string|null
-     */
     public function getAddress(): ?string
     {
         return $this->address;
     }
 
-    /**
-     * @param string|null $address
-     */
     public function setAddress(?string $address): void
     {
         $this->address = $address;
     }
 
-    /**
-     * @return string|null
-     */
     public function getNotes(): ?string
     {
         return $this->notes;
     }
 
-    /**
-     * @param string|null $notes
-     */
     public function setNotes(?string $notes): void
     {
         $this->notes = $notes;
     }
 
-    /**
-     * @return string|null
-     */
     public function getExternalId(): ?string
     {
         return $this->externalId;
@@ -409,40 +278,28 @@ class Contact implements
     }
 
     /**
-     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
+     * @return ArrayCollection|PersistentCollection
      */
     public function getHistory()
     {
         return $this->history;
     }
 
-    /**
-     * @return User|null
-     */
     public function getOwner(): ?User
     {
         return $this->owner;
     }
 
-    /**
-     * @param User|null $owner
-     */
     public function setOwner(?User $owner): void
     {
         $this->owner = $owner;
     }
 
-    /**
-     * @return Project|null
-     */
     public function getProject(): ?Project
     {
         return $this->project;
     }
 
-    /**
-     * @param Project|null $project
-     */
     public function setProject(?Project $project): void
     {
         $this->project = $project;
@@ -456,49 +313,31 @@ class Contact implements
         return $this->organization;
     }
 
-    /**
-     * @param Organization|null $organization
-     */
     public function setOrganization(?Organization $organization): void
     {
         $this->organization = $organization;
     }
 
-    /**
-     * @return DateTime
-     */
     public function getCreatedAt(): DateTime
     {
         return $this->created_at;
     }
 
-    /**
-     * @param DateTime $created_at
-     */
     public function setCreatedAt(DateTime $created_at): void
     {
         $this->created_at = $created_at;
     }
 
-    /**
-     * @return bool|null
-     */
     public function getUsed(): ?bool
     {
         return $this->used;
     }
 
-    /**
-     * @param bool|null $used
-     */
     public function setUsed(?bool $used): void
     {
         $this->used = $used;
     }
 
-    /**
-     * @return ArrayCollection|PersistentCollection
-     */
     public function getTasks(): ArrayCollection|PersistentCollection
     {
         return $this->tasks;
@@ -520,36 +359,28 @@ class Contact implements
         return $this->last_call_at;
     }
 
-    /**
-     * @param DateTime|null $last_call_at
-     */
     public function setLastCallAt(?DateTime $last_call_at): void
     {
         $this->last_call_at = $last_call_at;
     }
 
     /**
-     * @return DateTime|integer|null
+     * @return DateTime|int|null
      */
     public function getDeletedAt(bool $timestamp = false)
     {
         if ($timestamp and $this->deleted_at instanceof DateTime) {
             return $this->deleted_at->getTimestamp();
         }
+
         return $this->deleted_at;
     }
 
-    /**
-     * @param DateTime|null $deleted_at
-     */
     public function setDeletedAt(?DateTime $deleted_at): void
     {
         $this->deleted_at = $deleted_at;
     }
 
-    /**
-     * @return bool
-     */
     public function isDeleted(): bool
     {
         return is_null($this->deleted_at);
@@ -565,57 +396,34 @@ class Contact implements
         $this->setDeletedAt(new DateTime());
     }
 
-    /**
-     * @return Status|null
-     */
     public function getLastStatus(): ?Status
     {
         return $this->last_status;
     }
 
-    /**
-     * @param Status|null $last_status
-     */
     public function setLastStatus(?Status $last_status): void
     {
         $this->last_status = $last_status;
     }
 
-    /**
-     * @return ArrayCollection|PersistentCollection
-     */
-    public function getTags()
+    public function getTags(): ArrayCollection|PersistentCollection
     {
         return $this->tags;
     }
 
     /**
-     * @param ArrayCollection $tags
-     *
-     * @return void
-     */
-    public function setTags(ArrayCollection $tags)
-    {
-        $this->tags = $tags;
-    }
-
-    /**
-     * @param ContactTag $tag
-     *
      * @return $this
      */
     public function addTags(ContactTag $tag): self
     {
         if (!$this->tags->contains($tag)) {
-            $this->tags[] = $tag;
+            $this->tags->add($tag);
         }
 
         return $this;
     }
 
     /**
-     * @param ContactTag $tag
-     *
      * @return $this
      */
     public function removeTags(ContactTag $tag): self
@@ -628,7 +436,7 @@ class Contact implements
     }
 
     /**
-     * @return ?\App\Entity\TimeZone|null
+     * @return ?TimeZone|null
      */
     public function getTimezone(): ?TimeZone
     {
@@ -636,8 +444,7 @@ class Contact implements
     }
 
     /**
-     * @param \DateTimeZone $timezone
-     *
+     * @param DateTimeZone $timezone
      */
     public function setTimezone(TimeZone $timezone)
     {
@@ -652,104 +459,66 @@ class Contact implements
         return self::class;
     }
 
-    /**
-     * @return int
-     */
     public function getTasksPendingCount(): int
     {
         return $this->tasks_pending_count;
     }
 
-    /**
-     * @param int $tasks_pending_count
-     */
     public function setTasksPendingCount(int $tasks_pending_count): void
     {
         $this->tasks_pending_count = $tasks_pending_count;
     }
-    /**
-     * @return \App\Entity\ContactsQueue|null
-     */
+
     public function getQueue(): ?ContactsQueue
     {
         return $this->queue;
     }
 
-    /**
-     * @param \App\Entity\ContactsQueue|null $queue
-     */
     public function setQueue(?ContactsQueue $queue): void
     {
         $this->queue = $queue;
     }
 
-    /**
-     * @return \DateTime|null
-     */
     public function getQueueLastComputed(): ?DateTime
     {
         return $this->queue_last_computed;
     }
 
-    /**
-     * @param \DateTime|null $queue_last_computed
-     */
     public function setQueueLastComputed(?DateTime $queue_last_computed): void
     {
         $this->queue_last_computed = $queue_last_computed;
     }
 
-    /**
-     * @return \Doctrine\Common\Collections\ArrayCollection|\Doctrine\ORM\PersistentCollection
-     */
     public function getContactDetails(): ArrayCollection|PersistentCollection
     {
         return $this->contact_details;
     }
 
-    /**
-     * @return \App\Entity\ContactDetails|null
-     */
     public function getContactDetailsDefault(): ?ContactDetails
     {
         return $this->contact_details_default;
     }
 
-    /**
-     * @param \App\Entity\ContactDetails|null $contact_details_default
-     */
     public function setContactDetailsDefault(?ContactDetails $contact_details_default): void
     {
         $this->contact_details_default = $contact_details_default;
     }
 
-    /**
-     * @return \App\Entity\ContactDetails|null
-     */
     public function getDefaultChatChannel(): ?ContactDetails
     {
         return $this->default_chat_channel;
     }
 
-    /**
-     * @param \App\Entity\ContactDetails|null $default_chat_channel
-     */
     public function setDefaultChatChannel(?ContactDetails $default_chat_channel): void
     {
         $this->default_chat_channel = $default_chat_channel;
     }
 
-    /**
-     * @return bool
-     */
     public function isIsOpen(): bool
     {
         return $this->is_open;
     }
 
-    /**
-     * @param bool $is_open
-     */
     public function setIsOpen(bool $is_open): void
     {
         $this->is_open = $is_open;

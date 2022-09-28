@@ -2,37 +2,27 @@
 
 namespace App\Component\CommandBus\Command\Project;
 
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
+use App\Component\CommandBus;
 use App\Entity\Project;
 use App\Exception\Http\NotFoundException;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Удаляет проект.
  *
  * ProjectDelete
  */
-class ProjectDelete extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+class ProjectDelete extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-
-    /**
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \App\Exception\Http\NotFoundException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        $projectRepository =  $this->getEntityManager()->getRepository(Project::class);
+        $projectRepository = $this->getEntityManager()->getRepository(Project::class);
 
-        $project = $projectRepository->find($input->getParameter("project_id"));
+        $project = $projectRepository->find($input->getParameter('project_id'));
 
         if (!$project instanceof Project) {
-            throw new NotFoundException("Project not found");
+            throw new NotFoundException('Project not found');
         }
 
         $project->setDeleted(true);
@@ -40,27 +30,17 @@ class ProjectDelete extends AbstractCommand implements CommandBusHandleInterface
         $this->getEntityManager()->flush();
     }
 
-    /**
-     *
-     * @param InputInterface $input
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "project_id" => [
+                    'project_id' => [
                         new Assert\NotBlank(),
-                        new Assert\Positive()
-                    ]
+                        new Assert\Positive(),
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 }

@@ -2,82 +2,53 @@
 
 namespace App\Component\CommandBus\Command\Scenario;
 
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
+use App\Component\CommandBus;
 use App\Entity\Scenario;
-use HTMLPurifier;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Создаёт сценарий.
- *
  */
-class ScenarioCreate extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+class ScenarioCreate extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-
-    private HTMLPurifier $purifier;
-
-    /**
-     * @param \HTMLPurifier $purifier
-     */
-    public function __construct(HTMLPurifier $purifier)
-    {
-        $this->purifier = $purifier;
-    }
-
-    /**
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $scenario = new Scenario(
             $this->getUser()->getOrganization()
         );
 
-        $scenario->setName($input->getParameter("name"));
+        $scenario->setName($input->getParameter('name'));
 
-        if ($input->hasParameter("scenario")) {
-            $scenario->setContent($this->purifier->purify($input->getParameter("scenario")));
+        if ($input->hasParameter('scenario')) {
+            $scenario->setContent($input->getParameter('scenario'));
         }
 
         $this->getEntityManager()->persist($scenario);
         $this->getEntityManager()->flush();
 
         $output->write([
-            "id" => $scenario->getId()
+            'id' => $scenario->getId(),
         ]);
     }
 
-    /**
-     * @param InputInterface $input
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "name" => [
+                    'name' => [
                         new Assert\NotBlank(),
-                        new Assert\Length(["min" => 1, "max" => 100])
+                        new Assert\Length(['min' => 1, 'max' => 100]),
                     ],
 
-                    "scenario" => [
+                    'scenario' => [
                         new Assert\Optional([
-                            new Assert\Type(["type" => "string"])
-                        ])
-                    ]
+                            new Assert\Type(['type' => 'string']),
+                        ]),
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 }

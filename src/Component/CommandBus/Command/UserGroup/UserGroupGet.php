@@ -2,45 +2,36 @@
 
 namespace App\Component\CommandBus\Command\UserGroup;
 
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
-use App\Entity as Entity;
-use App\Exception\Http\BadRequestException;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
+use App\Component\CommandBus;
+use App\Entity;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Возвращает список групп пользователей.
  *
  * UserGroupGet
  */
-class UserGroupGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+class UserGroupGet extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-    public function beforeHandle(InputInterface $input)
+    public function beforeHandle(CommandBus\Input\InputInterface $input)
     {
-        if ($input->hasParameter("group_ids")) {
-            $matches = preg_split("/[\s+,]+/s", $input->getParameter("group_ids"));
+        if ($input->hasParameter('group_ids')) {
+            $matches = preg_split("/[\s+,]+/s", $input->getParameter('group_ids'));
             if ($matches) {
-                $input->setParameter("group_ids", array_map(function ($e) { return (integer)$e; }, $matches));
+                $input->setParameter('group_ids', array_map(function ($e) {
+                    return (int) $e;
+                }, $matches));
             }
         }
     }
 
-    /**
-     * @param InputInterface $input
-     * @param OutputInterface $output
-     * @return void
-     * @throws ExceptionInterface
-     */
-    public function handle(InputInterface $input, OutputInterface $output): void
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output): void
     {
         $userGroupRepository = $this->getRepository(Entity\UserGroup::class);
 
-        if ($input->hasParameter("group_ids")) {
-            $groups = $userGroupRepository->findBy(["id" => $input->getParameter("group_ids")]);
+        if ($input->hasParameter('group_ids')) {
+            $groups = $userGroupRepository->findBy(['id' => $input->getParameter('group_ids')]);
             $groupsCount = count($groups);
         } else {
             $result = $userGroupRepository->findGroups($input->getParameters());
@@ -48,56 +39,45 @@ class UserGroupGet extends AbstractCommand implements CommandBusHandleInterface,
             $groupsCount = $result->count();
         }
 
-
         $groupsNormalized = $this->normalizer->normalize($groups);
         $output->write([
-            "meta" => [
-                "type" => "array",
-                "count" => $groupsCount
+            'meta' => [
+                'type' => 'array',
+                'count' => $groupsCount,
             ],
-            "data" => $groupsNormalized
+            'data' => $groupsNormalized,
         ]);
     }
 
-    /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
-     *
-     * @param InputInterface $input
-     *
-     * @return void
-     * @throws BadRequestException
-     */
-    public function validate(InputInterface $input): void
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations =  $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection(
                     [
-                        "q" => [
+                        'q' => [
                             new Assert\Optional([
-                                new Assert\Type("string")
+                                new Assert\Type('string'),
                             ]),
                         ],
-                        "offset" => [
+                        'offset' => [
                             new Assert\Optional([
-                                new Assert\PositiveOrZero()
+                                new Assert\PositiveOrZero(),
                             ]),
                         ],
-                        "count" => [
+                        'count' => [
                             new Assert\Optional([
-                                new Assert\Positive()
+                                new Assert\Positive(),
                             ]),
                         ],
-                        "group_ids" => [
+                        'group_ids' => [
                             new Assert\Optional([
-                                new Assert\Regex(["pattern" => "/^[\d+,\s+]+$/"])
+                                new Assert\Regex(['pattern' => "/^[\d+,\s+]+$/"]),
                             ]),
-                        ]
+                        ],
                     ]
-                ));
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
+                )
+            );
     }
 }

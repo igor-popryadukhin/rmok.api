@@ -3,12 +3,12 @@
 namespace App\Component\QueueStrategy\Strategy;
 
 use App\Component\QueueStrategy\StrategyInterface;
-use App\Entity as Entity;
+use App\Entity;
 use Doctrine\Common\Collections\Criteria;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ *
  * @version 0.0.1
  */
 class StrategyA implements StrategyInterface
@@ -17,24 +17,19 @@ class StrategyA implements StrategyInterface
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
 
-    /**
-     * @param array $options
-     */
     public function __construct(array $options = [])
     {
-        $this->weight = $options["weight"] ?? 0;
-        $this->color = $options["color"] ?? null;
+        $this->weight = $options['weight'] ?? 0;
+        $this->color = $options['color'] ?? null;
     }
 
     /**
      * @param $data
-     *
-     * @return bool
      */
     public function support($data): bool
     {
         if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
-            return $data->getProject()->getName() == "Халва - активации";
+            return 'Халва - активации' == $data->getProject()->getName();
         }
 
         return false;
@@ -50,11 +45,9 @@ class StrategyA implements StrategyInterface
 
     /**
      * Статус "Поздний лид" со вчерашнего дня отсортированные по уменьшению локального времени клиента, т.е.
-     * сначала самые дальние регионы к востоку
+     * сначала самые дальние регионы к востоку.
      *
      * @param \App\Entity\Contact $data
-     *
-     * @return bool
      */
     public function doAlgorithm($data): bool
     {
@@ -66,21 +59,19 @@ class StrategyA implements StrategyInterface
             if ($contactHistory->getStatus() instanceof Entity\Status) {
                 // Статусы
                 $statuses = [
-                    "Занят. Перезвонить",
-                    "Код уточнения данных Кросс МТС"
+                    'Занят. Перезвонить',
+                    'Код уточнения данных Кросс МТС',
                 ];
                 if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
-
                     $this->queue->setWeight($this->weight);
                     $this->queue->setColor($this->color);
                     $this->queue->setIcon(null);
 
                     $task = $this->getPendingTask($contactHistory->getContact());
                     if ($task instanceof Entity\Task) {
-
                         // Текущий контакт будет виден после
                         $this->queue->setVisibleAfter($task->getPlannedFor());
-                        $this->queue->setIcon("mdi-clock-outline"); // Горящий
+                        $this->queue->setIcon('mdi-clock-outline'); // Горящий
                     }
 
                     return true;
@@ -94,16 +85,16 @@ class StrategyA implements StrategyInterface
     /**
      * @param \App\Entity\Contact $contact
      *
-     * @return \App\Entity\Task|null|bool
+     * @return \App\Entity\Task|bool|null
      */
     private function getPendingTask(Entity\Contact $contact)
     {
         $criteria = Criteria::create();
         $criteria
             // Открытые задачи
-            ->andWhere(Criteria::expr()->eq("state", "pending"))
+            ->andWhere(Criteria::expr()->eq('state', 'pending'))
             ->orderBy([
-                "planned_for" => "ASC" // Самая ближайшая задача.
+                'planned_for' => 'ASC', // Самая ближайшая задача.
             ]);
 
         try {

@@ -2,23 +2,19 @@
 
 namespace App\Component\CommandBus\Command\Autodialer;
 
-use App\Component\CommandBus as CommandBus;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Entity as Entity;
+use App\Component\CommandBus;
+use App\Entity;
 use App\Exception\Http\NotFoundException;
 use Doctrine\Common\Collections\Criteria;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\{Validator\Constraints as Assert};
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Добавляет контакты в автодозвон.
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class AutodialerAddContacts extends CommandBus\AbstractCommand
-    implements
-    CommandBus\CommandBusHandleInterface,
-    CommandBus\CommandBusValidator
+class AutodialerAddContacts extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
     private \DateTime $currentDateTimeUTC;
 
@@ -27,65 +23,46 @@ class AutodialerAddContacts extends CommandBus\AbstractCommand
      *
      * @throws \Exception
      */
-    public function __construct(
-        private EntityManagerInterface $entityManager
-    )
+    public function __construct()
     {
-        $this->currentDateTimeUTC = new \DateTime("now", new \DateTimeZone("UTC"));
+        $this->currentDateTimeUTC = new \DateTime('now', new \DateTimeZone('UTC'));
     }
 
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface $input
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "autodialer_id" => [
-                            new Assert\Positive()
+                    'fields' => [
+                        'autodialer_id' => [
+                            new Assert\Positive(),
                         ],
-                        "contact_ids" => [
+                        'contact_ids' => [
                             new Assert\Required(),
-                            new Assert\Type("array"),
+                            new Assert\Type('array'),
                             new Assert\Count([
-                                "min" => 1
-                            ])
-                        ]
-                    ]
+                                'min' => 1,
+                            ]),
+                        ],
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @return void
-     * @throws \App\Exception\Http\NotFoundException
-     */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-
         $autodialer = $this->entityManager->getRepository(Entity\Autodialer::class)
-            ->find($input->getParameter("autodialer_id"));
+            ->find($input->getParameter('autodialer_id'));
 
         if (!$autodialer instanceof Entity\Autodialer) {
-            throw new NotFoundException("Autodialer not found");
+            throw new NotFoundException('Autodialer not found');
         }
 
         $iterator = $this->entityManager
             ->getRepository(Entity\Contact::class)
             ->toIterable(Criteria::create()
-                ->andWhere(Criteria::expr()->in("id", $input->getParameter("contact_ids"))));
+                ->andWhere(Criteria::expr()->in('id', $input->getParameter('contact_ids'))));
 
         while ($iterator->valid()) {
             /** @var \App\Entity\Contact $contact */
@@ -102,27 +79,20 @@ class AutodialerAddContacts extends CommandBus\AbstractCommand
             unset($contact);
         }
 
-        $this->makeSystemNotification($this->getUser(), "Добавлены контакты в автодозвон");
+        $this->makeSystemNotification($this->getUser(), 'Добавлены контакты в автодозвон');
     }
-
 
     /**
      * Добавляет новые контакты в автодозвон, игнорируя существующие контакты.
      *
-     * @param int $autodialerId
-     * @param int $contactId
-     * @param int $attempts
-     *
-     * @return void
      * @throws \Doctrine\DBAL\Exception
      */
     private function insertIgnore(
         int $autodialerId,
         int $contactId,
         int $attempts
-    ): void
-    {
-        $sql = "insert ignore  into autodialers_calls (
+    ): void {
+        $sql = 'insert ignore  into autodialers_calls (
                     autodialer_id, 
                     contact_id, 
                     created_at, 
@@ -133,28 +103,25 @@ class AutodialerAddContacts extends CommandBus\AbstractCommand
                     :contact_id, 
                     :created_at, 
                     :attempts_left
-                );";
+                );';
 
         $this->entityManager
             ->getConnection()
             ->executeQuery($sql, [
-                "autodialer_id" => $autodialerId,
-                "contact_id" => $contactId,
-                "created_at" => $this->currentDateTimeUTC?->format("Y-m-d H:i:s") ?? null,
-                "attempts_left" => $attempts,
+                'autodialer_id' => $autodialerId,
+                'contact_id' => $contactId,
+                'created_at' => $this->currentDateTimeUTC?->format('Y-m-d H:i:s') ?? null,
+                'attempts_left' => $attempts,
             ]);
     }
 
     /**
      * @param \App\Entity\User $user
-     * @param string           $message
-     *
-     * @return void
      */
     private function makeSystemNotification(Entity\User $user, string $message): void
     {
         $notification = new Entity\Notification($user, $message);
-        $notification->setIcon("mdi-check-circle-outline");
+        $notification->setIcon('mdi-check-circle-outline');
 
         $this->entityManager->persist($notification);
     }

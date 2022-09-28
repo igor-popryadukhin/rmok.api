@@ -5,51 +5,36 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- *
- *
- * @ORM\Entity
- * @ORM\Table(name="contacts_messengers",
- *     uniqueConstraints={
- *          @ORM\UniqueConstraint(
- *                 columns={"contact_id"}
- *          )
- *     }
- * )
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
+#[ORM\Table(name: 'contacts_messengers')]
+#[ORM\UniqueConstraint(columns: ['contact_id'])]
+#[ORM\Entity]
 class ContactMessenger
 {
-    /**
-     * @var int|null
-     * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="bigint")
-     */
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'bigint')]
     private ?int $id;
 
     /**
      * Контакт.
-     *
-     * @var Contact|null
-     * @ORM\ManyToOne(targetEntity="Contact", cascade={"ALL"})
      */
+    #[ORM\ManyToOne(targetEntity: 'Contact', cascade: ['ALL'])]
     private ?Contact $contact;
 
     /**
      * Контактные данные контакта.
      *
      * @var \App\Entity\ContactDetails|null
-     * @ORM\ManyToOne(targetEntity="ContactDetails", cascade={"ALL"})
      */
+    #[ORM\ManyToOne(targetEntity: 'ContactDetails', cascade: ['ALL'])]
     private ?ContactDetails $contact_details;
 
     /**
      * Мессенджер.
-     *
-     * @var ChatMessenger|null
-     * @ORM\ManyToOne(targetEntity="ChatMessenger", cascade={"ALL"})
      */
+    #[ORM\ManyToOne(targetEntity: 'ChatMessenger', cascade: ['ALL'])]
     private ?ChatMessenger $messenger;
 
     /**
@@ -58,19 +43,15 @@ class ContactMessenger
      * @param \App\Entity\ChatMessenger  $messenger
      */
     public function __construct(
-        Contact        $contact,
+        Contact $contact,
         ContactDetails $contact_details,
-        ChatMessenger  $messenger,
-    )
-    {
+        ChatMessenger $messenger,
+    ) {
         $this->contact = $contact;
         $this->contact_details = $contact_details;
         $this->messenger = $messenger;
     }
 
-    /**
-     * @return int|null
-     */
     public function getId(): ?int
     {
         return $this->id;

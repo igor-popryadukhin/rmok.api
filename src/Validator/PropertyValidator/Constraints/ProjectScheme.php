@@ -7,76 +7,73 @@ use App\Validator\PropertyValidator\ConstraintInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Class ProjectScheme
- *
- * @package App\Validator\PropertyValidator\Constraints
+ * Class ProjectScheme.
  */
 class ProjectScheme implements ConstraintInterface
 {
-
     public function build(ConstraintBuilder $builder, $options = null)
     {
-        $builder->add("name", [
+        $builder->add('name', [
             new Assert\Optional([
-                "constraints" => [
+                'constraints' => [
                     new Assert\NotBlank(),
-                    new Assert\Length(["max" => 255])
-                ]
-            ])
+                    new Assert\Length(['max' => 255]),
+                ],
+            ]),
         ]);
-        $builder->add("organization_id", [
+        $builder->add('organization_id', [
             new Assert\Optional([
-                "constraints" => [
+                'constraints' => [
                     new Assert\NotBlank(),
-                    new Assert\Positive()
-                ]
-            ])
+                    new Assert\Positive(),
+                ],
+            ]),
         ]);
-        $builder->add("statuses", [
+        $builder->add('statuses', [
             new Assert\Optional([
-                "constraints" => [
-                    new Assert\Type("array"),
-                    new Assert\Count(["min" => 1, "minMessage" => "Minimum number of statuses = 1"]),
+                'constraints' => [
+                    new Assert\Type('array'),
+                    new Assert\Count(['min' => 1, 'minMessage' => 'Minimum number of statuses = 1']),
                     new Assert\All([
                         new Assert\Collection([
-                            "id" => [
+                            'id' => [
                                 new Assert\Optional([
-                                    "constraints" => [
-                                        new Assert\NotBlank()
-                                    ]
-                                ])
+                                    'constraints' => [
+                                        new Assert\NotBlank(),
+                                    ],
+                                ]),
                             ],
-                            "name" => [
+                            'name' => [
                                 new Assert\NotBlank(),
-                                new Assert\Type(["type" => "string"])
+                                new Assert\Type(['type' => 'string']),
                             ],
-                            "color" => [
+                            'color' => [
                                 new Assert\NotBlank(),
-                                new Assert\Type(["type" => "string"])
+                                new Assert\Type(['type' => 'string']),
                             ],
-                            "children" => [
-                                new Assert\Type("array"),
-                                new Assert\Count(["min" => 1, "minMessage" => "Add at least one item to the call status group"])
+                            'children' => [
+                                new Assert\Type('array'),
+                                new Assert\Count(['min' => 1, 'minMessage' => 'Add at least one item to the call status group']),
                             ],
-                        ])
+                        ]),
                     ]),
-                ]
-            ])
+                ],
+            ]),
         ]);
-        $builder->add("members", [
+        $builder->add('members', [
             new Assert\Optional([
-                "constraints" => [
-                    new Assert\Type("array"),
-                    new Assert\Count(["min" => 1]),
-                ]
-            ])
+                'constraints' => [
+                    new Assert\Type('array'),
+                    new Assert\Count(['min' => 1]),
+                ],
+            ]),
         ]);
-        $builder->add("scenario", [
+        $builder->add('scenario', [
             new Assert\Optional([
-                "constraints" => [
-                    new Assert\Type(["type" => "string"]),
-                ]
-            ])
+                'constraints' => [
+                    new Assert\Type(['type' => 'string']),
+                ],
+            ]),
         ]);
     }
 }

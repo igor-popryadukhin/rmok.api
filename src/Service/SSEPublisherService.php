@@ -2,7 +2,7 @@
 
 namespace App\Service;
 
-use App\Message as Message;
+use App\Message;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -17,36 +17,28 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 class SSEPublisherService
 {
-
-    /**
-     * @param \Symfony\Component\Messenger\MessageBusInterface $messageBus
-     * @param \Symfony\Component\Mercure\HubInterface          $hub
-     * @param string                                           $subscriberDomain
-     */
     public function __construct(
         private MessageBusInterface $messageBus,
-        private HubInterface        $hub,
-        private string              $subscriberDomain
-    )
-    {
+        private HubInterface $hub,
+        private string $subscriberDomain
+    ) {
     }
 
     /**
      * Публикует сообщение в концентраторе.
      *
      * @param string $topic   Тема
-     * @param array  $payload Полезная нагрузка (по умолчанию []).
-     * @param bool   $async   Сообщение сначала помещается в очередь.
+     * @param array  $payload полезная нагрузка (по умолчанию [])
+     * @param bool   $async   сообщение сначала помещается в очередь
      */
     public function emitToTopic(
-        string  $topic,
-        array   $payload = [],
-        bool    $async = false,
-        bool    $private = false,
+        string $topic,
+        array $payload = [],
+        bool $async = false,
+        bool $private = false,
         ?string $id = null,
         ?string $type = null
-    )
-    {
+    ) {
         if ($async) {
             $this->emitAsync([$topic], $payload, $private, $id, $type);
         } else {
@@ -57,41 +49,40 @@ class SSEPublisherService
     /**
      * Публикует сообщение в концентраторе.
      *
-     * @param string $name    Наименование сообщения.
-     * @param string $uuid    Идентификатор пользователя системы (по умолчанию публикуется для всех).
-     * @param array  $payload Полезная нагрузка (по умолчанию []).
-     * @param bool   $async   Сообщение сначала помещается в очередь.
+     * @param string $name    Наименование сообщения
+     * @param string $uuid    Идентификатор пользователя системы (по умолчанию публикуется для всех)
+     * @param array  $payload Полезная нагрузка (по умолчанию [])
+     * @param bool   $async   Сообщение сначала помещается в очередь
      */
     public function emit(
         string $name,
         string $uuid,
-        array  $payload = [],
-        bool   $async = false
-    ): void
-    {
+        array $payload = [],
+        bool $async = false
+    ): void {
         $topics = [
-            "user:$uuid"
+            "user:$uuid",
         ];
 
         if ($async) {
             $this->emitAsync($topics, [
-                "name" => $name,
-                "payload" => $payload
-            ], false, null, "event");
+                'name' => $name,
+                'payload' => $payload,
+            ], false, null, 'event');
         } else {
             $this->emitSync($topics, [
-                "name" => $name,
-                "payload" => $payload
-            ], false, null, "event");
+                'name' => $name,
+                'payload' => $payload,
+            ], false, null, 'event');
         }
     }
 
     /**
      * Выполняет публикацию sse для административной панели.
      *
-     * @param string $name    Наименование сообщения.
-     * @param array  $payload Полезная нагрузка (по умолчанию []).
-     * @param bool   $async   Сообщение сначала помещается в очередь.
+     * @param string $name    наименование сообщения
+     * @param array  $payload полезная нагрузка (по умолчанию [])
+     * @param bool   $async   сообщение сначала помещается в очередь
      *
      * @return void
      */
@@ -100,18 +91,18 @@ class SSEPublisherService
         $subscriberDomain = $this->subscriberDomain;
 
         $topics = [
-            "$subscriberDomain/administration"
+            "$subscriberDomain/administration",
         ];
 
         if ($async) {
             $this->emitAsync($topics, [
-                "name" => $name,
-                "payload" => $payload
+                'name' => $name,
+                'payload' => $payload,
             ]);
         } else {
             $this->emitSync($topics, [
-                "name" => $name,
-                "payload" => $payload
+                'name' => $name,
+                'payload' => $payload,
             ]);
         }
     }
@@ -119,22 +110,15 @@ class SSEPublisherService
     /**
      * Асинхронная публикация.
      *
-     * @param array       $topics
-     * @param array       $payload
-     * @param bool        $private
-     * @param string|null $id
-     * @param string|null $type
-     *
      * @return void
      */
     protected function emitAsync(
-        array   $topics,
-        array   $payload = [],
-        bool    $private = false,
+        array $topics,
+        array $payload = [],
+        bool $private = false,
         ?string $id = null,
         ?string $type = null
-    )
-    {
+    ) {
         $message = new Message\SSEPublisher($topics, $payload);
         $message->setPrivate($private);
         $message->setId($id);
@@ -148,22 +132,15 @@ class SSEPublisherService
     /**
      * Синхронная публикация.
      *
-     * @param array       $topics
-     * @param array       $payload
-     * @param bool        $private
-     * @param string|null $id
-     * @param string|null $type
-     *
      * @return void
      */
     protected function emitSync(
-        array   $topics,
-        array   $payload = [],
-        bool    $private = false,
+        array $topics,
+        array $payload = [],
+        bool $private = false,
         ?string $id = null,
         ?string $type = null
-    )
-    {
+    ) {
         $update = new Update($topics, json_encode($payload), $private, $id, $type);
         $this->hub->publish($update);
         unset($update);

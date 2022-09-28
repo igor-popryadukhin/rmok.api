@@ -7,22 +7,16 @@ use App\Component\Messenger\MessengerInterface;
 use Symfony\Component\HttpClient\HttpClient;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class Whatsapp extends AbstractAdapter implements MessengerInterface
 {
     public function __construct(
         private string $endpoint
-    )
-    {
+    ) {
     }
 
     /**
-     * @param string $to
-     * @param string $message
-     *
-     * @return mixed
      * @throws \Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface
      * @throws \Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface
      * @throws \Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface
@@ -30,17 +24,17 @@ class Whatsapp extends AbstractAdapter implements MessengerInterface
      */
     public function send(string $to, string $message): mixed
     {
-       $response = HttpClient::create()->request(
-            "POST",
+        $response = HttpClient::create()->request(
+            'POST',
             "$this->endpoint/messages",
             [
-                "json" => [
-                    "to" => $to,
-                    "text" => $message
-                ]
+                'json' => [
+                    'to' => $to,
+                    'text' => $message,
+                ],
             ]
         );
 
-       return json_decode($response->getContent(), true);
+        return json_decode($response->getContent(), true);
     }
 }

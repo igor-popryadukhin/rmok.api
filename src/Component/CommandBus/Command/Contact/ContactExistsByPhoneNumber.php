@@ -2,78 +2,56 @@
 
 namespace App\Component\CommandBus\Command\Contact;
 
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
-use App\Entity as Entity;
+use App\Component\CommandBus;
+use App\Entity;
 use App\Exception\Http as HttpException;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
 use libphonenumber\RegionCode;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Выполняет проверку, является ли текущий номер телефона действительным номером контакт листа.
  *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class ContactExistsByPhoneNumber
-    extends AbstractCommand
-    implements CommandBusHandleInterface, CommandBusValidator
+class ContactExistsByPhoneNumber extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface $input
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "phone_number" => [
+                    'fields' => [
+                        'phone_number' => [
                             new Assert\Required(),
                             new Assert\NotBlank(),
-                            new Assert\Type("string")
+                            new Assert\Type('string'),
                         ],
-                        "region" => [
+                        'region' => [
                             new Assert\Optional([
                                 new Assert\Required(),
                                 new Assert\NotBlank(),
-                                new Assert\Type("string")
-                            ])
-                        ]
-                    ]
+                                new Assert\Type('string'),
+                            ]),
+                        ],
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     * @throws \libphonenumber\NumberParseException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $phoneNumber = PhoneNumberUtil::getInstance()
             ->parse(
-                numberToParse: $input->getParameter("phone_number"),
-                defaultRegion: $input->getParameter("region", RegionCode::RU)
+                numberToParse: $input->getParameter('phone_number'),
+                defaultRegion: $input->getParameter('region', RegionCode::RU)
             );
 
         if (!PhoneNumberUtil::getInstance()->isValidNumber($phoneNumber)) {
-            throw new HttpException\BadRequestException("Некорректный номер телефона");
+            throw new HttpException\BadRequestException('Некорректный номер телефона');
         }
 
         /** @var \App\Entity\Contact $contact */
@@ -83,13 +61,13 @@ class ContactExistsByPhoneNumber
             );
 
         $response = [
-            "id" => 0,
-            "exists" => false
+            'id' => 0,
+            'exists' => false,
         ];
 
         if (!is_null($contact)) {
-            $response["id"] = $contact->getId();
-            $response["exists"] = true;
+            $response['id'] = $contact->getId();
+            $response['exists'] = true;
         }
 
         $output->write($response);

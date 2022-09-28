@@ -5,25 +5,27 @@ namespace PHPAMI;
 use PHPAMI\Exception\PHPAMIException;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class IncomingMessage extends Message
 {
     /**
      * Holds original message.
+     *
      * @var string
      */
     protected $rawContent;
 
     /**
      * Metadata. Specific channel variables.
+     *
      * @var string[]
      */
     protected $channelVariables;
 
     /**
      * Metadata. Specific channel variables.
+     *
      * @var string[]
      */
     protected $statusVariables;
@@ -37,6 +39,7 @@ class IncomingMessage extends Message
     {
         $ret = parent::__sleep();
         $ret[] = 'rawContent';
+
         return $ret;
     }
 
@@ -53,8 +56,6 @@ class IncomingMessage extends Message
 
     /**
      * Returns the original message content without parsing.
-     *
-     * @return string
      */
     public function getRawContent(): string
     {
@@ -63,11 +64,9 @@ class IncomingMessage extends Message
 
     /**
      * Returns the channel variables for all reported channels.
-     * https://github.com/marcelog/PAMI/issues/85
+     * https://github.com/marcelog/PAMI/issues/85.
      *
      * The channel names will be lowercased.
-     *
-     * @return array
      */
     public function getAllChannelVariables(): array
     {
@@ -76,10 +75,10 @@ class IncomingMessage extends Message
 
     /**
      * Returns the channel variables for the given channel.
-     * https://github.com/marcelog/PAMI/issues/85
+     * https://github.com/marcelog/PAMI/issues/85.
      *
      * @param string $channel Channel name. If not given, will return variables
-     * for the "current" channel.
+     *                        for the "current" channel.
      *
      * @return array
      */
@@ -96,13 +95,14 @@ class IncomingMessage extends Message
             if (!isset($this->channelVariables[$channel])) {
                 return null;
             }
+
             return $this->channelVariables[$channel];
         }
     }
 
     /**
      * Returns the channel variables for all reported channels.
-     * https://github.com/marcelog/PAMI/issues/85
+     * https://github.com/marcelog/PAMI/issues/85.
      *
      * The channel names will be lowercased.
      *
@@ -115,10 +115,10 @@ class IncomingMessage extends Message
 
     /**
      * Returns the channel variables for the given channel.
-     * https://github.com/marcelog/PAMI/issues/85
+     * https://github.com/marcelog/PAMI/issues/85.
      *
      * @param string $channel Channel name. If not given, will return variables
-     * for the "current" channel.
+     *                        for the "current" channel.
      *
      * @return array
      */
@@ -135,6 +135,7 @@ class IncomingMessage extends Message
             if (!isset($this->statusVariables[$channel])) {
                 return null;
             }
+
             return $this->statusVariables[$channel];
         }
     }
@@ -142,15 +143,15 @@ class IncomingMessage extends Message
     /**
      * Constructor.
      *
-     * @param string $rawContent Original message as received from ami.
+     * @param string $rawContent original message as received from ami
      *
      * @throws \PHPAMI\Exception\PHPAMIException
      */
     public function __construct(string $rawContent)
     {
         parent::__construct();
-        $this->channelVariables = array('default' => array());
-        $this->statusVariables = array('default' => array());
+        $this->channelVariables = ['default' => []];
+        $this->statusVariables = ['default' => []];
         $this->rawContent = $rawContent;
         $lines = explode(Message::EOL, $rawContent);
         foreach ($lines as $line) {
@@ -189,7 +190,7 @@ class IncomingMessage extends Message
             try {
                 $this->setSanitizedKey($name, $value);
             } catch (PHPAMIException $e) {
-                throw new PHPAMIException("Error: '" . $e . "'\n Dump RawContent:\n"  . $this->rawContent ."\n");
+                throw new PHPAMIException("Error: '".$e."'\n Dump RawContent:\n".$this->rawContent."\n");
             }
         }
         // https://github.com/marcelog/PAMI/issues/85

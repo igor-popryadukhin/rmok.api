@@ -1,9 +1,10 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: Алина
  * Date: 24.12.2020
- * Time: 13:10
+ * Time: 13:10.
  */
 
 namespace App\Service;
@@ -18,14 +19,12 @@ class WebHookService
 
     public function __construct()
     {
-
         $this->client = HttpClient::create();
     }
 
-
     /**
      * @param string $url
-     * @param array          $params
+     * @param array  $params
      */
     public function sendContactHistory($url, $params)
     {
@@ -34,9 +33,9 @@ class WebHookService
             $url,
             [
                 'headers' => [
-                    'Content-Type' => 'application/json'
+                    'Content-Type' => 'application/json',
                 ],
-                'json' => $params
+                'json' => $params,
             ]
         );
     }

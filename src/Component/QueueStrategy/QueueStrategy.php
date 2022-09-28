@@ -29,8 +29,6 @@ class QueueStrategy
 
     /**
      * @param $data
-     *
-     * @return bool
      */
     public function check($data): bool
     {

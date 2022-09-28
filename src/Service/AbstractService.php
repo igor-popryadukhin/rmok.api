@@ -11,22 +11,16 @@ use Psr\Container\ContainerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 abstract class AbstractService
 {
-    /**
-     * @required
-     */
+    #[\Symfony\Contracts\Service\Attribute\Required]
     public ContainerInterface $container;
-    /**
-     * @required
-     */
+    #[\Symfony\Contracts\Service\Attribute\Required]
     public ValidatorInterface $validator;
 
     /**
-     * @return EntityManagerInterface
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      */
@@ -38,7 +32,6 @@ abstract class AbstractService
     /**
      * Shortcut to return the Doctrine Registry service.
      *
-     * @return \Doctrine\Persistence\ManagerRegistry
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      */
@@ -52,7 +45,6 @@ abstract class AbstractService
     }
 
     /**
-     * @return \App\Entity\User
      * @throws \App\Exception\Http\AccessDeniedException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
@@ -64,12 +56,12 @@ abstract class AbstractService
         }
 
         if (null === $token = $this->container->get('security.token_storage')->getToken()) {
-            throw new AccessDeniedException("Access denied.");
+            throw new AccessDeniedException('Access denied.');
         }
 
         if (!\is_object($user = $token->getUser())) {
             // e.g. anonymous authentication
-            throw new AccessDeniedException("Access denied.");
+            throw new AccessDeniedException('Access denied.');
         }
 
         return $user;

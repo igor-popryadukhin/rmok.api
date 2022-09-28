@@ -2,72 +2,44 @@
 
 namespace App\Component\CommandBus\Command\Chat;
 
-use App\Component\CommandBus as CommandBus;
-use App\Entity as Entity;
+use App\Component\CommandBus;
+use App\Entity;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- *
- *
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class ChatGetMessages extends CommandBus\AbstractCommand
-    implements
-    CommandBus\CommandBusHandleInterface,
-    CommandBus\CommandBusValidator
+class ChatGetMessages extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return void
-     * @throws \App\Exception\Http\BadRequestException
-     */
-    public function validate(CommandBus\Input\InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "contact_id" => [
+                    'fields' => [
+                        'contact_id' => [
                             new Assert\Required(),
-                            new Assert\Positive()
+                            new Assert\Positive(),
                         ],
-                    ]
+                    ],
                 ])
             );
-
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param \App\Component\CommandBus\Input\InputInterface   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @return void
-     * @throws \App\Exception\Http\ConflictException
-     * @throws \App\Exception\Http\InternalServerError
-     */
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output): void
     {
         $messages = $this->getEntityManager()->getRepository(Entity\ChatMessage::class)
             ->fetch(
-                contact_id: $input->getParameter("contact_id"),
-                offset: $input->getParameter("offset", 0),
-                count: $input->getParameter("count", 50),
+                contact_id: $input->getParameter('contact_id'),
+                offset: $input->getParameter('offset', 0),
+                count: $input->getParameter('count', 50),
             );
 
-        $output->write(array_map(fn($item) => $this->normalize($item), $messages));
+        $output->write(array_map(fn ($item) => $this->normalize($item), $messages));
     }
 
-    /**
-     * @param array $item
-     *
-     * @return array
-     */
     private function normalize(array $item): array
     {
         return $item;

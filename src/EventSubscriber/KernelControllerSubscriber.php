@@ -1,19 +1,15 @@
 <?php
 
-
 namespace App\EventSubscriber;
 
-
-use App\Entity as Entity;
+use App\Entity;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\Security\Core\Security;
 
 /**
- * Class KernelControllerSubscriber
- *
- * @package App\EventSubscriber
+ * Class KernelControllerSubscriber.
  */
 class KernelControllerSubscriber implements EventSubscriberInterface
 {
@@ -22,15 +18,11 @@ class KernelControllerSubscriber implements EventSubscriberInterface
 
     /**
      * KernelController constructor.
-     *
-     * @param EntityManagerInterface $entityManager
-     * @param Security               $security
      */
     public function __construct(EntityManagerInterface $entityManager, Security $security)
     {
         $this->entityManager = $entityManager;
         $this->security = $security;
-
     }
 
     /**
@@ -43,9 +35,6 @@ class KernelControllerSubscriber implements EventSubscriberInterface
         ];
     }
 
-    /**
-     * @param ControllerEvent $event
-     */
     public function onKernelController(ControllerEvent $event)
     {
         $user = $this->security->getUser();

@@ -1,12 +1,9 @@
 <?php
 
 namespace App\Component\CommandBus\Command\User;
-use App\Component\CommandBus\AbstractCommand;
-use App\Component\CommandBus\CommandBusHandleInterface;
-use App\Component\CommandBus\CommandBusValidator;
-use App\Component\CommandBus\Input\InputInterface;
-use App\Component\CommandBus\Output\OutputInterface;
-use App\Entity as Entity;
+
+use App\Component\CommandBus;
+use App\Entity;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
@@ -15,37 +12,29 @@ use Symfony\Component\Validator\ConstraintViolationListInterface;
  *
  * UserPBXConfigGet
  */
-class UserPBXConfigGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+class UserPBXConfigGet extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-    /**
-     * @param InputInterface                                   $input
-     * @param \App\Component\CommandBus\Output\OutputInterface $output
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
-        $targetUser = $this->getRepository(Entity\User::class)->find($input->getParameter("user_id"));
+        $targetUser = $this->getRepository(Entity\User::class)->find($input->getParameter('user_id'));
 
         $pbxConfig = $targetUser->getPbxConfig() ?? new Entity\UserPBXConfig($targetUser);
 
         $output->write($pbxConfig);
     }
 
-    /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
-     *
-     * @param InputInterface $input
-     * @return ConstraintViolationListInterface
-     */
-    public function validate(InputInterface $input): ConstraintViolationListInterface
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
         return $this->validator
             ->validate(
                 $input->getParameters(),
-                new Assert\Collection([
-                    "user_id" => [
-                        new Assert\Required(),
-                        new Assert\Positive()
-                    ]]
-            ));
+                new Assert\Collection(
+                    [
+                        'user_id' => [
+                            new Assert\Required(),
+                            new Assert\Positive(),
+                        ], ]
+                )
+            );
     }
 }

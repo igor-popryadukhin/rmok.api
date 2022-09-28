@@ -1,11 +1,10 @@
 <?php
 
-
 namespace App\DBAL;
-
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
+use InvalidArgumentException;
 
 /**
  * Типы контактных данных.
@@ -14,25 +13,24 @@ use Doctrine\DBAL\Types\Type;
  */
 class ContactDetailsType extends Type
 {
-
-    const TYPE_NAME = 'contact_details_type';
+    public const TYPE_NAME = 'contact_details_type';
 
     /** @var string Телефон */
-    const PHONE = 'phone';
+    public const PHONE = 'phone';
     /** @var string Адрес электронной почты */
-    const EMAIL = 'email';
+    public const EMAIL = 'email';
     /** @var string WhatsApp */
-    const WHATSAPP = 'whatsapp';
+    public const WHATSAPP = 'whatsapp';
     /** @var string Telegram */
-    const TELEGRAM = 'telegram';
+    public const TELEGRAM = 'telegram';
     /** @var string Instagram */
-    const INSTAGRAM = 'instagram';
+    public const INSTAGRAM = 'instagram';
     /** @var string ВКонтакте */
-    const VKONTAKTE = 'vkontakte';
+    public const VKONTAKTE = 'vkontakte';
     /** @var string Facebook */
-    const FACEBOOK = 'facebook';
+    public const FACEBOOK = 'facebook';
     /** @var string Skype */
-    const SKYPE = 'skype';
+    public const SKYPE = 'skype';
 
     /**
      * @return string[]
@@ -52,59 +50,46 @@ class ContactDetailsType extends Type
     }
 
     /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
      * @return string
      */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(3)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
     public function convertToPHPValue($value, AbstractPlatform $platform)
     {
-        return self::convert($value, "php");
+        return self::convert($value, 'php');
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return int
+     * @param mixed $value
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform): int
     {
-        return self::convert($value, "db");
+        return self::convert($value, 'db');
     }
 
     /**
      * @param $value
-     *
-     * @return int
      */
     public static function convertToDBValue($value): int
     {
-        return self::convert($value, "db");
+        return self::convert($value, 'db');
     }
 
-
     /**
-     * @param        $value
-     * @param string $to
-     *
-     * @return int|string|null
+     * @param $value
      */
     public static function convert($value, string $to): int|string|null
     {
         switch ($to) {
-            case "db": {
+            case 'db':
                 return match ($value) {
                     self::PHONE => 1,
                     self::EMAIL => 2,
@@ -116,9 +101,8 @@ class ContactDetailsType extends Type
                     self::SKYPE => 8,
                     default => 0,
                 };
-            }
 
-            case "php": {
+            case 'php':
                 switch ($value) {
                     case 1: return self::PHONE;
                     case 2: return self::EMAIL;
@@ -130,10 +114,10 @@ class ContactDetailsType extends Type
                     case 8: return self::SKYPE;
                     default: return null;
                 }
-            }
-            default: throw new \InvalidArgumentException("The \"to\" argument only accepts the following db|php values");
-        }
 
+                // no break
+            default: throw new InvalidArgumentException('The "to" argument only accepts the following db|php values');
+        }
     }
 
     /**
@@ -145,8 +129,6 @@ class ContactDetailsType extends Type
     }
 
     /**
-     * @param AbstractPlatform $platform
-     *
      * @return bool
      */
     public function requiresSQLCommentHint(AbstractPlatform $platform)

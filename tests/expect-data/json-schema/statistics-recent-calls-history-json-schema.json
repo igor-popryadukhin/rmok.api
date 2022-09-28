@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "count"
+      ]
+    },
+    "data": {
+      "type": "array",
+      "items": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "contact": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "project": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "audio_record_id": {
+              "type": ["null", "string"]
+            },
+            "comment": {
+              "type": ["null", "string"]
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "call_duration": {
+              "type": "string"
+            },
+            "call_start_time": {
+              "type": ["null", "string"]
+            },
+            "call_end_time": {
+              "type": ["null", "string"]
+            },
+            "owner": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "status": {
+              "type": ["null", "object"]
+            }
+          },
+          "required": [
+            "id",
+            "contact",
+            "project",
+            "audio_record_id",
+            "comment",
+            "created_at",
+            "call_duration",
+            "call_start_time",
+            "call_end_time",
+            "owner",
+            "status"
+          ]
+        }
+      ]
+    }
+  },
+  "required": [
+    "meta",
+    "data"
+  ]
+}

@@ -1,9 +1,8 @@
 <?php
 
-
 namespace App\Command;
 
-use App\Entity as Entity;
+use App\Entity;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
@@ -15,9 +14,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Class ContactsComputedPendingCommand
- *
- * @package App\Command
+ * Class ContactsComputedPendingCommand.
  */
 class ContactsComputedPendingCommand extends Command
 {
@@ -26,8 +23,6 @@ class ContactsComputedPendingCommand extends Command
 
     /**
      * MakeUser constructor.
-     *
-     * @param EntityManagerInterface $entityManager
      */
     public function __construct(EntityManagerInterface $entityManager)
     {
@@ -35,23 +30,16 @@ class ContactsComputedPendingCommand extends Command
         $this->entityManager = $entityManager;
     }
 
-    /**
-     *
-     */
     protected function configure()
     {
         $this
-            ->setName("app:contacts:compute-tasks-pending")
-            ->addOption("no-progress", null, InputOption::VALUE_NONE, "Скрыть индикатор выполнения.")
-            ->setDescription("Вычислить количество открытых задач для каждого контакта.")
-            ->setHelp("Эта команда позволит вам подсчитать количество открытых задач.");
+            ->setName('app:contacts:compute-tasks-pending')
+            ->addOption('no-progress', null, InputOption::VALUE_NONE, 'Скрыть индикатор выполнения.')
+            ->setDescription('Вычислить количество открытых задач для каждого контакта.')
+            ->setHelp('Эта команда позволит вам подсчитать количество открытых задач.');
     }
 
     /**
-     * @param InputInterface  $input
-     * @param OutputInterface $output
-     *
-     * @return int
      * @throws Exception
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -59,8 +47,8 @@ class ContactsComputedPendingCommand extends Command
         ini_set('memory_limit', '-1');
         $query = $this->entityManager
             ->createQueryBuilder()
-            ->select("c")
-            ->from(Entity\Contact::class, "c")
+            ->select('c')
+            ->from(Entity\Contact::class, 'c')
             ->getQuery();
 
         $paginator = new Paginator($query);
@@ -69,17 +57,17 @@ class ContactsComputedPendingCommand extends Command
         $i = 0;
         $entities = []; // Для освобождения памяти.
 
-        if (!$input->getOption("no-progress")) {
+        if (!$input->getOption('no-progress')) {
             $this->initializeProgressBar($output, $paginator->count());
         }
 
         // Все открытые задачи.
         $criteria = Criteria::create()
-            ->andWhere(Criteria::expr()->eq("state", "pending"));
+            ->andWhere(Criteria::expr()->eq('state', 'pending'));
 
         $iterable = $paginator->getQuery()->toIterable();
         while ($iterable->valid()) {
-            if (!$input->getOption("no-progress")) {
+            if (!$input->getOption('no-progress')) {
                 $this->progressBar->advance();
             }
 
@@ -106,7 +94,6 @@ class ContactsComputedPendingCommand extends Command
 
         return 0;
     }
-
 
     private function initializeProgressBar(OutputInterface $output, int $count)
     {

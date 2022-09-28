@@ -81,3 +81,5 @@ $docker_compose exec app php bin/console messenger:stop-workers
 
 $docker_compose exec app chmod 777 -R var
 
+$docker_compose ps
+

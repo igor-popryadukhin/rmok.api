@@ -9,117 +9,108 @@ use libphonenumber\PhoneNumberUtil;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Class ContactTransferScheme
- *
- * @package App\Validator\PropertyValidator\Constraints
+ * Class ContactTransferScheme.
  */
 class ContactTransferScheme implements ConstraintInterface
 {
     /**
-     * @param ConstraintBuilder $builder
-     * @param null              $options
+     * @param null $options
      */
     public function build(ConstraintBuilder $builder, $options = null)
     {
-
-        $builder->add("filters", [
+        $builder->add('filters', [
             new Assert\Optional([
                 new Assert\Collection([
-                    "tasks" => [
+                    'tasks' => [
                         new Assert\Optional([
-                            "constraints" => [
+                            'constraints' => [
                                 new Assert\Choice([
-                                    "multiple" => false,
-                                    "choices" => ["available", "unavailable", "overdue", "not_overdue"]
-                                ])
-                            ]
-                        ])
+                                    'multiple' => false,
+                                    'choices' => ['available', 'unavailable', 'overdue', 'not_overdue'],
+                                ]),
+                            ],
+                        ]),
                     ],
-                    "tag_ids" => [
+                    'tag_ids' => [
                         new Assert\Optional([
-                            "constraints" => [
+                            'constraints' => [
                                 new Assert\Regex([
-                                    "pattern" => "/^\d+|\d+/"
-                                ])
-                            ]
-                        ])
+                                    'pattern' => "/^\d+|\d+/",
+                                ]),
+                            ],
+                        ]),
                     ],
-                    "project_id" => [
+                    'project_id' => [
                         new Assert\Optional([
-                            new Assert\Positive()
-                        ])
+                            new Assert\Positive(),
+                        ]),
                     ],
-                    "responsible_id" => [
+                    'responsible_id' => [
                         new Assert\Optional([
-                            new Assert\Positive()
-                        ])
+                            new Assert\Positive(),
+                        ]),
                     ],
-                    "last_call_at" => [
+                    'last_call_at' => [
                         new Assert\Optional([
-                            new Assert\Positive()
-                        ])
+                            new Assert\Positive(),
+                        ]),
                     ],
-                    "call_up" => [
+                    'call_up' => [
                         new Assert\Optional([
-                            new Assert\PositiveOrZero()
-                        ])
+                            new Assert\PositiveOrZero(),
+                        ]),
                     ],
-                    "contact_created_at" => [
+                    'contact_created_at' => [
                         new Assert\Optional([
-                            new Assert\PositiveOrZero()
-                        ])
-                    ]
-                ])
-            ])
+                            new Assert\PositiveOrZero(),
+                        ]),
+                    ],
+                ]),
+            ]),
         ]);
 
-        $builder->add("target_project", [
+        $builder->add('target_project', [
             new Assert\Optional([
-                "constraints" => [
+                'constraints' => [
                     new Assert\NotBlank(),
-                    new Assert\Positive()
-                ]
-            ])
+                    new Assert\Positive(),
+                ],
+            ]),
         ]);
 
-        $builder->add("target_users", [
-            new Assert\Type("array"),
-            new Assert\Count(["min" => 1, "max" => 100]),
+        $builder->add('target_users', [
+            new Assert\Type('array'),
+            new Assert\Count(['min' => 1, 'max' => 100]),
             new Assert\All([
-                new Assert\Positive()
-            ])
+                new Assert\Positive(),
+            ]),
         ]);
 
-        $builder->add("target_contacts", [
-            new Assert\Type("array"),
-            new Assert\Count(["max" => 10000]),
+        $builder->add('target_contacts', [
+            new Assert\Type('array'),
+            new Assert\Count(['max' => 10000]),
             new Assert\All([
-                new Assert\Positive()
-            ])
+                new Assert\Positive(),
+            ]),
         ]);
 
-        $builder->add("new_date", [
+        $builder->add('new_date', [
             new Assert\Optional([
-                "constraints" => [
-                    new Assert\Positive()
-                ]
-            ])
+                'constraints' => [
+                    new Assert\Positive(),
+                ],
+            ]),
         ]);
 
-        $builder->add("transfer_history", [
-            new Assert\Optional()
+        $builder->add('transfer_history', [
+            new Assert\Optional(),
         ]);
-
     }
 
-
     /**
-     * @param string $text
      * @param string $defaultRegion
-     *
-     * @return bool
      */
-    private function ValidatePhoneNumber(string $text, $defaultRegion = "RU"): bool
+    private function ValidatePhoneNumber(string $text, $defaultRegion = 'RU'): bool
     {
         $util = PhoneNumberUtil::getInstance();
         try {

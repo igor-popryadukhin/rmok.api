@@ -2,9 +2,6 @@
 
 namespace App\Component\CommandBus\Output;
 
-/**
- *
- */
 class Output implements OutputInterface
 {
     private $data = null;

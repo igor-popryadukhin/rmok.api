@@ -1,38 +1,33 @@
 <?php
 
-
 namespace App\DBAL;
-
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- * Class ContactLastActionType
- *
- * @package App\DBAL
+ * Class ContactLastActionType.
  */
 class ContactLastActionType extends Type
 {
-
-    const TYPE_NAME = 'contact_last_action_type';
+    public const TYPE_NAME = 'contact_last_action_type';
 
     /** @var string Телефон */
-    const PHONE = 'phone';
+    public const PHONE = 'phone';
     /** @var string Адрес электронной почты */
-    const EMAIL = 'email';
+    public const EMAIL = 'email';
     /** @var string WhatsApp */
-    const WHATSAPP = 'whatsapp';
+    public const WHATSAPP = 'whatsapp';
     /** @var string Telegram */
-    const TELEGRAM = 'telegram';
+    public const TELEGRAM = 'telegram';
     /** @var string Instagram */
-    const INSTAGRAM = 'instagram';
+    public const INSTAGRAM = 'instagram';
     /** @var string ВКонтакте */
-    const VKONTAKTE = 'vkontakte';
+    public const VKONTAKTE = 'vkontakte';
     /** @var string Facebook */
-    const FACEBOOK = 'facebook';
+    public const FACEBOOK = 'facebook';
     /** @var string Skype */
-    const SKYPE = 'skype';
+    public const SKYPE = 'skype';
 
     /**
      * @return string[]
@@ -51,50 +46,34 @@ class ContactLastActionType extends Type
         ];
     }
 
-    /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
-     * @return string
-     */
     public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(3)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return string|null
+     * @param mixed $value
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
-        return self::convert($value, "php");
+        return self::convert($value, 'php');
     }
 
-
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return string|int|null
+     * @param mixed $value
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform): string|int|null
     {
-        return self::convert($value, "db");
+        return self::convert($value, 'db');
     }
 
     /**
-     * @param        $value
-     * @param string $to
-     *
-     * @return int|string|null
+     * @param $value
      */
     public static function convert($value, string $to): int|string|null
     {
         switch ($to) {
-            case "db": {
+            case 'db':
                 return match ($value) {
                     self::PHONE => 1,
                     self::EMAIL => 2,
@@ -106,9 +85,8 @@ class ContactLastActionType extends Type
                     self::SKYPE => 8,
                     default => null,
                 };
-            }
 
-            case "php": {
+            case 'php':
                 return match ($value) {
                     1 => self::PHONE,
                     2 => self::EMAIL,
@@ -120,10 +98,9 @@ class ContactLastActionType extends Type
                     8 => self::SKYPE,
                     default => null,
                 };
-            }
-            default: throw new \InvalidArgumentException("The \"to\" argument only accepts the following db|php values");
-        }
 
+            default: throw new \InvalidArgumentException('The "to" argument only accepts the following db|php values');
+        }
     }
 
     /**
@@ -134,11 +111,6 @@ class ContactLastActionType extends Type
         return self::TYPE_NAME;
     }
 
-    /**
-     * @param AbstractPlatform $platform
-     *
-     * @return bool
-     */
     public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;

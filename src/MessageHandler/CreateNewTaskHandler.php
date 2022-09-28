@@ -3,7 +3,7 @@
 namespace App\MessageHandler;
 
 use App\DBAL\TaskStateType;
-use App\Entity as Entity;
+use App\Entity;
 use App\Message\CreateNewTask;
 use App\Service\QueueStrategyCompute;
 use App\Service\SSEPublisherService;
@@ -13,26 +13,17 @@ use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
-/**
- *
- */
 class CreateNewTaskHandler implements MessageHandlerInterface
 {
     private EntityManagerInterface $entityManager;
     private SSEPublisherService $SSEPublisher;
     private QueueStrategyCompute $queueStrategyCompute;
 
-    /**
-     * @param EntityManagerInterface            $entityManager
-     * @param SSEPublisherService               $SSEPublisher
-     * @param \App\Service\QueueStrategyCompute $queueStrategyCompute
-     */
     public function __construct(
         EntityManagerInterface $entityManager,
-        SSEPublisherService    $SSEPublisher,
-        QueueStrategyCompute   $queueStrategyCompute
-    )
-    {
+        SSEPublisherService $SSEPublisher,
+        QueueStrategyCompute $queueStrategyCompute
+    ) {
         $this->entityManager = $entityManager;
         $this->SSEPublisher = $SSEPublisher;
         $this->queueStrategyCompute = $queueStrategyCompute;
@@ -48,13 +39,13 @@ class CreateNewTaskHandler implements MessageHandlerInterface
         $contact = $contactRepository->find($message->getContactId());
 
         if (!$contact instanceof Entity\Contact) {
-            throw new Exception("Contact not found");
+            throw new Exception('Contact not found');
         }
 
         $originator = $this->entityManager->getRepository(Entity\User::class)->find($message->getOriginator());
 
         if (!$originator instanceof Entity\User) {
-            throw new Exception("Originator unavailable");
+            throw new Exception('Originator unavailable');
         }
 
         $data = $message->getData();
@@ -63,26 +54,26 @@ class CreateNewTaskHandler implements MessageHandlerInterface
             $contact->getOwner(),
             $originator
         );
-        $task->setType($data["type"]);
-        $task->setDescription($data["description"]);
+        $task->setType($data['type']);
+        $task->setDescription($data['description']);
         $task->setContact($contact);
         $task->setOrganization($contact->getOrganization());
         $task->setProject($contact->getProject());
         $task->setState(TaskStateType::PENDING);
 
-        if ($data["unit"] === "day") {
-            $dts = sprintf("P%sD", $data["value"]);
-        } elseif ($data["unit"] === "hour") {
-            $dts = sprintf("PT%sH", $data["value"]);
-        } elseif ($data["unit"] === "minute") {
-            $dts = sprintf("PT%sS", $data["value"] * 60);
-        } elseif ($data["unit"] === "second") {
-            $dts = sprintf("PT%sS", $data["value"]);
+        if ('day' === $data['unit']) {
+            $dts = sprintf('P%sD', $data['value']);
+        } elseif ('hour' === $data['unit']) {
+            $dts = sprintf('PT%sH', $data['value']);
+        } elseif ('minute' === $data['unit']) {
+            $dts = sprintf('PT%sS', $data['value'] * 60);
+        } elseif ('second' === $data['unit']) {
+            $dts = sprintf('PT%sS', $data['value']);
         } else {
-            $dts = sprintf("P%sH", 1);
+            $dts = sprintf('P%sH', 1);
         }
 
-        $plannedFor = new DateTime("now");
+        $plannedFor = new DateTime('now');
         $plannedFor->add(new DateInterval($dts));
         $task->setPlannedFor($plannedFor);
 
@@ -94,5 +85,4 @@ class CreateNewTaskHandler implements MessageHandlerInterface
             $this->entityManager->flush();
         }
     }
-
 }

@@ -3,150 +3,90 @@
 namespace App\Entity;
 
 use App\Repository\ContactTagRepository;
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Entity(repositoryClass=ContactTagRepository::class)
- * @ORM\Table(name="contacts_tags")
- * @ORM\Cache("NONSTRICT_READ_WRITE")
- */
+#[ORM\Table(name: 'contacts_tags')]
+#[ORM\Entity(repositoryClass: ContactTagRepository::class)]
+#[ORM\Cache('NONSTRICT_READ_WRITE')]
 class ContactTag
 {
-    /**
-     * @ORM\Id
-     * @ORM\GeneratedValue
-     * @ORM\Column(type="bigint")
-     */
-    private int $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'bigint')]
+    private ?int $id = null;
 
     /**
-     * Наименование тега
-     *
-     * @ORM\Column(type="string", length=255)
+     * Наименование тега.
      */
+    #[ORM\Column(type: 'string', length: 255)]
     private ?string $name;
 
     /**
-     * Цвет тега
-     *
-     * @ORM\Column(type="string", nullable=true, length=9)
+     * Цвет тега.
      */
+    #[ORM\Column(type: 'string', length: 100, nullable: true)]
     private ?string $color;
 
-    /**
-     * @var Contact
-     * @ORM\ManyToMany(targetEntity="Contact", mappedBy="tags", cascade={"persist"})
-     */
-    private $contact;
+    #[ORM\ManyToOne(targetEntity: Contact::class, inversedBy: 'tags')]
+    private Contact|null $contact;
 
     /**
-     * Организация
-     *
-     * @var Organization|null
-     * @ORM\ManyToOne(targetEntity="Organization", fetch="LAZY")
+     * Организация.
      */
+    #[ORM\ManyToOne(targetEntity: 'Organization', fetch: 'LAZY')]
     private ?Organization $organization;
 
     /**
      * ContactTag constructor.
      */
-    public function __construct()
+    public function __construct(string $name, string $color, Contact $contact)
     {
-        $this->contact = new ArrayCollection();
+        $this->name = $name;
+        $this->color = $color;
+        $this->contact = $contact;
+        $this->organization = $contact->getOrganization();
     }
 
-    /**
-     * @return int|null
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return string|null
-     */
     public function getName(): ?string
     {
         return $this->name;
     }
 
-    /**
-     * @param string|null $name
-     */
     public function setName(?string $name): void
     {
         $this->name = $name;
     }
 
-    /**
-     * @return string|null
-     */
     public function getColor(): ?string
     {
         return $this->color;
     }
 
-    /**
-     * @param string|null $color
-     */
     public function setColor(?string $color): void
     {
         $this->color = strtoupper($color);
     }
 
-    /**
-     * @return Organization|null
-     */
     public function getOrganization(): ?Organization
     {
         return $this->organization;
     }
 
-    /**
-     * @param Organization|null $organization
-     */
     public function setOrganization(?Organization $organization): void
     {
         $this->organization = $organization;
     }
 
     /**
-     * @return ArrayCollection|Contact|null
+     * @return Contact|null
      */
     public function getContact()
     {
         return $this->contact;
-    }
-
-    /**
-     * @param Contact $contact
-     *
-     * @return $this
-     */
-    public function setContact(Contact $contact): self
-    {
-        if (!$this->contact->contains($contact)) {
-            $this->contact[] = $contact;
-            $contact->addTags($this);
-        }
-
-        return $this;
-    }
-
-    /**
-     * @param Contact $contact
-     *
-     * @return $this
-     */
-    public function removeContact(Contact $contact): self
-    {
-        if ($this->contact->contains($contact)) {
-            $this->contact->removeTags($contact);
-            $contact->removeTags($this);
-        }
-
-        return $this;
     }
 }
