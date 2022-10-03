@@ -2,7 +2,6 @@
 
 namespace App\Controller;
 
-use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
 use App\Entity\Project;
@@ -348,8 +347,6 @@ class ProjectController extends AbstractController
     {
         $this->getUser()->setProject(null); // Деактивирую текущий проект
         $entityManager->flush();
-
-        $this->logInfo(LogActionType::PROJECT_INACTIVE);
 
         return new Response('');
     }

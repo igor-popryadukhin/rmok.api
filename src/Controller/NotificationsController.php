@@ -2,7 +2,6 @@
 
 namespace App\Controller;
 
-use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
 use App\Repository\NotificationRepository;

@@ -52,9 +52,9 @@ final class ContactFakeFactory
         $contact->setNotes($faker->randomLetter());
         $contact->setCity($faker->city());
         $contact->setRegion($faker->country());
-        $contact->getTags()->add(new Entity\ContactTag($faker->text('10'), $faker->rgbCssColor(), $contact));
-        $contact->getTags()->add(new Entity\ContactTag($faker->text('10'), $faker->rgbCssColor(), $contact));
-        $contact->getTags()->add(new Entity\ContactTag($faker->text('10'), $faker->rgbCssColor(), $contact));
+        $contact->getTags()->add(new Entity\ContactTag($faker->text('10'), $faker->rgbCssColor(), $organization));
+        $contact->getTags()->add(new Entity\ContactTag($faker->text('10'), $faker->rgbCssColor(), $organization));
+        $contact->getTags()->add(new Entity\ContactTag($faker->text('10'), $faker->rgbCssColor(), $organization));
         $contact->setProject($project);
 
         $contactDetail = new Entity\ContactDetails(

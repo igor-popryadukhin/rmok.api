@@ -9,6 +9,8 @@ docker compose build
 Show-Success "Up..."
 docker compose up -d
 
+docker compose ps
+
 Show-Success "Copy vendor from container to this host..."
-docker compose cp --archive php-fpm:/srv/www/vendor ./
+docker compose cp php-fpm:/srv/www/vendor ./
 Show-Success "Done!"

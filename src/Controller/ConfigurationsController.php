@@ -2,34 +2,25 @@
 
 namespace App\Controller;
 
-use App\Classes\AbstractController;
-use App\DBAL\LogActionType;
-use App\Entity\User;
 use App\Entity\UserPBXConfig;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
-/**
- * Class ConfigurationController.
- */
 #[Route(path: '/configurations')]
 class ConfigurationsController extends AbstractController
 {
-    /**
-     * @return JsonResponse
-     *
-     * @throws ExceptionInterface
-     */
-    #[Route(path: '/bpx', methods: ['GET'])]
+    #[Route(
+        path: '/bpx',
+        methods: ['GET']
+    )]
     public function getATEConfigurations(
         NormalizerInterface $normalizer
-    ) {
+    ): JsonResponse {
         $user = $this->getUser();
         $pbxConfig = $user->getPbxConfig();
 
@@ -55,10 +46,12 @@ class ConfigurationsController extends AbstractController
         return $this->json($ateConfigNormalized);
     }
 
-    #[Route(path: '/bpx', methods: ['PUT'])]
+    #[Route(
+        path: '/bpx',
+        methods: ['PUT']
+    )]
     public function putATEConfigurations(Request $request, EntityManagerInterface $manager): Response
     {
-        /** @var User $currentUser */
         $currentUser = $this->getUser();
 
         $ateConfig = $currentUser->getPbxConfig();
@@ -81,8 +74,6 @@ class ConfigurationsController extends AbstractController
         }
 
         $manager->flush();
-
-        $this->logInfo(LogActionType::CONFIGURATIONS_PUTATECONFIGURATIONS);
 
         return new Response('', Response::HTTP_NO_CONTENT);
     }

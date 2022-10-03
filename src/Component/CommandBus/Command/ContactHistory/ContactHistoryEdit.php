@@ -5,7 +5,7 @@ namespace App\Component\CommandBus\Command\ContactHistory;
 use App\Component\CommandBus;
 use App\Entity;
 use App\Exception\Http\NotFoundException;
-use App\Message\CreateNewTask;
+use App\Message\CreateNewTaskMessage;
 use App\Service\QueueStrategyCompute;
 use DateTime;
 use Doctrine\Common\Collections\Criteria;
@@ -16,14 +16,10 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 class ContactHistoryEdit extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface
 {
-    private MessageBusInterface $messageBus;
-
     public function __construct(
-        MessageBusInterface $messageBus,
-        QueueStrategyCompute $queueStrategyCompute
+        readonly MessageBusInterface $messageBus,
+        readonly QueueStrategyCompute $queueStrategyCompute
     ) {
-        $this->messageBus = $messageBus;
-        $this->queueStrategyCompute = $queueStrategyCompute;
     }
 
     public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
@@ -48,8 +44,6 @@ class ContactHistoryEdit extends CommandBus\AbstractCommand implements CommandBu
         $contactHistory->setComment($input->getParameter('comment', $contactHistory->getComment()));
         $contactHistory->getContact()->setLastCallAt(new DateTime()); // Устанавливаю дату и время последнего звонка
 
-        $this->getEntityManager()->persist($contactHistory);
-
         if ($contactHistory->getStatus() instanceof Entity\Status) {
             if (!$contactHistory->isExecutiveAction()) {
                 // Асинхронное выполнение задач.
@@ -58,7 +52,7 @@ class ContactHistoryEdit extends CommandBus\AbstractCommand implements CommandBu
                         $data = $action['data'];
                         // Создание задачи (Асинхронно)
                         $this->messageBus
-                            ->dispatch(new CreateNewTask(
+                            ->dispatch(new CreateNewTaskMessage(
                                 $contactHistory->getContact()->getId(),
                                 $data,
                                 $this->getUser()->getId()

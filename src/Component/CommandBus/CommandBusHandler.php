@@ -5,6 +5,7 @@ namespace App\Component\CommandBus;
 use App\Component\CommandBus\Input\Input;
 use App\Component\CommandBus\Output\Output;
 use App\Exception\Http\BadRequestException;
+use Exception;
 
 /**
  * CommandBusHandler.
@@ -29,9 +30,6 @@ class CommandBusHandler
         return $this;
     }
 
-    /**
-     * @throws BadRequestException
-     */
     public function validate(): CommandBusHandler
     {
         if ($this->busHandle instanceof CommandBusValidator) {
@@ -56,7 +54,7 @@ class CommandBusHandler
     }
 
     /**
-     * @throws \Exception
+     * @throws Exception
      */
     public function handle(): CommandBusReader
     {

@@ -2,10 +2,8 @@
 
 namespace App\Controller;
 
-use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
-use App\DBAL\LogActionType;
 use App\Entity\Organization;
 use App\Entity\User;
 use App\Entity\UserGroup;
@@ -98,10 +96,6 @@ class UserGroupController extends AbstractController
         $manager->persist($group);
         $manager->flush();
 
-        $this->logInfo(LogActionType::GROUP_CREATE, [
-            'id' => $group->getId(),
-        ]);
-
         return $this->json([
             'id' => $group->getId(),
         ], Response::HTTP_CREATED);
@@ -151,10 +145,6 @@ class UserGroupController extends AbstractController
 
         $manager->flush();
 
-        $this->logInfo(LogActionType::GROUP_EDIT, [
-            'id' => $id,
-        ]);
-
         return new Response('', Response::HTTP_NO_CONTENT);
     }
 
@@ -172,10 +162,6 @@ class UserGroupController extends AbstractController
 
         $entityManager->remove($group);
         $entityManager->flush();
-
-        $this->logInfo(LogActionType::GROUP_DELETE, [
-            'id' => $id,
-        ]);
 
         return new Response('', Response::HTTP_NO_CONTENT);
     }
@@ -195,10 +181,6 @@ class UserGroupController extends AbstractController
 
         $groupNormalized = $normalizer->normalize($group, 'json', [
             'organization', 'responsible',
-        ]);
-
-        $this->logInfo(LogActionType::GROUP_GETBYID, [
-            'id' => $id,
         ]);
 
         return $this->json($groupNormalized);

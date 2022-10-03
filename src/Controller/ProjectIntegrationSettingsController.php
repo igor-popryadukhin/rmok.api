@@ -2,7 +2,6 @@
 
 namespace App\Controller;
 
-use App\Classes\AbstractController;
 use App\Entity\Organization;
 use App\Entity\Project;
 use App\Entity\ProjectIntegrationSettings;

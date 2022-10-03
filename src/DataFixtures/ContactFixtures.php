@@ -37,9 +37,13 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             $contact->setRegion(Faker::instance()->country());
             $contact->setAddress(Faker::instance()->address());
             $contact->setNotes(Faker::instance()->text());
-
             $contact->setTimezone($this->getReference($timezones[array_rand($timezones)]));
             $contact->setProject($this->getReference(ProjectFixtures::$PROJECT_REFERENCE));
+
+            /** @var Entity\ContactTag $contactTag */
+            $contactTag = $this->getReference(sprintf('9304395a-765d-40ce-8464-43b4ccdaa5b6:%s', rand(0, 9)));
+            $contactTag->getContacts()->add($contact);
+            $contact->getTags()->add($contactTag);
 
             $contactDetail = new Entity\ContactDetails(
                 contact: $contact,
@@ -53,10 +57,6 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
             $contact->setContactDetailsDefault($contactDetail);
 
             $this->setReference("contact-reference-$index", $contact);
-
-            $contact->getTags()->add(new Entity\ContactTag(Faker::instance()->text(10), Faker::instance()->rgbCssColor(), $contact));
-            $contact->getTags()->add(new Entity\ContactTag(Faker::instance()->text(10), Faker::instance()->rgbCssColor(), $contact));
-            $contact->getTags()->add(new Entity\ContactTag(Faker::instance()->text(10), Faker::instance()->rgbCssColor(), $contact));
 
             $manager->persist($contact);
         }
@@ -72,6 +72,7 @@ class ContactFixtures extends Fixture implements DependentFixtureInterface
         return [
             TimeZonesFixtures::class,
             UserFixtures::class,
+            ContactTagsFixtures::class,
         ];
     }
 }

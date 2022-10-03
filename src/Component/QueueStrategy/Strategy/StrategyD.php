@@ -4,6 +4,8 @@ namespace App\Component\QueueStrategy\Strategy;
 
 use App\Component\QueueStrategy\StrategyInterface;
 use App\Entity;
+use App\Entity\Contact;
+use App\Entity\Task;
 use Doctrine\Common\Collections\Criteria;
 
 /**
@@ -12,7 +14,7 @@ use Doctrine\Common\Collections\Criteria;
 class StrategyD implements StrategyInterface
 {
     private bool $semaphore = true;
-    private $weight;
+    private mixed $weight;
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
 
@@ -27,7 +29,7 @@ class StrategyD implements StrategyInterface
      */
     public function support($data): bool
     {
-        if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
+        if ($data instanceof Contact && $data->getProject() instanceof Entity\Project) {
             return 'Халва - активации' == $data->getProject()->getName();
         }
 
@@ -46,7 +48,7 @@ class StrategyD implements StrategyInterface
      * Звоним статус "Обещает забрать", эту группу контактов нужно поделить на две равные части.,
      * если недозвонились, то будет статус Общалка (Текущий недозвон).
      *
-     * @param \App\Entity\Contact $data
+     * @param Contact $data
      */
     public function doAlgorithm($data): bool
     {
@@ -67,7 +69,7 @@ class StrategyD implements StrategyInterface
                     $this->queue->setInnerPriority($data->getCreatedAt()->getTimestamp());
 
                     $task = $this->getPendingTask($data);
-                    if ($task instanceof Entity\Task) {
+                    if ($task instanceof Task) {
                         // Скрыть контакт до определённого времени.
                         $this->queue->setVisibleAfter($task->getPlannedFor());
                         $this->queue->setIcon('mdi-clock-outline');
@@ -90,11 +92,11 @@ class StrategyD implements StrategyInterface
     }
 
     /**
-     * @param \App\Entity\Contact $contact
+     * @param Contact $contact
      *
-     * @return \App\Entity\Task|bool|null
+     * @return Task|bool|null
      */
-    private function getPendingTask(Entity\Contact $contact)
+    private function getPendingTask(Contact $contact)
     {
         $criteria = Criteria::create();
         $criteria

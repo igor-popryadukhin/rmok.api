@@ -13,7 +13,7 @@ class UserDTONormalizer implements NormalizerInterface
      *
      * @return array|null
      */
-    public function normalize($object, string $format = null, array $context = [])
+    public function normalize($object, string $format = null, array $context = []): ?array
     {
         $normalized = [
             'id' => $object->getId(),

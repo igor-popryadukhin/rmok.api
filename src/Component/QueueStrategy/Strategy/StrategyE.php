@@ -4,7 +4,10 @@ namespace App\Component\QueueStrategy\Strategy;
 
 use App\Component\QueueStrategy\StrategyInterface;
 use App\Entity;
+use App\Entity\Contact;
+use App\Entity\Task;
 use Doctrine\Common\Collections\Criteria;
+use Exception;
 
 /**
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
@@ -13,9 +16,10 @@ use Doctrine\Common\Collections\Criteria;
  */
 class StrategyE implements StrategyInterface
 {
-    private $weight;
+    private mixed $weight;
     private ?string $color;
     private ?Entity\ContactsQueue $queue = null;
+    private mixed $limit;
 
     public function __construct(array $options = [])
     {
@@ -24,12 +28,9 @@ class StrategyE implements StrategyInterface
         $this->limit = $options['limit'] ?? 0;
     }
 
-    /**
-     * @param $data
-     */
     public function support($data): bool
     {
-        if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
+        if ($data instanceof Contact && $data->getProject() instanceof Entity\Project) {
             return 'Халва - активации' == $data->getProject()->getName();
         }
 
@@ -45,9 +46,9 @@ class StrategyE implements StrategyInterface
     }
 
     /**
-     * @param \App\Entity\Contact $data
+     * @param Contact $data
      *
-     * @throws \Exception
+     * @throws Exception
      */
     public function doAlgorithm($data): bool
     {
@@ -92,7 +93,7 @@ class StrategyE implements StrategyInterface
                         ->count();
 
                     $task = $this->getPendingTask($data);
-                    if ($task instanceof Entity\Task) {
+                    if ($task instanceof Task) {
                         $this->queue->setIcon('mdi-clock-outline');
                         $this->queue->setVisibleAfter($task->getPlannedFor());
                     }
@@ -120,11 +121,11 @@ class StrategyE implements StrategyInterface
     }
 
     /**
-     * @param \App\Entity\Contact $contact
+     * @param Contact $contact
      *
-     * @return \App\Entity\Task|bool|null
+     * @return Task|bool|null
      */
-    private function getPendingTask(Entity\Contact $contact)
+    private function getPendingTask(Contact $contact)
     {
         $criteria = Criteria::create();
         $criteria

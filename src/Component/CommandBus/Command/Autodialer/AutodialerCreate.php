@@ -44,7 +44,10 @@ class AutodialerCreate extends CommandBus\AbstractCommand implements CommandBus\
             throw new Http\InternalServerError('The project is not available');
         }
 
-        $autodialer = new Entity\Autodialer($project);
+        $autodialer = new Entity\Autodialer(
+            name: '', // TODO: Name?
+            project: $project
+        );
 
         // Извлечь доступные системные статусы
         $statuses = $this->getEntityManager()->getRepository(Entity\AutodialerSystemStatus::class)->getAll();
@@ -54,7 +57,7 @@ class AutodialerCreate extends CommandBus\AbstractCommand implements CommandBus\
         }
 
         foreach ($statuses as $systemStatus) {
-            $setting = new Entity\AutodialerRepeatCallSettings($autodialer, $systemStatus);
+            $setting = new Entity\AutodialerCallResultProcessingRule($autodialer, $systemStatus);
             $setting->setAction('call_back_via');
             $autodialer->getCallsProcessingrules()
                 ->add($setting);

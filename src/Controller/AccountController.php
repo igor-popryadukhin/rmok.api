@@ -2,36 +2,24 @@
 
 namespace App\Controller;
 
-use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
 use App\Entity;
-use App\Exception\Http\BadRequestException;
 use App\Repository\UserSessionRepository;
 use App\Service\PHPAMIClientService;
 use App\Service\SSEPublisherService;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPAMI\Action\QueuePauseAction;
-use PHPAMI\Client\PHPAMIClientException;
-use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 
-/**
- * Class AccountController.
- */
 #[Route(path: '/account')]
 class AccountController extends AbstractController
 {
     /**
      * Создаёт новый токен доступа.
-     *
-     * @throws BadRequestException
-     * @throws ContainerExceptionInterface
-     * @throws NotFoundExceptionInterface
      */
     #[Route(
         path: '/authorization',
@@ -116,7 +104,10 @@ class AccountController extends AbstractController
     /**
      * Редактирует информацию текущего профиля.
      */
-    #[Route(path: '/profile', methods: ['PATCH'])]
+    #[Route(
+        path: '/profile',
+        methods: ['PATCH']
+    )]
     public function updateProfile(
         Request $request,
         CommandBus $commandBus
@@ -133,10 +124,11 @@ class AccountController extends AbstractController
         return new Response();
     }
 
-    /**
-     * @throws PHPAMIClientException
-     */
-    #[Route(path: '/status/{status}', requirements: ['status' => 'normal|dnd|away'], methods: ['PUT'])]
+    #[Route(
+        path: '/status/{status}',
+        requirements: ['status' => 'normal|dnd|away'],
+        methods: ['PUT']
+    )]
     public function setStatus(
         string $status,
         EntityManagerInterface $entityManager,
@@ -179,10 +171,11 @@ class AccountController extends AbstractController
         return new Response('', Response::HTTP_NO_CONTENT);
     }
 
-    /**
-     * @throws PHPAMIClientException
-     */
-    #[Route(path: '/dnd/{status}', requirements: ['status' => 'true|false'], methods: ['PUT'])]
+    #[Route(
+        path: '/dnd/{status}',
+        requirements: ['status' => 'true|false'],
+        methods: ['PUT']
+    )]
     public function setDNDStatus(
         string $status,
         Request $request,
@@ -210,7 +203,11 @@ class AccountController extends AbstractController
     /**
      * Устанавливает состояние занятости.
      */
-    #[Route(path: '/busy/{value}', requirements: ['state' => 'true|false'], methods: ['GET'])]
+    #[Route(
+        path: '/busy/{value}',
+        requirements: ['state' => 'true|false'],
+        methods: ['GET']
+    )]
     public function busyState(
         string $value,
         EntityManagerInterface $entityManager

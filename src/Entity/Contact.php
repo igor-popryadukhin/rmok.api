@@ -119,10 +119,7 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     /**
      * Теги контактов.
      */
-//    #[ORM\JoinTable(name: 'contacts_to_tags')]
-//    #[ORM\JoinColumn(name: 'contact_id', referencedColumnName: 'id')]
-//    #[ORM\InverseJoinColumn(name: 'tag_id', referencedColumnName: 'id')]
-    #[ORM\OneToMany(targetEntity: ContactTag::class, mappedBy: 'contact', cascade: ['persist'])]
+    #[ORM\ManyToMany(targetEntity: ContactTag::class, mappedBy: 'contacts', cascade: ['all'], fetch: 'EAGER')]
     private ArrayCollection|PersistentCollection $tags;
 
     /**
@@ -134,7 +131,7 @@ class Contact implements OrganizationFilterableInterface, ContactDeletedFilterab
     /**
      * Очередь.
      */
-    #[ORM\OneToOne(targetEntity: 'ContactsQueue', mappedBy: 'contact', cascade: ['persist', 'remove'], fetch: 'EXTRA_LAZY')]
+    #[ORM\OneToOne(mappedBy: 'contact', targetEntity: 'ContactsQueue', cascade: ['persist', 'remove'], fetch: 'EXTRA_LAZY')]
     private ?ContactsQueue $queue = null;
 
     #[ORM\Column(type: 'datetime', nullable: true)]

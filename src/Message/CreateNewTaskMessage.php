@@ -2,7 +2,7 @@
 
 namespace App\Message;
 
-class CreateNewTask
+class CreateNewTaskMessage
 {
     private array $data;
     private int $contact_id;

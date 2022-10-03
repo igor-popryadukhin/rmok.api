@@ -2,7 +2,6 @@
 
 namespace App\Controller;
 
-use App\Classes\AbstractController;
 use App\Classes\Functions;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;

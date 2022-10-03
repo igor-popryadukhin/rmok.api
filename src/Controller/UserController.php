@@ -2,7 +2,6 @@
 
 namespace App\Controller;
 
-use App\Classes\AbstractController;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
 use App\Entity;
@@ -149,11 +148,6 @@ class UserController extends AbstractController
         $user->setProject($project);
 
         $manager->flush();
-
-        $this->logInfo(LogActionType::USER_SETPROJECT, [
-            'id' => $user_id,
-            'project_id' => $project_id,
-        ]);
 
         return new Response('', Response::HTTP_NO_CONTENT);
     }

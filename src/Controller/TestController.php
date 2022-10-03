@@ -2,7 +2,6 @@
 
 namespace App\Controller;
 
-use App\Classes\AbstractController;
 use App\Message\SystemNotification;
 use App\Service\SSEPublisherService;
 use Symfony\Component\HttpFoundation\Response;

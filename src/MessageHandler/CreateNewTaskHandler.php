@@ -4,7 +4,7 @@ namespace App\MessageHandler;
 
 use App\DBAL\TaskStateType;
 use App\Entity;
-use App\Message\CreateNewTask;
+use App\Message\CreateNewTaskMessage;
 use App\Service\QueueStrategyCompute;
 use App\Service\SSEPublisherService;
 use DateInterval;
@@ -15,24 +15,14 @@ use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
 class CreateNewTaskHandler implements MessageHandlerInterface
 {
-    private EntityManagerInterface $entityManager;
-    private SSEPublisherService $SSEPublisher;
-    private QueueStrategyCompute $queueStrategyCompute;
-
     public function __construct(
-        EntityManagerInterface $entityManager,
-        SSEPublisherService $SSEPublisher,
-        QueueStrategyCompute $queueStrategyCompute
+        private readonly EntityManagerInterface $entityManager,
+        private readonly SSEPublisherService $SSEPublisher,
+        private readonly QueueStrategyCompute $queueStrategyCompute
     ) {
-        $this->entityManager = $entityManager;
-        $this->SSEPublisher = $SSEPublisher;
-        $this->queueStrategyCompute = $queueStrategyCompute;
     }
 
-    /**
-     * @throws \Exception
-     */
-    public function __invoke(CreateNewTask $message)
+    public function __invoke(CreateNewTaskMessage $message)
     {
         $contactRepository = $this->entityManager->getRepository(Entity\Contact::class);
 
@@ -57,7 +47,6 @@ class CreateNewTaskHandler implements MessageHandlerInterface
         $task->setType($data['type']);
         $task->setDescription($data['description']);
         $task->setContact($contact);
-        $task->setOrganization($contact->getOrganization());
         $task->setProject($contact->getProject());
         $task->setState(TaskStateType::PENDING);
 

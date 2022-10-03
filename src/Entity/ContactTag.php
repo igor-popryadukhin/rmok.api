@@ -3,11 +3,12 @@
 namespace App\Entity;
 
 use App\Repository\ContactTagRepository;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
+use Doctrine\ORM\PersistentCollection;
 
 #[ORM\Table(name: 'contacts_tags')]
 #[ORM\Entity(repositoryClass: ContactTagRepository::class)]
-#[ORM\Cache('NONSTRICT_READ_WRITE')]
 class ContactTag
 {
     #[ORM\Id]
@@ -27,8 +28,8 @@ class ContactTag
     #[ORM\Column(type: 'string', length: 100, nullable: true)]
     private ?string $color;
 
-    #[ORM\ManyToOne(targetEntity: Contact::class, inversedBy: 'tags')]
-    private Contact|null $contact;
+    #[ORM\ManyToMany(targetEntity: Contact::class, inversedBy: 'tags')]
+    private ArrayCollection|PersistentCollection $contacts;
 
     /**
      * Организация.
@@ -36,15 +37,13 @@ class ContactTag
     #[ORM\ManyToOne(targetEntity: 'Organization', fetch: 'LAZY')]
     private ?Organization $organization;
 
-    /**
-     * ContactTag constructor.
-     */
-    public function __construct(string $name, string $color, Contact $contact)
+    public function __construct(string $name, string $color, Organization $organization)
     {
         $this->name = $name;
         $this->color = $color;
-        $this->contact = $contact;
-        $this->organization = $contact->getOrganization();
+        $this->organization = $organization;
+
+        $this->contacts = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -77,16 +76,8 @@ class ContactTag
         return $this->organization;
     }
 
-    public function setOrganization(?Organization $organization): void
+    public function getContacts(): ArrayCollection|PersistentCollection
     {
-        $this->organization = $organization;
-    }
-
-    /**
-     * @return Contact|null
-     */
-    public function getContact()
-    {
-        return $this->contact;
+        return $this->contacts;
     }
 }

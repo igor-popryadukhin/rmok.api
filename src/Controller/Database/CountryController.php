@@ -2,7 +2,7 @@
 
 namespace App\Controller\Database;
 
-use App\Classes\AbstractController;
+use App\Controller\AbstractController;
 use App\Repository\CountryRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Annotation\Route;

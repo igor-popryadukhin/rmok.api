@@ -48,10 +48,13 @@ class ContactCreateTag extends CommandBus\AbstractCommand implements CommandBus\
         }
 
         // Создания новых тегов
-        $tags = new Entity\ContactTag();
+        $tags = new Entity\ContactTag(
+            name: $input->getParameter('name'),
+            color: $input->getParameter('color', '#'.str_pad(dechex(mt_rand(0, 0xFFFFFF)), 6, '0', STR_PAD_LEFT)),
+            organization: $this->getUser()->getOrganization()
+        );
         $tags->setName($input->getParameter('name'));
         $tags->setColor($input->getParameter('color', '#'.str_pad(dechex(mt_rand(0, 0xFFFFFF)), 6, '0', STR_PAD_LEFT)));
-        $tags->setOrganization($this->getUser()->getOrganization());
 
         $this->getEntityManager()->persist($tags);
         $this->getEntityManager()->flush();

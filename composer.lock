@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6302b6a3f41bb9e9cc5f697fd774203b",
+    "content-hash": "cbe177d70136923322cd2bfd08c37b02",
     "packages": [
         {
             "name": "beberlei/doctrineextensions",

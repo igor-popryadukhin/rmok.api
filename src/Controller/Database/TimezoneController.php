@@ -2,7 +2,7 @@
 
 namespace App\Controller\Database;
 
-use App\Classes\AbstractController;
+use App\Controller\AbstractController;
 use App\Repository\TimeZoneRepository;
 use DateInterval;
 use Psr\Cache\CacheItemInterface;
@@ -29,7 +29,11 @@ class TimezoneController extends AbstractController
         return $appCache->get('database-time-zones', function (CacheItemInterface $item) use ($timeZoneRepository, $normalizer) {
             $item->expiresAfter(new DateInterval('P1M'));
 
-            return $this->json($normalizer->normalize($timeZoneRepository->findAll()));
+            return $this->json(array_map(function ($item) {
+                return array_merge($item, [
+                    'name_local' => $item['name'], // Translate to local name
+                ]);
+            }, $normalizer->normalize($timeZoneRepository->findAll())));
         });
     }
 }

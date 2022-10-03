@@ -134,7 +134,7 @@ class DownloadPhoneNumbersPlan extends Command
     /**
      * DownloadPhoneNumbersPlan constructor.
      */
-    public function __construct(private EntityManagerInterface $entityManager)
+    public function __construct(private readonly EntityManagerInterface $entityManager)
     {
         parent::__construct();
     }
@@ -155,7 +155,6 @@ class DownloadPhoneNumbersPlan extends Command
     {
         $parsed = $this->parse($this->downloadRegionsDatabase());
 
-        // Чистим базу
         if ($parsed) {
             $this->truncatePhoneNumbersPlan();
         }
@@ -165,13 +164,14 @@ class DownloadPhoneNumbersPlan extends Command
         $rowInsert = 0;
         try {
             foreach ($parsed as $key => $item) {
-                $numbersPlan = new PhoneNumberResource();
-                $numbersPlan->setZoneNumber($item['zoneNumber']);
-                $numbersPlan->setPhoneNumberStart($item['phoneNumberStart']);
-                $numbersPlan->setPhoneNumberEnd($item['phoneNumberEnd']);
-                $numbersPlan->setOperatorName($item['operatorName']);
-                $numbersPlan->setRegion($item['region']);
-                $numbersPlan->setTimezone($this->getTimezoneByName(self::REGION_TIMEZONE_MAP[$item['region']] ?? 'UTC'));
+                $numbersPlan = new PhoneNumberResource(
+                    zone_number: $item['zoneNumber'],
+                    phone_number_start: $item['phoneNumberStart'],
+                    phone_number_end: $item['phoneNumberEnd'],
+                    operator_name: $item['operatorName'],
+                    region: $item['region'],
+                    timezone: $this->getTimezoneByName(self::REGION_TIMEZONE_MAP[$item['region']] ?? 'UTC'),
+                );
 
                 $forCleaning[] = $numbersPlan;
 
@@ -209,11 +209,6 @@ class DownloadPhoneNumbersPlan extends Command
         return 0;
     }
 
-    /**
-     * Парсим данные.
-     *
-     * @param $csvString
-     */
     private function parse($csvString, string $delimiter = ';'): array
     {
         $result = [];
@@ -252,7 +247,7 @@ class DownloadPhoneNumbersPlan extends Command
      *
      * @throws Exception
      */
-    private function downloadRegionsDatabase()
+    private function downloadRegionsDatabase(): bool|string
     {
         $arrContextOptions = [
             'ssl' => [
@@ -290,9 +285,9 @@ class DownloadPhoneNumbersPlan extends Command
     }
 
     /**
-     * @return \App\Entity\TimeZone|mixed|object|null
+     * @return TimeZone|mixed|object|null
      */
-    private function getTimezoneByName(string $name)
+    private function getTimezoneByName(string $name): mixed
     {
         /** @var TimeZone $timezone */
         foreach ($this->timezones as $timezone) {

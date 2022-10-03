@@ -2,8 +2,6 @@
 
 namespace App\Controller;
 
-use App\Classes\AbstractController;
-use App\DBAL\LogActionType;
 use App\Entity\User;
 use App\Exception\Http\NotFoundException;
 use App\Repository\UserRepository;
@@ -52,8 +50,6 @@ class UserScheduleController extends AbstractController
 
         $user->setSchedule(json_decode($request->getContent()));
         $entityManager->flush();
-
-        $this->logInfo(LogActionType::USERSCHEDULE_SETSCHEDULE);
 
         return new Response('');
     }

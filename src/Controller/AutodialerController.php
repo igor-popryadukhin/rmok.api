@@ -5,7 +5,11 @@ namespace App\Controller;
 use App\Component\CommandBus\CommandBus;
 use App\Component\CommandBus\Input\Input;
 use App\Domain\Autodialer;
-use App\Entity;
+use App\Domain\Autodialer\Create\Factory;
+use App\Domain\Autodialer\Find\FindItems;
+use App\Domain\Autodialer\Find\FindItemsNormalize;
+use App\Domain\Autodialer\Update\Update;
+use App\Domain\Autodialer\Update\Validator;
 use App\Repository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,27 +20,21 @@ use Symfony\Component\Routing\Annotation\Route;
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 #[Route(path: '/auto-dialers')]
-class AutodialerController extends BaseController
+class AutodialerController extends AbstractController
 {
-    /**
-     * @param \App\Domain\Autodialer\Find\Validator          $validator
-     * @param \App\Domain\Autodialer\Find\FindItems          $findItems
-     * @param \App\Domain\Autodialer\Find\FindItemsNormalize $findItemsNormalize
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     */
     #[Route(methods: ['GET'])]
     public function getAutodialer(
         Request $request,
         Autodialer\Find\Validator $validator,
-        Autodialer\Find\FindItems $findItems,
-        Autodialer\Find\FindItemsNormalize $findItemsNormalize
+        FindItems $findItems,
+        FindItemsNormalize $findItemsNormalize
     ): Response {
         $violations = $validator->validateRequest($request);
 
-        if (count($violations) > 0) {
-            $this->createBadRequestException($violations);
-        }
+        // TODO: Fix
+//        if (count($violations) > 0) {
+//            $this->createBadRequestException($violations);
+//        }
 
         $paginator = $findItems->find($request);
 
@@ -48,7 +46,10 @@ class AutodialerController extends BaseController
         ]);
     }
 
-    #[Route(path: '/{id}', methods: ['GET'])]
+    #[Route(
+        path: '/{id}',
+        methods: ['GET']
+    )]
     public function getAutodialerById(
         int $id,
         CommandBus $commandBus
@@ -63,7 +64,10 @@ class AutodialerController extends BaseController
             ->getData());
     }
 
-    #[Route(path: '/{id}/summary', methods: ['GET'])]
+    #[Route(
+        path: '/{id}/summary',
+        methods: ['GET']
+    )]
     public function getAutodialerSummary(
         int $id,
         CommandBus $commandBus
@@ -78,7 +82,10 @@ class AutodialerController extends BaseController
             ->getData());
     }
 
-    #[Route(path: '/{id}/calls', methods: ['GET'])]
+    #[Route(
+        path: '/{id}/calls',
+        methods: ['GET']
+    )]
     public function getCalls(
         int $id,
         Request $request,
@@ -95,7 +102,10 @@ class AutodialerController extends BaseController
             ->getData());
     }
 
-    #[Route(path: '/{id}/calls/{call_id}', methods: ['GET'])]
+    #[Route(
+        path: '/{id}/calls/{call_id}',
+        methods: ['GET'])
+    ]
     public function getCallById(
         int $id,
         int $call_id,
@@ -112,7 +122,10 @@ class AutodialerController extends BaseController
             ->getData());
     }
 
-    #[Route(path: '/{id}/journal', methods: ['GET'])]
+    #[Route(
+        path: '/{id}/journal',
+        methods: ['GET']
+    )]
     public function getJournal(
         int $id,
         Request $request,
@@ -130,7 +143,10 @@ class AutodialerController extends BaseController
             ->getData());
     }
 
-    #[Route(path: '/{id}/stats/online', methods: ['GET'])]
+    #[Route(
+        path: '/{id}/stats/online',
+        methods: ['GET']
+    )]
     public function getStatsOnline(
         int $id,
         Request $request,
@@ -147,7 +163,11 @@ class AutodialerController extends BaseController
             ->getData());
     }
 
-    #[Route(path: '/{id}/{state}', requirements: ['id' => '\d+', 'state' => 'start|stop'], methods: ['GET'])]
+    #[Route(
+        path: '/{id}/{state}',
+        requirements: ['id' => '\d+', 'state' => 'start|stop'],
+        methods: ['GET']
+    )]
     public function startOrStop(
         int $id,
         string $state,
@@ -180,32 +200,25 @@ class AutodialerController extends BaseController
 
     /**
      * Создаёт новый "автодозвон".
-     *
-     * @param \App\Repository\ProjectRepository       $projectRepository
-     * @param \App\Domain\Autodialer\Create\Validator $autodialerValidator
-     * @param \App\Domain\Autodialer\Create\Factory   $autodialerFactory
-     *
-     * @throws \App\Exception\Http\BadRequestException
-     * @throws \App\Exception\Http\UnprocessableEntity
      */
     #[Route(methods: ['POST'])]
     public function autodialerCreate(
         Request $request,
         Repository\ProjectRepository $projectRepository,
         Autodialer\Create\Validator $autodialerValidator,
-        Autodialer\Create\Factory $autodialerFactory
+        Factory $autodialerFactory
     ): JsonResponse {
-        $violations = $autodialerValidator->validateRequest($request);
+//        $violations = $autodialerValidator->validateRequest($request);
 
-        if (count($violations) > 0) {
-            $this->createBadRequestException($violations);
-        }
+//        if (count($violations) > 0) {
+//            $this->createBadRequestException($violations);
+//        }
 
         $project = $projectRepository->find($request->get('project_id'));
 
-        if (!$project instanceof Entity\Project) {
-            $this->createUnprocessableEntityException('Невозможно создать автодозвон, проект не доступен.');
-        }
+//        if (!$project instanceof Entity\Project) {
+//            $this->createUnprocessableEntityException('Невозможно создать автодозвон, проект не доступен.');
+//        }
 
         $autodialer = $autodialerFactory->create($request, $project);
 
@@ -219,26 +232,23 @@ class AutodialerController extends BaseController
 
     /**
      * Редактирует параметры автодозвона.
-     *
-     * @param \App\Repository\AutodialerRepository    $autodialerRepository
-     * @param \App\Domain\Autodialer\Update\Validator $validator
-     * @param \App\Domain\Autodialer\Update\Update    $update
-     *
-     * @throws \App\Exception\Http\BadRequestException
      */
-    #[Route(path: '/{id}', methods: ['PATCH'])]
+    #[Route(
+        path: '/{id}',
+        methods: ['PATCH']
+    )]
     public function update(
         int $id,
         Request $request,
         Repository\AutodialerRepository $autodialerRepository,
-        Autodialer\Update\Validator $validator,
-        Autodialer\Update\Update $update
+        Validator $validator,
+        Update $update
     ): Response {
         $violations = $validator->validateRequest($request);
 
-        if (count($violations) > 0) {
-            $this->createBadRequestException($violations);
-        }
+//        if (count($violations) > 0) {
+//            $this->createBadRequestException($violations);
+//        }
 
         $autodialer = $autodialerRepository->find($id);
 
@@ -252,7 +262,10 @@ class AutodialerController extends BaseController
     /**
      * Возвращает системные статусы автодозвона.
      */
-    #[Route(path: '/system-statuses', methods: ['GET'])]
+    #[Route(
+        path: '/system-statuses',
+        methods: ['GET']
+    )]
     public function getSystemStatuses(
         CommandBus $commandBus
     ): Response {
@@ -262,7 +275,10 @@ class AutodialerController extends BaseController
             ->handle()->getData());
     }
 
-    #[Route(path: '/{autodialer_id}/add-contacts', methods: ['POST'])]
+    #[Route(
+        path: '/{autodialer_id}/add-contacts',
+        methods: ['POST']
+    )]
     public function addContacts(
         int $autodialer_id,
         Request $request,
@@ -281,7 +297,10 @@ class AutodialerController extends BaseController
         return new Response('', Response::HTTP_ACCEPTED);
     }
 
-    #[Route(path: '/{autodialer_id}/contacts', methods: ['DELETE'])]
+    #[Route(
+        path: '/{autodialer_id}/contacts',
+        methods: ['DELETE']
+    )]
     public function deleteContacts(
         int $autodialer_id,
         Request $request,
@@ -300,7 +319,10 @@ class AutodialerController extends BaseController
         return new Response('', Response::HTTP_OK);
     }
 
-    #[Route(path: '/{id}/operators', methods: ['GET'])]
+    #[Route(
+        path: '/{id}/operators',
+        methods: ['GET']
+    )]
     public function getOperators(
         int $id,
         Request $request,
@@ -323,7 +345,10 @@ class AutodialerController extends BaseController
     /**
      * Добавляет операторов в список автодозвона.
      */
-    #[Route(path: '/{id}/operators', methods: ['POST'])]
+    #[Route(
+        path: '/{id}/operators',
+        methods: ['POST']
+    )]
     public function addOperators(
         int $id,
         Request $request,
@@ -345,7 +370,10 @@ class AutodialerController extends BaseController
     /**
      * Исключает (не удаляет) оператора из списка автодозвона.
      */
-    #[Route(path: '/{id}/operators/exclude', methods: ['GET', 'POST'])]
+    #[Route(
+        path: '/{id}/operators/exclude',
+        methods: ['GET', 'POST']
+    )]
     public function excludeOperators(
         int $id,
         Request $request,
