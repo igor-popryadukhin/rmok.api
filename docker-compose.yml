@@ -1,8 +1,10 @@
 version: "3.7"
 
 volumes:
+  git:
   sse_data:
   sse_config:
+  symfony-bin:
   symfony-var:
   symfony-vendor:
 
@@ -16,9 +18,9 @@ services:
       context: .
       dockerfile: docker/php-fpm/Dockerfile
     volumes:
-      - .:/srv/www
-      - symfony-var:/srv/www/var
-      - symfony-vendor:/srv/www/vendor
+      - .:/srv/www:cached
+      - /srv/www/var
+      - /srv/www/vendor
     depends_on:
       - db
     expose:

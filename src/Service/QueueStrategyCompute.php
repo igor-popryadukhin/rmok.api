@@ -4,7 +4,9 @@ namespace App\Service;
 
 use App\Component\QueueStrategy\QueueStrategy;
 use App\Component\QueueStrategy\Strategy;
+use App\Component\QueueStrategy\StrategyInterface;
 use App\Entity;
+use App\Entity\Contact;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -106,14 +108,14 @@ class QueueStrategyCompute
     /**
      * Вычисляет позицию контакта в очереди.
      *
-     * @param \App\Entity\Contact $contact
+     * @param Contact $contact
      *
      * @return void
      */
-    public function compute(Entity\Contact $contact)
+    public function compute(Contact $contact)
     {
         $isChecked = false;
-        /** @var \App\Component\QueueStrategy\StrategyInterface $strategy */
+        /** @var StrategyInterface $strategy */
         foreach ($this->strategies as $strategy) {
             $this->queueStrategy->setStrategy($strategy); // Устанавливаю стратегию оценки.
 

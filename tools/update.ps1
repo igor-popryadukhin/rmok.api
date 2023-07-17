@@ -4,6 +4,8 @@ $scriptPath = split-path -parent $MyInvocation.MyCommand.Definition
 . "$scriptPath\modules\toast.ps1"
 . "$scriptPath\modules\zip.ps1"
 
+Clear
+
 Toast-Info "Update..."
 docker-compose up -d --build
 
@@ -13,8 +15,7 @@ docker-compose exec php-fpm composer install
 Toast-Info "Synchronization of the container with the host..."
 docker-compose exec php-fpm zip -0 -rq vendor.zip vendor
 docker-compose cp php-fpm:/srv/www/vendor.zip vendor.zip
-Invoke-Expression "$scriptPath\bin\7z.exe e vendor.zip"
-#Expand-Archive .\vendor.zip .\ -Force
+Invoke-Expression "$scriptPath\bin\7z.exe x -y vendor.zip"
 Remove-Item .\vendor.zip -Force
 
 Toast-Info "Update schema..."

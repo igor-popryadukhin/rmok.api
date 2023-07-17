@@ -1,14 +1,21 @@
-Write-Host "Dropping database..." -ForegroundColor Black -BackgroundColor Green
+$scriptPath = split-path -parent $MyInvocation.MyCommand.Definition
+
+# Include scripts
+. "$scriptPath\modules\toast.ps1"
+
+Clear
+
+Toast-Info "Dropping database..."
 docker compose exec php-fpm php bin/console doctrine:database:drop --env=test --if-exists -f
 
-Write-Host "Create database" -ForegroundColor Black -BackgroundColor Green
+Toast-Info "Create database..."
 docker compose exec php-fpm php bin/console doctrine:database:create --env=test
 
-Write-Host "Update schema..." -ForegroundColor Black -BackgroundColor Green
+Toast-Info "Update schema..."
 docker compose exec php-fpm php bin/console doctrine:schema:create --env=test
 
-Write-Host "Load fixtures..." -ForegroundColor Black -BackgroundColor Green
+Toast-Info "Load fixtures..."
 docker compose exec php-fpm php bin/console doctrine:fixtures:load --env=test --no-interaction
 
-Write-Host "Testing..." -ForegroundColor Black -BackgroundColor Green
+Toast-Info "Testing..."
 docker compose exec php-fpm php bin/phpunit
