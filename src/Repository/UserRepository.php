@@ -1,15 +1,10 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\NonUniqueResultException;
-use Doctrine\ORM\NoResultException;
+use App\Entity;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\Classes\ObjectResult;
-use Src\DTO\ParamsGetUsers;
-use Src\Entity as Entity;
 
 /**
  * @method Entity\User|null find($id, $lockMode = null, $lockVersion = null)
@@ -17,14 +12,10 @@ use Src\Entity as Entity;
  * @method Entity\User[]    findAll()
  * @method Entity\User[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
-class UserRepository extends ServiceEntityRepository
+class UserRepository extends AbstractRepository
 {
-
-
     /**
      * UserRepository constructor.
-     *
-     * @param ManagerRegistry $registry
      */
     public function __construct(ManagerRegistry $registry)
     {
@@ -32,56 +23,50 @@ class UserRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param ParamsGetUsers $params
-     *
-     * @return Paginator
+     * @param string|null $q
      */
-    public function getUsers (ParamsGetUsers $params): Paginator
-    {
-        // Сразу на DTO
-        $dto = "NEW Src\DTO\UserDTO(
-                    u.id, 
-                    u.first_name, 
-                    u.last_name, 
-                    u.middle_name, 
-                    u.last_activity_at,
-                    project.id, 
-                    project.name,
-                    user_group.id,
-                    user_group.name
-                )";
-
-        $qb = $this->createQueryBuilder("u")
-            ->select($dto)
-            ->leftJoin("u.project", "project")
-            ->leftJoin("u.group", "user_group");
+    public function fetch(
+        string|null $q = null,
+        int $project_id = 0,
+        int $offset = 0,
+        int $count = 0
+    ): Paginator {
+        $qb = $this->createQueryBuilder('u')
+            ->select('u.id')
+            ->addSelect('u.uuid')
+            ->addSelect('u.first_name')
+            ->addSelect('u.last_name')
+            ->addSelect('u.middle_name')
+            ->addSelect('u.login')
+            ->addSelect('u.userpic')
+            ->addSelect('u.online')
+            ->addSelect('u.last_activity_at')
+            ->addSelect('u.status')
+            ->addSelect('project.id as project_id')
+            ->addSelect('project.name as project_name')
+            ->leftJoin('u.project', 'project');
 
         // Полнотекстовый поиск (люблю эксперименты)
-        if (!empty($params->q)) {
-            $qb = $qb->andWhere("MATCH(u.first_name, u.last_name, u.middle_name, u.login) AGAINST(:q IN BOOLEAN MODE) > 1");
-            $qb = $qb->setParameter("q", "*$params->q*");
+        if ($q) {
+            $qb = $qb->andWhere('MATCH(u.first_name, u.last_name, u.middle_name, u.login) AGAINST(:q IN BOOLEAN MODE) > 1');
+            $qb = $qb->setParameter('q', "*$q*");
         }
 
-        // Фильтрация по проекту
-        if ($params->project_id > 0) {
-            $qb = $qb->andWhere("u.project = :project_id");
-            $qb = $qb->setParameter("project_id", $params->project_id);
-        }
-
-        if ($params->user_group_id > 0) {
-            $qb = $qb->andWhere("u.group = :group_id");
-            $qb = $qb->setParameter("group_id", $params->user_group_id);
+        // Фильтрация по текущему проекту
+        if ($project_id > 0) {
+            $qb = $qb->andWhere('u.project = :project_id');
+            $qb = $qb->setParameter('project_id', $project_id);
         }
 
         // По умолчанию сортируем по дате последнего доступа к системе.
-        $qb = $qb->addOrderBy("u.last_activity_at", "DESC");
+        $qb = $qb->addOrderBy('u.last_activity_at', 'DESC');
 
-        $paginator = new Paginator($qb->getQuery());
-        $paginator->setUseOutputWalkers(false);
+        $qb = $qb->setFirstResult($offset);
+        $qb = $qb->setMaxResults($count);
 
-        return $paginator;
+        return (new Paginator($qb->getQuery()))
+            ->setUseOutputWalkers(false);
     }
-
 
     /**
      * Получит список пользователей системы.
@@ -104,44 +89,42 @@ class UserRepository extends ServiceEntityRepository
      *  "calculate_count" => Подсчёт количества на основе параметров WHERE
      *  "lifetime"        => Время жизни кэша второго уровня.
      * ]
-     * </code>
+     * </code>.
      *
-     * @param array $params
      * @deprecated
-     * @return Paginator
      */
     public function findUsers(array $params = []): Paginator
     {
-        $project_id = key_exists("project_id", $params) ? (int)$params["project_id"] : 0;
-        $group_id = key_exists("group_id", $params) ? (int)$params["group_id"] : 0;
-        $lifetime = key_exists("lifetime", $params) ? $params["lifetime"] : 0;
-        $offset = key_exists("offset", $params) ? $params["offset"] : 0;
-        $count = key_exists("count", $params) ? $params["count"] : 100;
+        $project_id = key_exists('project_id', $params) ? (int) $params['project_id'] : 0;
+        $group_id = key_exists('group_id', $params) ? (int) $params['group_id'] : 0;
+        $lifetime = key_exists('lifetime', $params) ? $params['lifetime'] : 0;
+        $offset = key_exists('offset', $params) ? $params['offset'] : 0;
+        $count = key_exists('count', $params) ? $params['count'] : 100;
 
-        $order_by = key_exists("order_by", $params) ? (array)$params["order_by"] : [];
+        $order_by = key_exists('order_by', $params) ? (array) $params['order_by'] : [];
 
-        $qb = $this->createQueryBuilder("u");
+        $qb = $this->createQueryBuilder('u');
 
         if ($group_id > 0) {
-            $qb = $qb->andWhere("u.group = :group_id")
-                ->setParameter("group_id", $group_id);
+            $qb = $qb->andWhere('u.group = :group_id')
+                ->setParameter('group_id', $group_id);
         } elseif ($group_id < 0) {
-            $qb = $qb->andWhere("u.group = :group_id")
-                ->setParameter("group_id", $group_id);
+            $qb = $qb->andWhere('u.group = :group_id')
+                ->setParameter('group_id', $group_id);
         }
 
         if ($project_id > 0) {
-            $qb = $qb->leftJoin("u.projects", "projects");
-            $qb = $qb->andWhere("projects.id = :project_id")
-                ->setParameter("project_id", $project_id);
+            $qb = $qb->leftJoin('u.projects', 'projects');
+            $qb = $qb->andWhere('projects.id = :project_id')
+                ->setParameter('project_id', $project_id);
         }
 
         // Полнотекстовый поиск.
-        if (!empty($params["q"])) {
-            $q = $params["q"];
+        if (!empty($params['q'])) {
+            $q = $params['q'];
             $qb = $qb
-                ->andWhere("MATCH(u.first_name, u.last_name, u.middle_name, u.login) AGAINST(:q IN BOOLEAN MODE) > 1")
-                ->setParameter("q", "*$q*");
+                ->andWhere('MATCH(u.first_name, u.last_name, u.middle_name, u.login) AGAINST(:q IN BOOLEAN MODE) > 1')
+                ->setParameter('q', "*$q*");
         }
 
         $qb = $qb->setFirstResult($offset);
@@ -151,184 +134,8 @@ class UserRepository extends ServiceEntityRepository
         $qb = $qb->setLifetime($lifetime);
 
         // Сортировка
-        $qb = $qb->addOrderBy("u.last_activity_at", "DESC");
+        $qb = $qb->addOrderBy('u.last_activity_at', 'DESC');
 
         return new Paginator($qb->getQuery());
     }
-
-
-    /**
-     * Найти пользователей по их идентификаторам
-     *
-     * @param array $ids Действительные идентификаторы пользователя
-     *
-     * @return Paginator
-     */
-    public function findUsersByIds(array $ids): Paginator
-    {
-        $qb = $this->createQueryBuilder("u");
-
-        $qb = $qb->andWhere($qb->expr()->in("u.id", ":ids"))
-            ->setParameter("ids", $ids);
-
-        $qb = $qb->addOrderBy("u.first_name", "ASC");
-
-        return new Paginator($qb->getQuery());
-    }
-
-
-    /**
-     * Поиск пользователей по идентификатору группы
-     *
-     * @param int    $group_id
-     * @param string $q
-     * @param int    $project_id
-     * @param int    $offset
-     * @param int    $count
-     *
-     * @return ObjectResult
-     */
-    public function findUsersByGroupId(
-        int $group_id,
-        string $q = "",
-        int $project_id = 0,
-        int $offset = 0,
-        int $count = 100
-    ): ObjectResult
-    {
-        $qb = $this->createQueryBuilder("u");
-
-        $qb = $qb->where("u.group = :group_id")->setParameter("group_id", $group_id);
-
-        if ($project_id > 0) {
-            $qb = $qb->andWhere("u.project = :project_id")
-                ->setParameter("project_id", $project_id);
-        }
-
-        if (!empty($q)) {
-            $qb->andWhere(
-                "u.first_name like :first_name or u.last_name like :last_name or u.middle_name like :middle_name")
-                ->setParameter("first_name", "%$q%")
-                ->setParameter("last_name", "%$q%")
-                ->setParameter("middle_name", "%$q%");
-        }
-
-        try {
-            $lastQueryCount = $qb
-                ->select("count(u)")
-                ->getQuery()
-                ->enableResultCache(3600)
-                ->getSingleScalarResult();
-        } catch (NoResultException | NonUniqueResultException $e) {
-            $lastQueryCount = 0;
-        }
-
-        $qb = $qb->setFirstResult($offset);
-        $qb = $qb->setMaxResults($count);
-
-        return new ObjectResult($lastQueryCount, $qb->select("u")
-            ->getQuery()
-            ->getResult());
-    }
-
-
-    /**
-     * Возвращает список Пользователей, состоящих в проекте.
-     * так же можно указать доп параметры фильтрации по таблице пользователей
-     *
-     * @param int   $projectId
-     * @param array $params
-     *
-     * @return ObjectResult { count, items }
-     */
-    public function findUsersByProject($projectId, $params): ObjectResult
-    {
-
-        $qb = $this->createQueryBuilder('u');
-
-        $qb->leftJoin("u.projects", "projects");
-        $qb->andWhere("projects.id = :project_id")->setParameter("project_id", $projectId);
-
-
-        if ($params) {
-            foreach ($params as $key => $value) {
-                $qb->andWhere("u." . $key . " = :" . $key)->setParameter($key, $value);
-            }
-        }
-        try {
-            $lastQueryCount = $qb
-                ->select("count(u)")
-                ->getQuery()
-                ->enableResultCache(3600)
-                ->getSingleScalarResult();
-        } catch (NoResultException | NonUniqueResultException $e) {
-            $lastQueryCount = 0;
-        }
-
-
-        return new ObjectResult($lastQueryCount, $qb->select("u")
-            ->getQuery()
-            ->getResult());
-    }
-
-
-    /**
-     * Возвращает true если пользователь является членом проекта.
-     *
-     * @param int $user_id    Действительный идентификатор пользователя.
-     * @param int $project_id Действительный идентификатор проекта.
-     *
-     * @return bool
-     */
-    public function inProject(int $user_id, int $project_id): bool
-    {
-        $qb = $this->createQueryBuilder("u");
-        $qb = $qb->leftJoin("u.projects", "projects");
-
-        $qb = $qb->andWhere("u.id = :user_id")->setParameter("user_id", $user_id);
-        $qb = $qb->andWhere("projects.id = :projects_id")->setParameter("projects_id", $project_id);
-
-        $count = $qb->getQuery()->getScalarResult();
-
-        if ($count > 0) {
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * Находит сущности по заданному расписанию.<br>
-     * По умолчанию вернёт первые 100 записей.
-     * ___
-     * <code>
-     *     // Пример:
-     *     $result = $userRepository->findBySchedule([
-     *          [ "time" => "07:00", "day" => 1 ],
-     *          [ "time" => "07:00", "day" => 2 ],
-     *          [ "time" => "07:00", "day" => 3 ],
-     *          [ "time" => "07:00", "day" => 4 ],
-     *          [ "time" => "07:00", "day" => 5 ],
-     *          [ "time" => "07:00", "day" => 6 ],
-     *          [ "time" => "07:00", "day" => 7 ],
-     *      ]);
-     * </code>
-     *
-     * @param array $schedule
-     * @param int   $offset
-     * @param int   $count
-     *
-     * @return Paginator
-     */
-    public function findBySchedule(array $schedule, int $offset = 0, int $count = 100): Paginator
-    {
-        $qb = $this->createQueryBuilder("u");
-        $qb = $qb->andWhere("JSON_OVERLAPS(u.schedule, :schedule) = 1")
-            ->setParameter("schedule", json_encode($schedule))
-            ->setFirstResult($offset)
-            ->setMaxResults($count);
-
-        return new Paginator($qb->getQuery());
-    }
-
 }

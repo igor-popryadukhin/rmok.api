@@ -1,0 +1,2984 @@
+[
+  {
+    "name": "Pacific/Niue",
+    "name_local": "Тихий океан / Ниуэ",
+    "offset_winter": -660,
+    "offset_summer": -660,
+    "offset_string": "-11"
+  },
+  {
+    "name": "Pacific/Pago_Pago",
+    "name_local": "Тихий океан / Паго-Паго",
+    "offset_winter": -660,
+    "offset_summer": -660,
+    "offset_string": "-11"
+  },
+  {
+    "name": "Pacific/Midway",
+    "name_local": "Тихий океан / Мидуэй",
+    "offset_winter": -660,
+    "offset_summer": -660,
+    "offset_string": "-11"
+  },
+  {
+    "name": "America/Adak",
+    "name_local": "Америка / Адак",
+    "offset_winter": -600,
+    "offset_summer": -540,
+    "offset_string": "-10(-9)"
+  },
+  {
+    "name": "Pacific/Tahiti",
+    "name_local": "Тихого океана / Таити",
+    "offset_winter": -600,
+    "offset_summer": -600,
+    "offset_string": "-10"
+  },
+  {
+    "name": "Pacific/Rarotonga",
+    "name_local": "Тихий океан / Раротонга",
+    "offset_winter": -600,
+    "offset_summer": -600,
+    "offset_string": "-10"
+  },
+  {
+    "name": "Pacific/Honolulu",
+    "name_local": "Тихий океан / Гонолулу",
+    "offset_winter": -600,
+    "offset_summer": -600,
+    "offset_string": "-10"
+  },
+  {
+    "name": "Pacific/Marquesas",
+    "name_local": "Тихий океан / Маркизские острова",
+    "offset_winter": -570,
+    "offset_summer": -570,
+    "offset_string": "-9.5"
+  },
+  {
+    "name": "America/Nome",
+    "name_local": "Америка / Ном",
+    "offset_winter": -540,
+    "offset_summer": -480,
+    "offset_string": "-9(-8)"
+  },
+  {
+    "name": "America/Juneau",
+    "name_local": "Америка / Джуно",
+    "offset_winter": -540,
+    "offset_summer": -480,
+    "offset_string": "-9(-8)"
+  },
+  {
+    "name": "America/Sitka",
+    "name_local": "America/Sitka",
+    "offset_winter": -540,
+    "offset_summer": -480,
+    "offset_string": "-9(-8)"
+  },
+  {
+    "name": "America/Anchorage",
+    "name_local": "Америка / Анкоридж",
+    "offset_winter": -540,
+    "offset_summer": -480,
+    "offset_string": "-9(-8)"
+  },
+  {
+    "name": "America/Yakutat",
+    "name_local": "Америка / Якутат",
+    "offset_winter": -540,
+    "offset_summer": -480,
+    "offset_string": "-9(-8)"
+  },
+  {
+    "name": "Pacific/Gambier",
+    "name_local": "Тихий океан / Гамбье",
+    "offset_winter": -540,
+    "offset_summer": -540,
+    "offset_string": "-9"
+  },
+  {
+    "name": "America/Vancouver",
+    "name_local": "Америка / Ванкувер",
+    "offset_winter": -480,
+    "offset_summer": -420,
+    "offset_string": "-8(-7)"
+  },
+  {
+    "name": "America/Whitehorse",
+    "name_local": "Америка / Уайтхорс",
+    "offset_winter": -480,
+    "offset_summer": -420,
+    "offset_string": "-8(-7)"
+  },
+  {
+    "name": "America/Metlakatla",
+    "name_local": "America/Metlakatla",
+    "offset_winter": -480,
+    "offset_summer": -480,
+    "offset_string": "-8"
+  },
+  {
+    "name": "America/Dawson",
+    "name_local": "Америка / Доусон",
+    "offset_winter": -480,
+    "offset_summer": -420,
+    "offset_string": "-8(-7)"
+  },
+  {
+    "name": "America/Tijuana",
+    "name_local": "Америка / Тихуана",
+    "offset_winter": -480,
+    "offset_summer": -420,
+    "offset_string": "-8(-7)"
+  },
+  {
+    "name": "America/Los_Angeles",
+    "name_local": "Америка / Лос-Анджелес",
+    "offset_winter": -480,
+    "offset_summer": -420,
+    "offset_string": "-8(-7)"
+  },
+  {
+    "name": "Pacific/Pitcairn",
+    "name_local": "Тихий океан / Питкэрн",
+    "offset_winter": -480,
+    "offset_summer": -480,
+    "offset_string": "-8"
+  },
+  {
+    "name": "America/Edmonton",
+    "name_local": "Америка / Эдмонтон",
+    "offset_winter": -420,
+    "offset_summer": -360,
+    "offset_string": "-7(-6)"
+  },
+  {
+    "name": "America/Chihuahua",
+    "name_local": "Америка / Чихуахуа",
+    "offset_winter": -420,
+    "offset_summer": -360,
+    "offset_string": "-7(-6)"
+  },
+  {
+    "name": "America/Denver",
+    "name_local": "Америка / Денвер",
+    "offset_winter": -420,
+    "offset_summer": -360,
+    "offset_string": "-7(-6)"
+  },
+  {
+    "name": "America/Dawson_Creek",
+    "name_local": "Америка / Досон-Крик",
+    "offset_winter": -420,
+    "offset_summer": -420,
+    "offset_string": "-7"
+  },
+  {
+    "name": "America/Creston",
+    "name_local": "America/Creston",
+    "offset_winter": -420,
+    "offset_summer": -420,
+    "offset_string": "-7"
+  },
+  {
+    "name": "America/Fort_Nelson",
+    "name_local": "America/Fort_Nelson",
+    "offset_winter": -420,
+    "offset_summer": -420,
+    "offset_string": "-7"
+  },
+  {
+    "name": "America/Cambridge_Bay",
+    "name_local": "Америка / Кеймбридж-Бей",
+    "offset_winter": -420,
+    "offset_summer": -360,
+    "offset_string": "-7(-6)"
+  },
+  {
+    "name": "America/Boise",
+    "name_local": "Америка / Бойсе",
+    "offset_winter": -420,
+    "offset_summer": -360,
+    "offset_string": "-7(-6)"
+  },
+  {
+    "name": "America/Yellowknife",
+    "name_local": "Америка / Йеллоунайф",
+    "offset_winter": -420,
+    "offset_summer": -360,
+    "offset_string": "-7(-6)"
+  },
+  {
+    "name": "America/Inuvik",
+    "name_local": "Америка / Инувик",
+    "offset_winter": -420,
+    "offset_summer": -360,
+    "offset_string": "-7(-6)"
+  },
+  {
+    "name": "America/Phoenix",
+    "name_local": "Америка / Феникс",
+    "offset_winter": -420,
+    "offset_summer": -420,
+    "offset_string": "-7"
+  },
+  {
+    "name": "America/Hermosillo",
+    "name_local": "Америка / Эрмосильо",
+    "offset_winter": -420,
+    "offset_summer": -420,
+    "offset_string": "-7"
+  },
+  {
+    "name": "America/Mazatlan",
+    "name_local": "Америка / Мазатлан",
+    "offset_winter": -420,
+    "offset_summer": -360,
+    "offset_string": "-7(-6)"
+  },
+  {
+    "name": "America/Ojinaga",
+    "name_local": "Америка / Охинага",
+    "offset_winter": -420,
+    "offset_summer": -360,
+    "offset_string": "-7(-6)"
+  },
+  {
+    "name": "America/Guatemala",
+    "name_local": "Америка / Гватемала",
+    "offset_winter": -360,
+    "offset_summer": -360,
+    "offset_string": "-6"
+  },
+  {
+    "name": "America/Monterrey",
+    "name_local": "Америка / Монтеррее",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/North_Dakota/Center",
+    "name_local": "Америка / Северная Дакота / Центр",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/Bahia_Banderas",
+    "name_local": "Америка / Баия де Бандерас",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/Belize",
+    "name_local": "Америка / Белиз",
+    "offset_winter": -360,
+    "offset_summer": -360,
+    "offset_string": "-6"
+  },
+  {
+    "name": "America/North_Dakota/Beulah",
+    "name_local": "Америка / Северная Дакота / Бойла",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/Chicago",
+    "name_local": "America / Чикаго",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/Merida",
+    "name_local": "Америка / Мерида",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/Mexico_City",
+    "name_local": "Америка / Мехико",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/El_Salvador",
+    "name_local": "Америка / Сальвадор",
+    "offset_winter": -360,
+    "offset_summer": -360,
+    "offset_string": "-6"
+  },
+  {
+    "name": "America/Menominee",
+    "name_local": "Америка / Меномини",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/Matamoros",
+    "name_local": "Америка / Матаморос",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/Managua",
+    "name_local": "Америка / Манагуа",
+    "offset_winter": -360,
+    "offset_summer": -360,
+    "offset_string": "-6"
+  },
+  {
+    "name": "America/Indiana/Tell_City",
+    "name_local": "Америка / Индиана / Телл Сити",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/Indiana/Knox",
+    "name_local": "Америка / Индиана / Нокс",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/Costa_Rica",
+    "name_local": "Америка / Коста-Рика",
+    "offset_winter": -360,
+    "offset_summer": -360,
+    "offset_string": "-6"
+  },
+  {
+    "name": "America/North_Dakota/New_Salem",
+    "name_local": "Америка / Северная Дакота / Нью Сейлем",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/Rankin_Inlet",
+    "name_local": "Америка / Ранкин-Инлет",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/Winnipeg",
+    "name_local": "Америка / Виннипег",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/Swift_Current",
+    "name_local": "Америка / Свифт Керрент",
+    "offset_winter": -360,
+    "offset_summer": -360,
+    "offset_string": "-6"
+  },
+  {
+    "name": "America/Tegucigalpa",
+    "name_local": "Америка / Тегусигальпа",
+    "offset_winter": -360,
+    "offset_summer": -360,
+    "offset_string": "-6"
+  },
+  {
+    "name": "America/Resolute",
+    "name_local": "Америка / Решительный",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "America/Regina",
+    "name_local": "Америка / Регина",
+    "offset_winter": -360,
+    "offset_summer": -360,
+    "offset_string": "-6"
+  },
+  {
+    "name": "America/Rainy_River",
+    "name_local": "Америка/Рейни Ривер",
+    "offset_winter": -360,
+    "offset_summer": -300,
+    "offset_string": "-6(-5)"
+  },
+  {
+    "name": "Pacific/Galapagos",
+    "name_local": "Тихий океан / Галапагосские острова",
+    "offset_winter": -360,
+    "offset_summer": -360,
+    "offset_string": "-6"
+  },
+  {
+    "name": "America/Indiana/Marengo",
+    "name_local": "Америка / Индиана / Маренго",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Cancun",
+    "name_local": "Америка / Канкун",
+    "offset_winter": -300,
+    "offset_summer": -300,
+    "offset_string": "-5"
+  },
+  {
+    "name": "America/Indiana/Vevay",
+    "name_local": "Америка / Индиана / Вевей",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Cayman",
+    "name_local": "Америка / Кайман",
+    "offset_winter": -300,
+    "offset_summer": -300,
+    "offset_string": "-5"
+  },
+  {
+    "name": "America/Pangnirtung",
+    "name_local": "Америка / Пангниртунг",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Indiana/Petersburg",
+    "name_local": "Америка / Индиана / Петербург",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Bogota",
+    "name_local": "Америка / Богота",
+    "offset_winter": -300,
+    "offset_summer": -300,
+    "offset_string": "-5"
+  },
+  {
+    "name": "America/Indiana/Indianapolis",
+    "name_local": "Америка / Индиана / Индианаполис",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Panama",
+    "name_local": "Америка / Панама",
+    "offset_winter": -300,
+    "offset_summer": -300,
+    "offset_string": "-5"
+  },
+  {
+    "name": "America/Indiana/Winamac",
+    "name_local": "Америка / Индиана / Уинамак",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Thunder_Bay",
+    "name_local": "Америка / Тандер-Бей",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Toronto",
+    "name_local": "Америка / Торонто",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Port-au-Prince",
+    "name_local": "Америка / Порт-о-Пренс",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Detroit",
+    "name_local": "Америка / Детройт",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Havana",
+    "name_local": "Америка / Гавана",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Eirunepe",
+    "name_local": "Америка / Эйрунепе",
+    "offset_winter": -300,
+    "offset_summer": -300,
+    "offset_string": "-5"
+  },
+  {
+    "name": "America/Guayaquil",
+    "name_local": "Америка / Гуаякиль",
+    "offset_winter": -300,
+    "offset_summer": -300,
+    "offset_string": "-5"
+  },
+  {
+    "name": "America/Indiana/Vincennes",
+    "name_local": "Америка / Индиана / Винсеннес",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Iqaluit",
+    "name_local": "Америка / Икалуит",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Grand_Turk",
+    "name_local": "Америка / Гранд-Турк",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Jamaica",
+    "name_local": "Америка / Ямайка",
+    "offset_winter": -300,
+    "offset_summer": -300,
+    "offset_string": "-5"
+  },
+  {
+    "name": "America/Kentucky/Louisville",
+    "name_local": "Америка / Кентукки / Луисвилл",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Kentucky/Monticello",
+    "name_local": "Америка / Кентукки / Монтиселло",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Lima",
+    "name_local": "Америка / Лима",
+    "offset_winter": -300,
+    "offset_summer": -300,
+    "offset_string": "-5"
+  },
+  {
+    "name": "America/Atikokan",
+    "name_local": "Америка / Атикокан",
+    "offset_winter": -300,
+    "offset_summer": -300,
+    "offset_string": "-5"
+  },
+  {
+    "name": "America/Nipigon",
+    "name_local": "Америка / Нипигон",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/New_York",
+    "name_local": "Америка / Нью-Йорк",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Nassau",
+    "name_local": "Америка / Нассау",
+    "offset_winter": -300,
+    "offset_summer": -240,
+    "offset_string": "-5(-4)"
+  },
+  {
+    "name": "America/Rio_Branco",
+    "name_local": "Америка / Риу-Бранку",
+    "offset_winter": -300,
+    "offset_summer": -300,
+    "offset_string": "-5"
+  },
+  {
+    "name": "Pacific/Easter",
+    "name_local": "Тихий океан / Пасха",
+    "offset_winter": -300,
+    "offset_summer": -360,
+    "offset_string": "-5(-6)"
+  },
+  {
+    "name": "America/Montserrat",
+    "name_local": "Америка / Монтсеррат",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Guadeloupe",
+    "name_local": "Америка / Гваделупа",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Guyana",
+    "name_local": "Америка / Гайана",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Halifax",
+    "name_local": "Америка / Галифакс",
+    "offset_winter": -240,
+    "offset_summer": -180,
+    "offset_string": "-4(-3)"
+  },
+  {
+    "name": "America/Santo_Domingo",
+    "name_local": "Америка / Санто-Доминго",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Marigot",
+    "name_local": "Америка / Мариго",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Moncton",
+    "name_local": "Америка / Монктон",
+    "offset_winter": -240,
+    "offset_summer": -180,
+    "offset_string": "-4(-3)"
+  },
+  {
+    "name": "America/Martinique",
+    "name_local": "Америка / Мартиника",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Porto_Velho",
+    "name_local": "Америка / Порту-Велью",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Manaus",
+    "name_local": "Америка / Манаус",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Lower_Princes",
+    "name_local": "Америка / Лоуэр Принс Куотер",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/La_Paz",
+    "name_local": "Америка / Ла-Пас",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Kralendijk",
+    "name_local": "America/Kralendijk",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Port_of_Spain",
+    "name_local": "Америка / Порт Испании",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Puerto_Rico",
+    "name_local": "Америка / Пуэрто-Рико",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Grenada",
+    "name_local": "Америка / Гренада",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/St_Barthelemy",
+    "name_local": "Америка / Сент-Бартелеми",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Goose_Bay",
+    "name_local": "Америка / Гус-Бэй",
+    "offset_winter": -240,
+    "offset_summer": -180,
+    "offset_string": "-4(-3)"
+  },
+  {
+    "name": "America/St_Kitts",
+    "name_local": "Америка / Сент-Китс",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/St_Thomas",
+    "name_local": "Америка / Сент-Томас",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/St_Vincent",
+    "name_local": "Америка / Сент-Винсент",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/St_Lucia",
+    "name_local": "Америка / Сент-Люсия",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Caracas",
+    "name_local": "Америка / Каракас",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Barbados",
+    "name_local": "Америка / Барбадос",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Thule",
+    "name_local": "Америка / Туле",
+    "offset_winter": -240,
+    "offset_summer": -180,
+    "offset_string": "-4(-3)"
+  },
+  {
+    "name": "America/Blanc-Sablon",
+    "name_local": "Америка / Блан-Саблон",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Boa_Vista",
+    "name_local": "Америка / Боа-Виста",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Curacao",
+    "name_local": "Америка / Кюрасао",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Tortola",
+    "name_local": "Америка / Тортола",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Dominica",
+    "name_local": "Америка / Доминика",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Glace_Bay",
+    "name_local": "Америка / Глас Бэй",
+    "offset_winter": -240,
+    "offset_summer": -180,
+    "offset_string": "-4(-3)"
+  },
+  {
+    "name": "America/Aruba",
+    "name_local": "Америка / Аруба",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Antigua",
+    "name_local": "Америка / Антигуа",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "America/Anguilla",
+    "name_local": "Америка / Ангилья",
+    "offset_winter": -240,
+    "offset_summer": -240,
+    "offset_string": "-4"
+  },
+  {
+    "name": "Atlantic/Bermuda",
+    "name_local": "Атлантика / Бермудские острова",
+    "offset_winter": -240,
+    "offset_summer": -180,
+    "offset_string": "-4(-3)"
+  },
+  {
+    "name": "America/St_Johns",
+    "name_local": "Америка / Сент-Джонс",
+    "offset_winter": -210,
+    "offset_summer": -150,
+    "offset_string": "-3.5(-2.5)"
+  },
+  {
+    "name": "America/Nuuk",
+    "name_local": "America/Nuuk",
+    "offset_winter": -180,
+    "offset_summer": -120,
+    "offset_string": "-3(-2)"
+  },
+  {
+    "name": "America/Argentina/Rio_Gallegos",
+    "name_local": "Америка / Аргентина / Рио-Гальегос",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Paramaribo",
+    "name_local": "Америка / Парамарибо",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Fortaleza",
+    "name_local": "Америка / Форталеза",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Araguaina",
+    "name_local": "Америка / Арагуаина",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Santiago",
+    "name_local": "Америка / Сантьяго",
+    "offset_winter": -180,
+    "offset_summer": -240,
+    "offset_string": "-3(-4)"
+  },
+  {
+    "name": "America/Argentina/Buenos_Aires",
+    "name_local": "Америка / Аргентина / Буэнос-Айрес",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Argentina/Catamarca",
+    "name_local": "Америка / Аргентина / Катамарка",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Argentina/Cordoba",
+    "name_local": "Америка / Аргентина / Кордова",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Argentina/Jujuy",
+    "name_local": "Америка / Аргентина / Жужуй",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Montevideo",
+    "name_local": "Америка / Монтевидео",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Santarem",
+    "name_local": "Америка / Сантарен",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Argentina/La_Rioja",
+    "name_local": "Америка / Аргентина / Ла-Риоха",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Miquelon",
+    "name_local": "Америка / Микелон",
+    "offset_winter": -180,
+    "offset_summer": -120,
+    "offset_string": "-3(-2)"
+  },
+  {
+    "name": "America/Argentina/Mendoza",
+    "name_local": "Америка / Аргентина / Мендоса",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Argentina/Salta",
+    "name_local": "Америка / Аргентина / Сальта",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Campo_Grande",
+    "name_local": "Америка / Кампу-Гранди",
+    "offset_winter": -180,
+    "offset_summer": -240,
+    "offset_string": "-3(-4)"
+  },
+  {
+    "name": "America/Recife",
+    "name_local": "Америка / Ресифи",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Argentina/San_Juan",
+    "name_local": "Америка / Аргентина / Сан-Хуан",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Argentina/San_Luis",
+    "name_local": "Америка / Аргентина / Сан-Луис",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Argentina/Tucuman",
+    "name_local": "Америка / Аргентина / Тукуман",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Argentina/Ushuaia",
+    "name_local": "Америка / Аргентина / Ушуайя",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Maceio",
+    "name_local": "Америка / Масейо",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Asuncion",
+    "name_local": "Америка / Асунсьон",
+    "offset_winter": -180,
+    "offset_summer": -240,
+    "offset_string": "-3(-4)"
+  },
+  {
+    "name": "America/Bahia",
+    "name_local": "Америка / Баия",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Cuiaba",
+    "name_local": "Америка / Куяба",
+    "offset_winter": -180,
+    "offset_summer": -240,
+    "offset_string": "-3(-4)"
+  },
+  {
+    "name": "America/Cayenne",
+    "name_local": "Америка / Кайенна",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Belem",
+    "name_local": "Америка / Белем",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Punta_Arenas",
+    "name_local": "America/Punta_Arenas",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "Atlantic/Stanley",
+    "name_local": "Атлантика / Стэнли",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "Antarctica/Rothera",
+    "name_local": "Антарктида / Ротера",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "Antarctica/Palmer",
+    "name_local": "Антарктида / Палмер",
+    "offset_winter": -180,
+    "offset_summer": -180,
+    "offset_string": "-3"
+  },
+  {
+    "name": "America/Sao_Paulo",
+    "name_local": "Америка / Сан-Паулу",
+    "offset_winter": -120,
+    "offset_summer": -180,
+    "offset_string": "-2(-3)"
+  },
+  {
+    "name": "America/Noronha",
+    "name_local": "Америка / Норонья",
+    "offset_winter": -120,
+    "offset_summer": -120,
+    "offset_string": "-2"
+  },
+  {
+    "name": "Atlantic/South_Georgia",
+    "name_local": "Атлантика / Южная Георгия",
+    "offset_winter": -120,
+    "offset_summer": -120,
+    "offset_string": "-2"
+  },
+  {
+    "name": "America/Scoresbysund",
+    "name_local": "Америка / Скорсби",
+    "offset_winter": -60,
+    "offset_summer": 0,
+    "offset_string": "-1(0)"
+  },
+  {
+    "name": "Atlantic/Azores",
+    "name_local": "Atlantic / Азорские острова",
+    "offset_winter": -60,
+    "offset_summer": 0,
+    "offset_string": "-1(0)"
+  },
+  {
+    "name": "Atlantic/Cape_Verde",
+    "name_local": "Atlantic / Кабо-Верде",
+    "offset_winter": -60,
+    "offset_summer": -60,
+    "offset_string": "-1"
+  },
+  {
+    "name": "Europe/Dublin",
+    "name_local": "Европа / Дублин",
+    "offset_winter": 0,
+    "offset_summer": 60,
+    "offset_string": "0(+1)"
+  },
+  {
+    "name": "Europe/London",
+    "name_local": "Европа / Лондон",
+    "offset_winter": 0,
+    "offset_summer": 60,
+    "offset_string": "0(+1)"
+  },
+  {
+    "name": "Europe/Lisbon",
+    "name_local": "Европа / Лиссабон",
+    "offset_winter": 0,
+    "offset_summer": 60,
+    "offset_string": "0(+1)"
+  },
+  {
+    "name": "Europe/Jersey",
+    "name_local": "Европа / Джерси",
+    "offset_winter": 0,
+    "offset_summer": 60,
+    "offset_string": "0(+1)"
+  },
+  {
+    "name": "Europe/Isle_of_Man",
+    "name_local": "Европа / Остров Мэн",
+    "offset_winter": 0,
+    "offset_summer": 60,
+    "offset_string": "0(+1)"
+  },
+  {
+    "name": "Europe/Guernsey",
+    "name_local": "Европа / Гернси",
+    "offset_winter": 0,
+    "offset_summer": 60,
+    "offset_string": "0(+1)"
+  },
+  {
+    "name": "America/Danmarkshavn",
+    "name_local": "Америка / Данмаркшавн",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Atlantic/Reykjavik",
+    "name_local": "Атлантика / Рейкьявик",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Atlantic/St_Helena",
+    "name_local": "Атлантика / Остров Святой Елены",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Atlantic/Madeira",
+    "name_local": "Атлантика / Мадейра",
+    "offset_winter": 0,
+    "offset_summer": 60,
+    "offset_string": "0(+1)"
+  },
+  {
+    "name": "Atlantic/Faroe",
+    "name_local": "Атлантика / Фарерские острова",
+    "offset_winter": 0,
+    "offset_summer": 60,
+    "offset_string": "0(+1)"
+  },
+  {
+    "name": "Atlantic/Canary",
+    "name_local": "Атлантика / Канарские острова",
+    "offset_winter": 0,
+    "offset_summer": 60,
+    "offset_string": "0(+1)"
+  },
+  {
+    "name": "Africa/Accra",
+    "name_local": "Африка / Аккра",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Antarctica/Troll",
+    "name_local": "Antarctica/Troll",
+    "offset_winter": 0,
+    "offset_summer": 120,
+    "offset_string": "0(+2)"
+  },
+  {
+    "name": "Africa/Abidjan",
+    "name_local": "Африка / Абиджан",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "UTC",
+    "name_local": "Всемирное координированное время",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Africa/Freetown",
+    "name_local": "Африка / Фритаун",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Africa/Conakry",
+    "name_local": "Африка / Конакри",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Africa/Bissau",
+    "name_local": "Африка / Бисау",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Africa/Banjul",
+    "name_local": "Африка / Банжул",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Africa/Lome",
+    "name_local": "Африка / Ломе",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Africa/Monrovia",
+    "name_local": "Африка / Монровия",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Africa/Bamako",
+    "name_local": "Африка / Бамако",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Africa/Nouakchott",
+    "name_local": "Африка / Нуакшот",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Africa/Ouagadougou",
+    "name_local": "Африка / Уагадугу",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Africa/Dakar",
+    "name_local": "Африка / Дакар",
+    "offset_winter": 0,
+    "offset_summer": 0,
+    "offset_string": "0"
+  },
+  {
+    "name": "Europe/Paris",
+    "name_local": "Европа / Париж",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Oslo",
+    "name_local": "Европа / Осло",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Podgorica",
+    "name_local": "Европа / Подгорица",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Prague",
+    "name_local": "Европа / Прага",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Rome",
+    "name_local": "Европа / Рим",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Monaco",
+    "name_local": "Европа / Монако",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Malta",
+    "name_local": "Европа / Мальта",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Madrid",
+    "name_local": "Европа / Мадрид",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Luxembourg",
+    "name_local": "Европа / Люксембург",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Copenhagen",
+    "name_local": "Европа / Копенгаген",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Ljubljana",
+    "name_local": "Европа / Любляна",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Gibraltar",
+    "name_local": "Европа / Гибралтар",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Skopje",
+    "name_local": "Европа / Скопье",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Busingen",
+    "name_local": "Европа / Бюзинген",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Budapest",
+    "name_local": "Европа / Будапешт",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Brussels",
+    "name_local": "Европа / Брюссель",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Bratislava",
+    "name_local": "Европа / Братислава",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Berlin",
+    "name_local": "Европа / Берлин",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Belgrade",
+    "name_local": "Европа / Белград",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Andorra",
+    "name_local": "Европа / Андорра",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Amsterdam",
+    "name_local": "Европа / Амстердам",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/San_Marino",
+    "name_local": "Европа / Сан-Марино",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Sarajevo",
+    "name_local": "Европа / Сараево",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Vaduz",
+    "name_local": "Европа / Вадуц",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Stockholm",
+    "name_local": "Европа / Стокгольм",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Zurich",
+    "name_local": "Европа / Цюрих",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Warsaw",
+    "name_local": "Европа / Варшава",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Tirane",
+    "name_local": "Европа / Тирана",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Vienna",
+    "name_local": "Европа / Вена",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Vatican",
+    "name_local": "Европа / Ватикан",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Europe/Zagreb",
+    "name_local": "Европа / Загреб",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Africa/Kinshasa",
+    "name_local": "Африка / Киншаса",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Africa/Malabo",
+    "name_local": "Африка / Малабо",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Africa/Brazzaville",
+    "name_local": "Африка / Браззавиль",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Africa/Ndjamena",
+    "name_local": "Африка / Нджамена",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Africa/Bangui",
+    "name_local": "Африка / Банги",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Africa/Niamey",
+    "name_local": "Африка / Ниамей",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Africa/Porto-Novo",
+    "name_local": "Африка / Порто-Ново",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Africa/Sao_Tome",
+    "name_local": "Африка / Сан-Томе",
+    "offset_winter": 60,
+    "offset_summer": 0,
+    "offset_string": "+1(0)"
+  },
+  {
+    "name": "Africa/Algiers",
+    "name_local": "Африка / Алжир",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Africa/Tunis",
+    "name_local": "Африка / Тунис",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Africa/El_Aaiun",
+    "name_local": "Африка / Эль-Аюн",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Africa/Luanda",
+    "name_local": "Африка / Луанда",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Africa/Douala",
+    "name_local": "Африка / Дуала",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Africa/Libreville",
+    "name_local": "Африка / Либревиль",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Arctic/Longyearbyen",
+    "name_local": "Арктика / Лонгйир",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Africa/Ceuta",
+    "name_local": "Африка / Сеута",
+    "offset_winter": 60,
+    "offset_summer": 120,
+    "offset_string": "+1(+2)"
+  },
+  {
+    "name": "Africa/Casablanca",
+    "name_local": "Африка / Касабланка",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Africa/Lagos",
+    "name_local": "Африка / Лагос",
+    "offset_winter": 60,
+    "offset_summer": 60,
+    "offset_string": "+1"
+  },
+  {
+    "name": "Europe/Sofia",
+    "name_local": "Европа / София",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Europe/Tallinn",
+    "name_local": "Европа / Таллинн",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Europe/Riga",
+    "name_local": "Европа / Рига",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Europe/Athens",
+    "name_local": "Европа / Афины",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Europe/Uzhgorod",
+    "name_local": "Европа / Ужгород",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Europe/Mariehamn",
+    "name_local": "Европа / Мариехамн",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Europe/Kiev",
+    "name_local": "Европа / Киев",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Europe/Bucharest",
+    "name_local": "Европа / Бухарест",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Europe/Vilnius",
+    "name_local": "Европа / Вильнюс",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Europe/Chisinau",
+    "name_local": "Европа / Кишинев",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Europe/Zaporozhye",
+    "name_local": "Европа / Запорожье",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Europe/Helsinki",
+    "name_local": "Европа / Хельсинки",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Europe/Kaliningrad",
+    "name_local": "Европа / Калининград",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Asia/Nicosia",
+    "name_local": "Азия / Никосия",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Asia/Amman",
+    "name_local": "Азия / Амман",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Asia/Damascus",
+    "name_local": "Азия / Дамаск",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Asia/Beirut",
+    "name_local": "Азия / Бейрут",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Asia/Jerusalem",
+    "name_local": "Азия / Иерусалим",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Asia/Hebron",
+    "name_local": "Asia/Hebron",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Asia/Gaza",
+    "name_local": "Азия / Газa",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Asia/Famagusta",
+    "name_local": "Asia/Famagusta",
+    "offset_winter": 120,
+    "offset_summer": 180,
+    "offset_string": "+2(+3)"
+  },
+  {
+    "name": "Africa/Johannesburg",
+    "name_local": "Африка / Йоханнесбург",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Harare",
+    "name_local": "Африка / Хараре",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Gaborone",
+    "name_local": "Африка / Габороне",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Lubumbashi",
+    "name_local": "Африка / Лубумбаши",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Kigali",
+    "name_local": "Африка / Кигали",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Lusaka",
+    "name_local": "Африка / Лусака",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Cairo",
+    "name_local": "Африка / Каир",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Bujumbura",
+    "name_local": "Африка / Бужумбура",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Maputo",
+    "name_local": "Африка / Мапуту",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Blantyre",
+    "name_local": "Африка / Блантайр",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Maseru",
+    "name_local": "Африка / Масеру",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Mbabane",
+    "name_local": "Африка / Мбабане",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Tripoli",
+    "name_local": "Африка / Триполи",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Khartoum",
+    "name_local": "Африка / Хартум",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Africa/Windhoek",
+    "name_local": "Африка / Виндхук",
+    "offset_winter": 120,
+    "offset_summer": 120,
+    "offset_string": "+2"
+  },
+  {
+    "name": "Europe/Minsk",
+    "name_local": "Европа / Минск",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Europe/Moscow",
+    "name_local": "Европа / Москва",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Europe/Kirov",
+    "name_local": "Europe/Kirov",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Europe/Istanbul",
+    "name_local": "Европа / Стамбул",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Europe/Simferopol",
+    "name_local": "Европа / Симферополь",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Asia/Riyadh",
+    "name_local": "Азия / Эр-Рияд",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Asia/Bahrain",
+    "name_local": "Азия / Бахрейн",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Asia/Baghdad",
+    "name_local": "Азия / Багдад",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Asia/Qatar",
+    "name_local": "Азия / Катар",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Asia/Aden",
+    "name_local": "Азия / Аден",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Asia/Kuwait",
+    "name_local": "Азия / Кувейт",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Africa/Mogadishu",
+    "name_local": "Африка / Могадишо",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Indian/Comoro",
+    "name_local": "Индийский / Коморских",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Antarctica/Syowa",
+    "name_local": "Антарктида / Сева",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Africa/Nairobi",
+    "name_local": "Африка / Найроби",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Africa/Juba",
+    "name_local": "Африка / Джуба",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Africa/Kampala",
+    "name_local": "Африка / Кампала",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Indian/Antananarivo",
+    "name_local": "Индийский / Антананариву",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Africa/Djibouti",
+    "name_local": "Африка / Джибути",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Africa/Dar_es_Salaam",
+    "name_local": "Африка / Дар-эс-Салам",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Indian/Mayotte",
+    "name_local": "Индийский / Майотта",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Africa/Asmara",
+    "name_local": "Африка / Асмэра",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Africa/Addis_Ababa",
+    "name_local": "Африка / Аддис-Абеба",
+    "offset_winter": 180,
+    "offset_summer": 180,
+    "offset_string": "+3"
+  },
+  {
+    "name": "Asia/Tehran",
+    "name_local": "Азия / Тегеран",
+    "offset_winter": 210,
+    "offset_summer": 270,
+    "offset_string": "+3.5(+4.5)"
+  },
+  {
+    "name": "Europe/Saratov",
+    "name_local": "Europe/Saratov",
+    "offset_winter": 240,
+    "offset_summer": 240,
+    "offset_string": "+4"
+  },
+  {
+    "name": "Europe/Astrakhan",
+    "name_local": "Europe/Astrakhan",
+    "offset_winter": 240,
+    "offset_summer": 240,
+    "offset_string": "+4"
+  },
+  {
+    "name": "Europe/Ulyanovsk",
+    "name_local": "Europe/Ulyanovsk",
+    "offset_winter": 240,
+    "offset_summer": 240,
+    "offset_string": "+4"
+  },
+  {
+    "name": "Europe/Samara",
+    "name_local": "Европа / Самара",
+    "offset_winter": 240,
+    "offset_summer": 240,
+    "offset_string": "+4"
+  },
+  {
+    "name": "Europe/Volgograd",
+    "name_local": "Европа / Волгоград",
+    "offset_winter": 240,
+    "offset_summer": 240,
+    "offset_string": "+4"
+  },
+  {
+    "name": "Asia/Muscat",
+    "name_local": "Азия / Мускат",
+    "offset_winter": 240,
+    "offset_summer": 240,
+    "offset_string": "+4"
+  },
+  {
+    "name": "Asia/Yerevan",
+    "name_local": "Азия / Ереван",
+    "offset_winter": 240,
+    "offset_summer": 240,
+    "offset_string": "+4"
+  },
+  {
+    "name": "Asia/Baku",
+    "name_local": "Азия / Баку",
+    "offset_winter": 240,
+    "offset_summer": 240,
+    "offset_string": "+4"
+  },
+  {
+    "name": "Asia/Dubai",
+    "name_local": "Азия / Дубай",
+    "offset_winter": 240,
+    "offset_summer": 240,
+    "offset_string": "+4"
+  },
+  {
+    "name": "Asia/Tbilisi",
+    "name_local": "Азия / Тбилиси",
+    "offset_winter": 240,
+    "offset_summer": 240,
+    "offset_string": "+4"
+  },
+  {
+    "name": "Indian/Mauritius",
+    "name_local": "Индийский / Маврикий",
+    "offset_winter": 240,
+    "offset_summer": 240,
+    "offset_string": "+4"
+  },
+  {
+    "name": "Indian/Reunion",
+    "name_local": "Индийский / Реюньон",
+    "offset_winter": 240,
+    "offset_summer": 240,
+    "offset_string": "+4"
+  },
+  {
+    "name": "Indian/Mahe",
+    "name_local": "Индийский / Маэ",
+    "offset_winter": 240,
+    "offset_summer": 240,
+    "offset_string": "+4"
+  },
+  {
+    "name": "Asia/Kabul",
+    "name_local": "Азия / Кабул",
+    "offset_winter": 270,
+    "offset_summer": 270,
+    "offset_string": "+4.5"
+  },
+  {
+    "name": "Asia/Ashgabat",
+    "name_local": "Азия / Ашхабад",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Asia/Aqtobe",
+    "name_local": "Азия / Актобе",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Asia/Yekaterinburg",
+    "name_local": "Азия / Екатеринбург",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Asia/Aqtau",
+    "name_local": "Азия / Актау",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Asia/Karachi",
+    "name_local": "Азия / Карачи",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Asia/Samarkand",
+    "name_local": "Азия / Самарканд",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Asia/Atyrau",
+    "name_local": "Asia/Atyrau",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Asia/Dushanbe",
+    "name_local": "Азии / Душанбе",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Asia/Qyzylorda",
+    "name_local": "Азия / Кызылординской",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Asia/Oral",
+    "name_local": "Азия / Уральск",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Asia/Tashkent",
+    "name_local": "Азия / Ташкент",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Antarctica/Mawson",
+    "name_local": "Антарктида / Моусон",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Indian/Maldives",
+    "name_local": "Индийский / Мальдивы",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Indian/Kerguelen",
+    "name_local": "Индийский / Кергелен",
+    "offset_winter": 300,
+    "offset_summer": 300,
+    "offset_string": "+5"
+  },
+  {
+    "name": "Asia/Colombo",
+    "name_local": "Азия / Коломбо",
+    "offset_winter": 330,
+    "offset_summer": 330,
+    "offset_string": "+5.5"
+  },
+  {
+    "name": "Asia/Kolkata",
+    "name_local": "Азия / Калькутта",
+    "offset_winter": 330,
+    "offset_summer": 330,
+    "offset_string": "+5.5"
+  },
+  {
+    "name": "Asia/Kathmandu",
+    "name_local": "Азия / Катманду",
+    "offset_winter": 345,
+    "offset_summer": 345,
+    "offset_string": "+5.75"
+  },
+  {
+    "name": "Asia/Thimphu",
+    "name_local": "Азия / Тхимпху",
+    "offset_winter": 360,
+    "offset_summer": 360,
+    "offset_string": "+6"
+  },
+  {
+    "name": "Asia/Qostanay",
+    "name_local": "Asia/Qostanay",
+    "offset_winter": 360,
+    "offset_summer": 360,
+    "offset_string": "+6"
+  },
+  {
+    "name": "Asia/Almaty",
+    "name_local": "Азия / Алматы",
+    "offset_winter": 360,
+    "offset_summer": 360,
+    "offset_string": "+6"
+  },
+  {
+    "name": "Asia/Bishkek",
+    "name_local": "Азия / Бишкек",
+    "offset_winter": 360,
+    "offset_summer": 360,
+    "offset_string": "+6"
+  },
+  {
+    "name": "Asia/Omsk",
+    "name_local": "Азия / Омск",
+    "offset_winter": 360,
+    "offset_summer": 360,
+    "offset_string": "+6"
+  },
+  {
+    "name": "Asia/Dhaka",
+    "name_local": "Азия / Дакка",
+    "offset_winter": 360,
+    "offset_summer": 360,
+    "offset_string": "+6"
+  },
+  {
+    "name": "Asia/Urumqi",
+    "name_local": "Азия / Урумчи",
+    "offset_winter": 360,
+    "offset_summer": 360,
+    "offset_string": "+6"
+  },
+  {
+    "name": "Antarctica/Vostok",
+    "name_local": "Антарктида / Восток",
+    "offset_winter": 360,
+    "offset_summer": 360,
+    "offset_string": "+6"
+  },
+  {
+    "name": "Indian/Chagos",
+    "name_local": "Индийский / Чагос",
+    "offset_winter": 360,
+    "offset_summer": 360,
+    "offset_string": "+6"
+  },
+  {
+    "name": "Asia/Yangon",
+    "name_local": "Asia/Yangon",
+    "offset_winter": 390,
+    "offset_summer": 390,
+    "offset_string": "+6.5"
+  },
+  {
+    "name": "Indian/Cocos",
+    "name_local": "Индийский / Кокосовые острова",
+    "offset_winter": 390,
+    "offset_summer": 390,
+    "offset_string": "+6.5"
+  },
+  {
+    "name": "Asia/Novokuznetsk",
+    "name_local": "Азия / Новокузнецк",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Asia/Barnaul",
+    "name_local": "Asia/Barnaul",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Asia/Novosibirsk",
+    "name_local": "Азия / Новосибирск",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Asia/Phnom_Penh",
+    "name_local": "Азия / Пном Пен",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Asia/Bangkok",
+    "name_local": "Азия / Бангкок",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Asia/Pontianak",
+    "name_local": "Азия / Понтианак",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Asia/Tomsk",
+    "name_local": "Asia/Tomsk",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Asia/Ho_Chi_Minh",
+    "name_local": "Азия / Хошимин",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Asia/Hovd",
+    "name_local": "Азия / Ховд",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Asia/Vientiane",
+    "name_local": "Азия / Вьентьян",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Asia/Jakarta",
+    "name_local": "Азия / Джакарта",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Asia/Krasnoyarsk",
+    "name_local": "Азия / Красноярск",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Antarctica/Davis",
+    "name_local": "Антарктида / Дэвиса",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Indian/Christmas",
+    "name_local": "Индийский / Рождество",
+    "offset_winter": 420,
+    "offset_summer": 420,
+    "offset_string": "+7"
+  },
+  {
+    "name": "Asia/Brunei",
+    "name_local": "Азия / Бруней",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Asia/Taipei",
+    "name_local": "Азия / Тайбэй",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Asia/Makassar",
+    "name_local": "Азия / Макассар",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Asia/Manila",
+    "name_local": "Азия / Манила",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Asia/Ulaanbaatar",
+    "name_local": "Азия / Улан-Батор",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Asia/Kuching",
+    "name_local": "Азия / Кучинг",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Asia/Kuala_Lumpur",
+    "name_local": "Азия / Куала-Лумпур",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Asia/Shanghai",
+    "name_local": "Азия / Шанхай",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Asia/Singapore",
+    "name_local": "Азия / Сингапур",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Asia/Irkutsk",
+    "name_local": "Азия / Иркутск",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Asia/Macau",
+    "name_local": "Азия / Макао",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Asia/Choibalsan",
+    "name_local": "Азия / Чойбалсан",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Asia/Hong_Kong",
+    "name_local": "Азия / Гонконг",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Australia/Perth",
+    "name_local": "Австралия / Перт",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Antarctica/Casey",
+    "name_local": "Антарктида / Кейси",
+    "offset_winter": 480,
+    "offset_summer": 480,
+    "offset_string": "+8"
+  },
+  {
+    "name": "Australia/Eucla",
+    "name_local": "Австралия / Евкла",
+    "offset_winter": 525,
+    "offset_summer": 525,
+    "offset_string": "+8.75"
+  },
+  {
+    "name": "Asia/Tokyo",
+    "name_local": "Азия / Токио",
+    "offset_winter": 540,
+    "offset_summer": 540,
+    "offset_string": "+9"
+  },
+  {
+    "name": "Asia/Seoul",
+    "name_local": "Азия / Сеул",
+    "offset_winter": 540,
+    "offset_summer": 540,
+    "offset_string": "+9"
+  },
+  {
+    "name": "Asia/Yakutsk",
+    "name_local": "Азия / Якутск",
+    "offset_winter": 540,
+    "offset_summer": 540,
+    "offset_string": "+9"
+  },
+  {
+    "name": "Asia/Khandyga",
+    "name_local": "Asia/Khandyga",
+    "offset_winter": 540,
+    "offset_summer": 540,
+    "offset_string": "+9"
+  },
+  {
+    "name": "Asia/Chita",
+    "name_local": "Asia/Chita",
+    "offset_winter": 540,
+    "offset_summer": 540,
+    "offset_string": "+9"
+  },
+  {
+    "name": "Asia/Dili",
+    "name_local": "Азия / Дили",
+    "offset_winter": 540,
+    "offset_summer": 540,
+    "offset_string": "+9"
+  },
+  {
+    "name": "Asia/Pyongyang",
+    "name_local": "Азия / Пхеньян",
+    "offset_winter": 540,
+    "offset_summer": 540,
+    "offset_string": "+9"
+  },
+  {
+    "name": "Asia/Jayapura",
+    "name_local": "Азия / Джаяпура",
+    "offset_winter": 540,
+    "offset_summer": 540,
+    "offset_string": "+9"
+  },
+  {
+    "name": "Pacific/Palau",
+    "name_local": "Тихий океан / Палау",
+    "offset_winter": 540,
+    "offset_summer": 540,
+    "offset_string": "+9"
+  },
+  {
+    "name": "Australia/Darwin",
+    "name_local": "Австралия / Дарвин",
+    "offset_winter": 570,
+    "offset_summer": 570,
+    "offset_string": "+9.5"
+  },
+  {
+    "name": "Asia/Vladivostok",
+    "name_local": "Азия / Владивосток",
+    "offset_winter": 600,
+    "offset_summer": 600,
+    "offset_string": "+10"
+  },
+  {
+    "name": "Asia/Ust-Nera",
+    "name_local": "Asia/Ust-Nera",
+    "offset_winter": 600,
+    "offset_summer": 600,
+    "offset_string": "+10"
+  },
+  {
+    "name": "Antarctica/DumontDUrville",
+    "name_local": "Антарктида / Дюмон-Дюрвиль",
+    "offset_winter": 600,
+    "offset_summer": 600,
+    "offset_string": "+10"
+  },
+  {
+    "name": "Pacific/Guam",
+    "name_local": "Тихий океан / Гуам",
+    "offset_winter": 600,
+    "offset_summer": 600,
+    "offset_string": "+10"
+  },
+  {
+    "name": "Pacific/Saipan",
+    "name_local": "Тихий океан / Сайпан",
+    "offset_winter": 600,
+    "offset_summer": 600,
+    "offset_string": "+10"
+  },
+  {
+    "name": "Australia/Lindeman",
+    "name_local": "Австралия / Линдеман",
+    "offset_winter": 600,
+    "offset_summer": 600,
+    "offset_string": "+10"
+  },
+  {
+    "name": "Pacific/Chuuk",
+    "name_local": "Тихий океан / Чуук",
+    "offset_winter": 600,
+    "offset_summer": 600,
+    "offset_string": "+10"
+  },
+  {
+    "name": "Pacific/Port_Moresby",
+    "name_local": "Тихий океан / Порт-Морсби",
+    "offset_winter": 600,
+    "offset_summer": 600,
+    "offset_string": "+10"
+  },
+  {
+    "name": "Australia/Brisbane",
+    "name_local": "Австралия / Брисбен",
+    "offset_winter": 600,
+    "offset_summer": 600,
+    "offset_string": "+10"
+  },
+  {
+    "name": "Australia/Broken_Hill",
+    "name_local": "Австралия / Брокен-Хилл",
+    "offset_winter": 630,
+    "offset_summer": 570,
+    "offset_string": "+10.5(+9.5)"
+  },
+  {
+    "name": "Australia/Adelaide",
+    "name_local": "Австралия / Аделаида",
+    "offset_winter": 630,
+    "offset_summer": 570,
+    "offset_string": "+10.5(+9.5)"
+  },
+  {
+    "name": "Asia/Sakhalin",
+    "name_local": "Азия / Сахалин",
+    "offset_winter": 660,
+    "offset_summer": 660,
+    "offset_string": "+11"
+  },
+  {
+    "name": "Asia/Magadan",
+    "name_local": "Азия / Магаданская",
+    "offset_winter": 660,
+    "offset_summer": 660,
+    "offset_string": "+11"
+  },
+  {
+    "name": "Asia/Srednekolymsk",
+    "name_local": "Asia/Srednekolymsk",
+    "offset_winter": 660,
+    "offset_summer": 660,
+    "offset_string": "+11"
+  },
+  {
+    "name": "Pacific/Norfolk",
+    "name_local": "Тихий океан / Норфолк",
+    "offset_winter": 660,
+    "offset_summer": 660,
+    "offset_string": "+11"
+  },
+  {
+    "name": "Pacific/Noumea",
+    "name_local": "Тихий океан / Нумеа",
+    "offset_winter": 660,
+    "offset_summer": 660,
+    "offset_string": "+11"
+  },
+  {
+    "name": "Pacific/Pohnpei",
+    "name_local": "Тихий океан / Понпеи",
+    "offset_winter": 660,
+    "offset_summer": 660,
+    "offset_string": "+11"
+  },
+  {
+    "name": "Pacific/Kosrae",
+    "name_local": "Тихий океан / Косраэ",
+    "offset_winter": 660,
+    "offset_summer": 660,
+    "offset_string": "+11"
+  },
+  {
+    "name": "Australia/Sydney",
+    "name_local": "Австралия / Сидней",
+    "offset_winter": 660,
+    "offset_summer": 600,
+    "offset_string": "+11(+10)"
+  },
+  {
+    "name": "Pacific/Guadalcanal",
+    "name_local": "Тихий океан / Гуадалканал",
+    "offset_winter": 660,
+    "offset_summer": 660,
+    "offset_string": "+11"
+  },
+  {
+    "name": "Pacific/Bougainville",
+    "name_local": "Pacific/Bougainville",
+    "offset_winter": 660,
+    "offset_summer": 660,
+    "offset_string": "+11"
+  },
+  {
+    "name": "Australia/Melbourne",
+    "name_local": "Австралия / Мельбурн",
+    "offset_winter": 660,
+    "offset_summer": 600,
+    "offset_string": "+11(+10)"
+  },
+  {
+    "name": "Australia/Lord_Howe",
+    "name_local": "Австралия / Лорд-Хау",
+    "offset_winter": 660,
+    "offset_summer": 630,
+    "offset_string": "+11(+10.5)"
+  },
+  {
+    "name": "Antarctica/Macquarie",
+    "name_local": "Антарктида / Остров Маккуори",
+    "offset_winter": 660,
+    "offset_summer": 660,
+    "offset_string": "+11"
+  },
+  {
+    "name": "Australia/Hobart",
+    "name_local": "Австралия / Хобарт",
+    "offset_winter": 660,
+    "offset_summer": 600,
+    "offset_string": "+11(+10)"
+  },
+  {
+    "name": "Australia/Currie",
+    "name_local": "Австралия / Карри",
+    "offset_winter": 660,
+    "offset_summer": 600,
+    "offset_string": "+11(+10)"
+  },
+  {
+    "name": "Pacific/Efate",
+    "name_local": "Тихий океан / Эфате",
+    "offset_winter": 660,
+    "offset_summer": 660,
+    "offset_string": "+11"
+  },
+  {
+    "name": "Asia/Anadyr",
+    "name_local": "Азия / Анадырь",
+    "offset_winter": 720,
+    "offset_summer": 720,
+    "offset_string": "+12"
+  },
+  {
+    "name": "Asia/Kamchatka",
+    "name_local": "Азия / Камчатка",
+    "offset_winter": 720,
+    "offset_summer": 720,
+    "offset_string": "+12"
+  },
+  {
+    "name": "Pacific/Nauru",
+    "name_local": "Тихий океан / Науру",
+    "offset_winter": 720,
+    "offset_summer": 720,
+    "offset_string": "+12"
+  },
+  {
+    "name": "Pacific/Funafuti",
+    "name_local": "Тихий океан / Фунафути",
+    "offset_winter": 720,
+    "offset_summer": 720,
+    "offset_string": "+12"
+  },
+  {
+    "name": "Pacific/Majuro",
+    "name_local": "Тихий океан / Маджуро",
+    "offset_winter": 720,
+    "offset_summer": 720,
+    "offset_string": "+12"
+  },
+  {
+    "name": "Pacific/Kwajalein",
+    "name_local": "Тихий океан / Кваджалейн",
+    "offset_winter": 720,
+    "offset_summer": 720,
+    "offset_string": "+12"
+  },
+  {
+    "name": "Pacific/Tarawa",
+    "name_local": "Тихий океан / Тарава",
+    "offset_winter": 720,
+    "offset_summer": 720,
+    "offset_string": "+12"
+  },
+  {
+    "name": "Pacific/Wake",
+    "name_local": "Тихий океан / Пробуждение",
+    "offset_winter": 720,
+    "offset_summer": 720,
+    "offset_string": "+12"
+  },
+  {
+    "name": "Pacific/Wallis",
+    "name_local": "Тихий океан / Острова Уоллис",
+    "offset_winter": 720,
+    "offset_summer": 720,
+    "offset_string": "+12"
+  },
+  {
+    "name": "Pacific/Auckland",
+    "name_local": "Тихий океан / Окленд",
+    "offset_winter": 780,
+    "offset_summer": 720,
+    "offset_string": "+13(+12)"
+  },
+  {
+    "name": "Pacific/Fakaofo",
+    "name_local": "Тихий океан / Факаофо",
+    "offset_winter": 780,
+    "offset_summer": 780,
+    "offset_string": "+13"
+  },
+  {
+    "name": "Antarctica/McMurdo",
+    "name_local": "Антарктида / Мак-Мердо",
+    "offset_winter": 780,
+    "offset_summer": 720,
+    "offset_string": "+13(+12)"
+  },
+  {
+    "name": "Pacific/Fiji",
+    "name_local": "Тихий океан / Фиджи",
+    "offset_winter": 780,
+    "offset_summer": 720,
+    "offset_string": "+13(+12)"
+  },
+  {
+    "name": "Pacific/Tongatapu",
+    "name_local": "Тихий океан / Тонгатапу",
+    "offset_winter": 780,
+    "offset_summer": 780,
+    "offset_string": "+13"
+  },
+  {
+    "name": "Pacific/Enderbury",
+    "name_local": "Тихий океан / Эндербери",
+    "offset_winter": 780,
+    "offset_summer": 780,
+    "offset_string": "+13"
+  },
+  {
+    "name": "Pacific/Chatham",
+    "name_local": "Тихий океан / Чатем",
+    "offset_winter": 825,
+    "offset_summer": 765,
+    "offset_string": "+13.75(+12.75)"
+  },
+  {
+    "name": "Pacific/Apia",
+    "name_local": "Тихий океан / Апиа",
+    "offset_winter": 840,
+    "offset_summer": 780,
+    "offset_string": "+14(+13)"
+  },
+  {
+    "name": "Pacific/Kiritimati",
+    "name_local": "Тихий океан / Киритимати",
+    "offset_winter": 840,
+    "offset_summer": 840,
+    "offset_string": "+14"
+  }
+]

@@ -1,67 +1,65 @@
 stages:
-  - build-for-review
-  - build-for-production
-  - production-db-schema-update
+  - deploy-review
+  - deploy-production
 
-# Сборка и деплой проекта для ручного тестирования.
-build_for_review:
-  stage: build-for-review
-  before_script:
-    - cat $GL_AUTH_CONFIG_FILE > ~/.docker/config.json
-  script:
-    - cat $SYMFONY_ENV_DEV | base64 -di > ./.env.local
-    - cat $SSE_ENV_DEV | base64 -di > ./docker/dev/sse/.env
-    - docker-compose -f ./docker-compose-ci.yml build
-    - docker-compose -f ./docker-compose-ci.yml up -d --remove-orphans --force-recreate
-    - sleep 60 # Нужно подождать минуту, пока база данных выполняет инициализацию...
-    - docker-compose -f ./docker-compose-ci.yml exec -T app chmod -R a+rw /www/var
-    - docker-compose -f ./docker-compose-ci.yml exec -T app [ -d /www/public/contacts_export ] || mkdir /www/public/contacts_export
-    - docker-compose -f ./docker-compose-ci.yml exec -T app chmod -R a+rw /www/public/contacts_export
-    - docker-compose -f ./docker-compose-ci.yml exec -T app composer dump-env prod
-    - docker-compose -f ./docker-compose-ci.yml exec -T app-consume composer dump-env prod
-    - docker-compose -f ./docker-compose-ci.yml exec -T app php bin/app doctrine:schema:update --force
-    - docker-compose -f ./docker-compose-ci.yml exec -T app-consume php bin/app messenger:setup-transports
-    # Очистить кэш
-    - docker-compose -f ./docker-compose-ci.yml exec -T app php bin/app cache:clear
-  tags:
-    - symfony
-    - development
-  only:
-    - develop
-
-
+deploy_review:
+ stage: deploy-review
+ script:
+   - rsync -rq --delete --exclude={'data','var'} . /var/www/app.rmok  # Синхронизирую файлы/каталоги.
+   - cd /var/www/app.rmok                                             # Перехожу в рабочий каталог проекта.
+   - >
+     php /usr/local/bin/composer install 
+     --no-cache 
+     --ignore-platform-reqs 
+     --no-scripts 
+     --no-progress
+   - cat $SYMFONY_ENV_DEV | base64 -di > ./.env.local                 # Копирую параметры переменных сред.
+   - composer dump-env prod                                           # Формирую PHP файл переменных сред.
+   - sudo chmod 775 -R var                                            #
+   - php bin/app cache:clear                                          # Очищаю кэш приложения.
+   - php bin/open cache:clear                                         # Очищаю кэш приложения.
+   - php bin/app doctrine:schema:update --dump-sql --force            # Обновляю схему.
+   - php bin/app doctrine:cache:clear-result
+   - php bin/app doctrine:cache:clear-query
+   - php bin/app doctrine:cache:clear-metadata
+   - php bin/app messenger:setup-transports                           # Устанавливаю транспорты.
+ after_script:
+   - sudo systemctl restart php8.0-fpm.service                        # Перезапуск PHP-FPM.
+   - sudo supervisorctl restart messenger-consume:*                   # Перезапуск воркеров.
+ tags:
+   - symfony
+   - development
+ only:
+   - develop
 
 ###############################
 ######### PRODUCTION ##########
 ###############################
 
 deploy_production:
-  stage: build-for-production
+  stage: deploy-production
+  before_script:
+    - sudo chmod 777 -R /var/www/app.rmok/var
   script:
-    - cat $SYMFONY_ENV_PROD | base64 -di > ./.env.local
-    - cat $SSE_ENV_PROD | base64 -di > ./docker/prod/sse/.env
-    - docker-compose -f ./docker-compose-prod.yml build
-    - docker-compose -f ./docker-compose-prod.yml up -d --remove-orphans
-    - docker-compose -f ./docker-compose-prod.yml exec -T app [ -d ./var ] || mkdir ./var
-    - docker-compose -f ./docker-compose-prod.yml exec -T app chmod -R a+rw ./var
-    - docker-compose -f ./docker-compose-prod.yml exec -T app [ -d ./public/contacts_export ] || mkdir -p ./public/contacts_export
-    - docker-compose -f ./docker-compose-prod.yml exec -T app chmod -R a+rw ./public/contacts_export
-    - docker-compose -f ./docker-compose-prod.yml exec -T app composer dump-env prod
-    - docker-compose -f ./docker-compose-prod.yml exec -T app-consume composer dump-env prod
-    - docker-compose -f ./docker-compose-prod.yml exec -T app-consume php bin/app messenger:setup-transports
-    # Очистить кэш
-    - docker-compose -f ./docker-compose-prod.yml exec -T app php bin/app cache:clear
-  when: manual
-  only:
-    - develop
-  tags:
-    - symfomy_prod
-
-# Для обновления схемы
-production_db_schema_update:
-  stage: production-db-schema-update
-  script:
-    - docker-compose -f ./docker-compose-prod.yml exec -T app php bin/app doctrine:schema:update --dump-sql --force
+    - rsync -rq --delete --exclude={'data','var'} . /var/www/app.rmok  # Синхронизирую файлы/каталоги.
+    - cd /var/www/app.rmok                                             # Перехожу в рабочий каталог проекта.
+    - >
+      php /usr/local/bin/composer install 
+      --no-cache 
+      --ignore-platform-reqs 
+      --no-scripts 
+      --no-progress
+    - cat $SYMFONY_ENV_PROD | base64 -di > ./.env.local                # Копирую параметры переменных сред.
+    - composer dump-env prod                                           # Формирую PHP файл переменных сред.
+    - php bin/app cache:clear                                          # Очищаю кэш приложения.
+    - php bin/open cache:clear                                         # Очищаю кэш приложения.
+    - php bin/app doctrine:cache:clear-result
+    - php bin/app doctrine:cache:clear-query
+    - php bin/app doctrine:cache:clear-metadata
+    - php bin/app messenger:setup-transports                           # Устанавливаю транспорты.
+  after_script:
+    - sudo systemctl restart php8.0-fpm.service                        # Перезапуск PHP-FPM.
+    - sudo supervisorctl restart messenger-consume:*                   # Перезапуск воркеров.
   when: manual
   only:
     - develop

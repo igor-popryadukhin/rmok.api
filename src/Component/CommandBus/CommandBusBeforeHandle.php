@@ -1,17 +1,13 @@
 <?php
 
-namespace Src\Component\CommandBus;
+namespace App\Component\CommandBus;
 
-use Src\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Input\InputInterface;
 
 /**
- * CommandBusBeforeHandle
+ * CommandBusBeforeHandle.
  */
 interface CommandBusBeforeHandle
 {
-    /**
-     * @param InputInterface $input
-     * @return mixed
-     */
-    public function beforeHandle(InputInterface $input);
+    public function beforeHandle(InputInterface $input): void;
 }

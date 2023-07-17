@@ -1,80 +1,77 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Project;
+namespace App\Component\CommandBus\Command\Project;
 
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
+use App\Component\CommandBus;
+use App\Entity;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Поиск проектов.
  *
  * ProjectFind
  */
-class ProjectFind extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+class ProjectFind extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-    /**
-     * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        /** @var \Doctrine\ORM\Tools\Pagination\Paginator $paginator */
-        $paginator = $this->getRepository(Entity\Project::class)
-            ->findProjects([
-                "q" => $input->getParameter("q", ""),
-                "member_id" => $input->getParameter("member_id", 0)
-            ]);
-
-        $paginator->getQuery()->setFirstResult($input->getParameter("offset", 0));
-        $paginator->getQuery()->setMaxResults($input->getParameter("count", 50));
-
-        $output->write($paginator);
-    }
-
-    /**
-     * @param InputInterface $input
-     *
-     * @throws \Src\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
-    {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "q" => [
+                    'q' => [
                         new Assert\Optional([
-                            new Assert\Type("string")
-                        ])
+                            new Assert\Type('string'),
+                        ]),
                     ],
 
-                    "member_id" => [
+                    'member_id' => [
                         new Assert\Optional([
-                            new Assert\Positive()
-                        ])
+                            new Assert\Positive(),
+                        ]),
                     ],
 
-                    "offset" => [
+                    'offset' => [
                         new Assert\Optional([
-                            new Assert\PositiveOrZero()
-                        ])
+                            new Assert\PositiveOrZero(),
+                        ]),
                     ],
 
-                    "count" => [
+                    'count' => [
                         new Assert\Optional([
-                            new Assert\Positive()
-                        ])
-                    ]
+                            new Assert\Positive(),
+                        ]),
+                    ],
                 ])
             );
+    }
 
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
+    {
+        $paginator = $this->getRepository(Entity\Project::class)
+            ->findProjects(
+                q: $input->getParameter('q'),
+                member_id: $input->getParameter('member_id'),
+                offset: $input->getParameter('offset', 0),
+                count: $input->getParameter('count', 50),
+            );
+        $output->write([
+            'meta' => [
+                'count' => $paginator->count(),
+            ],
+            'data' => array_map(fn ($item) => $this->normalize($item), $paginator->getQuery()->getResult()),
+        ]);
+    }
+
+    private function normalize(Entity\Project $project): array
+    {
+        return [
+            'id' => $project->getId(),
+            'name' => $project->getName(),
+            'description' => $project->getDescription(),
+            'queue_number' => $project->getQueueNumber(),
+            'created_at' => $project->getCreatedAt(),
+        ];
     }
 }

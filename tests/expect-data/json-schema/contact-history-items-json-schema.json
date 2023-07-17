@@ -1,0 +1,243 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "count"
+      ]
+    },
+    "data": {
+      "type": "array",
+      "items": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "direction": {
+              "type": "string"
+            },
+            "comment": {
+              "type": ["string", "null"]
+            },
+            "originator": {
+              "type": "string"
+            },
+            "cause": {
+              "type": "string"
+            },
+            "audio_recording_id": {
+              "type": ["string", "null"]
+            },
+            "type": {
+              "type": "string"
+            },
+            "target": {
+              "type": ["string", "null"]
+            },
+            "call_start_time": {
+              "type": ["string", "null"]
+            },
+            "call_end_time": {
+              "type": ["string", "null"]
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "owner": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "first_name": {
+                  "type": "string"
+                },
+                "last_name": {
+                  "type": "string"
+                },
+                "middle_name": {
+                  "type": "string"
+                },
+                "full_name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "first_name",
+                "last_name",
+                "middle_name",
+                "full_name"
+              ]
+            },
+            "status": {
+              "type": ["object", "null"],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "color"
+              ]
+            },
+            "contact": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "owner_id": {
+                  "type": "integer"
+                },
+                "first_name": {
+                  "type": "string"
+                },
+                "last_name": {
+                  "type": "string"
+                },
+                "middle_name": {
+                  "type": "null"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "full_name": {
+                  "type": "string"
+                },
+                "city": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "owner_id",
+                "first_name",
+                "last_name",
+                "middle_name",
+                "name",
+                "full_name",
+                "city"
+              ]
+            },
+            "project": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "statuses": {
+                  "type": "array",
+                  "items": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "type": "string"
+                        },
+                        "children": {
+                          "type": "array",
+                          "items": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "color": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "color"
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "color",
+                        "children"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "description",
+                "statuses"
+              ]
+            },
+            "autodialer": {
+              "type": "null"
+            },
+            "call_duration": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "direction",
+            "comment",
+            "originator",
+            "cause",
+            "audio_recording_id",
+            "type",
+            "target",
+            "call_start_time",
+            "call_end_time",
+            "created_at",
+            "owner",
+            "status",
+            "contact",
+            "project",
+            "autodialer",
+            "call_duration"
+          ]
+        }
+      ]
+    }
+  },
+  "required": [
+    "meta",
+    "data"
+  ]
+}

@@ -1,81 +1,46 @@
 <?php
 
-
-namespace Src\DBAL;
-
+namespace App\DBAL;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 use InvalidArgumentException;
 
 /**
- * Class TaskStateType
- *
- * @package Src\DBAL
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class TaskStateType extends Type
 {
+    public const TYPE_NAME = 'task_state_type';
 
-    const TYPE_NAME = 'task_state_type';
+    /** @var string Выполнено */
+    public const DONE = 'done';
 
-    const DONE = 'done';           // Вызов
-    const PENDING = 'pending';          // Задача
-
+    /** @var string В ожидании выполнения */
+    public const PENDING = 'pending';
 
     /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
      * @return string
      */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(1)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return mixed
+     * @param mixed $value
      */
-    public function convertToPHPValue($value, AbstractPlatform $platform)
+    public function convertToPHPValue($value, AbstractPlatform $platform): string|null
     {
-        switch ($value) {
-            case 0:
-                return self::PENDING;
-            case 1:
-                return self::DONE;
-            default: return null;
-        }
+        return self::convert($value, 'php');
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return mixed
+     * @param mixed $value
      */
-    public function convertToDatabaseValue($value, AbstractPlatform $platform)
+    public function convertToDatabaseValue($value, AbstractPlatform $platform): ?int
     {
-        return self::convert($value);
-    }
-
-    /**
-     * @param string $value
-     *
-     * @return int|null
-     */
-    public static function convert(string $value)
-    {
-        switch ($value) {
-            case self::DONE:
-                return 1;
-            case self::PENDING:
-                return 0;
-            default:
-                throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available values [%s]", self::toArray(), implode(", ", self::toArray())));
-        }
+        return self::convert($value, 'db');
     }
 
     /**
@@ -89,21 +54,36 @@ class TaskStateType extends Type
         ];
     }
 
-    /**
-     * @return string
-     */
-    public function getName()
+    public function getName(): string
     {
         return self::TYPE_NAME;
     }
 
-    /**
-     * @param AbstractPlatform $platform
-     *
-     * @return bool
-     */
-    public function requiresSQLCommentHint(AbstractPlatform $platform)
+    public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;
+    }
+
+    /**
+     * @param $value
+     */
+    public static function convert($value, string $to): int|string|null
+    {
+        switch ($to) {
+            case 'db':
+                return match ($value) {
+                    self::PENDING => 0,
+                    self::DONE => 1
+                };
+
+            case 'php':
+                switch ($value) {
+                    case 0: return self::PENDING;
+                    case 1: return self::DONE;
+                }
+
+                // no break
+            default: throw new InvalidArgumentException('The "to" argument only accepts the following db|php values');
+        }
     }
 }

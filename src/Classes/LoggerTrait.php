@@ -1,30 +1,22 @@
 <?php
 
-namespace Src\Classes;
+namespace App\Classes;
 
 use Psr\Log\LoggerInterface;
+use Symfony\Contracts\Service\Attribute\Required;
 
 trait LoggerTrait
 {
-    /**
-     * @var LoggerInterface|null
-     */
     private ?LoggerInterface $logger;
 
-    /**
-     * @required
-     *
-     * @param LoggerInterface $dbLogger
-     */
-    public function setLogger(LoggerInterface $dbLogger)
+    #[Required]
+    public function setLogger(LoggerInterface $logger): void
     {
-        $this->logger = $dbLogger;
+        $this->logger = $logger;
     }
 
-    public function logInfo(string $message, array $context = [])
+    public function getLogger(): ?LoggerInterface
     {
-        if ($this->logger) {
-            $this->logger->info($message, $context);
-        }
+        return $this->logger;
     }
 }

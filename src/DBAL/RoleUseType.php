@@ -1,61 +1,47 @@
 <?php
 
-
-namespace Src\DBAL;
-
+namespace App\DBAL;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 use InvalidArgumentException;
 
 /**
- * Class RoleUseType
- *
- * @package Src\DBAL
+ * Class RoleUseType.
  */
 class RoleUseType extends Type
 {
+    public const ENUM_VISIBILITY = 'role_use';
 
-    const ENUM_VISIBILITY = 'role_use';
-
-    const FOR_ADMINISTRATION = 'for_administration';   // Используется для администрирования
-    const FOR_CALLS = 'for_calls';            // Используется для звонков
+    public const FOR_ADMINISTRATION = 'for_administration';   // Используется для администрирования
+    public const FOR_CALLS = 'for_calls';            // Используется для звонков
 
     /**
      * Converts a string value to an array.
-     *
-     * @param string $str
-     *
-     * @return array
      */
     public static function strToArray(string $str): array
     {
-        $items = explode(",", str_replace(" ", "", $str));
+        $items = explode(',', str_replace(' ', '', $str));
         $stack = [];
         foreach ($items as $item) {
             if (in_array($item, self::toArray())) {
                 $stack[] = $item;
             }
         }
+
         return $stack;
     }
 
     /**
-     * @param array            $fieldDeclaration
-     * @param AbstractPlatform $platform
-     *
      * @return string
      */
-    public function getSQLDeclaration(array $fieldDeclaration, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $fieldDeclaration, AbstractPlatform $platform): string
     {
-        return "TINYINT(3)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return string|null
+     * @param mixed $value
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
@@ -70,16 +56,16 @@ class RoleUseType extends Type
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform)
     {
         if (!in_array($value, $this->toArray())) {
-            throw new InvalidArgumentException("Invalid role!");
+            throw new InvalidArgumentException('Invalid role!');
         }
+
         return self::convert($value);
     }
 
@@ -90,7 +76,7 @@ class RoleUseType extends Type
     {
         return [
             self::FOR_ADMINISTRATION,
-            self::FOR_CALLS
+            self::FOR_CALLS,
         ];
     }
 
@@ -120,8 +106,6 @@ class RoleUseType extends Type
     }
 
     /**
-     * @param AbstractPlatform $platform
-     *
      * @return bool
      */
     public function requiresSQLCommentHint(AbstractPlatform $platform)

@@ -1,27 +1,22 @@
 <?php
 
-
-namespace Src\DBAL;
-
+namespace App\DBAL;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- * Class NotificationPriorityType
- *
- * @package Src\DBAL
+ * Class NotificationPriorityType.
  */
 class NotificationPriorityType extends Type
 {
+    public const TYPE_NAME = 'notification_priority_type';
 
-    const TYPE_NAME = 'notification_priority_type';
-
-    const CRITICAL = 'critical';
-    const HIGH = 'high';
-    const NORMAL = 'normal';
-    const MEDIUM = 'medium';
-    const LOW = 'low';
+    public const CRITICAL = 'critical';
+    public const HIGH = 'high';
+    public const NORMAL = 'normal';
+    public const MEDIUM = 'medium';
+    public const LOW = 'low';
 
     /**
      * @return string[]
@@ -33,24 +28,20 @@ class NotificationPriorityType extends Type
             self::HIGH,
             self::NORMAL,
             self::MEDIUM,
-            self::LOW
+            self::LOW,
         ];
     }
 
     /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
      * @return string
      */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(1)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
@@ -73,8 +64,7 @@ class NotificationPriorityType extends Type
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
@@ -115,8 +105,6 @@ class NotificationPriorityType extends Type
     }
 
     /**
-     * @param AbstractPlatform $platform
-     *
      * @return bool
      */
     public function requiresSQLCommentHint(AbstractPlatform $platform)

@@ -1,29 +1,17 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Notification;
+namespace App\Component\CommandBus\Command\Notification;
 
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Repository\NotificationRepository;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Repository\NotificationRepository;
 
 /**
  * Возвращает список оповещений текущего пользователя.
  */
-class NotificationGet extends AbstractCommand implements CommandBusHandleInterface
+class NotificationGet extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface
 {
-
-
-    /**
-     * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @return void
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         /** @var NotificationRepository $notificationRepository */
         $notificationRepository = $this->getRepository(Entity\Notification::class);
@@ -31,22 +19,23 @@ class NotificationGet extends AbstractCommand implements CommandBusHandleInterfa
         $notifications = $notificationRepository
             ->findBy(
                 [
-                    "owner" => $this->getUser()->getId()
+                    'owner' => $this->getUser()->getId(),
                 ],
                 null,
-                $input->getParameter("count", 50),
-                $input->getParameter("offset", 0));
+                $input->getParameter('count', 50),
+                $input->getParameter('offset', 0)
+            );
 
         $notificationsNormalized = $this->normalizer->normalize($notifications);
 
         $output->write([
-            "meta" => [
-                "count" => $notificationRepository->count([
-                    "owner" => $this->getUser()->getId()
-                ])
+            'meta' => [
+                'count' => $notificationRepository->count([
+                    'owner' => $this->getUser()->getId(),
+                ]),
             ],
 
-            "data" => $notificationsNormalized
+            'data' => $notificationsNormalized,
         ]);
     }
 }

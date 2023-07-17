@@ -1,11 +1,7 @@
 <?php
 
-namespace Src\Entity;
+namespace App\Entity;
 
-/**
- *
- */
 interface ContactIntegrationDeletedFilterableInterface
 {
-
 }

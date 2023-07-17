@@ -1,96 +1,71 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Task;
+namespace App\Component\CommandBus\Command\Task;
 
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusBeforeHandle;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Exception\Http\NotFoundException;
-use Src\Repository as Repository;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Exception\Http as HttpException;
+use App\Repository;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Устанавливает статус задаче.
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class TaskSetState extends AbstractCommand
-    implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
+class TaskSetState extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator, CommandBus\CommandBusBeforeHandle
 {
     use ComputePendingCountTrait;
 
-    /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return void
-     */
-    public function beforeHandle(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
+    {
+        return $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    'fields' => [
+                        'id' => [
+                            new Assert\Required(),
+                            new Assert\Positive(),
+                        ],
+                        'state' => [
+                            new Assert\Choice([
+                                'choices' => ['pending', 'done'],
+                                'multiple' => false,
+                            ]),
+                        ],
+                    ],
+                ])
+            );
+    }
+
+    public function beforeHandle(CommandBus\Input\InputInterface $input): void
     {
         // Отключаю фильтрацию удалённых пользователей системы.
-        if ($this->getEntityManager()->getFilters()->has("user_is_deleted")) {
-            $this->getEntityManager()->getFilters()->disable("user_is_deleted");
+        if ($this->getEntityManager()->getFilters()->has('user_is_deleted')) {
+            $this->getEntityManager()->getFilters()->disable('user_is_deleted');
         }
 
         // Отключаю фильтрацию удалённых проектов.
-        if ($this->getEntityManager()->getFilters()->has("project_is_deleted")) {
-            $this->getEntityManager()->getFilters()->disable("project_is_deleted");
+        if ($this->getEntityManager()->getFilters()->has('project_is_deleted')) {
+            $this->getEntityManager()->getFilters()->disable('project_is_deleted');
         }
     }
 
-    /**
-     * @throws NotFoundException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output): void
     {
         /** @var Repository\TaskRepository $taskRepository */
         $taskRepository = $this->getRepository(Entity\Task::class);
 
-        $task = $taskRepository->find($input->getParameter("task_id"));
+        $task = $taskRepository->find($input->getParameter('id'));
 
         if (!$task instanceof Entity\Task) {
-            throw new NotFoundException("Task not found.");
+            throw new HttpException\NotFoundException('Task not found.');
         }
 
-        $task->setState($input->getParameter("state"));
+        $task->setState($input->getParameter('state'));
 
         $this->getEntityManager()->flush();
-
-        // Вычисляет количество открытых задач и записывает значение
-        $this->compute($task);
-
-        $this->getEntityManager()->flush();
-    }
-
-    /**
-     * @param InputInterface $input
-     *
-     * @throws \Src\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
-    {
-        $violations = $this->validator
-            ->validate(
-                $input->getParameters(),
-                new Assert\Collection([
-                    "fields" => [
-                        "task_id" => [
-                            new Assert\NotBlank(),
-                            new Assert\Positive()
-                        ],
-                        "state" => [
-                            new Assert\Choice([
-                                "choices" => [ "pending", "done" ],
-                                "multiple" => false
-                            ])
-                        ]
-                    ]
-                ])
-            );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 }

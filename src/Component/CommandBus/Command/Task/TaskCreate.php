@@ -1,67 +1,87 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Task;
+namespace App\Component\CommandBus\Command\Task;
 
-use DateTime;
-use DateTimeZone;
-use HTMLPurifier;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Exception\Http\InternalServerError;
-use Src\Exception\Http\NotFoundException;
-use Src\Validator\Constraints\Unixtime;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Exception\Http\InternalServerError;
+use App\Exception\Http\NotFoundException;
+use App\Service\SSEPublisherService;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Создаёт задачу.
  */
-class TaskCreate extends AbstractCommand implements
-    CommandBusHandleInterface,
-    CommandBusValidator
+class TaskCreate extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
     use ComputePendingCountTrait;
 
-    private HTMLPurifier $purifier;
-
-    public function __construct(HTMLPurifier $purifier)
-    {
-        $this->purifier = $purifier;
+    public function __construct(
+        private SSEPublisherService $SSEPublisherServices
+    ) {
     }
 
-    /**
-     * @param \Src\Component\CommandBus\Input\InputInterface   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
-     * @throws \Src\Exception\Http\InternalServerError
-     * @throws \Src\Exception\Http\NotFoundException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
+    {
+        return $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    'fields' => [
+                        'planned_for' => [
+                            new Assert\Required(),
+                        ],
+                        'contact_id' => [
+                            new Assert\Optional([
+                                new Assert\Positive(),
+                            ]),
+                        ],
+                        'performer_id' => [
+                            new Assert\Optional([
+                                new Assert\Positive(),
+                            ]),
+                        ],
+                        'type' => [
+                            new Assert\Optional([
+                                new Assert\Choice([
+                                    'choices' => ['call', 'task', 'meeting', 'letter', 'other'],
+                                    'multiple' => false,
+                                ]),
+                            ]),
+                        ],
+                        'description' => [
+                            new Assert\Optional(),
+                        ],
+                    ],
+                ])
+            );
+    }
+
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $contact = null;
-        if ($input->hasParameter("contact_id")) {
+        if ($input->hasParameter('contact_id')) {
             $contact = $this->getRepository(Entity\Contact::class)
-                ->find($input->getParameter("contact_id"));
+                ->find($input->getParameter('contact_id'));
 
             if (!$contact instanceof Entity\Contact) {
-                throw new InternalServerError("Contact unavailable");
+                throw new InternalServerError('Contact unavailable');
             }
         }
 
         // Если не передать performer_id, то задача будет создана для текущего пользователя
-        if ($input->hasParameter("performer_id")) {
+        if ($input->hasParameter('performer_id')) {
             $performer = $this->getRepository(Entity\User::class)
-                ->find($input->getParameter("performer_id"));
+                ->find($input->getParameter('performer_id'));
 
             if (!$performer instanceof Entity\User) {
-                throw new NotFoundException("Performer not found", "performer_not_found");
+                throw new NotFoundException('Performer not found', 'performer_not_found');
             }
-        } else if ($contact instanceof Entity\Contact) {
+        } elseif ($contact instanceof Entity\Contact) {
             // Исполнитель
             $performer = $contact->getOwner();
-        }else {
+        } else {
             $performer = $this->getUser();
         }
 
@@ -70,12 +90,14 @@ class TaskCreate extends AbstractCommand implements
             $this->getUser()    // Автор
         );
 
-        $plannedFor = new DateTime("now", $performer->getTz() ?? new DateTimeZone("Europe/Moscow"));
-        $plannedFor->setTimestamp($input->getParameter("planned_for"));
-        $task->setPlannedFor($plannedFor);
+        $task->setPlannedFor(new \DateTime($input->getParameter('planned_for')));
 
-        $task->setDescription($this->purifier->purify($input->getParameter("description", "")));
-        $task->setType($input->getParameter("type", "task"));
+        if ($task->getOwner() instanceof Entity\User) {
+            $task->setTimezone($task->getOwner()->getTimezone());
+        }
+
+        $task->setDescription($input->getParameter('description', ''));
+        $task->setType($input->getParameter('type', 'task'));
         $task->setContact($contact);
         $task->setProject($contact->getProject());
 
@@ -88,53 +110,7 @@ class TaskCreate extends AbstractCommand implements
         $this->getEntityManager()->flush();
 
         $output->write([
-            "id" => $task->getId()
+            'id' => $task->getId(),
         ]);
     }
-
-    /**
-     * @param InputInterface $input
-     *
-     * @throws \Src\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
-    {
-        $violations = $this->validator
-            ->validate(
-                $input->getParameters(),
-                new Assert\Collection([
-                    "fields" => [
-                        "planned_for" => [
-                            new Unixtime()
-                        ],
-                        "contact_id" => [
-                            new Assert\Optional([
-                                new Assert\Positive()
-                            ])
-                        ],
-                        "performer_id" => [
-                            new Assert\Optional([
-                                new Assert\Positive()
-                            ])
-                        ],
-                        "type" => [
-                            new Assert\Optional([
-                                new Assert\Choice([
-                                    "choices" => ["call", "task", "meeting", "letter", "other"],
-                                    "multiple" => false
-                                ])
-                            ])
-                        ],
-                        "description" => [
-                            new Assert\Optional()
-                        ],
-                    ]
-                ])
-            );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
-    }
-
 }

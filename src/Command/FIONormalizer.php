@@ -1,14 +1,13 @@
 <?php
 
+namespace App\Command;
 
-namespace Src\Command;
-
+use App\Classes\FIOAnalyzerHelper;
+use App\Entity\Contact;
+use App\Exception\Http\ConflictException;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Src\Classes\FIOAnalyzerHelper;
-use Src\Entity\Contact;
-use Src\Exception\Http\ConflictException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;
@@ -17,15 +16,10 @@ use Symfony\Component\Console\Question\ConfirmationQuestion;
 
 class FIONormalizer extends Command
 {
-    /**
-     * @var EntityManagerInterface
-     */
     private EntityManagerInterface $entityManager;
 
     /**
      * FIONormalizer constructor.
-     *
-     * @param EntityManagerInterface $entityManager
      */
     public function __construct(EntityManagerInterface $entityManager)
     {
@@ -36,16 +30,12 @@ class FIONormalizer extends Command
     protected function configure()
     {
         $this
-            ->setName("fio:normalizer")
-            ->setDescription("Приведение в порядок ФИО контактов")
-            ->setHelp("Эта команда позволит вам привести контакты в правильный порядок имен. Фамилия Имя Отчество");
+            ->setName('fio:normalizer')
+            ->setDescription('Приведение в порядок ФИО контактов')
+            ->setHelp('Эта команда позволит вам привести контакты в правильный порядок имен. Фамилия Имя Отчество');
     }
 
     /**
-     * @param InputInterface  $input
-     * @param OutputInterface $output
-     *
-     * @return int
      * @throws \Doctrine\DBAL\Exception
      * @throws Exception
      */
@@ -66,15 +56,15 @@ class FIONormalizer extends Command
 
         $usersIterable = $this->entityManager
             ->createQueryBuilder()
-            ->select("c")
-            ->from(Contact::class, "c")
+            ->select('c')
+            ->from(Contact::class, 'c')
             ->getQuery()
             ->toIterable();
 
         $contactCount = $this->entityManager
             ->createQueryBuilder()
-            ->select("count(c.id)")
-            ->from(Contact::class, "c")
+            ->select('count(c.id)')
+            ->from(Contact::class, 'c')
             ->getQuery()
             ->getSingleScalarResult();
 
@@ -88,26 +78,23 @@ class FIONormalizer extends Command
         // Старт транзакции
         $this->entityManager->getConnection()->beginTransaction();
         try {
-
             $fioInstance = new FIOAnalyzerHelper();
             foreach ($usersIterable as $k => $row) {
-
                 $fio = "{$row->getLastName()} {$row->getFirstName()} {$row->getMiddleName()}";
 
                 $fioNormal = $fioInstance->fioNormalizer($fio);
 
-                $row->setFirstName($fioNormal["first_name"]);
-                $row->setLastName($fioNormal["last_name"]);
-                $row->setMiddleName($fioNormal["middle_name"]);
+                $row->setFirstName($fioNormal['first_name']);
+                $row->setLastName($fioNormal['last_name']);
+                $row->setMiddleName($fioNormal['middle_name']);
 
                 $progressBar->advance();
             }
             $this->entityManager->flush();
             $this->entityManager->getConnection()->commit();
-
         } catch (ConnectionException $e) {
             $this->entityManager->getConnection()->rollBack();
-            throw new ConflictException("Contact update error", "update_contacts_error");
+            throw new ConflictException('Contact update error', 'update_contacts_error');
         }
 
         $progressBar->finish();

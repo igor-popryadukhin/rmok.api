@@ -1,15 +1,12 @@
 <?php
 
-
-namespace Src\DTO;
+namespace App\DTO;
 
 use DatePeriod;
 use Doctrine\ORM\AbstractQuery;
 
 /**
- * Class ContactRepositoryFindContactsParams
- *
- * @package Src\DTO
+ * Class ContactRepositoryFindContactsParams.
  */
 class ContactRepositoryFindContactsParams
 {
@@ -17,8 +14,6 @@ class ContactRepositoryFindContactsParams
      * Идентификаторы контактов, для выборки целевых записей
      * -----------------------------
      * По умолчанию - пустой массив.
-     *
-     * @var array
      */
     public array $ids = [];
 
@@ -26,68 +21,54 @@ class ContactRepositoryFindContactsParams
      * Идентификаторы пользователей
      * -----------------------------
      * По умолчанию - пустой массив.
-     *
-     * @var array
      */
     public array $users_ids = [];
 
     /**
      * Массив идентификаторов проектов.
-     *
-     * @var array
      */
     public array $project_ids = [];
 
     /**
      * Массив идентификаторов групп.
-     *
-     * @var array
      */
     public array $group_ids = [];
 
     /**
      * Массив идентификаторов тегов.
-     *
-     * @var array
      */
     public array $tags = [];
 
     /**
      * Строка поискового запроса.
      * ----------------------------
-     * По умолчанию - пустая строка
-     *
-     * @var string
+     * По умолчанию - пустая строка.
      */
-    public string $q = "";
+    public string $q = '';
 
     /**
      * Дата последнего прозвона.
      * -----------------------------
-     * По умолчанию - null
+     * По умолчанию - null.
      *
      * Передайте параметр класса DatePeriod, что бы выбрать все элементы по заданному периоду.
-     *
-     * @var DatePeriod|null
      */
     public ?DatePeriod $last_call_at = null;
 
     /**
      * Позвонили.
      * -----------------------------
-     * По умолчанию - null
+     * По умолчанию - null.
      *
      * true  - Вернёт все контакты, которым позвонили.
      * false  - Вернёт все контакты, которым не звонили.
-     *
-     * @var boolean|null
      */
     public ?bool $call_up = null;
 
     /**
      * Дата создания контакта.
      * -----------------------------
-     * По умолчанию - null
+     * По умолчанию - null.
      *
      * @var DatePeriod
      */
@@ -96,7 +77,7 @@ class ContactRepositoryFindContactsParams
     /**
      * Задачи.
      * -----------------------------
-     * По умолчанию - null
+     * По умолчанию - null.
      *
      * Доступные варианты:
      * - available    За контактом закреплена хотя бы одна задача.
@@ -110,24 +91,20 @@ class ContactRepositoryFindContactsParams
 
     /**
      * Сортировка по заданным полям
-     *
-     * @var array
      */
     public array $sort_by = [];
 
     /**
      * Смещение относительно первого найденного элемента для выборки определенного подмножества.
      * -----------------------------------------------------------------------------------------
-     * По умолчанию - 0
-     *
-     * @var int
+     * По умолчанию - 0.
      */
     public int $offset = 0;
 
     /**
      * Количество возвращаемых элементов.
      * -------------------------------------
-     * По умолчанию - 50
+     * По умолчанию - 50.
      *
      * @var int
      */
@@ -135,27 +112,23 @@ class ContactRepositoryFindContactsParams
 
     /**
      * Создавать дополнительный запрос для подсчёта количества данных по ранее заданным критериям?
-     *
-     * @var bool
      */
     public bool $count_amount = true;
 
     /**
-     * Режим гидратации
-     *
-     * @var int
+     * Режим гидратации.
      */
     public int $hydration_mode = AbstractQuery::HYDRATE_OBJECT;
 
     /**
-     * Идентификаторы тегов
+     * Идентификаторы тегов.
      *
      * @var mixed
      */
     public array $tag_ids = [];
 
     /**
-     * Идентификатор статусов
+     * Идентификатор статусов.
      *
      * @var mixed
      */

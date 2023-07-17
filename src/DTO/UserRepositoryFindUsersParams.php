@@ -1,15 +1,12 @@
 <?php
 
-
-namespace Src\DTO;
+namespace App\DTO;
 
 use DatePeriod;
 use Doctrine\ORM\AbstractQuery;
 
 /**
- * Class UserRepositoryFindUsersParams
- *
- * @package Src\DTO
+ * Class UserRepositoryFindUsersParams.
  */
 class UserRepositoryFindUsersParams
 {
@@ -17,31 +14,25 @@ class UserRepositoryFindUsersParams
      * Идентификаторы пользователей, для выборки целевых записей
      * -----------------------------
      * По умолчанию - пустой массив.
-     *
-     * @var array
      */
     public array $ids = [];
 
     /**
      * Массив идентификаторов проектов.
-     *
-     * @var array
      */
     public array $project_ids = [];
 
     /**
      * Строка поискового запроса.
      * ----------------------------
-     * По умолчанию - пустая строка
-     *
-     * @var string
+     * По умолчанию - пустая строка.
      */
-    public string $q = "";
+    public string $q = '';
 
     /**
      * Дата создания контакта.
      * -----------------------------
-     * По умолчанию - null
+     * По умолчанию - null.
      *
      * @var DatePeriod
      */
@@ -49,24 +40,20 @@ class UserRepositoryFindUsersParams
 
     /**
      * Сортировка по заданным полям
-     *
-     * @var array
      */
     public array $sort_by = [];
 
     /**
      * Смещение относительно первого найденного элемента для выборки определенного подмножества.
      * -----------------------------------------------------------------------------------------
-     * По умолчанию - 0
-     *
-     * @var int
+     * По умолчанию - 0.
      */
     public int $offset = 0;
 
     /**
      * Количество возвращаемых элементов.
      * -------------------------------------
-     * По умолчанию - 50
+     * По умолчанию - 50.
      *
      * @var int
      */
@@ -74,15 +61,11 @@ class UserRepositoryFindUsersParams
 
     /**
      * Создавать дополнительный запрос для подсчёта количества данных по ранее заданным критериям?
-     *
-     * @var bool
      */
     public bool $count_amount = true;
 
     /**
-     * Режим гидратации
-     *
-     * @var int
+     * Режим гидратации.
      */
     public int $hydration_mode = AbstractQuery::HYDRATE_OBJECT;
 }

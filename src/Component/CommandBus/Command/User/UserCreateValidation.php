@@ -1,0 +1,348 @@
+<?php
+
+namespace App\Component\CommandBus\Command\User;
+
+use App\Assert as CustomAssert;
+use App\Component\CommandBus;
+use App\Entity;
+use DateTimeZone;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolation;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * Выполняет валидацию данных создания и редактирования пользователя.
+ */
+class UserCreateValidation extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface
+{
+    private $successfulMessagesMap = [
+        'login' => 'Username available',
+    ];
+
+    public function __construct(
+        private TranslatorInterface $translator
+    ) {
+    }
+
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
+    {
+        return $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    'first_name' => [
+                        new Assert\Optional([
+                            new Assert\NotBlank(['message' => 'Please enter your name']),
+                            new Assert\Length(['max' => 255]),
+                        ]),
+                    ],
+
+                    'last_name' => [
+                        new Assert\Optional([
+                            new Assert\NotBlank(['message' => 'Please enter your last name']),
+                            new Assert\Length(['max' => 255]),
+                        ]),
+                    ],
+
+                    'middle_name' => [
+                        new Assert\Optional([
+                            new Assert\Length(['max' => 255]),
+                        ]),
+                    ],
+
+                    'login' => [
+                        new Assert\Optional([
+                            new Assert\NotBlank(['message' => 'Come up with a login']),
+                            new Assert\Length(['max' => 255]),
+                            new Assert\Regex('/^[A-z0-9-_.@]+$/'),
+                            new Assert\Callback([
+                                'callback' => [$this, 'uniqueLogin'],
+                            ]),
+                        ]),
+                    ],
+
+                    'password' => [
+                        new Assert\Optional([
+                            new Assert\NotBlank(),
+                            new Assert\NotCompromisedPassword(),
+                        ]),
+                    ],
+
+                    'project_id' => [
+                        new Assert\Optional([
+                            new Assert\Type('integer'),
+                        ]),
+                    ],
+
+                    'project_ids' => [
+                        new Assert\Optional([
+                            new Assert\Type('array'),
+                        ]),
+                    ],
+
+                    'group_ids' => [
+                        new Assert\Optional([
+                            new Assert\Type('array'),
+                        ]),
+                    ],
+
+                    'country_id' => [
+                        new Assert\Optional([
+                            new Assert\Positive(),
+                        ]),
+                    ],
+
+                    'phone' => [
+                        new Assert\Optional([
+                            new CustomAssert\PhoneNumber(),
+                            new Assert\Callback([
+                                'callback' => [$this, 'uniquePhone'],
+                            ]),
+                        ]),
+                    ],
+
+                    'email' => [
+                        new Assert\Optional([
+                            new Assert\Email(),
+                            new Assert\Callback([
+                                'callback' => [$this, 'uniqueEmail'],
+                            ]),
+                        ]),
+                    ],
+
+                    'role' => [
+                        new Assert\Optional([
+                            new Assert\Choice([
+                                'choices' => [
+                                    'ROLE_ADMIN',
+                                    'ROLE_CCM',
+                                    'ROLE_TEAM_LEADER',
+                                    'ROLE_OPERATOR',
+                                ],
+                            ]),
+                        ]),
+                    ],
+
+                    'pbx_configuration' => [
+                        new Assert\Optional([
+                            new Assert\Collection([
+                                'rtc_configuration' => [
+                                    new Assert\Optional([
+                                        new Assert\Collection([
+                                            'fields' => [
+                                                'bundle_policy' => [
+                                                    new Assert\Optional([
+                                                        new Assert\Choice([
+                                                            'multiple' => false,
+                                                            'choices' => [
+                                                                'balanced',
+                                                                'max-bundle',
+                                                                'max-compat',
+                                                            ],
+                                                        ]),
+                                                    ]),
+                                                ],
+                                                'rtcp_mux_policy' => [
+                                                    new Assert\Optional([
+                                                        new Assert\Choice([
+                                                            'multiple' => false,
+                                                            'choices' => [
+                                                                null,
+                                                                'require',
+                                                            ],
+                                                        ]),
+                                                    ]),
+                                                ],
+                                                'ice_servers' => [
+                                                    new Assert\Optional([
+                                                        new Assert\All([
+                                                            new Assert\Collection([
+                                                                'fields' => [
+                                                                    'username' => [
+                                                                        new Assert\Optional([]),
+                                                                    ],
+                                                                    'credential' => [
+                                                                        new Assert\Optional([]),
+                                                                    ],
+                                                                    'credential_type' => [
+                                                                        new Assert\Optional([
+                                                                            new Assert\Choice([
+                                                                                'multiple' => false,
+                                                                                'choices' => ['password'],
+                                                                            ]),
+                                                                        ]),
+                                                                    ],
+                                                                    'urls' => [
+                                                                        new Assert\All(
+                                                                            new Assert\Regex([
+                                                                                'pattern' => "/(stun|turn|turns)\:((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9][a-z0-9-]{0,61}[a-z0-9])(?::(\d+)){0,9}/i",
+                                                                            ])
+                                                                        ),
+                                                                    ],
+                                                                ],
+                                                            ]),
+                                                        ]),
+                                                    ]),
+                                                ],
+                                                'ice_transport_policy' => [
+                                                    new Assert\Choice([
+                                                        'multiple' => false,
+                                                        'choices' => [
+                                                            'all',
+                                                            'relay',
+                                                        ],
+                                                    ]),
+                                                ],
+                                                'ice_candidate_pool_size' => [
+                                                    new Assert\Optional([
+                                                        new Assert\PositiveOrZero(),
+                                                    ]),
+                                                ],
+                                                'certificates' => [
+                                                    new Assert\Optional([]),
+                                                ],
+                                                'candidate_ready_timeout' => [
+                                                    new Assert\Optional([
+                                                        new Assert\PositiveOrZero(),
+                                                    ]),
+                                                ],
+                                            ],
+                                        ]),
+                                    ]),
+                                ],
+
+                                'credentials' => [
+                                    new Assert\Optional([
+                                        new Assert\Collection([
+                                            'fields' => [
+                                                'display_name' => [
+                                                    new Assert\Optional([
+                                                        new Assert\Length(['max' => 10]),
+                                                    ]),
+                                                ],
+                                                'login' => [
+                                                    new Assert\Required(),
+                                                    new Assert\Length(['max' => 255]),
+                                                ],
+                                                'password' => [
+                                                    new Assert\Required(),
+                                                    new Assert\Optional([
+                                                        new Assert\Length(['max' => 255]),
+                                                    ]),
+                                                ],
+                                                'schema' => [
+                                                    new Assert\Required(),
+                                                    new Assert\Choice([
+                                                        'multiple' => false,
+                                                        'choices' => [
+                                                            'ws',
+                                                            'wss',
+                                                            'http',
+                                                            'https',
+                                                        ],
+                                                    ]),
+                                                ],
+                                                'server' => [
+                                                    new Assert\Required(),
+                                                ],
+                                                'port' => [
+                                                    new Assert\Required(),
+                                                    new Assert\Positive(),
+                                                ],
+                                            ],
+                                        ]),
+                                    ]),
+                                ],
+                            ]),
+                        ]),
+                    ],
+
+                    'tz' => [
+                        new Assert\Optional([
+                            new Assert\Choice([
+                                'multiple' => false,
+                                'choices' => DateTimeZone::listIdentifiers(),
+                            ]),
+                        ]),
+                    ],
+                ])
+            );
+
+        $errors = [];
+        /** @var ConstraintViolation $violation */
+        foreach ($violations as $violation) {
+            $errors[] = [
+                'property_name' => $violation->getPropertyPath(),
+                'value' => $violation->getInvalidValue(),
+                'message' => $this->translator->trans($violation->getMessage()),
+                'status' => 'failure',
+            ];
+        }
+
+        $success = [];
+        foreach ($input->getParameters() as $name => $value) {
+            $found = false;
+            foreach ($errors as $error) {
+                if ($error['property_name'] == "[$name]") {
+                    $found = true;
+                }
+            }
+
+            if (!$found) {
+                $success[] = [
+                    'property_name' => "[$name]",
+                    'value' => $input->getParameter($name),
+                    'message' => $this->translator->trans($this->successfulMessagesMap[$name] ?? 'The value is filled in correctly'),
+                    'status' => 'success',
+                ];
+            }
+        }
+        $output->write(array_merge($errors, array_values($success)));
+    }
+
+    public function uniqueLogin($value, ExecutionContextInterface $context)
+    {
+        $found = $this->getEntityManager()
+            ->getRepository(Entity\User::class)
+            ->findOneBy([
+                'login' => $value,
+            ]);
+
+        if (!is_null($found)) {
+            $context
+                ->buildViolation('Sorry, but this login is already taken')
+                ->addViolation();
+        }
+    }
+
+    public function uniqueEmail($value, ExecutionContextInterface $context)
+    {
+        $found = $this->getEntityManager()
+            ->getRepository(Entity\User::class)
+            ->findOneBy([
+                'email' => $value,
+            ]);
+
+        if ($found) {
+            $context
+                ->buildViolation('Sorry, but this email is already taken')
+                ->addViolation();
+        }
+    }
+
+    public function uniquePhone($value, ExecutionContextInterface $context)
+    {
+        $found = $this->getEntityManager()
+                ->getRepository(Entity\User::class)
+                ->findOneBy([
+                    'phone' => $value,
+                ]) > 0;
+
+        if ($found) {
+            $context
+                ->buildViolation('Sorry, but this phone number is already taken')
+                ->addViolation();
+        }
+    }
+}

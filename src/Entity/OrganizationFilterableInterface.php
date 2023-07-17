@@ -1,17 +1,13 @@
 <?php
 
-
-namespace Src\Entity;
+namespace App\Entity;
 
 /**
- *
- * Interface OrganizationFilterableInterface
- *
- * @package Src\Entity
+ * Interface OrganizationFilterableInterface.
  */
 interface OrganizationFilterableInterface
 {
-    /**
+    /*
      *
      * Добавь этот интерфейс той сущности где реализуешь отношения
      * ManyToOne(targetEntity="Organization")
@@ -25,5 +21,4 @@ interface OrganizationFilterableInterface
      * @see https://www.doctrine-project.org/projects/doctrine-orm/en/2.8/reference/filters.html#filters
      *
      */
-
 }

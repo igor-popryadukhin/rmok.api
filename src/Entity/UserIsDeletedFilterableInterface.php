@@ -1,16 +1,13 @@
 <?php
 
-
-namespace Src\Entity;
+namespace App\Entity;
 
 /**
- * Interface UserIsDeletedFilterableInterface
- *
- * @package Src\Entity
+ * Interface UserIsDeletedFilterableInterface.
  */
 interface UserIsDeletedFilterableInterface
 {
-    /**
+    /*
      *
      * Маркер для фильтра
      *
@@ -19,5 +16,4 @@ interface UserIsDeletedFilterableInterface
      * @see https://www.doctrine-project.org/projects/doctrine-orm/en/2.8/reference/filters.html#filters
      *
      */
-
 }

@@ -1,24 +1,21 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Task;
+namespace App\Component\CommandBus\Command\Task;
 
+use App\Entity\Contact;
+use App\Entity\Task;
 use Doctrine\Common\Collections\Criteria;
-use Src\Entity\Contact;
-use Src\Entity\Task;
 
-/**
- *
- */
 trait ComputePendingCountTrait
 {
     public function compute(Task $task)
     {
-       if ($task->getContact() instanceof Contact) {
-           $criteria = Criteria::create()
-               ->andWhere(Criteria::expr()->eq("state", "pending"));
+        if ($task->getContact() instanceof Contact) {
+            $criteria = Criteria::create()
+                ->andWhere(Criteria::expr()->eq('state', 'pending'));
 
-           $task->getContact()
-               ->setTasksPendingCount($task->getContact()->getTasks()->matching($criteria)->count());
-       }
+            $task->getContact()
+                ->setTasksPendingCount($task->getContact()->getTasks()->matching($criteria)->count());
+        }
     }
 }

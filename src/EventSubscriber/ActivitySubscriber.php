@@ -1,22 +1,18 @@
 <?php
 
+namespace App\EventSubscriber;
 
-namespace Src\EventSubscriber;
-
-
+use App\Entity\User;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Psr\Log\LoggerInterface;
-use Src\Entity\User;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Security\Core\Security;
 
 /**
- * Class ActivitySubscriber
- *
- * @package Src\EventSubscriber
+ * Class ActivitySubscriber.
  */
 class ActivitySubscriber implements EventSubscriberInterface
 {
@@ -26,20 +22,15 @@ class ActivitySubscriber implements EventSubscriberInterface
 
     /**
      * KernelController constructor.
-     *
-     * @param EntityManagerInterface $entityManager
-     * @param Security               $security
      */
     public function __construct(
         EntityManagerInterface $entityManager,
-        Security               $security,
-        LoggerInterface        $logger
-    )
-    {
+        Security $security,
+        LoggerInterface $logger
+    ) {
         $this->entityManager = $entityManager;
         $this->security = $security;
         $this->logger = $logger;
-
     }
 
     /**
@@ -52,8 +43,6 @@ class ActivitySubscriber implements EventSubscriberInterface
         ];
     }
 
-    /**
-     */
     public function onTerminate()
     {
         $user = $this->security->getUser();

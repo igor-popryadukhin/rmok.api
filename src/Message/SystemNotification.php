@@ -1,16 +1,13 @@
 <?php
 
-namespace Src\Message;
+namespace App\Message;
 
-/**
- *
- */
 class SystemNotification
 {
     private int $user_id;
     private string $message;
     private ?string $url = null;
-    private string $priority = "normal";
+    private string $priority = 'normal';
     private ?string $link_type = null;
 
     public function __construct(string $message, int $user_id = 0)
@@ -19,17 +16,11 @@ class SystemNotification
         $this->message = $message;
     }
 
-    /**
-     * @return string
-     */
     public function getMessage(): string
     {
         return $this->message;
     }
 
-    /**
-     * @return int
-     */
     public function getUserId(): int
     {
         return $this->user_id;
@@ -43,25 +34,16 @@ class SystemNotification
         return $this->url;
     }
 
-    /**
-     * @param string $url
-     */
     public function setUrl(string $url): void
     {
         $this->url = $url;
     }
 
-    /**
-     * @return string
-     */
     public function getPriority(): string
     {
         return $this->priority;
     }
 
-    /**
-     * @param string $priority
-     */
     public function setPriority(string $priority): void
     {
         $this->priority = $priority;

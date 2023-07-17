@@ -1,38 +1,33 @@
 <?php
 
-
-namespace Src\DBAL;
-
+namespace App\DBAL;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- * Тип действия пользователя
+ * Тип действия пользователя.
  *
  * Class StatsActivityType
- *
- * @package Src\DBAL
  */
 class StatsActivityType extends Type
 {
-
-    const TYPE_NAME = 'stats_activity_type';
+    public const TYPE_NAME = 'stats_activity_type';
 
     /** @var string Время разговора (1) */
-    const SPEAKING_TIME = 'speaking_time';
+    public const SPEAKING_TIME = 'speaking_time';
 
     /** @var string Слушает гудки (2) */
-    const HEARS_BEEPS = 'hears_beeps';
+    public const HEARS_BEEPS = 'hears_beeps';
 
     /** @var string Заполняет карточку (3) */
-    const CARD_FILLING = 'card_filling';
+    public const CARD_FILLING = 'card_filling';
 
     /** @var string На перерыве (4) */
-    const COFFEE_BREAK = 'coffee_break';
+    public const COFFEE_BREAK = 'coffee_break';
 
     /** @var string Несанкционированные перерывы (5) */
-    const UNAUTHORIZED_INTERRUPTIONS = 'unauthorized_interruptions';
+    public const UNAUTHORIZED_INTERRUPTIONS = 'unauthorized_interruptions';
 
     /**
      * @return string[]
@@ -48,19 +43,15 @@ class StatsActivityType extends Type
     }
 
     /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
      * @return string
      */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(1)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
@@ -81,8 +72,7 @@ class StatsActivityType extends Type
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
@@ -121,8 +111,6 @@ class StatsActivityType extends Type
     }
 
     /**
-     * @param AbstractPlatform $platform
-     *
      * @return bool
      */
     public function requiresSQLCommentHint(AbstractPlatform $platform)

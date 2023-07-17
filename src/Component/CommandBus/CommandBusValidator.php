@@ -1,17 +1,14 @@
 <?php
 
-namespace Src\Component\CommandBus;
+namespace App\Component\CommandBus;
 
-use Src\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Input\InputInterface;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- * CommandBusValidator
+ * CommandBusValidator.
  */
 interface CommandBusValidator
 {
-    /**
-     * @param InputInterface $input
-     * @return mixed
-     */
-    public function validate(InputInterface $input);
+    public function validate(InputInterface $input): ConstraintViolationListInterface;
 }

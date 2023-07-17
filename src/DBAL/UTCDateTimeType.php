@@ -1,8 +1,6 @@
 <?php
 
-
-namespace Src\DBAL;
-
+namespace App\DBAL;
 
 use DateTime;
 use DateTimeInterface;
@@ -12,26 +10,22 @@ use Doctrine\DBAL\Types\ConversionException;
 use Doctrine\DBAL\Types\DateTimeType;
 
 /**
- * Class UTCDateTimeType
+ * Class UTCDateTimeType.
  *
  * Этот тип базы данных гарантирует, что каждый экземпляр DateTime всегда сохраняется в формате UTC
  * Относительно текущего часового пояса, который имеет переданный экземпляр DateTime.
  *
- * @package Src\DQL
  * @see     https://www.doctrine-project.org/projects/doctrine-orm/en/latest/cookbook/working-with-datetime.html
  */
 class UTCDateTimeType extends DateTimeType
 {
-    /**
-     * @var DateTimeZone
-     */
     private static DateTimeZone $utc;
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed|string|null
+     *
      * @throws ConversionException
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform)
@@ -49,10 +43,10 @@ class UTCDateTimeType extends DateTimeType
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return DateTime|DateTimeInterface|false|mixed|null
+     *
      * @throws ConversionException
      */
     public function convertToPHPValue($value, AbstractPlatform $platform)
@@ -68,11 +62,7 @@ class UTCDateTimeType extends DateTimeType
         );
 
         if (!$converted) {
-            throw ConversionException::conversionFailedFormat(
-                $value,
-                $this->getName(),
-                $platform->getDateTimeFormatString()
-            );
+            throw ConversionException::conversionFailedFormat($value, $this->getName(), $platform->getDateTimeFormatString());
         }
 
         return $converted;

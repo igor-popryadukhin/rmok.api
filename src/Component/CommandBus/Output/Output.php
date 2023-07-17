@@ -1,10 +1,7 @@
 <?php
 
-namespace Src\Component\CommandBus\Output;
+namespace App\Component\CommandBus\Output;
 
-/**
- *
- */
 class Output implements OutputInterface
 {
     private $data = null;

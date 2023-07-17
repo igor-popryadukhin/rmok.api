@@ -1,57 +1,36 @@
 <?php
 
+namespace App\EventListener;
 
-namespace Src\EventListener;
-
+use App\Entity;
+use App\Service\SSEPublisherService;
 use Doctrine\ORM\EntityManagerInterface;
-use Src\Entity as Entity;
 
 /**
- *
- * Class EntityContactListener
- *
- * @package Src\Listeners
+ * Class EntityContactListener.
  */
 class EntityContactListener
 {
-    private EntityManagerInterface $entityManager;
-
     /**
      * ContactHistoryListener constructor.
      *
      * @param EntityManagerInterface $entityManager
      */
-    public function __construct(EntityManagerInterface $entityManager)
+    public function __construct(
+        private SSEPublisherService $SSEPublisherService
+    ) {
+    }
+
+    public function preUpdate(Entity\Contact $contact)
     {
-        $this->entityManager = $entityManager;
+        // TODO: preUpdate
     }
 
     /**
-     * @param Entity\Contact $contact
+     * @param \App\Entity\Contact $contact
      */
-    public function preUpdate(Entity\Contact $contact)
+    public function postUpdate(Entity\Contact $contact): void
     {
-        // TODO: Разобрать в чём проблема
-//        if ($contact->getLastStatus() instanceof Entity\Status) {
-//            /*
-//             * Последний статус контакта.
-//             */
-//            $contactLastStatus = new ContactLastStatus(
-//                $contact,
-//                $contact->getOwner(),
-//                $contact->getProject(),
-//                $contact->getLastStatus()
-//            );
-//
-//            // Проверяю наличие установленного статуса.
-//            if (!$contact->containsLastStatuses($contactLastStatus)) {
-//                $this->entityManager->persist($contactLastStatus);
-//            } else {
-//                $contactLastStatus = $contact->getOwnLastStatus();
-//
-//                // Обновляю информацию о статусе.
-//                $contactLastStatus->setStatus($contact->getLastStatus());
-//            }
-//        }
+        // TODO: postUpdate
     }
 }

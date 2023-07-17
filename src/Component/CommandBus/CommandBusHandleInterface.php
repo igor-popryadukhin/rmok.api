@@ -1,12 +1,12 @@
 <?php
 
-namespace Src\Component\CommandBus;
+namespace App\Component\CommandBus;
 
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
+use App\Component\CommandBus\Input\InputInterface;
+use App\Component\CommandBus\Output\OutputInterface;
 
 /**
- * CommandBusHandleInterface
+ * CommandBusHandleInterface.
  */
 interface CommandBusHandleInterface
 {

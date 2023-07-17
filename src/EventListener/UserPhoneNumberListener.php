@@ -1,15 +1,11 @@
 <?php
 
-
-namespace Src\EventListener;
-
+namespace App\EventListener;
 
 use libphonenumber\NumberParseException;
 
 /**
- * Class UserPhoneNumberListener
- *
- * @package Src\Listeners
+ * Class UserPhoneNumberListener.
  */
 class UserPhoneNumberListener
 {

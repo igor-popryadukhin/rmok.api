@@ -1,118 +1,162 @@
 version: "3.7"
 
-networks:
-  symfony:
-
 volumes:
-  symfony_public:
-  symfony_var_cache_audio:
+  git:
   sse_data:
   sse_config:
+  symfony-bin:
+  symfony-var:
+  symfony-vendor:
 
 services:
 
-  app:
-    container_name: rmok.app
-    image: rmok/app:latest
+  php-fpm:
+    container_name: rmok.php
+    image: rmok/php-fpm:dev
     restart: always
     build:
       context: .
-      dockerfile: docker/dev/php/Dockerfile
+      dockerfile: docker/php-fpm/Dockerfile
     volumes:
-      - .:/www
-      - symfony_var_cache_audio:/www/var/cache/app/audio
-      - symfony_public:/www/public
+      - .:/srv/www:cached
+      - /srv/www/var
+      - /srv/www/vendor
     depends_on:
       - db
-    networks:
-      - symfony
     expose:
       - 9000
-    env_file:
-      - docker/dev/php/.env
     environment:
-      PHP_INI_SCAN_DIR: ":/usr/local/etc/php/custom.d"
       TZ: "Europe/Moscow"
-#      XDEBUG_CONFIG: "client_host=2.tcp.ngrok.io client_port=12130"
-    extra_hosts:
-      - "xdebug:84.201.160.194"
+      XDEBUG_CONFIG: "client_host=7.tcp.eu.ngrok.io client_port=10649 idekey=PHPSTORM"
+      XDEBUG_MODE: "off"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
-  app-consume:
-    container_name: rmok.app-consume
-    image: rmok.app-consume:latest
+  php-consume-high:
+    container_name: rmok.php-consume-high
+    image: rmok/php-fpm:dev
     restart: always
-    build:
-      context: .
-      dockerfile: docker/dev/php-consume/Dockerfile
-    volumes:
-      - symfony_public:/www/public
-    networks:
-      - symfony
+    entrypoint: [ "sh", "docker/php-fpm/message_async_low.sh" ]
     depends_on:
-      - app
+      - php-fpm
+    volumes:
+      - .:/srv/www
+    environment:
+      MESSENGER_CONSUMER_NAME: 'php-consume-high'
+#      XDEBUG_CONFIG: "client_host=8.tcp.ngrok.io client_port=16940 mode=debug idekey=PHPSTORM"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+  php-consume-low:
+    container_name: rmok.php-consume-low
+    image: rmok/php-fpm:dev
+    restart: always
+    entrypoint: [ "sh", "docker/php-fpm/message_async_low.sh" ]
+    depends_on:
+      - php-fpm
+    volumes:
+      - .:/srv/www
+    environment:
+      MESSENGER_CONSUMER_NAME: 'php-consume-low'
+#      XDEBUG_CONFIG: "client_host=8.tcp.ngrok.io client_port=16940 mode=debug idekey=PHPSTORM"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+#
+#  php-auto-dialer:
+#    container_name: rmok.php-auto-dialer
+#    image: rmok/php:dev
+#    restart: always
+#    entrypoint: [ "sh", "docker/dev/php/auto-dialer.sh" ]
+#    volumes:
+#      - symfony:/srv/www
+#    depends_on:
+#      - php
+##    environment:
+##      XDEBUG_CONFIG: "client_host=4.tcp.ngrok.io client_port=15200 mode=debug idekey=PHPSTORM"
+#    logging:
+#      driver: "json-file"
+#      options:
+#        max-size: "1m"
+#        max-file: "1"
 
   db:
     container_name: rmok.db
-    image: library/mysql:8.0.23
+    image: postgres:latest
     restart: always
     ports:
-      - "3310:3306"
+      - "0.0.0.0:5432:5432"
     expose:
-      - 3306
-    networks:
-      - symfony
-    env_file:
-      - docker/dev/db/.env
+      - "5432"
     environment:
-      TZ: "Europe/Moscow"
+      POSTGRES_DB: "rmok"
+      POSTGRES_USER: "rmok"
+      POSTGRES_PASSWORD: "7jH8wj2Aqkpc2C29sA7w"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
-  nginx-app:
-    container_name: rmok.nginx-app
-    image: rmok/nginx-app:latest
+  db-test:
+    container_name: rmok-db-test.db
+    image: postgres:latest
+    restart: always
+    expose:
+      - "5432"
+    environment:
+      POSTGRES_DB: "rmok"
+      POSTGRES_USER: "rmok"
+      POSTGRES_PASSWORD: "7jH8wj2Aqkpc2C29sA7w"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+  nginx:
+    container_name: rmok.nginx
+    image: rmok/nginx:dev
     build:
-      context: docker/dev/nginx/app
+      context: ./docker/nginx
       dockerfile: Dockerfile
     restart: always
+    ports:
+      - "8000:80"
+    depends_on:
+      - php-fpm
+    expose:
+      - "80"
     volumes:
-      - symfony_var_cache_audio:/www/var/cache/app/audio
-    ports:
-      - "8901:80"
-    depends_on:
-      - app
-    expose:
-      - 80
-    networks:
-      - symfony
+      - .:/srv/www:r
     environment:
       TZ: "Europe/Moscow"
-
-  nginx-open:
-    container_name: rmok.nginx-open
-    image: rmok/nginx-open:latest
-    build: docker/dev/nginx/open
-    restart: always
-    ports:
-      - "8902:80"
-    depends_on:
-      - app
-    expose:
-      - 80
-    networks:
-      - symfony
-    environment:
-      TZ: "Europe/Moscow"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
   redis:
     container_name: rmok.redis
     image: redis:latest
     restart: always
-    networks:
-      - symfony
-    ports:
-      - "6380:6379"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
-  sse:
-    container_name: rmok.sse
+  mercure:
+    container_name: rmok.mercure
     image: dunglas/mercure:latest
     restart: always
     environment:
@@ -126,23 +170,19 @@ services:
       MERCURE_EXTRA_DIRECTIVES: |
         anonymous 1
         subscriptions 1
-        cors_origins "http://84.201.160.194:3000"
+        cors_origins "https://gui.rmok.space"
         ui 1
         demo 1
 
     # Uncomment the following line to enable the development mode
     #command: /usr/bin/caddy run -config /etc/caddy/Caddyfile.dev
     ports:
-      - "8903:80"
+      - "8100:80"
     volumes:
       - sse_data:/data
       - sse_config:/config
-
-  # https://ealebed.github.io/posts/2018/cron-%D0%B2-docker-%D0%BA%D0%BE%D0%BD%D1%82%D0%B5%D0%B9%D0%BD%D0%B5%D1%80%D0%B5/
-#  crond:
-#    container_name: rmok.crond
-#    image: crontab:latest
-#    build:
-#      context: ./docker/crond
-#    volumes:
-#      - docker_socket:/var/run/docker.sock:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"

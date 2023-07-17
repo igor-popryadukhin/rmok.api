@@ -1,110 +1,114 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\User;
-use Src\Classes\Functions;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusBeforeHandle;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\DTO\ParamsGetUsers;
-use Src\Entity as Entity;
-use Src\Repository\UserRepository;
+namespace App\Component\CommandBus\Command\User;
+
+use App\Component\CommandBus;
+use App\Entity;
+use App\Repository\UserRepository;
+use DateTime;
+use DateTimeInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- *
- *
- * UserCreate
+ * UserCreate.
  */
-class UserGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusBeforeHandle, CommandBusValidator
+class UserGet extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-    /**
-     * @param InputInterface $input
-     *
-     * @return void
-     */
-    public function beforeHandle(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        if ($input->hasParameter("fields")) {
-            $input->setParameter("fields", Functions::explode(",", $input->getParameter("fields"), 1000, ["trim"]));
-        }
+        return $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    'fields' => [
+                        'q' => [
+                            new Assert\Optional([
+                                new Assert\Type('string'),
+                            ]),
+                        ],
+                        'project_id' => [
+                            new Assert\Optional([
+                                new Assert\Positive(),
+                            ]),
+                        ],
+                        'user_group_id' => [
+                            new Assert\Optional([
+                                new Assert\Positive(),
+                            ]),
+                        ],
+                        'offset' => [
+                            new Assert\Optional([
+                                new Assert\Type(['string']),
+                            ]),
+                        ],
+                        'count' => [
+                            new Assert\Optional([
+                                new Assert\Type(['string']),
+                            ]),
+                        ],
+                    ],
+                ])
+            );
     }
 
-    /**
-     * @param \Src\Component\CommandBus\Input\InputInterface   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @return void
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output): void
     {
         /** @var UserRepository $userRepository */
         $userRepository = $this->getRepository(Entity\User::class);
 
-        if ($input->hasParameter("target_users")) {
-            // Если хотим загрузить только выбранных пользователей
-            $usersResult = $userRepository->findUsersByIds($input->getParameter("target_users"));
-        } else {
-
-            $usersResult = $userRepository->getUsers(new ParamsGetUsers([
-                "q" => $input->getParameter("q", ""),
-                "user_group_id" => $input->getParameter("user_group_id", 0),
-                "project_id" => $input->getParameter("project_id", 0)
-            ]));
-        }
-
-        $usersResult->getQuery()->setFirstResult($input->getParameter("offset", 0));
-        $usersResult->getQuery()->setMaxResults($input->getParameter("count", 100));
-
-        $output->write($usersResult);
-    }
-
-
-    /**
-     * @param InputInterface $input
-     *
-     * @throws \Src\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
-    {
-        $violations = $this->validator
-            ->validate(
-                $input->getParameters(),
-                new Assert\Collection([
-                    "fields" => [
-                        "q" => [
-                            new Assert\Optional([
-                                new Assert\Type("string"),
-                            ])
-                        ],
-                        "project_id" => [
-                            new Assert\Optional([
-                                new Assert\Positive(),
-                            ])
-                        ],
-                        "user_group_id" => [
-                            new Assert\Optional([
-                                new Assert\Positive(),
-                            ])
-                        ],
-                        "offset" => [
-                            new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
-                        ],
-                        "count" => [
-                            new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
-                        ],
-                    ]
-                ])
+        $paginator = $userRepository
+            ->fetch(
+                q: $input->getParameter('q', null),
+                project_id: $input->getParameter('project_id', 0),
+                offset: $input->getParameter('offset', 0),
+                count: $input->getParameter('count', 100)
             );
 
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
+        $output->write([
+            'meta' => [
+                'count' => $paginator->count(),
+            ],
+            'data' => array_map(fn ($item) => $this->normalize($item), $paginator->getQuery()->getArrayResult()),
+        ]);
+    }
+
+    private function normalize(array $item): array
+    {
+        $normalized = [
+            'id' => intval($item['id']),
+            'uuid' => $item['uuid'],
+            'first_name' => $item['first_name'],
+            'last_name' => $item['last_name'],
+            'middle_name' => $item['middle_name'],
+            'login' => $item['login'],
+            'last_activity_at' => $item['last_activity_at'],
+            'online' => false,
+        ];
+
+        if ($item['last_activity_at'] instanceof DateTimeInterface) {
+            $normalized['online'] = $item['last_activity_at'] > new DateTime('1 minutes ago');
         }
+
+        $normalized['project'] = null;
+        if ($item['project_id']) {
+            $normalized['project'] = [
+                'id' => $item['project_id'],
+                'name' => $item['project_name'],
+            ];
+        }
+
+        $normalized['abbreviation'] = join('', [
+            mb_substr($item['last_name'], 0, 1),
+            mb_substr($item['first_name'], 0, 1),
+        ]);
+
+        $normalized['full_name'] = join(' ', [
+            $item['last_name'],
+            $item['first_name'],
+            $item['middle_name'],
+        ]);
+
+        return $normalized;
     }
 }

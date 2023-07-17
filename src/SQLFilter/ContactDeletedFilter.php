@@ -1,32 +1,28 @@
 <?php
 
+namespace App\SQLFilter;
 
-namespace Src\SQLFilter;
-
+use App\Entity\ContactDeletedFilterableInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
-use Src\Entity\ContactDeletedFilterableInterface;
 
 /**
- * Class ContactDeletedFilter
- *
- * @package Src\SQLFilter
+ * Class ContactDeletedFilter.
  */
 class ContactDeletedFilter extends SQLFilter
 {
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
-    public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias)
+    public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias): string
     {
         // Check if the entity implements the LocalAware interface
         if (!$targetEntity->reflClass->implementsInterface(ContactDeletedFilterableInterface::class)) {
-            return "";
+            return '';
         }
 
         // Проверка на удаление
         // TODO: Возможно не кроссплатформенно!
         return sprintf('%s.deleted_at IS NULL', $targetTableAlias);
     }
-
 }

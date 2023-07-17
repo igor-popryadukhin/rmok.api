@@ -1,12 +1,13 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: Алина
  * Date: 24.12.2020
- * Time: 13:10
+ * Time: 13:10.
  */
 
-namespace Src\Service;
+namespace App\Service;
 
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -18,10 +19,8 @@ class WebHookService
 
     public function __construct()
     {
-
         $this->client = HttpClient::create();
     }
-
 
     /**
      * @param string $url
@@ -34,9 +33,9 @@ class WebHookService
             $url,
             [
                 'headers' => [
-                    'Content-Type' => 'application/json'
+                    'Content-Type' => 'application/json',
                 ],
-                'json' => $params
+                'json' => $params,
             ]
         );
     }

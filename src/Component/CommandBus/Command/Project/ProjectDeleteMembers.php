@@ -1,46 +1,73 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Project;
+namespace App\Component\CommandBus\Command\Project;
 
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Exception\Http\NotFoundException;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Exception\Http;
+use App\Service;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Исключить одного и более участников из проекта.
  *
- * ProjectDeleteMembers
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+class ProjectDeleteMembers extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
+    public function __construct(
+        private Service\PHPAMIClientService $PHPAMIClientService
+    ) {
+    }
 
     /**
+     * @param \App\Component\CommandBus\Input\InputInterface $input
      *
-     * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
+     * @return void
      *
-     * @throws \Src\Exception\Http\NotFoundException
+     * @throws \App\Exception\Http\BadRequestException
      */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $projectRepository =  $this->getEntityManager()->getRepository(Entity\Project::class);
-        $userRepository =  $this->getEntityManager()->getRepository(Entity\User::class);
-        $contactIntegrationRepository =  $this->getEntityManager()->getRepository(Entity\ContactIntegration::class);
+        return $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    'fields' => [
+                        'project_id' => [
+                            new Assert\Required(),
+                            new Assert\Positive(),
+                        ],
 
-        $project = $projectRepository->find($input->getParameter("project_id"));
+                        'user_ids' => [
+                            new Assert\Required(),
+                            new Assert\Type('array'),
+                        ],
+                    ],
+                ])
+            );
+    }
+
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
+    {
+        $projectRepository = $this->getEntityManager()->getRepository(Entity\Project::class);
+        $userRepository = $this->getEntityManager()->getRepository(Entity\User::class);
+        $contactIntegrationRepository = $this->getEntityManager()->getRepository(Entity\ContactIntegration::class);
+
+        $project = $projectRepository->find($input->getParameter('project_id'));
 
         if (!$project instanceof Entity\Project) {
-            throw new NotFoundException("Project deleted or locked.", "project_deleted_or_locked");
+            throw new Http\NotFoundException('Project deleted or locked.', 'project_deleted_or_locked');
         }
 
         $members = $userRepository->findBy([
-            "id" => $input->getParameter("user_ids")
+            'id' => $input->getParameter('user_ids'),
         ]);
+
+        if (!$this->PHPAMIClientService->isOpen()) {
+            $this->PHPAMIClientService->open();
+        }
 
         // Удаление ассоциаций.
         foreach ($members as $member) {
@@ -51,51 +78,29 @@ class ProjectDeleteMembers extends AbstractCommand implements CommandBusHandleIn
 
             // Удаление параметра интеграции если есть.
             $contactIntegration = $contactIntegrationRepository->findOneBy([
-                "user" => $member->getId(),
-                "project" => $project->getId()
+                'user' => $member->getId(),
+                'project' => $project->getId(),
             ]);
 
             if ($contactIntegration instanceof Entity\ContactIntegration) {
                 $contactIntegration->setDeleted(true);
             }
-            // Удаление параметра интеграции если есть.
+
+            if ($project->getQueueNumber() && !is_null($member->getPbxConfig())) {
+                try {
+                    // Удаление из очереди
+                    $this->PHPAMIClientService->removeFromQueue(
+                        queue: $project->getQueueNumber(),
+                        interface: sprintf('PJSIP/%s', $member->getPbxConfig()->getLogin())
+                    );
+                } catch (\Exception $exception) {
+                    // TODO: Сообщить о проблеме вызванной при попытке удаления из очереди.
+                }
+            }
         }
 
         if ($project->getMembers()->isDirty()) {
             $this->getEntityManager()->flush();
-        }
-    }
-
-
-    /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
-     *
-     * @param InputInterface $input
-     *
-     * @throws \Src\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
-    {
-        $violations =  $this->validator
-            ->validate(
-                $input->getParameters(),
-                new Assert\Collection([
-                    "fields" => [
-                        "project_id" => [
-                            new Assert\NotBlank(),
-                            new Assert\Positive()
-                        ],
-
-                        "user_ids" => [
-                            new Assert\NotBlank(),
-                            new Assert\Type("array")
-                        ]
-                    ]
-                ])
-            );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
         }
     }
 }

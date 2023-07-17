@@ -1,21 +1,16 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
-use DatePeriod;
+use App\DBAL\ContactDetailsType;
+use App\Entity\Contact;
+use App\Entity\ContactTag;
+use App\Entity\Task;
+use App\Entity\UserGroup;
 use DateTime;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\Cache;
-use Doctrine\ORM\Query\ResultSetMapping;
-use Doctrine\ORM\QueryBuilder;
+use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use Exception;
-use InvalidArgumentException;
-use Src\DBAL\TaskStateType;
-use Src\DTO\ContactRepositoryFindContactsParams;
-use Src\Entity as Entity;
-use Src\Entity\Contact;
 
 /**
  * @method Contact|null find($id, $lockMode = null, $lockVersion = null)
@@ -23,9 +18,8 @@ use Src\Entity\Contact;
  * @method Contact[]    findAll()
  * @method Contact[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
-class ContactRepository extends ServiceEntityRepository
+class ContactRepository extends AbstractRepository
 {
-    /** @var int */
     private int $lastQueryCount = -1;
 
     public function __construct(ManagerRegistry $registry)
@@ -33,555 +27,270 @@ class ContactRepository extends ServiceEntityRepository
         parent::__construct($registry, Contact::class);
     }
 
-
     /**
-     * Поиск контактов.
-     *
-     * @param array $params
-     *
-     * @return Paginator
+     * @param string|null      $q
+     * @param int              $project_id
+     * @param int              $group_id
+     * @param int              $owner_id
+     * @param \DatePeriod|null $created_at
+     * @param bool|null        $called
+     * @param string|null      $task
+     * @param bool|null        $is_open
+     * @param bool|null        $only_new
      */
-    public function findContacts(array $params): Paginator
-    {
-        $q = (string)($params["q"] ?? "");
-        $owner_id = (integer)($params["owner_id"] ?? 0);
-        $project_id = (integer)($params["project_id"] ?? 0);
-        $group_id = (integer)($params["user_group_id"] ?? 0);
-        $status_ids = (array)($params["status_ids"] ?? []);
-        $last_call_at = $params["last_call_at"] ?? null;
-        $calling = $params["calling"] ?? null;
-        $created_at = $params["created_at"] ?? null;
-        $task = $params["task"] ?? null;
-        $tag_ids = (array)($params["tag_ids"] ?? []);
-        $offset = (integer)($params["offset"] ?? 0);
-        $count = (integer)($params["count"] ?? 50);
-        $order_by = (array)($params["order_by"] ?? []);
+    public function fetch(
+        string|null $q = null,
+        string|null $project_id = null,
+        string|null $group_id = null,
+        string|null $owner_id = null,
+        array $status_ids = [],
+        array $tag_ids = [],
+        int $timezone_id = 0,
+        \DatePeriod|null $created_at = null,
+        bool|null $called = null,
+        string|null $task = null,
+        bool|null $is_open = null,
+        bool|null $only_new = null,
+        int $offset = 0,
+        int $count = 100,
+        array $order_by = []
+    ): Paginator {
+        $qb = $this->createQueryBuilder('c');
+        $qb = $qb->select('c.id as id')
+            ->addSelect('c.first_name')
+            ->addSelect('c.last_name')
+            ->addSelect('c.middle_name')
+            ->addSelect('c.middle_name')
+            ->addSelect('c.middle_name')
+            ->addSelect('status.id as status_id')
+            ->addSelect('status.name as status_name')
+            ->addSelect('status_group.color as status_color')
+            ->addSelect('project.id as project_id')
+            ->addSelect('project.name as project_name')
+            ->addSelect('owner.id as owner_id')
+            ->addSelect('owner.first_name as owner_first_name')
+            ->addSelect('owner.last_name as owner_last_name')
+            ->addSelect('owner.middle_name as owner_middle_name')
+            ->addSelect('c.last_call_at as last_call_at')
+            ->addSelect('c.created_at as created_at');
 
-        $qb = $this->createQueryBuilder("c");
+        $qb = $qb->leftJoin('c.project', 'project');
+        $qb = $qb->leftJoin('c.owner', 'owner');
+        $qb = $qb->leftJoin('c.last_status', 'status');
+        $qb = $qb->leftJoin('status.group', 'status_group');
 
-        $qb = $qb->leftJoin("c.owner", "owner");
-        $qb = $qb->leftJoin("owner.group", "owner_group");
-        $qb = $qb->leftJoin("c.project", "project");
-        $qb = $qb->leftJoin("c.last_status", "last_status");
-        $qb = $qb->leftJoin("last_status.group", "last_status_group");
-        $qb = $qb->leftJoin("c.tasks", "tasks");
-
-        $qb = $qb->select("NEW Src\DTO\ContactItemDTO(
-            c.id,
-            c.first_name,
-            c.last_name,
-            c.middle_name,
-            owner.id,
-            owner.first_name,
-            owner.last_name,
-            owner.middle_name,
-            project.id,
-            project.name,
-            last_status.id,
-            last_status.name,
-            last_status_group.color,
-            c.last_call_at,
-            c.timezone,
-            c.created_at
-        )");
-
-        // Для сортировки
-        $qb = $qb->addSelect("CONCAT(c.first_name,  ' ', c.last_name, ' ', c.middle_name) as HIDDEN full_name");
-        $qb = $qb->addSelect("project.id as HIDDEN project_id");
-
-        // Полнотекстовый поиск.
-        if (!empty($q)) {
-            $qb = $qb
-                ->andWhere("MATCH(c.first_name, c.last_name, c.middle_name) AGAINST(:q IN BOOLEAN MODE) > 1")
-                ->setParameter("q", "*$q*");
+        // Поиск
+        if (!is_null($q)) {
+            $qb = $qb->andWhere('c.document @@ to_tsquery(:q)');
+            $qb = $qb->setParameter('q', "$q");
         }
 
-        // Фильтрация по пользователям.
-        if ($owner_id > 0) {
-            $qb = $qb
-                ->andWhere("c.owner = :owner_id")
-                ->setParameter("owner_id", $owner_id);
+        // Проект
+        if (!is_null($project_id)) {
+            $qb = $qb->andWhere('c.project = :project_id')
+                ->setParameter('project_id', $project_id);
         }
 
-        // Фильтрация по проектам.
-        if ($project_id > 0) {
-            $qb = $qb->andWhere("c.project = :project_id")->setParameter("project_id", $project_id);
-        }
-
-        // Фильтрация по группам.
+        // Группа
         if ($group_id > 0) {
-            $qb = $qb
-                ->andWhere("owner_group.id = :group_id")
-                ->setParameter("group_id", $group_id);
+            $qbGroups = $this->getEntityManager()->createQueryBuilder();
+            $qbGroups = $qbGroups->select('sq_ug_users.id');
+            $qbGroups = $qbGroups->distinct();
+            $qbGroups = $qbGroups->from(UserGroup::class, 'sq_ug');
+            $qbGroups = $qbGroups->leftJoin('sq_ug.users', 'sq_ug_users');
+
+            $qbGroups = $qbGroups->andWhere('sq_ug.id = :group_id')
+                ->setParameter('group_id', $group_id);
+
+            $qb = $qb->andWhere($qb->expr()->in('c.owner', $qbGroups->getDQL()));
+            $qbGroups->getParameters()->forAll(function ($key, Parameter $element) use ($qb) {
+                $qb->setParameter($element->getName(), $element->getValue(), $element->getType());
+
+                return true;
+            });
         }
 
-        // Фильтрация по статусам
+        // Владелец
+        if ($owner_id > 0) {
+            $qb = $qb->andWhere('c.owner = :owner_id')
+                ->setParameter('owner_id', $owner_id);
+        }
+
+        // Статусы
         if (count($status_ids) > 0) {
-            $qb = $qb
-                ->andWhere($qb->expr()->in("c.last_status", ":status_ids"))
-                ->setParameter("status_ids", $status_ids);
-        }
-
-        // По последнему прозвону
-        if ($last_call_at instanceof DatePeriod) {
-            $qb->andWhere($qb
-                ->expr()
-                ->between("c.last_call_at", ":contact_start_last_call_at", ":contact_end_last_call_at")
-            )->setParameter("contact_start_last_call_at", $last_call_at->getStartDate())
-                ->setParameter("contact_end_last_call_at", $last_call_at->getEndDate());
-        }
-
-        // Факт прозвона.
-        if (is_bool($calling)) {
-            if ($calling) {
-                // Опционально выбираем все, у которых нет NULL, принципиально отличается от предыдущего условия
-                $qb->andWhere($qb->expr()->isNotNull("c.last_call_at"));
+            if (in_array(0, $status_ids)) {
+                unset($status_ids[array_search(0, $status_ids)]);
+                if (count($status_ids) > 0) {
+                    // Со статусами и без статусов
+                    $qb = $qb
+                        ->andWhere($qb->expr()->in('c.last_status', ':status_ids'))
+                        ->orWhere($qb->expr()->isNull('c.last_status'))
+                        ->setParameter('status_ids', $status_ids);
+                } else {
+                    // Без статусов
+                    $qb = $qb->andWhere($qb->expr()->isNull('c.last_status'));
+                }
             } else {
-                // Если по контакту не было совершено ни одного звонка, в базе данных будет значение NULL
-                // Опционально выбираем все, у которых есть NULL
-                $qb->andWhere($qb->expr()->isNull("c.last_call_at"));
+                // Со статусами
+                $qb = $qb
+                    ->andWhere($qb->expr()->in('c.last_status', ':status_ids'))
+                    ->setParameter('status_ids', $status_ids);
             }
         }
 
-        if ($created_at instanceof DatePeriod) {
-            // Дата создания контакта (период создания контакта)
-            $qb = $qb
-                ->andWhere($qb
-                    ->expr()
-                    ->between("c.created_at", ":contact_start_created_at", ":contact_end_created_at")
-                )->setParameter("contact_start_created_at", $created_at->getStartDate())
-                ->setParameter("contact_end_created_at", $created_at->getEndDate());
-        }
-
-        if (!empty($task)) {
-
-            if ($task == "available") {
-
-                // Выбрать контакты у которых есть задачи
-                $qb = $qb
-                    ->andWhere("(c.tasks is not empty AND tasks.state = :state)")
-                    ->setParameter("state", TaskStateType::convert("pending"));
-
-            } elseif ($task == "unavailable") {
-
-                // Выбрать контакты без открытых задач.
-                $qb = $qb
-                    ->andWhere("c.tasks_pending_count = 0");
-
-            } elseif ($task == "overdue") {
-
-                // Выбрать контакты с просроченными задачами и статусом pending
-                $qb = $qb
-                    ->andWhere("(tasks.planned_for < :task_planned_for AND tasks.state = :state)")
-                    ->setParameter("task_planned_for", new DateTime())
-                    ->setParameter("state", TaskStateType::convert("pending"));
-
-            } elseif ($task == "not_overdue") {
-
-                // Выбрать контакты с не просроченными задачами и статусом pending
-                $qb = $qb
-                    ->andWhere("(tasks.planned_for > :task_planned_for AND tasks.state = :state)")
-                    ->setParameter("task_planned_for", new DateTime())
-                    ->setParameter("state", TaskStateType::convert("pending"));
-            }
-        }
-
-        // Выбрать все контакты, которые содержат указанные теги
+        // Теги
         if (count($tag_ids) > 0) {
+            $qbTags = $this->getEntityManager()
+                ->createQueryBuilder();
+
+            $qbTags = $qbTags->select('ct_contact.id')->distinct();
+            $qbTags = $qbTags->from(ContactTag::class, 'ct');
+            $qbTags = $qbTags->leftJoin('ct.contact', 'ct_contact');
+
             if (in_array(0, $tag_ids)) {
-                // Все контакты без тегов
-                $sub = $this->createQueryBuilder('t')
-                    ->innerJoin('t.tags', 'tags')
-                    ->andWhere('t.id = c.id');
-                $qb = $qb->andWhere($qb->expr()->not($qb->expr()->exists($sub->getDQL())));
+                unset($tag_ids[array_search(0, $tag_ids)]);
+                if (count($tag_ids) > 0) {
+                    // Со статусами и без статусов
+                    $qbTags = $qbTags
+                        ->andWhere($qbTags->expr()->in('ct.id', ':tag_ids'))
+                        ->orWhere($qbTags->expr()->isNull('ct.id'))
+                        ->setParameter('tag_ids', $tag_ids);
+                } else {
+                    // Без статусов
+                    $qbTags = $qbTags->andWhere($qbTags->expr()->isNull('ct.id'));
+                }
             } else {
-                $qb = $qb
-                    ->leftJoin("c.tags", "c_tags")
-                    ->andWhere($qb->expr()->in("c_tags.id", ":tags"))
-                    ->setParameter("tags", $tag_ids);
+                // Со статусами
+                $qbTags = $qbTags
+                    ->andWhere($qbTags->expr()->in('ct.id', ':tag_ids'))
+                    ->setParameter('tag_ids', $tag_ids);
+            }
+
+            $qb = $qb->andWhere($qb->expr()->in('c.id', $qbTags->getDQL()));
+            $qbTags->getParameters()->forAll(function ($key, Parameter $element) use ($qb) {
+                $qb->setParameter($element->getName(), $element->getValue(), $element->getType());
+
+                return true;
+            });
+        }
+
+        // Временная зона
+        if ($timezone_id > 0) {
+            $qb = $qb->andWhere('c.timezone = :timezone_id')
+                ->setParameter('timezone_id', $timezone_id);
+        }
+
+        // Период создания контактов
+        if ($created_at instanceof \DatePeriod) {
+            $qb = $qb->andWhere($qb->expr()
+                ->between('c.created_at', ':created_at_start', ':created_at_end'))
+                ->setParameter('created_at_start', $created_at->getStartDate())
+                ->setParameter('created_at_end', $created_at->getEndDate());
+        }
+
+        // Прозвоненные/Не прозвоненные
+        if ('boolean' === gettype($called)) {
+            if ($called) {
+                $qb = $qb->andWhere($qb->expr()->isNotNull('c.last_call_at'));
+            } else {
+                $qb = $qb->andWhere($qb->expr()->isNull('c.last_call_at'));
             }
         }
 
-        if (count($order_by) > 0) {
-            foreach ($order_by as $sort => $order) {
-                $qb = $qb->addOrderBy($sort, strtoupper($order));
+        if ('string' === gettype($task)) {
+            $qbTasks = $this->getEntityManager()->createQueryBuilder();
+            $qbTasks = $qbTasks->select('task_contact.id');
+            $qbTasks = $qbTasks->distinct();
+            $qbTasks = $qbTasks->from(Task::class, 'task');
+            $qbTasks = $qbTasks->leftJoin('task.contact', 'task_contact');
+
+            $qbTasks = $qbTasks->andWhere('task_contact.id = c.id');
+
+            // TODO: Требует оптимизации
+            switch ($task) {
+                case 'available':
+                    // Все контакты у которых есть открытые задачи.
+                    $qbTasks = $qbTasks->andWhere('task.state = 0');
+                    break;
+
+                case 'unavailable':
+                    // Выбрать контакты без открытых задач.
+                    $qbTasks = $qbTasks->andWhere('task.state = 1');
+                    break;
+
+                case 'overdue':
+                    // Выбрать контакты с просроченными задачами и статусом pending
+                    $qbTasks = $qbTasks
+                        ->andWhere('(task.planned_for < :task_planned_for and task.state = 0)')
+                        ->setParameter('task_planned_for', new DateTime('now'));
+                    break;
+
+                case 'not_overdue':
+                    // Выбрать контакты с не просроченными задачами и статусом pending
+                    $qbTasks = $qbTasks
+                        ->andWhere('(task.planned_for > :task_planned_for and task.state = 0)')
+                        ->setParameter('task_planned_for', new DateTime('now'));
+                    break;
             }
-        } else {
-            $qb = $qb->orderBy("c.id", "DESC");
+
+            $qb = $qb->andWhere($qb->expr()->in('c.id', $qbTasks->getDQL()));
+            $qbTasks->getParameters()->forAll(function ($key, Parameter $element) use ($qb) {
+                $qb->setParameter($element->getName(), $element->getValue(), $element->getType());
+
+                return true;
+            });
+        }
+
+        // Открытые или закрытые контакты
+        if (is_bool($is_open)) {
+            $qb = $qb->andWhere('c.open = :open')
+                ->setParameter('open', $is_open);
+        }
+
+        // Только новые или все кроме новых
+        if (is_bool($only_new)) {
+            if ($only_new) {
+                $qb = $qb->andWhere($qb->expr()->isNull('c.last_call_at'));
+            } else {
+                $qb = $qb->andWhere($qb->expr()->isNotNull('c.last_call_at'));
+            }
         }
 
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
-        $paginator = new Paginator($qb->distinct()->getQuery());
-        $paginator->setUseOutputWalkers(false);
+        foreach ($order_by as $name => $item) {
+            $qb = $qb->addOrderBy($name, $item);
+        }
 
-        return $paginator;
+        return (new Paginator($qb->getQuery()))
+            ->setUseOutputWalkers(false);
     }
 
     /**
-     * Возвращает список контактов в соответствии с заданным критерием поиска.
+     * Поиск контакта по номеру телефона.
      *
-     * @param string $phone
-     * @param int    $offset
-     * @param int    $count
-     *
-     * @return Paginator
+     * @throws \Doctrine\ORM\NonUniqueResultException
      */
-    public function findByPhoneNumber(string $phone, int $offset = 0, int $count = 100, array $order_by = []): Paginator
-    {
-        $qb = $this->createQueryBuilder("c")
-            ->leftJoin("c.phones", "c_phones")
-            ->leftJoin("c.owner", "owner")
-            ->leftJoin("c.project", "project")
-            ->leftJoin("c.last_status", "last_status")
-            ->leftJoin("last_status.group", "last_status_group")
+    public function findByPhoneNumber(
+        string $phone,
+        int $project_id = 0
+    ): Contact|null {
+        $qb = $this->createQueryBuilder('c')
+            ->leftJoin('c.contact_details', 'contact_details');
 
-            ->select("NEW Src\DTO\ContactItemDTO(
-                c.id,
-                c.first_name,
-                c.last_name,
-                c.middle_name,
-                owner.id,
-                owner.first_name,
-                owner.last_name,
-                owner.middle_name,
-                project.id,
-                project.name,
-                last_status.id,
-                last_status.name,
-                last_status_group.color,
-                c.last_call_at,
-                c.timezone,
-                c.created_at
-            )")
-            // Дополнительные поля для сортировки
-            ->addSelect("CONCAT(c.first_name,  ' ', c.last_name, ' ', c.middle_name) as HIDDEN full_name")
-            ->addSelect("project.id as HIDDEN project_id")
+        $qb = $qb->andWhere('(contact_details.value = :phone and contact_details.type = :type)')
+            ->setParameter('phone', $phone)
+            ->setParameter('type', ContactDetailsType::convert(ContactDetailsType::PHONE, 'db'));
 
-            ->andWhere("c_phones.raw like :phone")
-            ->setParameter("phone", "%$phone%")
-            ->setFirstResult($offset)
-            ->setMaxResults($count);
-
-        // Сортировка
-        if (count($order_by) > 0) {
-            foreach ($order_by as $sort => $order) {
-                $qb = $qb->addOrderBy($sort, strtoupper($order));
-            }
-        } else {
-            $qb = $qb->orderBy("c.id", "DESC");
+        // Поиск внутри проекта если он есть
+        if ($project_id) {
+            $qb = $qb->andWhere('(c.project = :project_id or c.project is null)')
+                ->setParameter('project_id', $project_id);
         }
 
-        $paginator = new Paginator($qb->getQuery());
-        $paginator->setUseOutputWalkers(false);
-
-        return $paginator;
-    }
-
-
-    /**
-     * Изменить ответственного
-     *
-     * @param int $fromUserId Идентификатор ответственного (пользователя системы) от которого будут переданы контакты.
-     * @param int $toUserId   Идентификатор ответственного (пользователя системы) которому будут переданы контакты.
-     *
-     * @return void
-     */
-    public function moveContacts(int $fromUserId, int $toUserId)
-    {
-        $this->createQueryBuilder("c")
-            ->update()
-            ->set("c.owner", $toUserId)
-            ->where("c.owner = :user_from_id")
-            ->setParameter("user_from_id", $fromUserId)
-            ->getQuery()
-            ->execute();
-    }
-
-    /**
-     * @return int
-     */
-    public function getLastQueryCount(): int
-    {
-        return $this->lastQueryCount;
-    }
-
-    /**
-     * Получаем контакты для экспорта в файл (xlsx, csv)
-     *
-     * @param ContactRepositoryFindContactsParams $params
-     * @deprecated
-     * @return array
-     */
-    public function getContactsToExport(ContactRepositoryFindContactsParams $params)
-    {
-        $qb = $this->createQueryBuilder("c");
-
-        // Добавить в выборку для того, что бы повысить производительность
-        $qb = $qb->leftJoin("c.organization", "organization")->addSelect("organization");
-        $qb = $qb->leftJoin("c.project", "project")->addSelect("project");
-        $qb = $qb->leftJoin("c.owner", "owner")->addSelect("owner");
-        $qb = $qb->leftJoin("c.default_phone", "default_phone")->addSelect("default_phone");
-        $qb = $qb->leftJoin("c.phones", "phones")->addSelect("phones");
-
-        if (count($params->ids) > 1) {
-            $qb = $qb->andWhere($qb->expr()->in("c.id", ":id"))
-                ->setParameter("id", $params->ids);
-        } else if (count($params->ids) == 1) {
-            $qb = $qb->andWhere("c.id = :id")
-                ->setParameter("id", $params->ids[0]);
-        }
-
-
-        if (!empty($params->q)) {
-            $qb = $qb->orWhere("c.first_name like :first_name")->setParameter("first_name", "%$params->q%");
-            $qb = $qb->orWhere("c.last_name like :last_name")->setParameter("last_name", "%$params->q%");
-            $qb = $qb->orWhere("c.middle_name like :middle_name")->setParameter("middle_name", "%$params->q%");
-            $qb = $qb->orWhere("c.notes like :notes")->setParameter("notes", "%$params->q%");
-        }
-
-        // Фильтрация по пользователям.
-        if (count($params->users_ids) > 1) {
-            $qb = $qb->andWhere($qb->expr()->in("owner.id", ":user_id"))
-                ->setParameter("user_id", $params->users_ids);
-        } else if (count($params->users_ids) == 1) {
-            $qb = $qb->andWhere("owner.id = :user_id")
-                ->setParameter("user_id", $params->users_ids[0]);
-        }
-
-        // Фильтрация по проектам.
-        if (count($params->project_ids) > 1) {
-            $qb = $qb->andWhere($qb->expr()->in("project.id", ":project_id"))
-                ->setParameter("project_id", $params->users_ids);
-        } else if (count($params->project_ids) == 1) {
-            $qb = $qb->andWhere("project.id = :project_id")
-                ->setParameter("project_id", $params->project_ids[0]);
-        }
-
-        // По последнему прозвону
-        if ($params->last_call_at instanceof DatePeriod) {
-            $qb->andWhere($qb
-                ->expr()
-                ->between("c.last_call_at", ":contact_start_last_call_at", ":contact_end_last_call_at")
-            )->setParameter("contact_start_last_call_at", $params->last_call_at->getStartDate())
-                ->setParameter("contact_end_last_call_at", $params->last_call_at->getEndDate());
-        }
-
-        // Факт прозвона.
-        if (is_bool($params->call_up)) {
-            if ($params->call_up) {
-                // Опционально выбираем все, у которых нет NULL, принципиально отличается от предыдущего условия
-                $qb->andWhere($qb->expr()->isNotNull("c.last_call_at"));
-            } else {
-                // Если по контакту не было совершено ни одного звонка, в базе данных будет значение NULL
-                // Опционально выбираем все, у которых есть NULL
-                $qb->andWhere($qb->expr()->isNull("c.last_call_at"));
-            }
-        }
-
-        if ($params->created_at instanceof DatePeriod) {
-            // Дата создания контакта (период создания контакта)
-            $qb = $qb
-                ->andWhere($qb
-                    ->expr()
-                    ->between("c.created_at", ":contact_start_created_at", ":contact_end_created_at")
-                )->setParameter("contact_start_created_at", $params->created_at->getStartDate())
-                ->setParameter("contact_end_created_at", $params->created_at->getEndDate());
-        }
-
-        if (!empty($params->task)) {
-            $available_task_arguments = ["available", "unavailable", "overdue", "not_overdue"];
-
-            if (!in_array($params->task, $available_task_arguments)) {
-                throw new InvalidArgumentException(sprintf("Invalid argument \"%s\", available arguments [%s]", $params->task, implode(", ", $available_task_arguments)));
-            }
-
-            $qb = $qb->leftJoin("c.tasks", "tasks");
-
-            if ($params->task == "available") {
-                // Выбрать контакты у которых есть задачи
-                $qb = $qb->andWhere($qb->expr()->isNotNull("tasks"));
-            } elseif ($params->task == "unavailable") {
-
-                // Выбрать контакты у которых нет задач
-                $qb = $qb->andWhere($qb->expr()->isNull("tasks"));
-            } elseif ($params->task == "overdue") {
-
-                // Выбрать контакты с просроченными задачами
-                $qb = $qb->andWhere("tasks.planned_for < :task_planned_for")
-                    ->setParameter("task_planned_for", new DateTime());
-            } elseif ($params->task == "not_overdue") {
-
-                // Выбрать контакты с не просроченными задачами
-                $qb = $qb->andWhere("tasks.planned_for > :task_planned_for")
-                    ->setParameter("task_planned_for", new DateTime());
-            }
-        }
-
-        // Сортировка
-        if (!empty($params->sort_by)) {
-
-            foreach ($params->sort_by as $field => $order) {
-                if (!in_array($field, $this->getClassMetadata()->getFieldNames())) {
-                    throw new InvalidArgumentException("The fields you specified \"$field\" does not exist.");
-                }
-            }
-
-            // Сортировка
-            foreach ($params->sort_by as $field => $order) {
-                $qb = $qb->addOrderBy("c." . $field, $order);
-            }
-        } else {
-            $qb = $qb->orderBy("c.id", "DESC");
-        }
-
-        $qb = $qb->groupBy("c.id");
-
-        $qb = $qb->select(
-            "CONCAT(c.last_name, ' ', c.first_name, ' ', c.middle_name) AS full_name",
-            "c.region AS call_zones",
-            "GROUP_CONCAT(phones.raw SEPARATOR ', ') AS call_phones",
-            "c.notes",
-            "c.region",
-            "c.city",
-            "c.address",
-            "' ' AS org_name", // Организация пока под вопросом безопасности
-            "DATE_FORMAT(c.created_at, '%d.%m.%Y %H:%i:%s') AS date",
-            "' ' AS project_status", // Статус пока под вопросом безопасности
-            "CONCAT(owner.first_name, ' ',owner.last_name ) AS employee"
-        );
-
-        $qb = $qb->setFirstResult($params->offset);
-        $qb = $qb->setMaxResults($params->count);
-
-        return $qb->getQuery()->getArrayResult();
-    }
-
-    /**
-     * @param array $params
-     *
-     * @return array
-     */
-    public function findSmartSortLeads($params = []): array
-    {
-        $offset = (integer)$params["offset"] ?? 0;
-        $count = (integer)$params["count"] ?? 100;
-        $owner = (integer)$params["owner_id"] ?? 0;
-        $projectSettings = $params["projectSettings"];
-        $project_id = (integer)$params["project_id"] ?? 0;
-
-        $sql = [];
-
-        // Формируем запросы на основе настроек условий выборки у проекта
-        foreach ($projectSettings as $key => $value) {
-
-            $sql[$key] = $this->createQueryBuilder("c");
-
-            // Порядок сортировки
-            if ($value["rang_sort"]) {
-                $sql[$key]->addSelect("{$value["rang_sort"]} AS rang");
-            }
-
-            // Общие параметры выборки, привязка юзера и текущего проекта
-            $sql[$key]->leftJoin("c.owner", "owner")
-                ->where("owner.id = {$owner}")
-                ->leftJoin("c.project", "project")
-                ->andWhere("project.id = {$project_id}");
-
-            // Время у контакта по его timezone
-            if ($value["contact_time"]) {
-                $sql[$key]->andWhere("TIME(CONVERT_TZ(NOW(), 'SYSTEM', c.timezone)) >= '{$value["contact_time"]}'");
-            }
-
-            // Признак нового Лида
-            if ($value["new_lead"]) {
-                $sql[$key]->andWhere("c.used = '{$value["new_lead"]}'");
-            }
-
-            // Условие для времени звонка и время звонка
-            if ($value["call_time_condition"] && $value["call_time"]) {
-                // TIME(c.last_call_at) < '09:00'
-                $sql[$key]->andWhere("TIME(c.last_call_at) {$value["call_time_condition"]} '{$value["call_time"]}'");
-            }
-
-            // Кол-во дней к сегодняшней дате
-            if ($value["days"]) {
-                $sql[$key]->andWhere("c.last_call_at >= DATE_ADD(CURRENT_DATE(), '-{$value["days"]}', 'day')");
-            }
-
-            // Кол-во звонков
-            if ($value["call_count"]) {
-                $sql[$key]->leftJoin(Entity\ContactHistory::class, "ch");
-                $sql[$key]->andWhere("ch.contact = c.id");
-                $sql[$key]->groupBy("c.id");
-                $sql[$key]->having("COUNT(ch.contact) = {$value["call_count"]}");
-            }
-
-            // Статусы
-            if ($value["status"]) {
-                $sql[$key]->leftJoin("c.last_status", "t")
-                    ->andWhere("t.name = '{$value["status"]}'");
-            }
-        }
-
-        $rsm = new ResultSetMapping();
-        $rsm->addEntityResult($this->getClassName(), "c");
-        $rsm->addFieldResult("c", "id_0", "id");
-        $rsm->addFieldResult("c", "first_name_1", "first_name");
-        $rsm->addFieldResult("c", "last_name_2", "last_name");
-        $rsm->addFieldResult("c", "middle_name_3", "middle_name");
-        $rsm->addFieldResult("c", "city_4", "city");
-        $rsm->addFieldResult("c", "region_5", "region");
-        $rsm->addFieldResult("c", "address_6", "address");
-        $rsm->addFieldResult("c", "notes_7", "notes");
-        $rsm->addFieldResult("c", "created_at_8", "created_at");
-        $rsm->addFieldResult("c", "last_call_at_9", "last_call_at");
-
-        [$totalCount, $union] = $this->unionQueryBuilders($sql, $offset, $count);
-
-        $nq = $this->_em->createNativeQuery($union, $rsm);
-
-        $nq = $nq->setCacheMode(Cache::MODE_GET);
-        $nq = $nq->setCacheable(true);
-        $nq = $nq->setLifetime(600); // 10 min
-
-        return ["count" => array_sum($totalCount), "result" => $nq->getResult()];
-    }
-
-    /**
-     *
-     * Вспомогательный метод для findSmartSortLeads
-     *
-     * @param array $queryBuilders
-     * @param int   $offset
-     * @param int   $count
-     *
-     * @return array
-     */
-    private function unionQueryBuilders(array $queryBuilders, int $offset = 0, int $count = 100): array
-    {
-
-        /**
-         * Костыль для пагинации. Лучше пока не придумал. createNativeQuery не работает с Paginator да и ObjectResult.
-         * @TODO Реализовать нормальную поддержку пагинации
-         * @DEBUG Тут можно посмотреть количество лидов по отдельным запросам
-         */
-        $totalCount = array_map(function (QueryBuilder $q) {
-            $q2 = clone $q;
-            try {
-                return $q2->select("count(c)")
-                    ->getQuery()
-                    ->getSingleScalarResult();
-            } catch (Exception $e) {
-            }
-        }, $queryBuilders);
-
-        $imploded = implode(") UNION (", array_map(function (QueryBuilder $q) {
-             return $q->getQuery()->getSQL();
-        }, $queryBuilders));
-
-        // ORDER BY sclr_14 ASC
-        return [$totalCount, "(" . $imploded . ") ORDER BY sclr_15 ASC LIMIT {$offset}, {$count}"];
+        return $qb->getQuery()
+            ->setMaxResults(1)
+            ->getOneOrNullResult();
     }
 }

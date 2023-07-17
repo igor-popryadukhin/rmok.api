@@ -1,11 +1,7 @@
 <?php
 
+namespace App\DBAL;
 
-namespace Src\DBAL;
-
-
-use DateTime;
-use DateTimeInterface;
 use DateTimeZone;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\ConversionException;
@@ -13,85 +9,487 @@ use Doctrine\DBAL\Types\DateTimeType;
 use Exception;
 
 /**
- * Class DateTimeZoneType
- *
- * @package Src\DBAL
+ * Class DateTimeZoneType.
  */
 class DateTimeZoneType extends DateTimeType
 {
-    const TYPE_NAME = 'tz';
+    public const TYPE_NAME = 'timezone';
+    public const MAP_TZ = [
+        1 => 'Africa/Abidjan',
+        2 => 'Africa/Accra',
+        3 => 'Africa/Addis_Ababa',
+        4 => 'Africa/Algiers',
+        5 => 'Africa/Asmara',
+        6 => 'Africa/Bamako',
+        7 => 'Africa/Bangui',
+        8 => 'Africa/Banjul',
+        9 => 'Africa/Bissau',
+        10 => 'Africa/Blantyre',
+        11 => 'Africa/Brazzaville',
+        12 => 'Africa/Bujumbura',
+        13 => 'Africa/Cairo',
+        14 => 'Africa/Casablanca',
+        15 => 'Africa/Ceuta',
+        16 => 'Africa/Conakry',
+        17 => 'Africa/Dakar',
+        18 => 'Africa/Dar_es_Salaam',
+        19 => 'Africa/Djibouti',
+        20 => 'Africa/Douala',
+        21 => 'Africa/El_Aaiun',
+        22 => 'Africa/Freetown',
+        23 => 'Africa/Gaborone',
+        24 => 'Africa/Harare',
+        25 => 'Africa/Johannesburg',
+        26 => 'Africa/Juba',
+        27 => 'Africa/Kampala',
+        28 => 'Africa/Khartoum',
+        29 => 'Africa/Kigali',
+        30 => 'Africa/Kinshasa',
+        31 => 'Africa/Lagos',
+        32 => 'Africa/Libreville',
+        33 => 'Africa/Lome',
+        34 => 'Africa/Luanda',
+        35 => 'Africa/Lubumbashi',
+        36 => 'Africa/Lusaka',
+        37 => 'Africa/Malabo',
+        38 => 'Africa/Maputo',
+        39 => 'Africa/Maseru',
+        40 => 'Africa/Mbabane',
+        41 => 'Africa/Mogadishu',
+        42 => 'Africa/Monrovia',
+        43 => 'Africa/Nairobi',
+        44 => 'Africa/Ndjamena',
+        45 => 'Africa/Niamey',
+        46 => 'Africa/Nouakchott',
+        47 => 'Africa/Ouagadougou',
+        48 => 'Africa/Porto-Novo',
+        49 => 'Africa/Sao_Tome',
+        50 => 'Africa/Tripoli',
+        51 => 'Africa/Tunis',
+        52 => 'Africa/Windhoek',
+        53 => 'America/Adak',
+        54 => 'America/Anchorage',
+        55 => 'America/Anguilla',
+        56 => 'America/Antigua',
+        57 => 'America/Araguaina',
+        58 => 'America/Argentina/Buenos_Aires',
+        59 => 'America/Argentina/Catamarca',
+        60 => 'America/Argentina/Cordoba',
+        61 => 'America/Argentina/Jujuy',
+        62 => 'America/Argentina/La_Rioja',
+        63 => 'America/Argentina/Mendoza',
+        64 => 'America/Argentina/Rio_Gallegos',
+        65 => 'America/Argentina/Salta',
+        66 => 'America/Argentina/San_Juan',
+        67 => 'America/Argentina/San_Luis',
+        68 => 'America/Argentina/Tucuman',
+        69 => 'America/Argentina/Ushuaia',
+        70 => 'America/Aruba',
+        71 => 'America/Asuncion',
+        72 => 'America/Atikokan',
+        73 => 'America/Bahia',
+        74 => 'America/Bahia_Banderas',
+        75 => 'America/Barbados',
+        76 => 'America/Belem',
+        77 => 'America/Belize',
+        78 => 'America/Blanc-Sablon',
+        79 => 'America/Boa_Vista',
+        80 => 'America/Bogota',
+        81 => 'America/Boise',
+        82 => 'America/Cambridge_Bay',
+        83 => 'America/Campo_Grande',
+        84 => 'America/Cancun',
+        85 => 'America/Caracas',
+        86 => 'America/Cayenne',
+        87 => 'America/Cayman',
+        88 => 'America/Chicago',
+        89 => 'America/Chihuahua',
+        90 => 'America/Costa_Rica',
+        91 => 'America/Creston',
+        92 => 'America/Cuiaba',
+        93 => 'America/Curacao',
+        94 => 'America/Danmarkshavn',
+        95 => 'America/Dawson',
+        96 => 'America/Dawson_Creek',
+        97 => 'America/Denver',
+        98 => 'America/Detroit',
+        99 => 'America/Dominica',
+        100 => 'America/Edmonton',
+        101 => 'America/Eirunepe',
+        102 => 'America/El_Salvador',
+        103 => 'America/Fort_Nelson',
+        104 => 'America/Fortaleza',
+        105 => 'America/Glace_Bay',
+        106 => 'America/Goose_Bay',
+        107 => 'America/Grand_Turk',
+        108 => 'America/Grenada',
+        109 => 'America/Guadeloupe',
+        110 => 'America/Guatemala',
+        111 => 'America/Guayaquil',
+        112 => 'America/Guyana',
+        113 => 'America/Halifax',
+        114 => 'America/Havana',
+        115 => 'America/Hermosillo',
+        116 => 'America/Indiana/Indianapolis',
+        117 => 'America/Indiana/Knox',
+        118 => 'America/Indiana/Marengo',
+        119 => 'America/Indiana/Petersburg',
+        120 => 'America/Indiana/Tell_City',
+        121 => 'America/Indiana/Vevay',
+        122 => 'America/Indiana/Vincennes',
+        123 => 'America/Indiana/Winamac',
+        124 => 'America/Inuvik',
+        125 => 'America/Iqaluit',
+        126 => 'America/Jamaica',
+        127 => 'America/Juneau',
+        128 => 'America/Kentucky/Louisville',
+        129 => 'America/Kentucky/Monticello',
+        130 => 'America/Kralendijk',
+        131 => 'America/La_Paz',
+        132 => 'America/Lima',
+        133 => 'America/Los_Angeles',
+        134 => 'America/Lower_Princes',
+        135 => 'America/Maceio',
+        136 => 'America/Managua',
+        137 => 'America/Manaus',
+        138 => 'America/Marigot',
+        139 => 'America/Martinique',
+        140 => 'America/Matamoros',
+        141 => 'America/Mazatlan',
+        142 => 'America/Menominee',
+        143 => 'America/Merida',
+        144 => 'America/Metlakatla',
+        145 => 'America/Mexico_City',
+        146 => 'America/Miquelon',
+        147 => 'America/Moncton',
+        148 => 'America/Monterrey',
+        149 => 'America/Montevideo',
+        150 => 'America/Montserrat',
+        151 => 'America/Nassau',
+        152 => 'America/New_York',
+        153 => 'America/Nipigon',
+        154 => 'America/Nome',
+        155 => 'America/Noronha',
+        156 => 'America/North_Dakota/Beulah',
+        157 => 'America/North_Dakota/Center',
+        158 => 'America/North_Dakota/New_Salem',
+        159 => 'America/Nuuk',
+        160 => 'America/Ojinaga',
+        161 => 'America/Panama',
+        162 => 'America/Pangnirtung',
+        163 => 'America/Paramaribo',
+        164 => 'America/Phoenix',
+        165 => 'America/Port-au-Prince',
+        166 => 'America/Port_of_Spain',
+        167 => 'America/Porto_Velho',
+        168 => 'America/Puerto_Rico',
+        169 => 'America/Punta_Arenas',
+        170 => 'America/Rainy_River',
+        171 => 'America/Rankin_Inlet',
+        172 => 'America/Recife',
+        173 => 'America/Regina',
+        174 => 'America/Resolute',
+        175 => 'America/Rio_Branco',
+        176 => 'America/Santarem',
+        177 => 'America/Santiago',
+        178 => 'America/Santo_Domingo',
+        179 => 'America/Sao_Paulo',
+        180 => 'America/Scoresbysund',
+        181 => 'America/Sitka',
+        182 => 'America/St_Barthelemy',
+        183 => 'America/St_Johns',
+        184 => 'America/St_Kitts',
+        185 => 'America/St_Lucia',
+        186 => 'America/St_Thomas',
+        187 => 'America/St_Vincent',
+        188 => 'America/Swift_Current',
+        189 => 'America/Tegucigalpa',
+        190 => 'America/Thule',
+        191 => 'America/Thunder_Bay',
+        192 => 'America/Tijuana',
+        193 => 'America/Toronto',
+        194 => 'America/Tortola',
+        195 => 'America/Vancouver',
+        196 => 'America/Whitehorse',
+        197 => 'America/Winnipeg',
+        198 => 'America/Yakutat',
+        199 => 'America/Yellowknife',
+        200 => 'Antarctica/Casey',
+        201 => 'Antarctica/Davis',
+        202 => 'Antarctica/DumontDUrville',
+        203 => 'Antarctica/Macquarie',
+        204 => 'Antarctica/Mawson',
+        205 => 'Antarctica/McMurdo',
+        206 => 'Antarctica/Palmer',
+        207 => 'Antarctica/Rothera',
+        208 => 'Antarctica/Syowa',
+        209 => 'Antarctica/Troll',
+        210 => 'Antarctica/Vostok',
+        211 => 'Arctic/Longyearbyen',
+        212 => 'Asia/Aden',
+        213 => 'Asia/Almaty',
+        214 => 'Asia/Amman',
+        215 => 'Asia/Anadyr',
+        216 => 'Asia/Aqtau',
+        217 => 'Asia/Aqtobe',
+        218 => 'Asia/Ashgabat',
+        219 => 'Asia/Atyrau',
+        220 => 'Asia/Baghdad',
+        221 => 'Asia/Bahrain',
+        222 => 'Asia/Baku',
+        223 => 'Asia/Bangkok',
+        224 => 'Asia/Barnaul',
+        225 => 'Asia/Beirut',
+        226 => 'Asia/Bishkek',
+        227 => 'Asia/Brunei',
+        228 => 'Asia/Chita',
+        229 => 'Asia/Choibalsan',
+        230 => 'Asia/Colombo',
+        231 => 'Asia/Damascus',
+        232 => 'Asia/Dhaka',
+        233 => 'Asia/Dili',
+        234 => 'Asia/Dubai',
+        235 => 'Asia/Dushanbe',
+        236 => 'Asia/Famagusta',
+        237 => 'Asia/Gaza',
+        238 => 'Asia/Hebron',
+        239 => 'Asia/Ho_Chi_Minh',
+        240 => 'Asia/Hong_Kong',
+        241 => 'Asia/Hovd',
+        242 => 'Asia/Irkutsk',
+        243 => 'Asia/Jakarta',
+        244 => 'Asia/Jayapura',
+        245 => 'Asia/Jerusalem',
+        246 => 'Asia/Kabul',
+        247 => 'Asia/Kamchatka',
+        248 => 'Asia/Karachi',
+        249 => 'Asia/Kathmandu',
+        250 => 'Asia/Khandyga',
+        251 => 'Asia/Kolkata',
+        252 => 'Asia/Krasnoyarsk',
+        253 => 'Asia/Kuala_Lumpur',
+        254 => 'Asia/Kuching',
+        255 => 'Asia/Kuwait',
+        256 => 'Asia/Macau',
+        257 => 'Asia/Magadan',
+        258 => 'Asia/Makassar',
+        259 => 'Asia/Manila',
+        260 => 'Asia/Muscat',
+        261 => 'Asia/Nicosia',
+        262 => 'Asia/Novokuznetsk',
+        263 => 'Asia/Novosibirsk',
+        264 => 'Asia/Omsk',
+        265 => 'Asia/Oral',
+        266 => 'Asia/Phnom_Penh',
+        267 => 'Asia/Pontianak',
+        268 => 'Asia/Pyongyang',
+        269 => 'Asia/Qatar',
+        270 => 'Asia/Qostanay',
+        271 => 'Asia/Qyzylorda',
+        272 => 'Asia/Riyadh',
+        273 => 'Asia/Sakhalin',
+        274 => 'Asia/Samarkand',
+        275 => 'Asia/Seoul',
+        276 => 'Asia/Shanghai',
+        277 => 'Asia/Singapore',
+        278 => 'Asia/Srednekolymsk',
+        279 => 'Asia/Taipei',
+        280 => 'Asia/Tashkent',
+        281 => 'Asia/Tbilisi',
+        282 => 'Asia/Tehran',
+        283 => 'Asia/Thimphu',
+        284 => 'Asia/Tokyo',
+        285 => 'Asia/Tomsk',
+        286 => 'Asia/Ulaanbaatar',
+        287 => 'Asia/Urumqi',
+        288 => 'Asia/Ust-Nera',
+        289 => 'Asia/Vientiane',
+        290 => 'Asia/Vladivostok',
+        291 => 'Asia/Yakutsk',
+        292 => 'Asia/Yangon',
+        293 => 'Asia/Yekaterinburg',
+        294 => 'Asia/Yerevan',
+        295 => 'Atlantic/Azores',
+        296 => 'Atlantic/Bermuda',
+        297 => 'Atlantic/Canary',
+        298 => 'Atlantic/Cape_Verde',
+        299 => 'Atlantic/Faroe',
+        300 => 'Atlantic/Madeira',
+        301 => 'Atlantic/Reykjavik',
+        302 => 'Atlantic/South_Georgia',
+        303 => 'Atlantic/St_Helena',
+        304 => 'Atlantic/Stanley',
+        305 => 'Australia/Adelaide',
+        306 => 'Australia/Brisbane',
+        307 => 'Australia/Broken_Hill',
+        308 => 'Australia/Currie',
+        309 => 'Australia/Darwin',
+        310 => 'Australia/Eucla',
+        311 => 'Australia/Hobart',
+        312 => 'Australia/Lindeman',
+        313 => 'Australia/Lord_Howe',
+        314 => 'Australia/Melbourne',
+        315 => 'Australia/Perth',
+        316 => 'Australia/Sydney',
+        317 => 'Europe/Amsterdam',
+        318 => 'Europe/Andorra',
+        319 => 'Europe/Astrakhan',
+        320 => 'Europe/Athens',
+        321 => 'Europe/Belgrade',
+        322 => 'Europe/Berlin',
+        323 => 'Europe/Bratislava',
+        324 => 'Europe/Brussels',
+        325 => 'Europe/Bucharest',
+        326 => 'Europe/Budapest',
+        327 => 'Europe/Busingen',
+        328 => 'Europe/Chisinau',
+        329 => 'Europe/Copenhagen',
+        330 => 'Europe/Dublin',
+        331 => 'Europe/Gibraltar',
+        332 => 'Europe/Guernsey',
+        333 => 'Europe/Helsinki',
+        334 => 'Europe/Isle_of_Man',
+        335 => 'Europe/Istanbul',
+        336 => 'Europe/Jersey',
+        337 => 'Europe/Kaliningrad',
+        338 => 'Europe/Kiev',
+        339 => 'Europe/Kirov',
+        340 => 'Europe/Lisbon',
+        341 => 'Europe/Ljubljana',
+        342 => 'Europe/London',
+        343 => 'Europe/Luxembourg',
+        344 => 'Europe/Madrid',
+        345 => 'Europe/Malta',
+        346 => 'Europe/Mariehamn',
+        347 => 'Europe/Minsk',
+        348 => 'Europe/Monaco',
+        349 => 'Europe/Moscow',
+        350 => 'Europe/Oslo',
+        351 => 'Europe/Paris',
+        352 => 'Europe/Podgorica',
+        353 => 'Europe/Prague',
+        354 => 'Europe/Riga',
+        355 => 'Europe/Rome',
+        356 => 'Europe/Samara',
+        357 => 'Europe/San_Marino',
+        358 => 'Europe/Sarajevo',
+        359 => 'Europe/Saratov',
+        360 => 'Europe/Simferopol',
+        361 => 'Europe/Skopje',
+        362 => 'Europe/Sofia',
+        363 => 'Europe/Stockholm',
+        364 => 'Europe/Tallinn',
+        365 => 'Europe/Tirane',
+        366 => 'Europe/Ulyanovsk',
+        367 => 'Europe/Uzhgorod',
+        368 => 'Europe/Vaduz',
+        369 => 'Europe/Vatican',
+        370 => 'Europe/Vienna',
+        371 => 'Europe/Vilnius',
+        372 => 'Europe/Volgograd',
+        373 => 'Europe/Warsaw',
+        374 => 'Europe/Zagreb',
+        375 => 'Europe/Zaporozhye',
+        376 => 'Europe/Zurich',
+        377 => 'Indian/Antananarivo',
+        378 => 'Indian/Chagos',
+        379 => 'Indian/Christmas',
+        380 => 'Indian/Cocos',
+        381 => 'Indian/Comoro',
+        382 => 'Indian/Kerguelen',
+        383 => 'Indian/Mahe',
+        384 => 'Indian/Maldives',
+        385 => 'Indian/Mauritius',
+        386 => 'Indian/Mayotte',
+        387 => 'Indian/Reunion',
+        388 => 'Pacific/Apia',
+        389 => 'Pacific/Auckland',
+        390 => 'Pacific/Bougainville',
+        391 => 'Pacific/Chatham',
+        392 => 'Pacific/Chuuk',
+        393 => 'Pacific/Easter',
+        394 => 'Pacific/Efate',
+        395 => 'Pacific/Enderbury',
+        396 => 'Pacific/Fakaofo',
+        397 => 'Pacific/Fiji',
+        398 => 'Pacific/Funafuti',
+        399 => 'Pacific/Galapagos',
+        400 => 'Pacific/Gambier',
+        401 => 'Pacific/Guadalcanal',
+        402 => 'Pacific/Guam',
+        403 => 'Pacific/Honolulu',
+        404 => 'Pacific/Kiritimati',
+        405 => 'Pacific/Kosrae',
+        406 => 'Pacific/Kwajalein',
+        407 => 'Pacific/Majuro',
+        408 => 'Pacific/Marquesas',
+        409 => 'Pacific/Midway',
+        410 => 'Pacific/Nauru',
+        411 => 'Pacific/Niue',
+        412 => 'Pacific/Norfolk',
+        413 => 'Pacific/Noumea',
+        414 => 'Pacific/Pago_Pago',
+        415 => 'Pacific/Palau',
+        416 => 'Pacific/Pitcairn',
+        417 => 'Pacific/Pohnpei',
+        418 => 'Pacific/Port_Moresby',
+        419 => 'Pacific/Rarotonga',
+        420 => 'Pacific/Saipan',
+        421 => 'Pacific/Tahiti',
+        422 => 'Pacific/Tarawa',
+        423 => 'Pacific/Tongatapu',
+        424 => 'Pacific/Wake',
+        425 => 'Pacific/Wallis',
+        426 => 'UTC',
+    ];
 
-    /**
-     * @param array            $fieldDeclaration
-     * @param AbstractPlatform $platform
-     *
-     * @return string
-     */
-    public function getSQLDeclaration(array $fieldDeclaration, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "VARCHAR(255)";
+        return 'SMALLINT(5)';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed|string|null
+     *
      * @throws ConversionException
      */
     public function convertToDatabaseValue($value, AbstractPlatform $platform)
     {
         if ($value instanceof DateTimeZone) {
-            return $value->getName();
+            $key = array_search($value->getName(), self::MAP_TZ);
+
+            if ($key) {
+                return $key;
+            }
         }
 
-        return parent::convertToDatabaseValue($value, $platform);
+        return null;
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return DateTime|DateTimeInterface|false|mixed|null
-     * @throws ConversionException
+     * @param mixed $value
      */
-    public function convertToPHPValue($value, AbstractPlatform $platform)
+    public function convertToPHPValue($value, AbstractPlatform $platform): ?DateTimeZone
     {
-        if ($value instanceof DateTimeZone) {
-            return $value ?? new DateTimeZone("Europe/London");
-        }
-
-        if (empty($value)) {
+        if (!isset(self::MAP_TZ[$value])) {
             return null;
         }
 
         try {
-            $converted = new DateTimeZone($value);
+            return new DateTimeZone(self::MAP_TZ[$value]);
         } catch (Exception $exception) {
-            throw ConversionException::conversionFailedFormat(
-                $value,
-                $this->getName(),
-                $platform->getDateTimeFormatString()
-            );
+            return null;
         }
-
-        return $converted;
     }
 
-    /**
-     * @return string
-     */
-    public function getName()
+    public function getName(): string
     {
         return self::TYPE_NAME;
     }
 
-    /**
-     * @param AbstractPlatform $platform
-     *
-     * @return bool
-     */
-    public function requiresSQLCommentHint(AbstractPlatform $platform)
+    public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;
     }

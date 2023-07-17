@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\DQL\Mysql;
+namespace App\DQL\Mysql;
 
 use Doctrine\ORM\Query\AST\Functions\FunctionNode;
 use Doctrine\ORM\Query\Lexer;
@@ -15,16 +15,11 @@ use Doctrine\ORM\Query\SqlWalker;
  */
 class JsonOverlaps extends FunctionNode
 {
-    const FUNCTION_NAME = 'JSON_OVERLAPS';
+    public const FUNCTION_NAME = 'JSON_OVERLAPS';
 
     private $field;
     private $document;
 
-    /**
-     * @param SqlWalker $sqlWalker
-     *
-     * @return string
-     */
     public function getSql(SqlWalker $sqlWalker): string
     {
         $field = $sqlWalker->walkArithmeticPrimary($this->field);
@@ -34,11 +29,9 @@ class JsonOverlaps extends FunctionNode
     }
 
     /**
-     * @param Parser $parser
-     *
      * @throws QueryException
      */
-    public function parse(Parser $parser)
+    public function parse(Parser $parser): void
     {
         $parser->match(Lexer::T_IDENTIFIER);
         $parser->match(Lexer::T_OPEN_PARENTHESIS);

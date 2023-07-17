@@ -1,15 +1,12 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
+use App\DBAL\TaskStateType;
+use App\Entity\Task;
 use DatePeriod;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\NonUniqueResultException;
-use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\DBAL\TaskStateType;
-use Src\Entity\Task;
 
 /**
  * @method Task|null find($id, $lockMode = null, $lockVersion = null)
@@ -17,96 +14,101 @@ use Src\Entity\Task;
  * @method Task[]    findAll()
  * @method Task[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
-class TaskRepository extends ServiceEntityRepository
+class TaskRepository extends AbstractRepository
 {
-
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Task::class);
     }
 
     /**
-     * @param array $params
-     *
-     * @return Paginator
+     * @param string|null      $q
+     * @param \DatePeriod|null $planned_for
+     * @param string|null      $owner_id
+     * @param string|null      $contact_id
+     * @param string|null      $project_id
+     * @param string|null      $state
      */
-    public function findTasks(array $params = []): Paginator
-    {
-        $planned_for = $params["planned_for"] ?? null;
-        $owner_id = (integer)($params["owner_id"] ?? 0);
-        $contact_id = (integer)($params["contact_id"] ?? 0);
-        $project_id = (integer)($params["project_id"] ?? 0);
-        $status_id = (integer)($params["status_id"] ?? 0);
-        $state = $params["state"] ?? "";
-        $q = $params["q"] ?? "";
-        $offset = (integer)$params["offset"] ?? 0;
-        $count = (integer)$params["count"] ?? 50;
-        $sorting = (array)($params["sorting"] ?? []);
-
-        $qb = $this->createQueryBuilder("t");
+    public function findTasks(
+        string|null $q = null,
+        DatePeriod|null $planned_for = null,
+        string|null $owner_id = null,
+        string|null $contact_id = null,
+        string|null $project_id = null,
+        int $status_id = 0,
+        string|null $state = null,
+        int $offset = 0,
+        int $count = 100,
+        array $sorting = [],
+    ): Paginator {
+        $qb = $this->createQueryBuilder('t');
         // Ручной Mapping на DTO ради экономии.
-        $qb = $qb->select("NEW Src\DTO\TaskItemDTO(
-            t.id,
-            t.state,
-            t.description,
-            t.created_at,
-            t.planned_for,
-            t.type,
-            contact.id,
-            contact.first_name,
-            contact.last_name,
-            contact.middle_name,
-            last_status.id,
-            last_status.name,
-            last_status_group.color,
-            owner.id,
-            owner.first_name,
-            owner.last_name,
-            owner.middle_name,
-            author.id,
-            author.first_name,
-            author.last_name,
-            author.middle_name
-        )");
-        $qb = $qb->leftJoin("t.contact", "contact");
-        $qb = $qb->leftJoin("t.owner", "owner");
-        $qb = $qb->leftJoin("t.author", "author");
-        $qb = $qb->leftJoin("contact.last_status", "last_status");
-        $qb = $qb->leftJoin("last_status.group", "last_status_group");
+        $qb = $qb->select('t.id as id');
+        $qb = $qb->addSelect('t.state as state');
+        $qb = $qb->addSelect('t.description as description');
+        $qb = $qb->addSelect('t.created_at as created_at');
+        $qb = $qb->addSelect('t.planned_for as planned_for');
+        $qb = $qb->addSelect('t.type as type');
+        $qb = $qb->addSelect('contact.id as contact_id');
+        $qb = $qb->addSelect('contact.first_name as contact_first_name');
+        $qb = $qb->addSelect('contact.last_name as contact_last_name');
+        $qb = $qb->addSelect('contact.middle_name as contact_middle_name');
+        $qb = $qb->addSelect('last_status.id as contact_last_status_id');
+        $qb = $qb->addSelect('last_status.name as contact_last_status_name');
+        $qb = $qb->addSelect('last_status_group.color as contact_last_status_color');
+        $qb = $qb->addSelect('owner.id as owner_id');
+        $qb = $qb->addSelect('owner.first_name as owner_first_name');
+        $qb = $qb->addSelect('owner.last_name as owner_last_name');
+        $qb = $qb->addSelect('owner.middle_name as owner_middle_name');
+        $qb = $qb->addSelect('author.id as author_id');
+        $qb = $qb->addSelect('author.first_name as author_first_name');
+        $qb = $qb->addSelect('author.last_name as author_last_name');
+        $qb = $qb->addSelect('author.middle_name as author_middle_name');
+
+        $qb = $qb->leftJoin('t.contact', 'contact');
+        $qb = $qb->leftJoin('t.owner', 'owner');
+        $qb = $qb->leftJoin('t.author', 'author');
+        $qb = $qb->leftJoin('contact.last_status', 'last_status');
+        $qb = $qb->leftJoin('last_status.group', 'last_status_group');
 
         if ($planned_for instanceof DatePeriod) {
             $qb = $qb
-                ->andWhere($qb
+                ->andWhere(
+                    $qb
                     ->expr()
-                    ->between("t.planned_for", ":planned_for_start", ":planned_for_end")
-                )->setParameter("planned_for_start", $planned_for->getStartDate())
-                ->setParameter("planned_for_end", $planned_for->getEndDate());
+                    ->between('t.planned_for', ':planned_for_start', ':planned_for_end')
+                )->setParameter('planned_for_start', $planned_for->getStartDate())
+                ->setParameter('planned_for_end', $planned_for->getEndDate());
         }
 
         if ($owner_id > 0) {
-            $qb = $qb->andWhere("t.owner = :owner_id")->setParameter("owner_id", $owner_id);
+            $qb = $qb->andWhere('t.owner = :owner_id')
+                ->setParameter('owner_id', $owner_id);
         }
 
         if ($contact_id > 0) {
-            $qb = $qb->andWhere("t.contact = :contact_id")->setParameter("contact_id", $contact_id);
+            $qb = $qb->andWhere('t.contact = :contact_id')
+                ->setParameter('contact_id', $contact_id);
         }
 
         if ($project_id > 0) {
-            $qb = $qb->andWhere("t.project = :project_id")->setParameter("project_id", $project_id);
+            $qb = $qb->andWhere('t.project = :project_id')
+                ->setParameter('project_id', $project_id);
         }
 
         if (!empty($state)) {
-            $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convert($state));
+            $qb = $qb->andWhere('t.state = :state')
+                ->setParameter('state', TaskStateType::convert($state, 'db'));
         }
 
         if (!empty($q)) {
-            $qb = $qb->andWhere("t.description LIKE :description")
-                ->setParameter("status_id", "%$status_id%");
+            $qb = $qb->andWhere('t.description LIKE :description')
+                ->setParameter('description', "%$q%");
         }
 
         if ($status_id > 0) {
-            $qb = $qb->andWhere("contact.last_status = :status_id")->setParameter("status_id", $status_id);
+            $qb = $qb->andWhere('contact.last_status = :status_id')
+                ->setParameter('status_id', $status_id);
         }
 
         foreach ($sorting as $field => $order) {
@@ -116,69 +118,20 @@ class TaskRepository extends ServiceEntityRepository
         $qb = $qb->setFirstResult($offset);
         $qb = $qb->setMaxResults($count);
 
-        $paginator = new Paginator($qb->getQuery());
-        $paginator->setUseOutputWalkers(false);
-        return $paginator;
+        return (new Paginator($qb->getQuery()))->setUseOutputWalkers(false);
     }
 
-
-    /**
-     * @param array $params
-     *
-     * @return int
-     */
-    public function calcCount(array $params): int
+    public function setState(int $id, string $state): int
     {
-        $owner_id = (int)($params["owner_id"] ?? 0);
-        $planned_for = $params["planned_for"] ?? null;
-        $contact_id = (int)($params["contact_id"] ?? 0);
-        $project_id = (int)($params["project_id"] ?? 0);
-        $status_id = (int)($params["status_id"] ?? 0);
-        $state = (string)($params["state"] ?? "");
+        $qb = $this->createQueryBuilder('t')
+            ->update();
 
-        $qb = $this->createQueryBuilder("t");
-        $qb = $qb->select($qb->expr()->countDistinct("t"));
+        $qb = $qb->set('t.state', ':state');
 
-        if ($owner_id > 0) {
-            $qb = $qb->andWhere("t.owner = :owner_id")->setParameter("owner_id", $owner_id);
-        }
-
-        if ($contact_id > 0) {
-            $qb = $qb->andWhere("t.contact = :contact_id")->setParameter("contact_id", $contact_id);
-        }
-
-        if ($project_id > 0) {
-            $qb = $qb->andWhere("t.project = :project_id")->setParameter("project_id", $project_id);
-        }
-
-        if ($planned_for instanceof DatePeriod) {
-            $qb = $qb
-                ->andWhere($qb
-                    ->expr()
-                    ->between("t.planned_for", ":planned_for_start", ":planned_for_end")
-                )->setParameter("planned_for_start", $planned_for->getStartDate())
-                ->setParameter("planned_for_end", $planned_for->getEndDate());
-        }
-
-        if ($state == "done") {
-            $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convert($state));
-        } else if ($state == "pending") {
-            $qb = $qb->andWhere("t.state = :state")
-                ->setParameter("state", TaskStateType::convert($state));
-        }
-
-        if ($status_id > 0) {
-            $qb = $qb->leftJoin("t.contact", "contact");
-            $qb = $qb->leftJoin("contact.last_status", "last_status");
-            $qb = $qb->andWhere("last_status.id = :status_id")
-                ->setParameter("status_id", $status_id);
-        }
-
-        try {
-            return (integer)$qb->getQuery()->getSingleScalarResult();
-        } catch (NoResultException | NonUniqueResultException $e) {
-            return 0;
-        }
+        return $qb->getQuery()
+            ->execute([
+                'id' => $id,
+                'state' => $state,
+            ]);
     }
 }

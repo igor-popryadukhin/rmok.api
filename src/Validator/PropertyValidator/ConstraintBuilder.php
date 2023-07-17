@@ -1,17 +1,13 @@
 <?php
 
-
-namespace Src\Validator\PropertyValidator;
-
+namespace App\Validator\PropertyValidator;
 
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessor;
 use Symfony\Component\Validator\Constraints\Collection;
 
 /**
- * Class ConstraintBuilder
- *
- * @package Src\Validator\RequestValidator
+ * Class ConstraintBuilder.
  */
 class ConstraintBuilder
 {
@@ -24,7 +20,6 @@ class ConstraintBuilder
     }
 
     /**
-     * @param string           $name
      * @param array|Collection $constraint
      *
      * @return ConstraintBuilder
@@ -32,12 +27,10 @@ class ConstraintBuilder
     public function add(string $name, $constraint)
     {
         $this->propertyAccess->setValue($this->constraints, "[$name]", $constraint);
+
         return $this;
     }
 
-    /**
-     * @return array
-     */
     public function getConstraints(): array
     {
         return $this->constraints;

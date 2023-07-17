@@ -1,11 +1,10 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use App\Entity\ProjectIntegrationSettings;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\Entity\ProjectIntegrationSettings;
 
 /**
  * @method ProjectIntegrationSettings|null find($id, $lockMode = null, $lockVersion = null)
@@ -13,30 +12,24 @@ use Src\Entity\ProjectIntegrationSettings;
  * @method ProjectIntegrationSettings[]    findAll()
  * @method ProjectIntegrationSettings[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
-class ProjectIntegrationSettingsRepository extends ServiceEntityRepository
+class ProjectIntegrationSettingsRepository extends AbstractRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, ProjectIntegrationSettings::class);
     }
 
-
     /**
-     * @param string $q
-     * @param int    $offset
-     * @param int    $count
-     * @param int    $project_id
-     *
-     * @return Paginator
+     * @param int $project_id
      */
     public function findProfiles(string $q = '', int $offset = 0, int $count = 100): Paginator
     {
         $qb = $this->createQueryBuilder('ug');
 
-        $qb = $qb->leftJoin("ug.organization", "organization");
+        $qb = $qb->leftJoin('ug.organization', 'organization');
 
         if (!empty($q)) {
-            $qb = $qb->andWhere("ug.name like :name")->setParameter("name", "%$q%");
+            $qb = $qb->andWhere('ug.name like :name')->setParameter('name', "%$q%");
         }
 
         $qb = $qb->setFirstResult($offset);

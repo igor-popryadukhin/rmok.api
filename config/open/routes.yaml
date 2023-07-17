@@ -1,3 +1,0 @@
-#index:
-#    path: /
-#    controller: Src\Controller\Src\DefaultController::index

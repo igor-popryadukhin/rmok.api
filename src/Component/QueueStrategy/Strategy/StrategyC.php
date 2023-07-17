@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Component\QueueStrategy\Strategy;
+
+use App\Component\QueueStrategy\StrategyInterface;
+use App\Entity;
+
+/**
+ * Strategy C.
+ */
+class StrategyC implements StrategyInterface
+{
+    private $weight;
+    private ?string $color;
+    private ?Entity\ContactsQueue $queue = null;
+
+    public function __construct(array $options = [])
+    {
+        $this->weight = $options['weight'] ?? 0;
+        $this->color = $options['color'] ?? null;
+    }
+
+    /**
+     * @param $data
+     */
+    public function support($data): bool
+    {
+        if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
+            return 'Халва - активации' == $data->getProject()->getName();
+        }
+
+        return false;
+    }
+
+    /**
+     * @return null
+     */
+    public function getResult()
+    {
+        return $this->queue;
+    }
+
+    /**
+     * @param $data
+     */
+    public function doAlgorithm($data): bool
+    {
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
+
+        $contactHistory = $data->getHistory()->last();
+
+        if ($contactHistory instanceof Entity\ContactHistory) {
+            if ($contactHistory->getStatus() instanceof Entity\Status) {
+                $statuses = [
+                    'Поздний лид (текущий недозвон)',
+                ];
+                if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
+                    $this->queue->setWeight($this->weight);
+                    $this->queue->setColor($this->color);
+                    $this->queue->setIcon(null);
+
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+}

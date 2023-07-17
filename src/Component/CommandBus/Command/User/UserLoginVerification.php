@@ -1,37 +1,24 @@
 <?php
 
+namespace App\Component\CommandBus\Command\User;
 
-namespace Src\Component\CommandBus\Command\User;
-
-
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
+use App\Component\CommandBus;
+use App\Entity;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- * Class UserLoginVerification
- *
- * @package Src\Component\CommandBus\Command\User
+ * Class UserLoginVerification.
  */
-class UserLoginVerification extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+class UserLoginVerification extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-
-    /**
-     * @param InputInterface  $input
-     * @param OutputInterface $output
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         $userRepository = $this->getRepository(Entity\User::class);
 
-        if ($input->hasParameter("q")) {
-            $userLogin = $userRepository->findOneBy(["login" => $input->getParameter("q", "")]);
-            $usersResult = !!$userLogin;
+        if ($input->hasParameter('q')) {
+            $userLogin = $userRepository->findOneBy(['login' => $input->getParameter('q', '')]);
+            $usersResult = (bool) $userLogin;
         } else {
             $usersResult = false;
         }
@@ -39,22 +26,17 @@ class UserLoginVerification extends AbstractCommand implements CommandBusHandleI
         $output->write($usersResult);
     }
 
-    /**
-     * @param InputInterface $input
-     *
-     * @return ConstraintViolationListInterface
-     */
-    public function validate(InputInterface $input): ConstraintViolationListInterface
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
         return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "q" => [
+                    'q' => [
                         new Assert\Optional([
-                            new Assert\Type("string"),
-                        ])
-                    ]
+                            new Assert\Type('string'),
+                        ]),
+                    ],
                 ])
             );
     }

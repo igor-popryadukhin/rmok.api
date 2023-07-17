@@ -1,54 +1,110 @@
 <?php
 
-namespace Src\DataFixtures;
+namespace App\DataFixtures;
 
+use App\DBAL\GenderType;
+use App\Entity\User;
+use App\Entity\UserPBXConfig;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
-use Src\Entity\User;
+use stdClass;
 
 /**
- * Class UserFixtures
- *
- * @package Src\DataFixtures
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class UserFixtures extends Fixture implements DependentFixtureInterface
 {
+    public static string $USER_ADMIN_REFERENCE = 'uuid:84b098cf-a88a-11ec-ac94-0242ac1e0002';
+    public static string $USER_OPERATOR_REFERENCE = 'uuid:84b09416-a88a-11ec-ac94-0242ac1e0002';
 
-    const USERS = [
+    public static array $users = [
         [
-            "reference" => "admin_reference",
-            "first_name" => "Сергей",
-            "last_name" => "Мельников",
-            "middle_name" => "Даниилович",
-            "login" => "admin",
-            "password" => "admin",
-        ]
+            'reference' => 'uuid:84b098cf-a88a-11ec-ac94-0242ac1e0002',
+            'reference_country' => 'country:ru',
+            'reference_timezone' => 'Europe/Moscow',
+            'first_name' => 'Игорь',
+            'last_name' => 'Попрядухин',
+            'middle_name' => 'Игоревич',
+            'gender' => GenderType::MALE,
+            'login' => 'admin',
+            'password' => 'admin',
+            'role' => ['ROLE_ADMIN'],
+            'uuid' => '84b098cf-a88a-11ec-ac94-0242ac1e0002',
+        ],
+        [
+            'reference' => 'uuid:84b09416-a88a-11ec-ac94-0242ac1e0002',
+            'reference_country' => 'country:ru',
+            'reference_timezone' => 'Europe/Moscow',
+            'first_name' => 'Милана',
+            'last_name' => 'Проценко',
+            'middle_name' => 'Сергеевна',
+            'gender' => GenderType::FEMALE,
+            'login' => 'operator',
+            'password' => 'operator',
+            'role' => ['ROLE_OPERATOR'],
+            'uuid' => '84b09416-a88a-11ec-ac94-0242ac1e0002',
+            'pbx_configurations' => [
+                'host' => 'callcenter-1.ast.prod.rk-env.ru',
+                'port' => 8089,
+                'login' => '1558',
+                'password' => 'e9527c26be26339cafb3b31886835ce0',
+                'schema' => 'wss',
+                'rtc_configuration' => null,
+            ],
+        ],
     ];
 
-    /**
-     * @param ObjectManager $manager
-     */
     public function load(ObjectManager $manager)
     {
-        foreach (self::USERS as $USER) {
-            $user = new User();
-            $user->setFirstName($USER["first_name"]);
-            $user->setLastName($USER["last_name"]);
-            $user->setMiddleName($USER["middle_name"]);
-            $user->setLogin($USER["login"]);
-            $user->setPassword(password_hash($USER["password"], PASSWORD_BCRYPT));
-            $user->setRole($this->getReference(RoleFixtures::$roles[0]["reference"]));
-            $user->setOrganization($this->getReference(OrganizationFixtures::$ORGANIZATION_REFERENCE));
+        foreach (self::$users as $item) {
+            $user = new User(
+                organization: $this->getReference(OrganizationFixtures::$ORGANIZATION_REFERENCE)
+            );
+            $user->setFirstName($item['first_name']);
+            $user->setLastName($item['last_name']);
+            $user->setMiddleName($item['middle_name']);
+            $user->setGender($item['gender']);
+            $user->setLogin($item['login']);
+            $user->setPassword(password_hash($item['password'], PASSWORD_BCRYPT));
+            $user->setRoles($item['role']);
 
-            $this->setReference($USER["reference"], $user);
+            $user->setCountry($this->getReference($item['reference_country']));
+            $user->setTimezone($this->getReference($item['reference_timezone']));
+            $user->setProject($this->getReference(ProjectFixtures::$PROJECT_REFERENCE));
+
+            if (isset($item['pbx_configurations'])) {
+                $PBXConfiguration = new UserPBXConfig($user);
+                $PBXConfiguration->setServer($item['pbx_configurations']['host']);
+                $PBXConfiguration->setLogin($item['pbx_configurations']['login']);
+                $PBXConfiguration->setPassword($item['pbx_configurations']['password']);
+                $PBXConfiguration->setSchema($item['pbx_configurations']['schema']);
+                $PBXConfiguration->setPort($item['pbx_configurations']['port']);
+                $PBXConfiguration->setUser($user);
+
+                $manager->persist($PBXConfiguration);
+
+                $user->setPbxConfig($PBXConfiguration);
+
+                $rtcConfiguration = new stdClass();
+                $rtcConfiguration->bundle_policy = 'balanced';
+                $rtcConfiguration->ice_candidate_pool_size = 0;
+                $rtcConfiguration->ice_transport_policy = 'all';
+                $rtcConfiguration->rtcp_mux_policy = null;
+                $rtcConfiguration->certificates = [];
+                $rtcConfiguration->candidate_ready_timeout = 0;
+                $rtcConfiguration->ice_servers = [];
+
+                $PBXConfiguration->setRtcConfiguration($rtcConfiguration);
+            }
+
+            $this->setReference($item['reference'], $user);
 
             $manager->persist($user);
         }
 
         $manager->flush();
     }
-
 
     /**
      * @return string[]
@@ -57,7 +113,9 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
     {
         return [
             OrganizationFixtures::class,
-            RoleFixtures::class
+            TimeZonesFixtures::class,
+            CountryFixtures::class,
+            ProjectFixtures::class,
         ];
     }
 }

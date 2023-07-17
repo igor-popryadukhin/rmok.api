@@ -1,220 +1,292 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Contact;
+namespace App\Component\CommandBus\Command\Contact;
 
-use Src\Classes\Functions;
-use Src\Classes\Helper;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusBeforeHandle;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Repository\ContactRepository;
+use App\Component\CommandBus;
+use App\Entity;
+use DateInterval;
+use DatePeriod;
+use DateTime;
+use DateTimeInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- * Вернёт список контактов
+ * Вернёт список контактов.
  */
-class ContactGet extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
+class ContactGet extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator, CommandBus\CommandBusBeforeHandle
 {
-    /**
-     * @param InputInterface $input
-     *
-     * @return void
-     * @throws \Exception
-     */
-    public function beforeHandle(InputInterface $input)
+    use MatchAgainst;
+
+    protected DateTime $to_day;
+
+    public function __construct()
     {
-        if ($input->hasParameter("contact_created_at")) {
-            $input->setParameter("contact_created_at", Helper::unixtimeToDatePeriod($input->getParameter("contact_created_at")));
-        }
-
-        if ($input->hasParameter("tag_ids")) {
-            $input->setParameter("tag_ids", Functions::explode(",", $input->getParameter("tag_ids"), PHP_INT_MAX, ["trim", "intval"]));
-        }
-
-        if ($input->hasParameter("status_ids")) {
-            $input->setParameter("status_ids", Functions::explode(",", $input->getParameter("status_ids"), PHP_INT_MAX, ["trim", "intval"]));
-        }
-
-        if ($input->hasParameter("calling")) {
-            switch ($input->getParameter("calling")) {
-                case "yes":
-                    $input->setParameter("calling", true);
-                    break;
-                case "no":
-                    $input->setParameter("calling", false);
-            }
-        }
-
-        if ($input->hasParameter("order_by") && $input->hasParameter("order_direction")) {
-            $sort = "";
-            switch ($input->getParameter("order_by")) {
-                // Сортировка по имени контакта
-                case "by_name":
-                {
-                    $sort = "full_name";
-                    break;
-                }
-                // Сортировка по дате последнего звонка
-                case "by_last_call_at": {
-                    $sort = "c.last_call_at";
-                    break;
-                }
-                // Сортировка по дате создания контакта
-                case "by_created_at": {
-                    $sort = "c.created_at";
-                    break;
-                }
-                // Сортировка по проектам
-                case "by_project": {
-                    $sort = "project_id";
-                    break;
-                }
-            }
-            $input->setParameter("order_by", [
-                $sort => $input->getParameter("order_direction")
-            ]);
-        }
+        $this->to_day = new DateTime();
     }
 
-    /**
-     * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        /** @var ContactRepository $contactRepository */
-        $contactRepository = $this->getRepository(Entity\Contact::class);
-
-        $params = [];
-        $params["owner_id"] = $input->getParameter("owner_id", 0);
-        $params["project_id"] = $input->getParameter("project_id", 0);
-        $params["user_group_id"] = $input->getParameter("user_group_id", 0);
-        $params["q"] = $input->getParameter("q");
-        $params["task"] = $input->getParameter("task");
-        $params["calling"] = $input->getParameter("calling");
-        $params["last_call_at"] = $input->getParameter("last_call_at");
-        $params["created_at"] = $input->getParameter("contact_created_at");
-        $params["tag_ids"] = $input->getParameter("tag_ids", []);
-        $params["status_ids"] = $input->getParameter("status_ids", []);
-        $params["offset"] = $input->getParameter("offset", 0);
-        $params["count"] = $input->getParameter("count", 100);
-        $params["order_by"] = $input->getParameter("order_by", []);
-
-        $paginator = $contactRepository->findContacts($params);
-
-        $output->write([
-            "meta" => [
-                "count" => $paginator->count()
-            ],
-            "data" => $this->normalizer->normalize($paginator->getQuery()->getResult())
-        ]);
-    }
-
-    /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
-     *
-     * @throws \Src\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
-    {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "owner_id" => [
+                    'fields' => [
+                        'owner_id' => [
                             new Assert\Optional([
-                                new Assert\Positive()
-                            ])
+                                new Assert\Positive(),
+                            ]),
                         ],
-                        "project_id" => [
+                        'project_id' => [
                             new Assert\Optional([
-                                new Assert\Positive()
-                            ])
+                                new Assert\Positive(),
+                            ]),
                         ],
-                        "user_group_id" => [
+                        'user_group_id' => [
                             new Assert\Optional([
-                                new Assert\Positive()
-                            ])
+                                new Assert\Positive(),
+                            ]),
                         ],
-                        "q" => [
+                        'q' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\Type(['string']),
+                            ]),
                         ],
-                        "task" => [
-                            new Assert\Optional([
-                                new Assert\Choice([
-                                    "multiple" => false,
-                                    "choices" => ["available", "unavailable", "overdue", "not_overdue"]
-                                ])
-                            ])
-                        ],
-                        "calling" => [
+                        'only_new' => [
                             new Assert\Optional([
                                 new Assert\Choice([
-                                    "choices" => ["yes", "no"],
-                                    "multiple" => false
-                                ])
-                            ])
+                                    'multiple' => false,
+                                    'choices' => ['true', 'false'],
+                                ]),
+                            ]),
                         ],
-                        "last_call_at" => [
+                        'task' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\Choice([
+                                    'multiple' => false,
+                                    'choices' => ['available', 'unavailable', 'overdue', 'not_overdue'],
+                                ]),
+                            ]),
                         ],
-                        "contact_created_at" => [
+                        'called' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\Choice([
+                                    'choices' => ['yes', 'no'],
+                                    'multiple' => false,
+                                ]),
+                            ]),
                         ],
-                        "tag_ids" => [
+                        'last_call_at' => [
                             new Assert\Optional([
-                                new Assert\Type("string")
-                            ])
+                                new Assert\Type(['string']),
+                            ]),
                         ],
-                        "status_ids" => [
+                        'contact_created_at' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\Regex([
+                                    'pattern' => "/^\d{4}\-\d{2}\-\d{2}\|\d{4}\-\d{2}\-\d{2}$/s",
+                                    'message' => 'Не верный формат даты',
+                                ]),
+                            ]),
                         ],
-                        "fields" => [
+                        'tag_ids' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\Type('array'),
+                            ]),
                         ],
-                        "offset" => [
+                        'status_ids' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\Type(['array']),
+                            ]),
                         ],
-                        "count" => [
+                        'offset' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\PositiveOrZero(),
+                            ]),
                         ],
-                        "order_by" => [
+                        'count' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\Positive(),
+                            ]),
                         ],
-                        "order_direction" => [
+                        'order_by' => [
                             new Assert\Optional([
-                                new Assert\Type(["string"])
-                            ])
+                                new Assert\Choice([
+                                    'choices' => [
+                                        'contact_name', 'project', 'created_at', 'last_call_at',
+                                    ],
+                                    'multiple' => false,
+                                ]),
+                            ]),
                         ],
-                    ]
+                        'order_direction' => [
+                            new Assert\Optional([
+                                new Assert\Choice([
+                                    'choices' => [
+                                        'asc', 'desc', 'ASC', 'DESC',
+                                    ],
+                                    'multiple' => false,
+                                ]),
+                            ]),
+                        ],
+                        'timezone_id' => [
+                            new Assert\Optional([
+                                new Assert\Positive(),
+                            ]),
+                        ],
+                        'is_open' => [
+                            new Assert\Optional([
+                                new Assert\Type('string'),
+                                new Assert\Choice([
+                                    'choices' => [
+                                        'true', 'false',
+                                    ],
+                                    'multiple' => false,
+                                ]),
+                            ]),
+                        ],
+                    ],
                 ])
             );
+    }
 
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
+    public function beforeHandle(CommandBus\Input\InputInterface $input): void
+    {
+        if ($input->hasParameter('contact_created_at')) {
+            $createdAtInput = explode('|', $input->getParameter('contact_created_at'));
+
+            $date1 = DateTime::createFromFormat('Y-m-d', $createdAtInput[0]);
+            $date2 = DateTime::createFromFormat('Y-m-d', $createdAtInput[1]);
+
+            $date1->setTime(0, 0, 0);
+            $date2->setTime(23, 59, 59);
+
+            $input->setParameter(
+                'contact_created_at',
+                new DatePeriod(
+                    $date1,
+                    new DateInterval('P1D'),
+                    $date2
+                )
+            );
         }
+
+        if ($input->hasParameter('is_open')) {
+            $input->setParameter('is_open', filter_var($input->getParameter('is_open'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE));
+        }
+
+        if ($input->hasParameter('only_new')) {
+            $input->setParameter('only_new', filter_var($input->getParameter('only_new'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE));
+        }
+    }
+
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
+    {
+        $contactRepository = $this->getRepository(Entity\Contact::class);
+
+        $order_by = match ($input->getParameter('order_by')) {
+            // По имени контакта
+            'contact_name' => [
+                'c.first_name' => $input->getParameter('order_direction'),
+                'c.last_name' => $input->getParameter('order_direction'),
+                'c.middle_name' => $input->getParameter('order_direction'),
+            ],
+            // По проекту
+            'project' => ['project.id' => $input->getParameter('order_direction')],
+            // По дате последнего вызова
+            'last_call_at' => ['c.last_call_at' => $input->getParameter('order_direction')],
+            // По дате создания
+            'created_at' => ['c.id' => $input->getParameter('order_direction')],
+            default => ['c.id' => 'DESC']
+        };
+
+        $paginator = $contactRepository->fetch(
+            q: $input->getParameter('q'),
+            project_id: $input->getParameter('project_id'),
+            group_id: $input->getParameter('user_group_id'),
+            owner_id: $input->getParameter('owner_id'),
+            status_ids: $input->getParameter('status_ids', []),
+            tag_ids: $input->getParameter('tag_ids', []),
+            timezone_id: $input->getParameter('timezone_id', 0),
+            created_at: $input->getParameter('contact_created_at'),
+            called: match ($input->getParameter('called')) {
+                'yes' => true,
+                'no' => false,
+                default => null,
+            },
+            task: $input->getParameter('task'),
+            is_open: $input->getParameter('is_open'),
+            only_new: $input->getParameter('only_new'),
+            offset: $input->getParameter('offset', 0),
+            count: $input->getParameter('count', 50),
+            order_by: $order_by,
+        );
+
+        $output->write([
+            'meta' => [
+                'count' => $paginator->count(),
+            ],
+            'data' => array_map(fn ($item) => $this->normalize($item), $paginator->getQuery()->getArrayResult()),
+        ]);
+    }
+
+    private function normalize(array $item): array
+    {
+        $normalized = [
+            'id' => $item['id'],
+            'first_name' => $item['first_name'],
+            'last_name' => $item['last_name'],
+            'middle_name' => $item['middle_name'],
+            'last_call_at' => $item['last_call_at'],
+            'created_at' => $item['created_at'],
+        ];
+
+        $normalized['is_new'] = true;
+        if ($item['last_call_at'] instanceof DateTimeInterface) {
+            $normalized['is_new'] = false;
+        }
+
+        $normalized['full_name'] = trim(join(' ', [
+            $item['last_name'],
+            $item['first_name'],
+            $item['middle_name'],
+        ]));
+        if (empty($normalized['full_name'])) {
+            $normalized['full_name'] = 'БЕЗ ИМЕНИ';
+        }
+
+        $normalized['status'] = null;
+        if ($item['status_id']) {
+            $normalized['status'] = [
+                'id' => $item['status_id'],
+                'name' => $item['status_name'],
+                'color' => $item['status_color'],
+            ];
+        }
+
+        $normalized['project'] = null;
+        if ($item['project_id']) {
+            $normalized['project'] = [
+                'id' => $item['project_id'],
+                'name' => $item['project_name'],
+            ];
+        }
+
+        $normalized['owner'] = null;
+        if ($item['owner_id']) {
+            $normalized['owner'] = [
+                'id' => $item['owner_id'],
+                'first_name' => $item['owner_first_name'],
+                'last_name' => $item['owner_last_name'],
+                'middle_name' => $item['owner_middle_name'],
+                'full_name' => join(' ', [
+                    $item['owner_last_name'],
+                    $item['owner_first_name'],
+                    $item['owner_middle_name'],
+                ]),
+            ];
+        }
+
+        return $normalized;
     }
 }

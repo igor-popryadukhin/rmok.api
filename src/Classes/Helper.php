@@ -1,23 +1,21 @@
 <?php
 
-
-namespace Src\Classes;
+namespace App\Classes;
 
 use DateInterval;
 use DatePeriod;
 use DateTime;
+use DateTimeZone;
 use Exception;
 use InvalidArgumentException;
 
 /**
- * Class Helper
- *
- * @package Src\Classes
+ * Class Helper.
  */
 class Helper
 {
     /**
-     * Конвертирование UNIXTIME в объект класса DatePeriod
+     * Конвертирование UNIXTIME в объект класса DatePeriod.
      *
      * Примеры:
      * <code>
@@ -29,24 +27,22 @@ class Helper
      * </code>
      *
      * @param string $value
-     * @param string $interval_spec
      *
-     * @return DatePeriod
      * @throws Exception
      */
-    static function unixtimeToDatePeriod($value, string $interval_spec = 'P1D'): DatePeriod
+    public static function unixtimeToDatePeriod($value, string $interval_spec = 'P1D'): DatePeriod
     {
         $start = new DateTime();
 
         if (preg_match('/^(\d+),(\d+)$/s', $value)) {
-            $unix_time_range = Functions::explode(",", $value, 2, ["trim", "intval"]);
+            $unix_time_range = Functions::explode(',', $value, 2, ['trim', 'intval']);
 
-            if (!((integer)$unix_time_range[0] <= PHP_INT_MAX) && ((integer)$unix_time_range[0] >= ~PHP_INT_MAX)) {
-                throw new InvalidArgumentException("The value is not unixtime");
+            if (!((int) $unix_time_range[0] <= PHP_INT_MAX) && ((int) $unix_time_range[0] >= ~PHP_INT_MAX)) {
+                throw new InvalidArgumentException('The value is not unixtime');
             }
 
-            if (!((integer)$unix_time_range[1] <= PHP_INT_MAX) && ((integer)$unix_time_range[1] >= ~PHP_INT_MAX)) {
-                throw new InvalidArgumentException("The value is not unixtime");
+            if (!((int) $unix_time_range[1] <= PHP_INT_MAX) && ((int) $unix_time_range[1] >= ~PHP_INT_MAX)) {
+                throw new InvalidArgumentException('The value is not unixtime');
             }
 
             $start->setTimestamp($unix_time_range[0]);
@@ -54,10 +50,10 @@ class Helper
             $end = clone $start;
             $end->setTimestamp($unix_time_range[1]);
         } else {
-            if (!((integer)$value <= PHP_INT_MAX) && ((integer)$value >= ~PHP_INT_MAX)) {
-                throw new InvalidArgumentException("The value is not unixtime");
+            if (!((int) $value <= PHP_INT_MAX) && ((int) $value >= ~PHP_INT_MAX)) {
+                throw new InvalidArgumentException('The value is not unixtime');
             }
-            $start->setTimestamp((int)$value);
+            $start->setTimestamp((int) $value);
             $end = clone $start;
         }
 
@@ -65,19 +61,52 @@ class Helper
     }
 
     /**
-     * Период текущего дня
-     *
-     * @return DatePeriod
+     * @throws \Exception
      */
-    static function periodOfTheCurrentDay(): DatePeriod
+    public static function strPeriodToDatePeriod(string $value, string $interval_spec = 'P1D'): DatePeriod
+    {
+        if (!preg_match('/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})|(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/s', $value)) {
+            throw new InvalidArgumentException('Invalid incoming format');
+        }
+
+        $values = explode('|', $value);
+
+        $start = DateTime::createFromFormat("Y-m-d\TH:i:s", $values[0]);
+        $end = DateTime::createFromFormat("Y-m-d\TH:i:s", $values[1]);
+
+        return new DatePeriod($start, new DateInterval($interval_spec), $end);
+    }
+
+    /**
+     * Период текущего дня.
+     */
+    public static function periodOfTheCurrentDay(): DatePeriod
     {
         $start = new DateTime();
         $end = clone $start;
 
         return new DatePeriod(
             $start->setTime(0, 0, 0),
-            new DateInterval("P1D"),
+            new DateInterval('P1D'),
             $end->setTime(23, 59, 59)
         );
+    }
+
+    /**
+     * Возвращаем смещение по таймзоне в невалидном формате
+     * Например: 2,3,12.
+     *
+     * @throws \Exception
+     */
+    public static function getUtcOffset(string $timezone): int
+    {
+        if (empty($timezone)) {
+            throw new InvalidArgumentException('The value cannot be blank.');
+        }
+
+        $targetTimeZone = new DateTimeZone($timezone);
+        $dateTime = new DateTime('now', $targetTimeZone);
+
+        return sprintf('%d', $dateTime->format('P'));
     }
 }

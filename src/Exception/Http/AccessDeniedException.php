@@ -1,18 +1,15 @@
 <?php
 
-
-namespace Src\Exception\Http;
+namespace App\Exception\Http;
 
 use Exception;
 
 /**
- * Class AccessDeniedException
- *
- * @package Src\Exception\Http
+ * Class AccessDeniedException.
  */
 class AccessDeniedException extends Exception implements IHTTPStatus
 {
-    const STATUS_CODE = 403;
+    public const STATUS_CODE = 403;
 
     private $error_message;
     private $error_code;
@@ -22,11 +19,10 @@ class AccessDeniedException extends Exception implements IHTTPStatus
      * NotFoundException constructor.
      *
      * @param       $error_message
-     * @param string $error_code
      * @param array $errors
      * @param       $previous
      */
-    public function __construct($error_message, string $error_code = "access_denied", $errors = [], $previous = null)
+    public function __construct($error_message, string $error_code = 'access_denied', $errors = [], $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 

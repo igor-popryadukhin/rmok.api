@@ -1,34 +1,30 @@
 <?php
 
+namespace App\SQLFilter;
 
-namespace Src\SQLFilter;
-
+use App\Entity\OwnerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
-use Src\Entity\OwnerInterface;
 
 /**
- * Class OwnerFilter
- *
- * @package Src\SQLFilter
+ * Class OwnerFilter.
  */
 class OwnerFilter extends SQLFilter
 {
-
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
-    public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias)
+    public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias): string
     {
         // Check if the entity implements the LocalAware interface
         if (!$targetEntity->reflClass->implementsInterface(OwnerInterface::class)) {
-            return "";
+            return '';
         }
 
-        if ($this->hasParameter("owner_id")) {
-            return sprintf('%s.owner_id = %s', $targetTableAlias, $this->getParameter("owner_id"));
+        if ($this->hasParameter('owner_id')) {
+            return sprintf('%s.owner_id = %s', $targetTableAlias, $this->getParameter('owner_id'));
         }
 
-        return "";
+        return '';
     }
 }

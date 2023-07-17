@@ -1,29 +1,22 @@
 <?php
 
-namespace Src\DataFixtures;
+namespace App\DataFixtures;
 
+use App\Entity\Organization;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
-use Src\Entity\Organization;
 
 /**
- * Class OrganizationFixtures
- *
- * @package Src\DataFixtures
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class OrganizationFixtures extends Fixture
 {
+    public static string $ORGANIZATION_REFERENCE = 'ad7e704f-7a1a-42b3-b7c8-ed7842649cd6';
 
-    public static string $ORGANIZATION_REFERENCE = "organization_reference";
-
-    /**
-     * @param ObjectManager $manager
-     */
     public function load(ObjectManager $manager)
     {
-        $organization = new Organization();
-        $organization->setName('ООО "Голосовые технологии"');
-        $organization->setCity("Москва");
+        $organization = new Organization(name: 'ООО "Голосовые технологии"');
+        $organization->setCity('Москва');
 
         $this->setReference(self::$ORGANIZATION_REFERENCE, $organization);
 

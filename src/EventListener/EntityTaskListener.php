@@ -1,67 +1,60 @@
 <?php
 
+namespace App\EventListener;
 
-namespace Src\EventListener;
-
-use Src\Entity as Entity;
-use Src\Message\SSENotification;
-use Symfony\Component\Messenger\MessageBusInterface;
+use App\Entity\Task;
+use App\Service\SSEPublisherService;
 
 /**
- *
- * Class EntityTaskListener
- *
- * @package Src\Listeners
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class EntityTaskListener
 {
-    private MessageBusInterface $messageBus;
-
     /**
      * EntityTaskListener constructor.
-     *
-     * @param MessageBusInterface $messageBus
      */
-    public function __construct(MessageBusInterface $messageBus)
+    public function __construct(private SSEPublisherService $SSEPublisherService)
     {
-        $this->messageBus = $messageBus;
     }
 
-    /**
-     * @param \Src\Entity\Task $task
-     */
-    public function postPersist(Entity\Task $task)
+    public function postPersist(Task $task): void
+    {
+        if ($task->getOwner()->isOnline()) {
+            $this->sendSSE($task->getOwner()->getUuid()->toString());
+        }
+
+        if ($task->getOwner()->getUuid()->toString() !== $task->getAuthor()->getUuid()->toString()) {
+            if ($task->getAuthor()->isOnline()) {
+                $this->sendSSE($task->getAuthor()->getUuid()->toString());
+            }
+        }
+    }
+
+    public function postUpdate(Task $task): void
     {
         $ownerId = $task->getOwner()->getId();
         $authorId = $task->getAuthor()->getId();
 
         if ($task->getOwner()->isOnline()) {
-            $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $ownerId));
+            $this->sendSSE($authorId);
         }
 
         if ($ownerId !== $authorId) {
             if ($task->getAuthor()->isOnline()) {
-                $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $authorId));
+                $this->sendSSE($authorId);
             }
         }
     }
 
     /**
-     * @param \Src\Entity\Task $task
+     * Ставит в очередь на отправку уведомлений.
      */
-    public function postUpdate(Entity\Task $task)
+    private function sendSSE(string $uuid): void
     {
-        $ownerId = $task->getOwner()->getId();
-        $authorId = $task->getAuthor()->getId();
-
-        if ($task->getOwner()->isOnline()) {
-            $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $ownerId));
-        }
-
-        if ($ownerId !== $authorId) {
-            if ($task->getAuthor()->isOnline()) {
-                $this->messageBus->dispatch(new SSENotification("tasks-changed", [], $authorId));
-            }
-        }
+        $this->SSEPublisherService->emit(
+            name: 'tasks:changed',
+            uuid: $uuid,
+            async: true
+        );
     }
 }

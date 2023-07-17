@@ -1,76 +1,56 @@
 <?php
 
-namespace Src\Normalizer;
+namespace App\Normalizer;
 
+use App\DTO\UserDTO;
 use DateTime;
-use Src\DTO\UserDTO;
-use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
-/**
- *
- */
-class UserDTONormalizer implements ContextAwareNormalizerInterface
+class UserDTONormalizer implements NormalizerInterface
 {
-
-
     /**
-     * @param UserDTO     $object
-     * @param string|null $format
-     * @param array       $context
+     * @param UserDTO $object
      *
      * @return array|null
      */
-    public function normalize($object, string $format = null, array $context = [])
+    public function normalize($object, string $format = null, array $context = []): ?array
     {
-
         $normalized = [
-          "id" =>  $object->getId(),
-          "first_name" =>  $object->getFirstName(),
-          "last_name" =>  $object->getLastName(),
-          "middle_name" =>  $object->getMiddleName(),
-          "full_name" =>  $this->computedFullName($object),
-          "abbreviation" =>  $this->computedAbbreviation($object),
-          "project" => [
-              "id" =>  $object->getProjectId(),
-              "name" =>  $object->getProjectName()
-          ],
-          "group" => [
-              "id" =>  $object->getGroupId(),
-              "name" =>  $object->getGroupName()
-          ]
+            'id' => $object->getId(),
+            'first_name' => $object->getFirstName(),
+            'last_name' => $object->getLastName(),
+            'middle_name' => $object->getMiddleName(),
+            'full_name' => $this->computedFullName($object),
+            'login' => $object->getLogin(),
+            'abbreviation' => $this->computedAbbreviation($object),
+            'dialer_state' => $object->getDialerState(),
+            'online' => $object->isOnline(),
+            'project' => [
+                'id' => $object->getProjectId(),
+                'name' => $object->getProjectName(),
+            ],
+            'group' => [
+                'id' => $object->getGroupId(),
+                'name' => $object->getGroupName(),
+            ],
         ];
 
-        $normalized["online"] = false;
+        $normalized['last_activity_at'] = false;
         if ($object->getLastActivityAt() instanceof DateTime) {
-            $current = new DateTime();
-            $normalized["online"] = ($current->getTimestamp() - $object->getLastActivityAt()->getTimestamp()) < 60;
-        }
-
-        $normalized["last_activity_at"] = false;
-        if ($object->getLastActivityAt() instanceof DateTime) {
-            $normalized["last_activity_at"] = $object->getLastActivityAt()->getTimestamp();
+            $normalized['last_activity_at'] = $object->getLastActivityAt()->getTimestamp();
         }
 
         return $normalized;
     }
 
     /**
-     * @param             $data
-     * @param string|null $format
-     * @param array       $context
-     *
-     * @return bool
+     * @param $data
      */
     public function supportsNormalization($data, string $format = null, array $context = []): bool
     {
         return $data instanceof UserDTO;
     }
 
-    /**
-     * @param UserDTO $object
-     *
-     * @return string
-     */
     private function computedFullName(UserDTO $object): string
     {
         $chunks = [];
@@ -87,39 +67,33 @@ class UserDTONormalizer implements ContextAwareNormalizerInterface
             $chunks[] = $object->getMiddleName();
         }
 
-        $name = implode(" ", $chunks);
+        $name = implode(' ', $chunks);
 
         if (!empty($name)) {
             return $name;
         }
 
-        return "Без имени";
+        return 'Без имени';
     }
 
-
-    /**
-     * @param UserDTO $object
-     *
-     * @return string|null
-     */
-    public function computedAbbreviation (UserDTO $object): ?string
+    public function computedAbbreviation(UserDTO $object): ?string
     {
         $chunks = [];
 
         if (!empty($object->getLastName())) {
-            $chunks[] = mb_substr($object->getLastName(), 0, 1) ?? "";
+            $chunks[] = mb_substr($object->getLastName(), 0, 1) ?? '';
         }
 
         if (!empty($object->getFirstName())) {
-            $chunks[] = mb_substr($object->getFirstName(), 0, 1) ?? "";
+            $chunks[] = mb_substr($object->getFirstName(), 0, 1) ?? '';
         }
 
-        $name = implode("", $chunks);
+        $name = implode('', $chunks);
 
         if (!empty($name)) {
             return $name;
         }
 
-        return "";
+        return '';
     }
 }

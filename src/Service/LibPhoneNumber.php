@@ -1,8 +1,6 @@
 <?php
 
-
-namespace Src\Service;
-
+namespace App\Service;
 
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumber;
@@ -26,7 +24,7 @@ class LibPhoneNumber
      *
      * @return bool
      */
-    public function validate($phone_number, $region = "RU")
+    public function validate($phone_number, $region = 'RU')
     {
         try {
             return $this->phone_util->isValidNumber($this->phone_util->parse($phone_number, $region));
@@ -35,14 +33,13 @@ class LibPhoneNumber
         }
     }
 
-
     /**
      * @param        $phone_number
      * @param string $region
      *
      * @return PhoneNumber|null
      */
-    public function parsePhoneNumber($phone_number, $region = "RU")
+    public function parsePhoneNumber($phone_number, $region = 'RU')
     {
         try {
             return $this->phone_util->parse($phone_number, $region);
@@ -51,9 +48,6 @@ class LibPhoneNumber
         }
     }
 
-    /**
-     * @return PhoneNumberUtil
-     */
     public function getPhoneUtil(): PhoneNumberUtil
     {
         return $this->phone_util;

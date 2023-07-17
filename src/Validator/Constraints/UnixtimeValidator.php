@@ -1,6 +1,6 @@
 <?php
 
-namespace Src\Validator\Constraints;
+namespace App\Validator\Constraints;
 
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -8,14 +8,12 @@ use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 use Symfony\Component\Validator\Exception\UnexpectedValueException;
 
 /**
- * UnixtimeValidator
+ * UnixtimeValidator.
  */
-class UnixtimeValidator  extends ConstraintValidator
+class UnixtimeValidator extends ConstraintValidator
 {
-
     /**
-     * @param mixed                                   $value
-     * @param \Symfony\Component\Validator\Constraint $constraint
+     * @param mixed $value
      */
     public function validate($value, Constraint $constraint)
     {
@@ -34,7 +32,7 @@ class UnixtimeValidator  extends ConstraintValidator
             throw new UnexpectedValueException($value, 'string');
         }
 
-        if (!((integer)$value <= PHP_INT_MAX) && ((integer)$value >= ~PHP_INT_MAX)) {
+        if (!((int) $value <= PHP_INT_MAX) && ((int) $value >= ~PHP_INT_MAX)) {
             $this->context->buildViolation($constraint->message)
                 ->addViolation();
         }

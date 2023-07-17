@@ -1,64 +1,41 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\ContactHistory;
+namespace App\Component\CommandBus\Command\ContactHistory;
 
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Exception\Http\NotFoundException;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Exception\Http\NotFoundException;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Вернёт историческую запись контакта.
  */
-class ContactHistoryGetById extends AbstractCommand implements
-    CommandBusHandleInterface,
-    CommandBusValidator
+class ContactHistoryGetById extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-
-    /**
-     * @param \Src\Component\CommandBus\Input\InputInterface $input
-     *
-     * @return void
-     * @throws \Src\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "id" => [
+                    'fields' => [
+                        'id' => [
                             new Assert\Required(),
-                            new Assert\Positive()
-                        ]
-                    ]
+                            new Assert\Positive(),
+                        ],
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
-    /**
-     * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @return void
-     * @throws \Src\Exception\Http\NotFoundException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output): void
     {
         $contactHistory = $this->getRepository(Entity\ContactHistory::class)
-            ->find($input->getParameter("id"));
+            ->find($input->getParameter('id'));
 
         if (!$contactHistory instanceof Entity\ContactHistory) {
-            throw new NotFoundException("Contact history not found.");
+            throw new NotFoundException('Contact history not found.');
         }
 
         $output->write($contactHistory);

@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Component\QueueStrategy\Strategy;
+
+use App\Component\QueueStrategy\StrategyInterface;
+use App\Entity;
+use DateInterval;
+use DateTime;
+
+/**
+ * Если ставим "Финальный недозвон", то лид должен уходить на завтра.
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ *
+ * @version 0.0.1
+ *
+ * @copyright Ильмир Билалов
+ */
+class StrategyL implements StrategyInterface
+{
+    private $weight;
+    private ?string $color;
+    private ?Entity\ContactsQueue $queue = null;
+
+    public function __construct(array $options = [])
+    {
+        $this->weight = $options['weight'] ?? 0;
+        $this->color = $options['color'] ?? null;
+    }
+
+    /**
+     * @param $data
+     */
+    public function support($data): bool
+    {
+        if ($data instanceof Entity\Contact && $data->getProject() instanceof Entity\Project) {
+            return 'Халва - активации' == $data->getProject()->getName();
+        }
+
+        return false;
+    }
+
+    /**
+     * @return null
+     */
+    public function getResult()
+    {
+        return $this->queue;
+    }
+
+    /**
+     * Финальный недозвон на завтра.
+     *
+     * @param \App\Entity\Contact $data
+     *
+     * @throws \Exception
+     */
+    public function doAlgorithm($data): bool
+    {
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
+        $contactHistory = $data->getHistory()->last();
+
+        if ($contactHistory instanceof Entity\ContactHistory) {
+            if ($contactHistory->getStatus() instanceof Entity\Status) {
+                if ('Финальный недозвон' == $contactHistory->getStatus()->getName()) {
+                    $this->queue->setWeight($this->weight);
+                    $this->queue->setColor($this->color);
+                    $this->queue->setIcon(null);
+
+                    if (!$this->queue->getVisibleAfter() instanceof DateTime) {
+                        // Теперь контакт увидим только завтра.
+                        $visibleAfter = new DateTime('now');
+                        $visibleAfter->add(DateInterval::createFromDateString('1 day'));
+                        $visibleAfter->setTime(0, 0);
+
+                        $this->queue->setVisibleAfter($visibleAfter);
+                    }
+
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+}

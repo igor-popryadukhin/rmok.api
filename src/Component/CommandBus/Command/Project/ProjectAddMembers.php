@@ -1,120 +1,102 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Project;
+namespace App\Component\CommandBus\Command\Project;
 
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity\ContactIntegration;
-use Src\Entity\Project;
-use Src\Entity\User;
-use Src\Exception\Http\BadRequestException;
-use Src\Exception\Http\NotFoundException;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Exception\Http;
+use App\Service;
+use PHPAMI\Client\PHPAMIClientException;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- * Добавить одного и более участников в проект.
+ * Добавление одного и нескольких участников в проект.
  *
  * ProjectGetMembers
  */
-class ProjectAddMembers extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator
+class ProjectAddMembers extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
+    public function __construct(
+        private Service\PHPAMIClientService $PHPAMIClientService
+    ) {
+    }
 
-    /**
-     *
-     * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \Src\Exception\Http\BadRequestException
-     * @throws \Src\Exception\Http\NotFoundException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $projectRepository = $this->getEntityManager()->getRepository(Project::class);
+        return $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    'project_id' => [
+                        new Assert\Required(),
+                        new Assert\Positive(),
+                    ],
 
-        $project = $projectRepository->find($input->getParameter("project_id"));
+                    'user_ids' => [
+                        new Assert\Required(),
+                        new Assert\Type(['type' => 'array']),
+                    ],
+                ])
+            );
+    }
 
-        if (!$project instanceof Project) {
-            throw new NotFoundException("The project was not found.");
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
+    {
+        $project = $this->getEntityManager()->getRepository(Entity\Project::class)
+            ->find($input->getParameter('project_id'));
+
+        if (!$project instanceof Entity\Project) {
+            throw new Http\NotFoundException('The project was not found.');
         }
 
-        $user_ids =  $input->getParameter("user_ids", []);
-
-        if (!is_array($user_ids)) {
-            throw new BadRequestException("The request requires an array of identifiers.");
-        }
-
-        $userRepository = $this->getEntityManager()->getRepository(User::class);
-
-        $users = $userRepository->findBy([
-            "id" => $user_ids
-        ]);
+        $users = $this->getEntityManager()->getRepository(Entity\User::class)
+            ->findBy([
+                'id' => $input->getParameter('user_ids', []),
+            ]);
 
         // Отключаю фильтр признака удаления параметров интеграции.
-        $this->getEntityManager()->getFilters()->disable("contact_integration_deleted");
+        $this->getEntityManager()->getFilters()->disable('contact_integration_deleted');
 
-        $new_members = [];
         foreach ($users as $user) {
             if (!$project->getMembers()->contains($user)) {
-                $new_members[] = [
-                    "login" => $user->getId(),
-                    "user_name" => join(" ", [$user->getFirstName(), $user->getLastName(), $user->getMiddleName()])
-                ];
                 $project->getMembers()->add($user);
             }
 
-            $contactIntegrationRepository = $this->getRepository(ContactIntegration::class);
             // Достаю параметр интеграции если есть.
-            $contactIntegration = $contactIntegrationRepository->findOneBy([
-                "user" => $user->getId(),
-                "project" => $project->getId()
-            ]);
+            $contactIntegration = $this->getRepository(Entity\ContactIntegration::class)
+                ->findOneBy([
+                    'user' => $user->getId(),
+                    'project' => $project->getId(),
+                ]);
 
-            if ($contactIntegration instanceof ContactIntegration) {
+            if ($contactIntegration instanceof Entity\ContactIntegration) {
                 // Отменяю удаление
                 $contactIntegration->setDeleted(false);
             } else {
                 // Создание нового параметра интеграции.
-                $contactIntegration = new ContactIntegration();
-                $contactIntegration->setUser($user);
-                $contactIntegration->setProject($project);
-                $contactIntegration->setOrganization($this->getUser()->getOrganization());
+                $contactIntegration = new Entity\ContactIntegration(
+                    user: $user,
+                    project: $project
+                );
 
                 $this->getEntityManager()->persist($contactIntegration);
+            }
+
+            if ($project->getQueueNumber() && !is_null($user->getPbxConfig())) {
+                try {
+                    $this->PHPAMIClientService->open();
+                    $this->PHPAMIClientService->addToQueue(
+                        queue: $project->getQueueNumber(),
+                        interface: sprintf('PJSIP/%s', $user->getPbxConfig()->getLogin()),
+                        memberName: $user->getLogin()
+                    );
+                } catch (PHPAMIClientException $e) {
+                    $this->getLogger()->critical($e->getMessage());
+                }
             }
         }
 
         $this->getEntityManager()->flush();
-    }
-
-
-    /**
-     * @param InputInterface $input
-     *
-     * @throws \Src\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
-    {
-        $violations = $this->validator
-            ->validate(
-                $input->getParameters(),
-                new Assert\Collection([
-                    "project_id" => [
-                        new Assert\NotBlank(),
-                        new Assert\Positive()
-                    ],
-
-                    "user_ids" => [
-                        new Assert\NotBlank(),
-                        new Assert\Type(["type" => "array"])
-                    ]
-                ])
-            );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 }

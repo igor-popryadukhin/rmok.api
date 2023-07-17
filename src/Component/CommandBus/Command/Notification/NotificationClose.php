@@ -1,37 +1,26 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Notification;
+namespace App\Component\CommandBus\Command\Notification;
 
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Exception\Http\NotFoundException;
-use Src\Repository\NotificationRepository;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Exception\Http\NotFoundException;
+use App\Repository\NotificationRepository;
 
 /**
  * Закрывает системное уведомление.
  */
-class NotificationClose extends AbstractCommand implements CommandBusHandleInterface
+class NotificationClose extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface
 {
-
-
-    /**
-     * @param InputInterface                                   $input
-     *
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
-     * @throws \Src\Exception\Http\NotFoundException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         /** @var NotificationRepository $notificationRepository */
         $notificationRepository = $this->getRepository(Entity\Notification::class);
 
-        $notification = $notificationRepository->find($input->getParameter("id"));
+        $notification = $notificationRepository->find($input->getParameter('id'));
 
         if (!$notification instanceof Entity\Notification) {
-            throw new NotFoundException("Notification not found");
+            throw new NotFoundException('Notification not found');
         }
 
         $notification->setAlready(true);

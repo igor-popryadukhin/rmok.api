@@ -1,108 +1,79 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Task;
+namespace App\Component\CommandBus\Command\Task;
 
+use App\Component\CommandBus;
+use App\Entity;
+use App\Exception\Http\NotFoundException;
+use App\Validator\Constraints\Unixtime;
 use DateTime;
-use DateTimeZone;
-use HTMLPurifier;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Exception\Http\NotFoundException;
-use Src\Validator\Constraints\Unixtime;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Редактирует задачу.
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class TaskEdit extends AbstractCommand implements
-    CommandBusHandleInterface,
-    CommandBusValidator
+class TaskEdit extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
-
-    private HTMLPurifier $purifier;
-
-    public function __construct(HTMLPurifier $purifier)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-        $this->purifier = $purifier;
-    }
-
-    /**
-     * @param \Src\Component\CommandBus\Input\InputInterface   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \Src\Exception\Http\NotFoundException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
-    {
-        $task = $this->getRepository(Entity\Task::class)->find($input->getParameter("id"));
-
-        if (!$task instanceof Entity\Task) {
-            throw new NotFoundException("Task not found");
-        }
-
-        $plannedFor = new DateTime("now", $task->getOwner()->getTz() ?? new DateTimeZone("Europe/Moscow"));
-        $plannedFor->setTimestamp($input->getParameter("planned_for"));
-        $task->setPlannedFor($plannedFor);
-
-        $task->setDescription($this->purifier->purify($input->getParameter("description", "")));
-        $task->setType($input->getParameter("type", "task"));
-
-        $this->getEntityManager()->flush();
-    }
-
-    /**
-     * @param InputInterface $input
-     *
-     * @throws \Src\Exception\Http\BadRequestException
-     */
-    public function validate(InputInterface $input)
-    {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "id" => [
+                    'fields' => [
+                        'id' => [
                             new Assert\Required(),
-                            new Assert\Positive()
+                            new Assert\Positive(),
                         ],
-                        "planned_for" => [
+                        'planned_for' => [
                             new Assert\Optional([
-                                new Unixtime()
-                            ])
+                                new Unixtime(),
+                            ]),
                         ],
-                        "contact_id" => [
+                        'contact_id' => [
                             new Assert\Optional([
-                                new Assert\Positive()
-                            ])
+                                new Assert\Positive(),
+                            ]),
                         ],
-                        "performer_id" => [
-                            new Assert\Optional([
-                                new Assert\Positive()
-                            ])
+                        'performer_id' => [
+                            new Assert\Optional(),
                         ],
-                        "type" => [
+                        'type' => [
                             new Assert\Optional([
                                 new Assert\Choice([
-                                    "choices" => ["call", "task", "meeting", "letter", "other"],
-                                    "multiple" => false
-                                ])
-                            ])
+                                    'choices' => ['call', 'task', 'meeting', 'letter', 'other'],
+                                    'multiple' => false,
+                                ]),
+                            ]),
                         ],
-                        "description" => [
-                            new Assert\Optional()
+                        'description' => [
+                            new Assert\Optional(),
                         ],
-                    ]
+                    ],
                 ])
             );
-
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
-        }
     }
 
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
+    {
+        $task = $this->getRepository(Entity\Task::class)->find($input->getParameter('id'));
+
+        if (!$task instanceof Entity\Task) {
+            throw new NotFoundException('Task not found');
+        }
+
+        $task->setPlannedFor(new DateTime($input->getParameter('planned_for')));
+
+        if ($task->getOwner() instanceof Entity\User) {
+            $task->setTimezone($task->getOwner()->getTimezone());
+        }
+
+        $task->setDescription($input->getParameter('description', ''));
+        $task->setType($input->getParameter('type', 'task'));
+
+        $this->getEntityManager()->flush();
+    }
 }

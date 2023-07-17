@@ -1,0 +1,137 @@
+pipelines:
+  branches:
+    release/*:
+      # Up version
+      - step:
+          name: "Up version"
+          trigger: automatic
+          runs-on:
+            - self.hosted
+            - prod
+          script:
+            - apt-get update
+            - apt-get install -y jq
+            - old_version=$(jq -r '.version' composer.json)
+            - new_version="$(date +'v%Y.%-m.%-d.')$BITBUCKET_BUILD_NUMBER"
+            - sed -i "s/$old_version/$new_version/g" ./composer.json
+            - git commit -am "Release $new_version [skip ci]"
+            - git push
+
+      # Deployment for review
+      - step:
+          name: "Deployment for review"
+          trigger: automatic
+          deployment: "Review"
+          caches:
+            - pip
+          runs-on:
+            - self.hosted
+            - prod
+          script:
+            # Доставка исходного кода на целевой сервер
+            - pipe: atlassian/rsync-deploy:0.7.0
+              variables:
+                USER: $REVIEW_SSH_USER
+                SERVER: $REVIEW_SSH_SERVER
+                REMOTE_PATH: '~/www/rmok.app'
+                LOCAL_PATH: '.'
+
+            # Сборка/настройка проекта
+            - pipe: atlassian/ssh-run:0.4.0
+              variables:
+                SSH_USER: $REVIEW_SSH_USER
+                SERVER: $REVIEW_SSH_SERVER
+                COMMAND: "cd ~/www/rmok.app/ && bash ./deploy.sh"
+                MODE: "command"
+                ENV_VARS: >-
+                  BITBUCKET_BUILD_NUMBER=${BITBUCKET_BUILD_NUMBER}
+                  MYSQL_HOST="${MYSQL_HOST}"
+                  MYSQL_PORT="${MYSQL_PORT}"
+                  MYSQL_USER=${MYSQL_USER}
+                  MYSQL_PASSWORD=${MYSQL_PASSWORD}
+                  MYSQL_DATABASE=${MYSQL_DATABASE}
+                  MYSQL_VERSION="${MYSQL_VERSION}"
+                  PROJECT_NAME="${PROJECT_NAME}"
+                  JWT_KEY=${JWT_KEY}
+                  CORS_ALLOW_ORIGIN="${CORS_ALLOW_ORIGIN}"
+                  MERCURE_DOMAIN="${MERCURE_DOMAIN}"
+                  MERCURE_JWT=${MERCURE_JWT}
+                  PHPAMI_HOST=${PHPAMI_HOST}
+                  PHPAMI_USERNAME=${PHPAMI_USERNAME}
+                  PHPAMI_PASSWORD=${PHPAMI_PASSWORD}
+
+      # Update production!!!
+      - step:
+          name: "Update production!!!"
+          trigger: manual
+          runs-on:
+            - self.hosted
+            - prod
+          script:
+            - apt-get update
+            - apt-get install -y jq
+            - git pull
+            - version=$(jq -r '.version' composer.json)
+            - git tag -a $version -m "Release $version"
+            - git push --tags
+
+      # Deployment for production
+      - step:
+          name: "Deployment for production"
+          trigger: automatic
+          deployment: "Production"
+          runs-on:
+            - self.hosted
+            - prod
+          script:
+#            # Резервная копия
+#            - pipe: atlassian/ssh-run:0.4.0
+#              variables:
+#                SSH_USER: $PROD_SSH_USER
+#                SERVER: $PROD_SSH_SERVER
+#                COMMAND: "mysqldump -P$MYSQL_PORT -u$MYSQL_USER -p$MYSQL_PASSWORD $MYSQL_DATABASE | gzip > $DEST_BACKUP_PATH/$BACKUP_FILE_NAME"
+#                MODE: "command"
+#                DEBUG: "false"
+#                ENV_VARS: >-
+#                  BACKUP_FILE_NAME="pipeline_db_dump_$(date +\%Y-\%m-\%d_\%H\%M\%S).sql.gz"
+#                  MYSQL_HOST=${MYSQL_HOST}
+#                  MYSQL_PORT=${MYSQL_PORT}
+#                  MYSQL_USER=${MYSQL_USER}
+#                  MYSQL_PASSWORD=${MYSQL_PASSWORD}
+#                  MYSQL_DATABASE=${MYSQL_DATABASE}
+#                  MYSQL_VERSION=${MYSQL_VERSION}
+#                  DEST_BACKUP_PATH="/home/user/backup/rmok/database"
+
+            # Доставка исходного кода на целевой сервер
+            - pipe: atlassian/rsync-deploy:0.7.0
+              variables:
+                USER: $PROD_SSH_USER
+                SERVER: $PROD_SSH_SERVER
+                REMOTE_PATH: '~/www/rmok.app'
+                LOCAL_PATH: '.'
+                EXTRA_ARGS: "--delete --exclude='var'"
+
+            # Сборка/настройка проекта
+            - pipe: atlassian/ssh-run:0.4.0
+              variables:
+                SSH_USER: $PROD_SSH_USER
+                SERVER: $PROD_SSH_SERVER
+                COMMAND: "cd ~/www/rmok.app/ && bash ./deploy.sh"
+                MODE: "command"
+                DEBUG: "false"
+                ENV_VARS: >-
+                  BITBUCKET_BUILD_NUMBER=${BITBUCKET_BUILD_NUMBER}
+                  MYSQL_HOST=${MYSQL_HOST}
+                  MYSQL_PORT=${MYSQL_PORT}
+                  MYSQL_USER=${MYSQL_USER}
+                  MYSQL_PASSWORD=${MYSQL_PASSWORD}
+                  MYSQL_DATABASE=${MYSQL_DATABASE}
+                  MYSQL_VERSION=${MYSQL_VERSION}
+                  PROJECT_NAME=${PROJECT_NAME}
+                  JWT_KEY=${JWT_KEY}
+                  CORS_ALLOW_ORIGIN=${CORS_ALLOW_ORIGIN}
+                  MERCURE_DOMAIN=${MERCURE_DOMAIN}
+                  MERCURE_JWT=${MERCURE_JWT}
+                  PHPAMI_HOST=${PHPAMI_HOST}
+                  PHPAMI_USERNAME=${PHPAMI_USERNAME}
+                  PHPAMI_PASSWORD=${PHPAMI_PASSWORD}

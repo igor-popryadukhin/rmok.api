@@ -1,29 +1,25 @@
 <?php
 
+namespace App\SQLFilter;
 
-namespace Src\SQLFilter;
-
+use App\Entity\NotificationAlreadyInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
-use Src\Entity\NotificationAlreadyInterface;
 
 /**
- * Class NotificationFilter
- *
- * @package Src\SQLFilter
+ * Class NotificationFilter.
  */
 class NotificationAlreadyFilter extends SQLFilter
 {
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
-    public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias)
+    public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias): string
     {
         if (!$targetEntity->reflClass->implementsInterface(NotificationAlreadyInterface::class)) {
-            return "";
+            return '';
         }
 
-        return sprintf('%s.already = 0', $targetTableAlias);
+        return ''; // sprintf('%s.already = 0', $targetTableAlias);
     }
-
 }

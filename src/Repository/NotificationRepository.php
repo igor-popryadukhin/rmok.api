@@ -1,10 +1,9 @@
 <?php
 
-namespace Src\Repository;
+namespace App\Repository;
 
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use App\Entity\Notification;
 use Doctrine\Persistence\ManagerRegistry;
-use Src\Entity\Notification;
 
 /**
  * @method Notification|null find($id, $lockMode = null, $lockVersion = null)
@@ -12,39 +11,25 @@ use Src\Entity\Notification;
  * @method Notification[]    findAll()
  * @method Notification[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
-class NotificationRepository extends ServiceEntityRepository
+class NotificationRepository extends AbstractRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Notification::class);
     }
 
-    // /**
-    //  * @return Notification[] Returns an array of Notification objects
-    //  */
-    /*
-    public function findByExampleField($value)
+    /**
+     * Закроет все системные уведомления.
+     */
+    public function closeAll(int $userId): void
     {
-        return $this->createQueryBuilder('c')
-            ->andWhere('c.exampleField = :val')
-            ->setParameter('val', $value)
-            ->orderBy('c.id', 'ASC')
-            ->setMaxResults(10)
+        $this->createQueryBuilder('n')
+            ->update()
+            ->set('n.already', ':already')
+            ->setParameter('already', true)
+            ->andWhere('n.owner = :owner_id')
+            ->setParameter('owner_id', $userId)
             ->getQuery()
-            ->getResult()
-        ;
+            ->execute();
     }
-    */
-
-    /*
-    public function findOneBySomeField($value): ?Notification
-    {
-        return $this->createQueryBuilder('c')
-            ->andWhere('c.exampleField = :val')
-            ->setParameter('val', $value)
-            ->getQuery()
-            ->getOneOrNullResult()
-        ;
-    }
-    */
 }

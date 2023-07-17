@@ -1,108 +1,83 @@
 <?php
 
+namespace App\Component\CommandBus\Command\Contact;
 
-namespace Src\Component\CommandBus\Command\Contact;
-
-
-use Src\Classes\ProjectSettingsLead;
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusBeforeHandle;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\CommandBusValidator;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Exception\Http\ForbiddenException;
+use App\Component\CommandBus;
+use App\Entity;
+use App\Exception\Http\InternalServerError;
+use Exception;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
-/**
- *
- */
-class ContactGetQueueList extends AbstractCommand implements CommandBusHandleInterface, CommandBusValidator, CommandBusBeforeHandle
+class ContactGetQueueList extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
+    private LoggerInterface $logger;
 
-    /**
-     * @param InputInterface $input
-     *
-     * @return void
-     * @throws ForbiddenException
-     */
-    public function beforeHandle(InputInterface $input)
+    public function __construct(LoggerInterface $logger)
     {
-        if (!$this->getUser()->getProject() instanceof Entity\Project) {
-            throw new ForbiddenException(
-                "Для получения списка, требуется установить проект.",
-                "require_set_project"
-            );
-        }
+        $this->logger = $logger;
     }
 
-    /**
-     * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
-     *
-     * @throws \Src\Exception\Http\ForbiddenException
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
     {
-
-        $currentProject = $this->getUser()->getProject();
-
-        // Получаем настройки проекта для построения запросов
-        $projectSettings = (new ProjectSettingsLead())->getSettings($currentProject->getName());
-
-        if (!$projectSettings) {
-            throw new ForbiddenException("Параметры очередности проекта не установлены", "no_settings_project");
-        }
-
-        $contactRepository = $this->getRepository(Entity\Contact::class);
-
-        $contacts = $contactRepository->findSmartSortLeads([
-            "owner_id" => $this->getUser()->getId(),
-            "projectSettings" => $projectSettings,
-            "project_id" => $currentProject->getId(),
-            "offset" => $input->getParameter("offset", 0),
-            "count" => $input->getParameter("count", 100),
-        ]);
-
-        $output->write([
-            "meta" => [
-                "count" => $contacts["count"]
-            ],
-            "data" => $this->normalizer->normalize($contacts["result"])
-        ]);
-    }
-
-    /**
-     * Здесь опиши всё, что необходимо проверить до того как данные будут переданы в исполнитель
-     *
-     * @param InputInterface $input
-     *
-     * @return void
-     */
-    public function validate(InputInterface $input)
-    {
-        $violations = $this->validator
+        return $this->validator
             ->validate(
                 $input->getParameters(),
                 new Assert\Collection([
-                    "fields" => [
-                        "offset" => [
+                    'fields' => [
+                        'owner_id' => [
+                            new Assert\Required(),
+                            new Assert\Positive(),
+                        ],
+                        'project_id' => [
+                            new Assert\Required(),
+                            new Assert\Positive(),
+                        ],
+                        'offset' => [
                             new Assert\Optional([
                                 new Assert\PositiveOrZero(),
-                            ])
+                            ]),
                         ],
-                        "count" => [
+                        'count' => [
                             new Assert\Optional([
                                 new Assert\Positive(),
-                            ])
-                        ]
-                    ]
+                            ]),
+                        ],
+                    ],
                 ])
             );
+    }
 
-        if (count($violations) > 0) {
-            $this->throwBadRequest($violations);
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
+    {
+        /** @var \App\Repository\ContactsQueueRepository $contactQueRepository */
+        $contactQueRepository = $this->getRepository(Entity\ContactsQueue::class);
+
+        try {
+            // Получить список контактов очереди.
+            $paginator = $contactQueRepository
+                ->fetch(
+                    project_id: (int) $input->getParameter('project_id', 0),
+                    owner_id: (int) $input->getParameter('owner_id', 0),
+                    offset: (int) $input->getParameter('offset', 0),
+                    count: (int) $input->getParameter('count', 0)
+                );
+        } catch (Exception $e) {
+            $this->logger->critical($e->getMessage(), [
+                'code' => $e->getCode(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTrace(),
+            ]);
+            throw new InternalServerError('При получении списка произошла ошибка!');
         }
+
+        $output->write([
+            'meta' => [
+                'count' => $paginator->count(),
+            ],
+            'data' => $this->normalizer->normalize($paginator->getQuery()->getResult()),
+        ]);
     }
 }

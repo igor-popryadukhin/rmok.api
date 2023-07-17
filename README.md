@@ -1,68 +1,41 @@
-# RMOK
-[![pipeline status](https://gitlab.com/iprus74/rmok/badges/develop/pipeline.svg)](https://gitlab.com/iprus74/rmok/-/commits/develop)
-CRM для работы операторов
+<h1 align="center">
+    RMOK-API
+</h1>
 
-## Установка
+*Protocol and Reference Implementation*
 
-Процедура установки состоит из нескольких команд _docker-compose_
+Mercure is a protocol allowing to push data updates to web browsers and other HTTP clients in a convenient, fast, reliable and battery-efficient way.
+It is especially useful to publish async and real-time updates of resources served through web APIs, to reactive web and mobile apps.
 
-Предполагается что вы клонировали репозиторий и установили docker & docker-compose
+[![Awesome](https://awesome.re/badge.svg)](docs/ecosystem/awesome.md)
+[![Artifact HUB](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/mercure)](https://artifacthub.io/packages/search?repo=mercure)
+[![PkgGoDev](https://pkg.go.dev/badge/github.com/dunglas/mercure)](https://pkg.go.dev/github.com/dunglas/mercure)
+![CI](https://github.com/dunglas/mercure/workflows/CI/badge.svg)
+[![Coverage Status](https://coveralls.io/repos/github/dunglas/mercure/badge.svg?branch=master)](https://coveralls.io/github/dunglas/mercure?branch=master)
+[![Go Report Card](https://goreportcard.com/badge/github.com/dunglas/mercure)](https://goreportcard.com/report/github.com/dunglas/mercure)
 
-```bash
-PS D:\Projects\rmok> docker-compose version
--------------------------------------------------------
-docker-compose version 1.27.4, build 40524192
-docker-py version: 4.3.1
-CPython version: 3.7.4
-OpenSSL version: OpenSSL 1.1.1c  28 May 2019
---------------------------------------------------------
+![Subscriptions Schema](spec/subscriptions.png)
 
+* [Getting started](https://mercure.rocks/docs/getting-started)
+* [Full documentation](https://mercure.rocks/docs)
+* [Demo](https://demo.mercure.rocks/)
 
-PS D:\Projects\rmok> docker version
---------------------------------------------------------
-Client: Docker Engine - Community
- Cloud integration  0.1.18
- Version:           19.03.13
- API version:       1.40
- Go version:        go1.13.15
- Git commit:        4484c46d9d
- Built:             Wed Sep 16 17:00:27 2020
- OS/Arch:           windows/amd64
- Experimental:      true
+The protocol has been published as [an Internet Draft](https://datatracker.ietf.org/doc/draft-dunglas-mercure/) that [is maintained in this repository](https://mercure.rocks/spec).
 
-Server: Docker Engine - Community
- Engine:
-  Version:          19.03.13
-  API version:      1.40 (minimum version 1.12)
-  Go version:       go1.13.15
-  Git commit:       4484c46d9d
-  Built:            Wed Sep 16 17:01:06 2020
-  OS/Arch:          linux/amd64
-  Experimental:     false
- containerd:
-  Version:          1.3.7
-  GitCommit:        8fba4e9a7d01810a393d5d25a3621dc101981175
- runc:
-  Version:          1.0.0-rc10
-  GitCommit:        dc9208a3303feef5b3839f4323d9beb36df0a9dd
- docker-init:
-  Version:          0.18.0
-  GitCommit:        fec3683
---------------------------------------------------------
-```
+A reference, production-grade, implementation of [**a Mercure hub**](https://mercure.rocks/docs/hub/install) (the server) is also available in this repository.
+It's a free software (AGPL) written in Go. It is provided along with a library that can be used in any Go application to implement the Mercure protocol directly (without a hub) and an official Docker image.
 
-Команды для развёртывания проекта
-```bash
-docker-compose build
-docker-compose up -d
-docker-compose exec app composer i
-docker-compose exec app php bin/console doctrine:schema:create
-docker-compose exec app php bin/console doctrine:fixtures:load
+In addition, a managed and high-scalability version of the Mercure.rocks hub is [available on Mercure.rocks](https://mercure.rocks/pricing).
 
-Важно! У вас в наличии должен быть секретный ключ.
-docker-compose exec app php bin/console secrets:decrypt-to-local
-```
+## Contributing
 
-## Использование
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-http://localhost:8900/{methods}
+## License and Copyright
+
+See https://mercure.rocks/docs/hub/license.
+
+## Credits
+
+Created by [Kévin Dunglas](https://dunglas.fr). Graphic design by [Laury Sorriaux](https://github.com/ginifizz).
+Sponsored by [Les-Tilleuls.coop](https://les-tilleuls.coop).

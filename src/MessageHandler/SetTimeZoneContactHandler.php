@@ -1,23 +1,20 @@
 <?php
 
+namespace App\MessageHandler;
 
-namespace Src\MessageHandler;
-
-
+use App\Classes\Helper;
+use App\Entity;
+use App\Exception\Http\BadRequestException;
+use App\Message\SetTimeZoneContact;
+use App\Service\TimeZoneByPhone;
+use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\EntityManagerInterface;
 use libphonenumber\NumberParseException;
-use Src\Entity\Contact;
-use Src\Entity\ContactPhone;
-use Src\Exception\Http\BadRequestException;
-use Src\Message\SetTimeZoneContact;
-use Src\Service\TimeZoneByPhone;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * Class SetTimeZoneContactHandler
- *
- * @package Src\MessageHandler
+ * Class SetTimeZoneContactHandler.
  */
 class SetTimeZoneContactHandler implements MessageHandlerInterface
 {
@@ -25,32 +22,23 @@ class SetTimeZoneContactHandler implements MessageHandlerInterface
     private MessageBusInterface $messageBus;
     private TimeZoneByPhone $timeZoneByPhone;
 
-    /**
-     * @param EntityManagerInterface $entityManager
-     * @param MessageBusInterface    $messageBus
-     * @param TimeZoneByPhone        $timeZoneByPhone
-     */
     public function __construct(
         EntityManagerInterface $entityManager,
         MessageBusInterface $messageBus,
         TimeZoneByPhone $timeZoneByPhone
-    )
-    {
+    ) {
         $this->entityManager = $entityManager;
         $this->messageBus = $messageBus;
         $this->timeZoneByPhone = $timeZoneByPhone;
     }
 
     /**
-     * @param SetTimeZoneContact $message
-     *
      * @throws BadRequestException
      */
     public function __invoke(SetTimeZoneContact $message)
     {
         $this->setTimeZone();
     }
-
 
     /**
      * @throws BadRequestException
@@ -63,20 +51,28 @@ class SetTimeZoneContactHandler implements MessageHandlerInterface
         $i = 1;
         $collector = [];
         while ($contactIterator->valid()) {
-
+            /** @var \App\Entity\Contact $contact */
             $contact = $contactIterator->current();
             $collector[] = $contact;
 
             $phoneNumber = null;
-            $phoneFirst = $contact->getPhones()->first();
+            $phoneFirst = $contact->getContactDetails()
+                ->matching(Criteria::create()
+                    ->andWhere(Criteria::expr()->eq('type', 'phone')))
+            ->first();
 
-            if ($phoneFirst instanceof ContactPhone) {
-                $phoneNumber = $phoneFirst->getRaw();
+            // TODO: Сделать проверки
+            if (!$phoneFirst instanceof Entity\ContactDetails) {
+                return null;
             }
+
+            $phoneNumber = $phoneFirst->getValue();
 
             try {
                 if ($phoneNumber) {
                     $contact->setTimeZone($this->timeZoneByPhone->getTimeZoneByPhone($phoneNumber));
+                    // Устанавливаем utc_offset
+                    $contact->setUtcOffset(Helper::getUtcOffset($this->timeZoneByPhone->getTimeZoneByPhone($phoneNumber)));
                 }
             } catch (NumberParseException $e) {
                 throw new BadRequestException($e->getMessage());
@@ -96,15 +92,12 @@ class SetTimeZoneContactHandler implements MessageHandlerInterface
         $this->entityManager->clear();
     }
 
-    /**
-     * @return iterable
-     */
     private function getContactIterator(): iterable
     {
         return $this->entityManager->createQueryBuilder()
-            ->select("c")
-            ->from(Contact::class, "c")
-            ->where("c.timezone IS NULL")
+            ->select('c')
+            ->from(Entity\Contact::class, 'c')
+            ->where('c.timezone IS NULL')
             ->getQuery()
             ->toIterable();
     }

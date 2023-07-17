@@ -1,26 +1,20 @@
 <?php
 
-
-namespace Src\DBAL;
-
+namespace App\DBAL;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- * Class ContactHistoryType
- *
- * @package Src\DBAL
+ * Class ContactHistoryType.
  */
 class ContactHistoryType extends Type
 {
+    public const TYPE_NAME = 'contact_history_type';
 
-    const TYPE_NAME = 'contact_history_type';
-
-    const CHANGED_STATUS = 'changed_status';    // Changed status
-    const COMMENT = 'comment';            // Comment
-    const CALL = 'call';                // Call
-    const MAIL = 'mail';                // Mail
+    public const COMMENT = 'comment';            // Comment
+    public const CALL = 'call';                // Call
+    public const MAIL = 'mail';
 
     /**
      * @return string[]
@@ -31,60 +25,28 @@ class ContactHistoryType extends Type
             self::CALL,
             self::COMMENT,
             self::MAIL,
-            self::CHANGED_STATUS
         ];
     }
 
     /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
      * @return string
      */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(3)";
+        return 'SMALLINT';
     }
 
-    /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return mixed
-     */
-    public function convertToPHPValue($value, AbstractPlatform $platform)
+    public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
         switch ($value) {
-            case 1:
-            {
-                return self::COMMENT;
-            }
-            case 2:
-            {
-                return self::MAIL;
-            }
-            case 3:
-            {
-                return self::CALL;
-            }
-            case 4:
-            {
-                return self::CHANGED_STATUS;
-            }
-            default:
-            {
-                return null;
-            }
+            case 1:return self::COMMENT;
+            case 2:return self::MAIL;
+            case 3: return self::CALL;
+            default: return null;
         }
     }
 
-    /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return mixed
-     */
-    public function convertToDatabaseValue($value, AbstractPlatform $platform)
+    public function convertToDatabaseValue($value, AbstractPlatform $platform): mixed
     {
         return self::convert($value);
     }
@@ -92,26 +54,10 @@ class ContactHistoryType extends Type
     public static function convert($value)
     {
         switch ($value) {
-            case self::COMMENT:
-            {
-                return 1;
-            }
-            case self::MAIL:
-            {
-                return 2;
-            }
-            case self::CALL:
-            {
-                return 3;
-            }
-            case self::CHANGED_STATUS:
-            {
-                return 4;
-            }
-            default:
-            {
-                return null;
-            }
+            case self::COMMENT:return 1;
+            case self::MAIL:return 2;
+            case self::CALL:return 3;
+            default:return null;
         }
     }
 
@@ -124,11 +70,9 @@ class ContactHistoryType extends Type
     }
 
     /**
-     * @param AbstractPlatform $platform
-     *
      * @return bool
      */
-    public function requiresSQLCommentHint(AbstractPlatform $platform)
+    public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;
     }

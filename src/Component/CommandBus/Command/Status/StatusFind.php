@@ -1,41 +1,67 @@
 <?php
 
-namespace Src\Component\CommandBus\Command\Status;
+namespace App\Component\CommandBus\Command\Status;
 
-use Src\Component\CommandBus\AbstractCommand;
-use Src\Component\CommandBus\CommandBusHandleInterface;
-use Src\Component\CommandBus\Input\InputInterface;
-use Src\Component\CommandBus\Output\OutputInterface;
-use Src\Entity as Entity;
-use Src\Repository as Repository;
-
+use App\Component\CommandBus;
+use App\Entity;
+use App\Repository;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- * StatusFind
+ * Выполняет поиск статусов.
+ *
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
-class StatusFind extends AbstractCommand implements CommandBusHandleInterface
+class StatusFind extends CommandBus\AbstractCommand implements CommandBus\CommandBusHandleInterface, CommandBus\CommandBusValidator
 {
+    public function validate(CommandBus\Input\InputInterface $input): ConstraintViolationListInterface
+    {
+        return $this->validator
+            ->validate(
+                $input->getParameters(),
+                new Assert\Collection([
+                    'q' => [
+                        new Assert\Optional([
+                            new Assert\Type('string'),
+                        ]),
+                    ],
+                    'project_id' => [
+                        new Assert\Optional([
+                            new Assert\PositiveOrZero(),
+                        ]),
+                    ],
+                ])
+            );
+    }
 
-
-
-    /**
-     * @param InputInterface                                   $input
-     * @param \Src\Component\CommandBus\Output\OutputInterface $output
-     */
-    public function handle(InputInterface $input, OutputInterface $output)
+    public function handle(CommandBus\Input\InputInterface $input, CommandBus\Output\OutputInterface $output)
     {
         /** @var Repository\StatusRepository $statusRepository */
         $statusRepository = $this->getRepository(Entity\Status::class);
 
-        $criteria = [];
+        $statuses = $statusRepository->fetch(
+            name: $input->getParameter('q'),
+            project_id: $input->getParameter('project_id')
+        );
 
-        if ($input->hasParameter("project_id")) {
-            $criteria["project"] = $input->getParameter("project_id");
-        }
-
-        $statuses = $statusRepository->findBy($criteria);
-
-        $output->write($statuses);
+        $output->write(array_map(fn ($item) => $this->normalize($item), $statuses));
     }
 
+    private function normalize(array $item): array
+    {
+        return [
+            'id' => intval($item['id']),
+            'name' => $item['name'],
+            'color' => $item['color'],
+            'project' => [
+                'id' => $item['project_id'],
+                'name' => $item['project_name'],
+            ],
+            'group' => [
+                'id' => intval($item['group_id']),
+                'name' => $item['group_name'],
+            ],
+        ];
+    }
 }

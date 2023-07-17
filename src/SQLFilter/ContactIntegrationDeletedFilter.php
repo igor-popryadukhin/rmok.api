@@ -1,29 +1,25 @@
 <?php
 
+namespace App\SQLFilter;
 
-namespace Src\SQLFilter;
-
+use App\Entity\ContactIntegrationDeletedFilterableInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
-use Src\Entity\ContactIntegrationDeletedFilterableInterface;
 
 /**
- * Class ContactDeletedFilter
- *
- * @package Src\SQLFilter
+ * Class ContactDeletedFilter.
  */
 class ContactIntegrationDeletedFilter extends SQLFilter
 {
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
-    public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias)
+    public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias): string
     {
         if (!$targetEntity->reflClass->implementsInterface(ContactIntegrationDeletedFilterableInterface::class)) {
-            return "";
+            return '';
         }
 
-        return sprintf('%s.deleted = 0', $targetTableAlias);
+        return ''; // sprintf('%s.deleted = 0', $targetTableAlias);
     }
-
 }

@@ -1,30 +1,22 @@
 <?php
 
+namespace App\Normalizer;
 
-namespace Src\Normalizer;
-
-
-use Src\Entity\Status;
-use Src\Entity\StatusGroup;
-use Src\Entity\User;
+use App\Entity\Status;
+use App\Entity\StatusGroup;
 use Symfony\Component\Security\Core\Security;
 use Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface;
-use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * Class StatusNormalizer
- *
- * @package Src\Normalizer
+ * Class StatusNormalizer.
  */
-class StatusNormalizer implements ContextAwareNormalizerInterface, CacheableSupportsMethodInterface
+class StatusNormalizer implements NormalizerInterface, CacheableSupportsMethodInterface
 {
-
     private Security $security;
 
     /**
      * GroupNormalizer constructor.
-     *
-     * @param Security $security
      */
     public function __construct(Security $security)
     {
@@ -32,43 +24,35 @@ class StatusNormalizer implements ContextAwareNormalizerInterface, CacheableSupp
     }
 
     /**
-     * @param Status      $object
-     * @param string|null $format
-     * @param array       $context
-     *
-     * @return array|null
+     * @param Status $object
      */
     public function normalize($object, string $format = null, array $context = []): ?array
     {
         $normalized = [
-            "id" => $object->getId(),
-            "name" => $object->getName(),
-            "color" => $object->getGroup()->getColor(),
+            'id' => $object->getId(),
+            'name' => $object->getName(),
+            'color' => $object->getGroup()->getColor(),
         ];
 
-        if (in_array("group", $context)) {
-            $normalized["group"] = null;
+        if (in_array('group', $context)) {
+            $normalized['group'] = null;
             if ($object->getGroup() instanceof StatusGroup) {
-                $normalized["group"] = [
-                    "id" => $object->getGroup()->getId(),
-                    "name" => $object->getGroup()->getName()
+                $normalized['group'] = [
+                    'id' => $object->getGroup()->getId(),
+                    'name' => $object->getGroup()->getName(),
                 ];
             }
         }
 
-        if (in_array("actions", $context)) {
-            $normalized["actions"] = $object->getActions();
+        if (in_array('actions', $context)) {
+            $normalized['actions'] = $object->getActions();
         }
 
         return $normalized;
     }
 
     /**
-     * @param mixed       $data
-     * @param string|null $format
-     * @param array       $context
-     *
-     * @return bool
+     * @param mixed $data
      */
     public function supportsNormalization($data, string $format = null, array $context = []): bool
     {

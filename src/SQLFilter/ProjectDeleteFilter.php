@@ -1,30 +1,26 @@
 <?php
 
+namespace App\SQLFilter;
 
-namespace Src\SQLFilter;
-
+use App\Entity\ProjectInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Filter\SQLFilter;
-use Src\Entity\ProjectInterface;
 
 /**
- * Class ProjectFilter
- *
- * @package Src\SQLFilter
+ * Class ProjectFilter.
  */
 class ProjectDeleteFilter extends SQLFilter
 {
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function addFilterConstraint(ClassMetadata $targetEntity, $targetTableAlias): string
     {
         // Check if the entity implements the LocalAware interface
         if (!$targetEntity->reflClass->implementsInterface(ProjectInterface::class)) {
-            return "";
+            return '';
         }
 
-        return sprintf('%s.deleted = 0', $targetTableAlias);
+        return ''; // sprintf('%s.deleted = 0', $targetTableAlias);
     }
-
 }

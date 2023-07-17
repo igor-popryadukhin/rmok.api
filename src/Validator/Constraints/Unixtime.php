@@ -1,14 +1,15 @@
 <?php
 
-namespace Src\Validator\Constraints;
+namespace App\Validator\Constraints;
 
 use Symfony\Component\Validator\Constraint;
 
 /**
- * Unixtime
+ * Unixtime.
+ *
  * @Annotation
  */
 class Unixtime extends Constraint
 {
-    public $message = "Invalid unixtime";
+    public $message = 'Invalid unixtime';
 }

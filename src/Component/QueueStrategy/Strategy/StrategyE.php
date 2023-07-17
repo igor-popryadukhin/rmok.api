@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Component\QueueStrategy\Strategy;
+
+use App\Component\QueueStrategy\StrategyInterface;
+use App\Entity;
+use App\Entity\Contact;
+use App\Entity\Task;
+use Doctrine\Common\Collections\Criteria;
+use Exception;
+
+/**
+ * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
+ *
+ * @version 0.0.2
+ */
+class StrategyE implements StrategyInterface
+{
+    private mixed $weight;
+    private ?string $color;
+    private ?Entity\ContactsQueue $queue = null;
+    private mixed $limit;
+
+    public function __construct(array $options = [])
+    {
+        $this->weight = $options['weight'] ?? 0;
+        $this->color = $options['color'] ?? null;
+        $this->limit = $options['limit'] ?? 0;
+    }
+
+    public function support($data): bool
+    {
+        if ($data instanceof Contact && $data->getProject() instanceof Entity\Project) {
+            return 'Халва - активации' == $data->getProject()->getName();
+        }
+
+        return false;
+    }
+
+    /**
+     * @return null
+     */
+    public function getResult()
+    {
+        return $this->queue;
+    }
+
+    /**
+     * @param Contact $data
+     *
+     * @throws Exception
+     */
+    public function doAlgorithm($data): bool
+    {
+        $this->queue = $data->getQueue() ?? new Entity\ContactsQueue($data);
+
+        $contactHistory = $data->getHistory()->last();
+
+        // Извлекаю два последних элемента истории
+        $elements = $data->getHistory()->matching(
+            Criteria::create()
+            ->orderBy([
+                'id' => 'DESC',
+            ])->setMaxResults(2)
+        );
+
+        if (count($elements) > 1) {
+            if ($elements->first()->getStatus() instanceof Entity\Status && $elements->last()->getStatus() instanceof Entity\Status) {
+                // Если два последних элемента истории имеют статусы в заданном порядке.
+                // 1 - Текущий недозвон
+                // 2 - Недозвон
+                // То текущее состояние не является верным для стратегии и нам необходимо вернуть false
+                if ('Текущий недозвон' == $elements->first()->getStatus()->getName() && 'Недозвон' == $elements->last()->getStatus()->getName()) {
+                    return false;
+                }
+            }
+        }
+
+        unset($elements);
+
+        if ($contactHistory instanceof Entity\ContactHistory) {
+            if ($contactHistory->getStatus() instanceof Entity\Status) {
+                $statuses = [
+                    'Текущий недозвон',
+                ];
+
+                if (in_array($contactHistory->getStatus()->getName(), $statuses)) {
+                    // Посчитай сколько статусов Текущий недозвон
+                    $CurrentUncalledCount = $data->getHistory()
+                        ->matching(Criteria::create()
+                            ->where(Criteria::expr()->eq('status_result', 'Текущий недозвон'))
+                            ->andWhere(Criteria::expr()->eq('project', $data->getProject())))
+                        ->count();
+
+                    $task = $this->getPendingTask($data);
+                    if ($task instanceof Task) {
+                        $this->queue->setIcon('mdi-clock-outline');
+                        $this->queue->setVisibleAfter($task->getPlannedFor());
+                    }
+
+                    if ($CurrentUncalledCount > 1) {
+                        $this->queue->setWeight(6);
+                        $this->queue->setColor($this->color);
+                        // $this->queue->setIcon(null);
+                        // $this->queue->setVisibleAfter(null);
+
+                        return true;
+                    }
+
+                    $this->queue->setWeight($this->weight);
+                    $this->queue->setColor($this->color);
+                    // $this->queue->setIcon(null);
+                    // $this->queue->setVisibleAfter(null);
+
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param Contact $contact
+     *
+     * @return Task|bool|null
+     */
+    private function getPendingTask(Contact $contact)
+    {
+        $criteria = Criteria::create();
+        $criteria
+            // Открытые задачи
+            ->andWhere(Criteria::expr()->eq('state', 'pending'))
+            ->orderBy([
+                'planned_for' => 'ASC', // Самая ближайшая задача.
+            ]);
+
+        try {
+            return $contact->getTasks()->matching($criteria)->first();
+        } finally {
+            unset($criteria);
+        }
+    }
+}

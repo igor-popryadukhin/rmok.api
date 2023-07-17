@@ -1,21 +1,18 @@
 <?php
 
-
-namespace Src\Exception\Http;
+namespace App\Exception\Http;
 
 use Exception;
 
 /**
  * Код состояния ответа HTTP 422 Invalid file type mime указывает,
- * не правильный тип файла (расширение файла)
+ * не правильный тип файла (расширение файла).
  *
  * Class MimeTypeException
- *
- * @package Src\Exception\Http
  */
 class MimeTypeException extends Exception implements IHTTPStatus
 {
-    const STATUS_CODE = 422;
+    public const STATUS_CODE = 422;
 
     private $error_message;
     private $error_code;
@@ -29,7 +26,7 @@ class MimeTypeException extends Exception implements IHTTPStatus
      * @param array $errors
      * @param       $previous
      */
-    public function __construct($error_message = "Invalid file type mime", $error_code = "file_not_mime_type", $errors = [], $previous = null)
+    public function __construct($error_message = 'Invalid file type mime', $error_code = 'file_not_mime_type', $errors = [], $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 

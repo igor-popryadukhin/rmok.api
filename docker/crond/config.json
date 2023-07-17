@@ -1,0 +1,14 @@
+[
+  {
+    "comment": "Command ls -la",
+    "schedule": "@every 1m",
+    "command": "ls -la",
+    "container": "rmok.app"
+  },
+  {
+    "comment": "Create contact",
+    "schedule": "0 7-21/2 * * *",
+    "command": "php bin/app contacts:compute-queue --project=\"Халва - активации\"",
+    "container": "rmok.app"
+  }
+]

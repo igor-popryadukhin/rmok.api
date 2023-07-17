@@ -1,20 +1,16 @@
 <?php
 
-namespace Src\Validator\PropertyValidator\Constraints;
+namespace App\Validator\PropertyValidator\Constraints;
 
-use Src\Validator\PropertyValidator\ConstraintBuilder;
-use Src\Validator\PropertyValidator\ConstraintInterface;
+use App\Validator\PropertyValidator\ConstraintBuilder;
+use App\Validator\PropertyValidator\ConstraintInterface;
 
 /**
- * Class PBXConfigScheme
- *
- * @package Src\Validator\ConstrainsScheme
+ * Class PBXConfigScheme.
  */
 class OpenApiGetProjectsScheme implements ConstraintInterface
 {
-
     public function build(ConstraintBuilder $builder, $options = null)
     {
-
     }
 }

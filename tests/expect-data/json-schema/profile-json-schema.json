@@ -1,0 +1,368 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer"
+    },
+    "uuid": {
+      "type": "string"
+    },
+    "first_name": {
+      "type": "string"
+    },
+    "last_name": {
+      "type": "string"
+    },
+    "middle_name": {
+      "type": ["null", "string"]
+    },
+    "full_name": {
+      "type": "string"
+    },
+    "userpic": {
+      "type": ["null", "string"]
+    },
+    "gender": {
+      "type": "string"
+    },
+    "abbreviation": {
+      "type": "string"
+    },
+    "login": {
+      "type": "string"
+    },
+    "email": {
+      "type": ["null", "string"]
+    },
+    "phone": {
+      "type": ["null", "string"]
+    },
+    "is_super_admin": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string"
+    },
+    "online": {
+      "type": "boolean"
+    },
+    "online2": {
+      "type": "boolean"
+    },
+    "busy": {
+      "type": "boolean"
+    },
+    "contacts_count": {
+      "type": "integer"
+    },
+    "is_locked": {
+      "type": "boolean"
+    },
+    "last_login": {
+      "type": ["string", "null"]
+    },
+    "last_activity_at": {
+      "type": ["string", "null"]
+    },
+    "schedule_available": {
+      "type": "boolean"
+    },
+    "schedule": {
+      "type": "array",
+      "items": {}
+    },
+    "roles": {
+      "type": "array",
+      "items": [
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "tz": {
+      "type": ["null", "object"],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "name_local": {
+          "type": "string"
+        },
+        "offset_string": {
+          "type": "string"
+        },
+        "offset_summer": {
+          "type": "integer"
+        },
+        "offset_winter": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "name_local",
+        "offset_string",
+        "offset_summer",
+        "offset_winter"
+      ]
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "project": {
+      "type": ["null", "object"],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "statuses": {
+          "type": "array",
+          "items": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string"
+                },
+                "children": {
+                  "type": "array",
+                  "items": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "color"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "color",
+                "children"
+              ]
+            }
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "statuses",
+        "created_at"
+      ]
+    },
+    "projects": {
+      "type": "array",
+      "items": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "created_at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "description",
+            "created_at"
+          ]
+        }
+      ]
+    },
+    "tasks_pending_number": {
+      "type": "integer"
+    },
+    "country": {
+      "type": ["object", "null"],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "full_name": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "full_name",
+        "code"
+      ]
+    },
+    "organization": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "groups": {
+      "type": "array",
+      "items": {}
+    },
+    "role": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "grants": {
+          "type": "array",
+          "items": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "grants"
+      ]
+    },
+    "pbx_configuration": {
+      "type": "object",
+      "properties": {
+        "rtc_configuration": {
+          "type": "object",
+          "properties": {
+            "bundle_policy": {
+              "type": "string"
+            },
+            "certificates": {
+              "type": "array",
+              "items": {}
+            },
+            "ice_candidate_pool_size": {
+              "type": "integer"
+            },
+            "ice_servers": {
+              "type": "array",
+              "items": {}
+            },
+            "ice_transport_policy": {
+              "type": "string"
+            },
+            "rtcp_mux_policy": {
+              "type": "string"
+            },
+            "candidate_ready_timeout": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "bundle_policy",
+            "certificates",
+            "ice_candidate_pool_size",
+            "ice_servers",
+            "ice_transport_policy",
+            "rtcp_mux_policy",
+            "candidate_ready_timeout"
+          ]
+        }
+      },
+      "required": [
+        "rtc_configuration"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "uuid",
+    "first_name",
+    "last_name",
+    "middle_name",
+    "full_name",
+    "userpic",
+    "gender",
+    "abbreviation",
+    "login",
+    "email",
+    "phone",
+    "is_super_admin",
+    "status",
+    "online",
+    "online2",
+    "busy",
+    "contacts_count",
+    "is_locked",
+    "last_login",
+    "last_activity_at",
+    "schedule_available",
+    "schedule",
+    "roles",
+    "tz",
+    "created_at",
+    "project",
+    "projects",
+    "tasks_pending_number",
+    "country",
+    "organization",
+    "groups",
+    "role",
+    "pbx_configuration"
+  ]
+}

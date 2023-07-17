@@ -1,25 +1,20 @@
 <?php
 
-
-namespace Src\DBAL;
-
+namespace App\DBAL;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
 /**
- * Class UserStatusType
- *
- * @package Src\DBAL
+ * Class UserStatusType.
  */
 class UserStatusType extends Type
 {
+    public const TYPE_NAME = 'user_status';
 
-    const TYPE_NAME = 'user_status';
-
-    const AVAILABLE = 'available';      // Доступен
-    const DO_NOT_DISTURB = 'do_not_disturb'; // Не беспокоить
-    const COFFEE_BREAK = 'coffee_break';   // Перерыв на кофе
+    public const NORMAL = 'normal';
+    public const DND = 'dnd';
+    public const AWAY = 'away';
 
     /**
      * @return string[]
@@ -27,54 +22,35 @@ class UserStatusType extends Type
     public static function toArray(): array
     {
         return [
-            self::AVAILABLE,
-            self::DO_NOT_DISTURB,
-            self::COFFEE_BREAK,
+            self::NORMAL,
+            self::DND,
+            self::AWAY,
         ];
     }
 
     /**
-     * @param array            $column
-     * @param AbstractPlatform $platform
-     *
      * @return string
      */
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return "TINYINT(1)";
+        return 'SMALLINT';
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
-     *
-     * @return mixed
+     * @param mixed $value
      */
-    public function convertToPHPValue($value, AbstractPlatform $platform)
+    public function convertToPHPValue($value, AbstractPlatform $platform): ?string
     {
         switch ($value) {
-            case 1:
-            {
-                return self::AVAILABLE;
-            }
-            case 2:
-            {
-                return self::DO_NOT_DISTURB;
-            }
-            case 3:
-            {
-                return self::COFFEE_BREAK;
-            }
-            default:
-            {
-                return null;
-            }
+            case 1: return self::NORMAL;
+            case 2: return self::DND;
+            case 3: return self::AWAY;
+            default: return null;
         }
     }
 
     /**
-     * @param mixed            $value
-     * @param AbstractPlatform $platform
+     * @param mixed $value
      *
      * @return mixed
      */
@@ -83,34 +59,22 @@ class UserStatusType extends Type
         return self::convert($value);
     }
 
-    public static function convert($value)
+    public static function convert(string $value): ?int
     {
-        switch ($value) {
-            case self::AVAILABLE:
-                return 1;
-            case self::DO_NOT_DISTURB:
-                return 2;
-            case self::COFFEE_BREAK:
-                return 3;
-            default:
-                return null;
-        }
+        return match ($value) {
+            self::NORMAL => 1,
+            self::DND => 2,
+            self::AWAY => 3,
+            default => null,
+        };
     }
 
-    /**
-     * @return string
-     */
-    public function getName()
+    public function getName(): string
     {
         return self::TYPE_NAME;
     }
 
-    /**
-     * @param AbstractPlatform $platform
-     *
-     * @return bool
-     */
-    public function requiresSQLCommentHint(AbstractPlatform $platform)
+    public function requiresSQLCommentHint(AbstractPlatform $platform): bool
     {
         return true;
     }

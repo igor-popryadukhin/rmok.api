@@ -1,18 +1,15 @@
 <?php
 
-
-namespace Src\Exception\Http;
+namespace App\Exception\Http;
 
 use Exception;
 
 /**
- * Class BadRequestException
- *
- * @package Src\Exception\Http
+ * Class BadRequestException.
  */
 class BadRequestException extends Exception implements IHTTPStatus
 {
-    const STATUS_CODE = 400;
+    public const STATUS_CODE = 400;
 
     private $error_message;
     private $error_code;
@@ -26,14 +23,13 @@ class BadRequestException extends Exception implements IHTTPStatus
      * @param array $errors
      * @param null  $previous
      */
-    public function __construct($error_message, $error_code = "bad_request", $errors = [], $previous = null)
+    public function __construct($error_message, $error_code = 'bad_request', $errors = [], $previous = null)
     {
         parent::__construct($error_message, 0, $previous);
 
         $this->error_message = $error_message;
         $this->error_code = $error_code;
         $this->errors = $errors;
-
     }
 
     /**
