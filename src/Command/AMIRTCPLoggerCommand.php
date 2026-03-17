@@ -3,20 +3,21 @@
 namespace App\Command;
 
 use App\Service;
+use App\Service\PHPAMIClientService;
 use Exception;
 use PHPAMI\Action;
 use PHPAMI\Event\EventMessage;
-use SDC\DaemonCommand;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Contracts\Service\Attribute\Required;
 
 /**
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
  */
 class AMIRTCPLoggerCommand extends DaemonCommand
 {
-    private Service\PHPAMIClientService $PHPAMIClient;
+    private PHPAMIClientService $PHPAMIClient;
     private OutputInterface $output;
     private InputInterface $input;
     private array $channels = [];
@@ -76,12 +77,12 @@ class AMIRTCPLoggerCommand extends DaemonCommand
     }
 
     /**
-     * @param \App\Service\PHPAMIClientService $PHPAMIClient
+     * @param PHPAMIClientService $PHPAMIClient
      *
      * @return void
      */
-    #[\Symfony\Contracts\Service\Attribute\Required]
-    public function setPHPAMIClient(Service\PHPAMIClientService $PHPAMIClient)
+    #[Required]
+    public function setPHPAMIClient(PHPAMIClientService $PHPAMIClient)
     {
         $this->PHPAMIClient = $PHPAMIClient;
     }

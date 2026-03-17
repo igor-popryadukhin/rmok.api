@@ -18,8 +18,8 @@
   ],
   "require": {
     "php": ">=7.4",
-    "symfony/console": "6.0.*|6.1.*",
-    "symfony/lock": "6.0.*|6.1.*"
+    "symfony/console": "6.*",
+    "symfony/lock": "6.*"
   },
   "autoload": {
     "psr-4": {

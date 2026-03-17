@@ -1,4 +1,4 @@
-FROM php:8.1-fpm
+FROM php:8.2-fpm
 
 ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 
@@ -55,12 +55,3 @@ RUN echo "pm = dynamic" >> "$PHP_INI_DIR/conf.d/www.conf" \
 
 
 WORKDIR /srv/www
-
-COPY ["./composer.json", "./"]
-
-# Local packages
-COPY ./packages ./packages
-
-RUN composer install --no-cache --no-progress --no-scripts --ignore-platform-reqs
-
-COPY . .

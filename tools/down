@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+echo "Stopping containers and removing project data..."
+docker compose down --volumes --remove-orphans
+
+echo "Done!"

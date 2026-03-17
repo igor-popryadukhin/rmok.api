@@ -2,11 +2,12 @@
 
 namespace App\Component\Autodialer;
 
+use App\Command\DaemonCommand;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Exception;
 use Psr\Log\LoggerInterface;
-use SDC\DaemonCommand;
+use Symfony\Contracts\Service\Attribute\Required;
 
 /**
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
@@ -52,7 +53,7 @@ abstract class AbstractDaemonCommand extends DaemonCommand
         }
     }
 
-    #[\Symfony\Contracts\Service\Attribute\Required]
+    #[Required]
     public function setManagerRegistry(ManagerRegistry $managerRegistry): void
     {
         $this->managerRegistry = $managerRegistry;
@@ -63,7 +64,7 @@ abstract class AbstractDaemonCommand extends DaemonCommand
         return $this->logger;
     }
 
-    #[\Symfony\Contracts\Service\Attribute\Required]
+    #[Required]
     public function setLogger(LoggerInterface $logger): void
     {
         $this->logger = $logger;

@@ -2,12 +2,13 @@
 
 namespace App\Worker;
 
+use App\Command\DaemonCommand;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Exception;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
-use SDC\DaemonCommand;
+use Symfony\Contracts\Service\Attribute\Required;
 
 /**
  * @author Igor Popryadukhin <igorpopryadukhin@gmail.com>
@@ -53,7 +54,7 @@ abstract class AbstractWorker extends DaemonCommand
         }
     }
 
-    #[\Symfony\Contracts\Service\Attribute\Required]
+    #[Required]
     public function setManagerRegistry(ManagerRegistry $managerRegistry): void
     {
         $this->managerRegistry = $managerRegistry;
@@ -64,7 +65,7 @@ abstract class AbstractWorker extends DaemonCommand
         return $this->logger ?? new NullLogger();
     }
 
-    #[\Symfony\Contracts\Service\Attribute\Required]
+    #[Required]
     public function setLogger(LoggerInterface $logger): void
     {
         $this->logger = $logger;

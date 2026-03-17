@@ -114,7 +114,7 @@ services:
         entity: App\Entity\Notification
         lazy: true
 
-  # Сервис для определение временной зоны по номеру телефона
+  # Сервис для определения временной зоны по номеру телефона
   src.service.time_zone_by_phone:
     class: App\Service\TimeZoneByPhone
 

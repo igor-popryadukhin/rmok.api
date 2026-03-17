@@ -1,14 +1,32 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+
+reset_empty_unwritable_dir() {
+  local dir="$1"
+
+  if [ -d "$dir" ] && [ ! -w "$dir" ] && [ -z "$(find "$dir" -mindepth 1 -print -quit 2>/dev/null)" ]; then
+    rmdir "$dir"
+  fi
+
+  mkdir -p "$dir"
+}
+
 echo "Building..."
 docker compose build
 
 echo "Up..."
 docker compose up -d
 
-[ -d "vendor" ] || mkdir "vendor"
-echo "Copy vendor from container to this host..."
-docker compose cp php-fpm:/srv/www/vendor .
+reset_empty_unwritable_dir vendor
+reset_empty_unwritable_dir var
+
+echo "Install Composer dependencies..."
+docker compose exec -T \
+  -u "$(id -u):$(id -g)" \
+  -e COMPOSER_HOME=/tmp/composer \
+  php-fpm \
+  composer install --no-interaction
 
 docker compose ps
 

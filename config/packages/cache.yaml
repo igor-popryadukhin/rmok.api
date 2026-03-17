@@ -6,27 +6,27 @@ framework:
 
     pools:
       doctrine.result_cache_pool:
-        adapter: cache.adapter.redis
+        adapter: cache.adapter.filesystem
 
       doctrine.system_cache_pool:
-        adapter: cache.adapter.redis
+        adapter: cache.adapter.filesystem
 
       autodialer_cache_pool:
         default_lifetime: 1
         adapters:
-          - cache.adapter.redis
+#          - cache.adapter.redis
           - cache.adapter.filesystem
 
       async.cache:
         adapters:
-          - cache.adapter.redis
+#          - cache.adapter.redis
           - cache.adapter.filesystem
         default_lifetime: 60
         early_expiration_message_bus: messenger.default_bus
 
       app.cache:
         adapters:
-          - cache.adapter.redis
+#          - cache.adapter.redis
           - cache.adapter.filesystem
 
 

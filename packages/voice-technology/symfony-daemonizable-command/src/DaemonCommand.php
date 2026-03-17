@@ -1,6 +1,6 @@
 <?php
 
-namespace SDC;
+namespace App\Command;
 
 use InvalidArgumentException;
 use LogicException;

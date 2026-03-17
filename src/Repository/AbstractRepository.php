@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\Criteria;
+use Doctrine\ORM\Query\QueryException;
 use Doctrine\Persistence\ManagerRegistry;
 
 abstract class AbstractRepository extends ServiceEntityRepository
@@ -14,11 +15,11 @@ abstract class AbstractRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param \Doctrine\Common\Collections\Criteria|null $criteria
+     * @param Criteria|null $criteria
      *
-     * @throws \Doctrine\ORM\Query\QueryException
+     * @throws QueryException
      */
-    protected function toIterable(Criteria|null $criteria = null): iterable
+    public function toIterable(Criteria|null $criteria = null): iterable
     {
         $qb = $this->createQueryBuilder('a');
 
